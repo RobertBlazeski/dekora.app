@@ -1,327 +1,447 @@
 @if (product(); as p) {
-  <nav class="breadcrumb">
-    <a [routerLink]="['/', translation.currentLocale(), 'shop']">{{ 'nav.shop' | translate }}</a>
-    <span>›</span>
-    <a [routerLink]="['/', translation.currentLocale(), 'shop']" [queryParams]="{ category: p.categories[0] }">
-      {{ categoryLabel(p.categories[0]) }}
-    </a>
-    <span>›</span>
-    <span class="current">{{ displayName() }}</span>
-  </nav>
-
-  <section class="product-layout">
+  <div class="pd">
+    <!-- Gallery -->
     <div class="gallery">
-      <div class="main-image" #mainImage [style.background-image]="resolveUrl(selectedImageUrl()) ? 'url(' + resolveUrl(selectedImageUrl()) + ')' : null">
-        @if (p.soldOut) {
-          <span class="sold-out-badge">{{ 'product.soldOut' | translate }}</span>
-        }
-        @if (p.images.length === 0) {
-          <span class="photo-placeholder-pill">{{ 'product.photoPlaceholder' | translate }}</span>
-        }
-        @if (!p.soldOut && isCurrentSelectionDiscounted()) {
-          <div class="ribbon">
-            <span class="ribbon-word">{{ 'product.sale' | translate }}</span>
-            <span class="ribbon-percent">-{{ currentDiscountPercent() }}%</span>
+      <div class="photo-wrap">
+        <div class="photo">
+          @for (k of [photoIndex()]; track k) {
+            @if (photoUrl(); as src) {
+              <img class="photo-img cu-a" [src]="src" [alt]="name()" fetchpriority="high" />
+            }
+          }
+          @if (isDiscounted()) {
+            <span class="dk-tag dk-tag--sale photo-tag">−{{ discountPercent() }}%</span>
+          }
+          <span class="photo-heart">
+            <dk-save-heart [saved]="wishlist.has(p.id)" [size]="44" [iconSize]="19" [labelSave]="'ui.common.save' | translate" [labelSaved]="'ui.common.saved' | translate" (toggled)="toggleSaved($event)" />
+          </span>
+        </div>
+        @if (images().length > 1) {
+          <div class="thumbs">
+            @for (im of images(); track im.id; let i = $index) {
+              <button type="button" class="thumb" [class.thumb--on]="photoIndex() === i" (click)="pickPhoto(i)" [attr.aria-label]="('ui.pd.photo' | translate: { n: i + 1 }) + (im.colorTag ? ' · ' + im.colorTag : '')" [attr.aria-pressed]="photoIndex() === i">
+                <img [src]="img(im.url)" alt="" loading="lazy" />
+                @if (im.colorTag) {
+                  <span class="thumb-tag">{{ im.colorTag }}</span>
+                }
+              </button>
+            }
           </div>
         }
-        <button type="button" class="wishlist-toggle" [class.active]="wishlist.has(p.id)" (click)="toggleWishlist()">
-          <svg viewBox="0 0 24 24" width="20" height="20">
-            <path d="M11.645 20.91l-.007-.003-.022-.012a15.247 15.247 0 01-.383-.218 25.18 25.18 0 01-4.244-3.17C4.688 15.36 2.25 12.174 2.25 8.25 2.25 5.322 4.714 3 7.688 3A5.5 5.5 0 0112 5.052 5.5 5.5 0 0116.313 3c2.973 0 5.437 2.322 5.437 5.25 0 3.925-2.438 7.111-4.739 9.256a25.175 25.175 0 01-4.244 3.17 15.247 15.247 0 01-.383.219l-.022.012-.007.004-.003.001a.752.752 0 01-.704 0l-.003-.001z" />
-          </svg>
-        </button>
       </div>
-      @if (p.images.length > 1) {
-        <div class="thumbnails">
-          @for (image of p.images; track image.id) {
+    </div>
+
+    <!-- Details -->
+    <div class="details">
+      <p class="cat">{{ categoryLabel() }}</p>
+      <h1 class="name"><dk-em [text]="nameEm()" /></h1>
+      @if (reviews().length) {
+        <button type="button" class="rating" (click)="scrollToReviews()">
+          <span class="dk-stars">{{ starString(averageRating()) }}</span> {{ averageRating() }} · {{ 'ui.pd.nReviews' | translate: { n: reviews().length } }}
+        </button>
+      }
+      <div class="price-row">
+        <span class="price">{{ den(unitPrice()) }} ден</span>
+        @if (isDiscounted()) {
+          <s class="was">{{ den(regularUnitPrice()) }} ден</s>
+        }
+      </div>
+      @if (coinsEarned() > 0) {
+        <p class="earn"><dk-coin [size]="18" /> {{ 'ui.pd.earn' | translate: { n: coinsEarned() } }}</p>
+      }
+      @if (description()) {
+        <p class="desc">{{ description() }}</p>
+      }
+      @if (p.soldOut) {
+        <p class="soldout-note">{{ 'ui.pd.soldOutNote' | translate }}</p>
+      }
+
+      <!-- Size -->
+      @if (sizeMode() === 'fixed' && p.sizes.length) {
+        <p class="label">{{ 'ui.pd.size' | translate }}</p>
+        <div class="sizes" [class.sizes--2]="p.sizes.length === 2">
+          @for (s of p.sizes; track s.id) {
+            <button type="button" class="size" [class.size--on]="selectedSizeName() === s.name" [attr.aria-pressed]="selectedSizeName() === s.name" (click)="selectSize(s.name)">
+              <span class="size-name">{{ s.name }}</span>
+              <span class="size-desc">{{ s.description || den(s.discountedPrice ?? s.price) + ' ден' }}</span>
+            </button>
+          }
+        </div>
+      }
+
+      <!-- How many (custom size calculator) -->
+      @if (sizeMode() === 'custom') {
+        <p class="label">{{ 'ui.pd.howMany' | translate: { unit: p.customSizeUnitLabel || ('ui.pd.pieces' | translate) } }}</p>
+        <div class="howmany">
+          <div class="hm-stepper">
+            <button type="button" (click)="changeQty(-1)" [disabled]="customSizeQuantity() <= 1" [attr.aria-label]="'ui.pd.fewer' | translate">−</button>
+            <input type="number" inputmode="numeric" min="1" max="999" [value]="customSizeQuantity()" (change)="onQtyInput($event)" [attr.aria-label]="'ui.pd.quantity' | translate" />
+            <button type="button" (click)="changeQty(1)" [attr.aria-label]="'ui.pd.more' | translate">+</button>
+          </div>
+          <p class="hm-calc">
+            <span>{{ customSizeQuantity() }} × {{ den(p.customSizeUnitPrice ?? 0) }}</span>
+            @if (p.customSizeBaseFee) {
+              <span> + {{ den(p.customSizeBaseFee) }}</span>
+            }
+            <span> = <b>{{ den(basePrice()) }} ден</b></span>
+          </p>
+        </div>
+      }
+
+      <!-- Colour groups -->
+      @for (g of p.colorGroups; track g.id) {
+        <p class="label">{{ g.name }} <span class="label-sel">· {{ groupSelection(g) }}</span></p>
+        <div class="swatches">
+          @for (c of g.colors; track c.id) {
             <button
               type="button"
-              class="thumb"
-              [class.active]="image.url === selectedImageUrl()"
-              [style.background-image]="'url(' + resolveUrl(image.url) + ')'"
-              (click)="selectImage(image.url)"
+              class="sw"
+              [class.sw--on]="groupSelection(g) === c.name"
+              [class.sw--out]="c.soldOut"
+              [style.background]="c.hexValue"
+              [attr.aria-label]="c.name + (c.soldOut ? ', ' + ('ui.common.soldOut' | translate) : '')"
+              [attr.aria-pressed]="groupSelection(g) === c.name"
+              [attr.aria-disabled]="c.soldOut"
+              [title]="c.name"
+              (click)="selectColor(g, c.name, c.soldOut)"
             >
-              @if (image.colorTag) {
-                <span class="thumb-tag">{{ image.colorTag }}</span>
+              @if (c.soldOut) {
+                <span class="sw-strike"></span>
               }
             </button>
           }
         </div>
       }
-      <p class="photo-caption">{{ 'product.photoCaption' | translate }}</p>
-    </div>
 
-    <div class="details">
-      <h1>{{ displayName() }}</h1>
-
-      <div class="rating-line">
-        <button type="button" class="star-input interactive" (mouseleave)="hoverRating.set(0)" (click)="openReviewPopup()">
-          @if (hoverRating() > 0) {
-            @for (star of [1, 2, 3, 4, 5]; track star) {
-              <span class="star hover" [class.filled]="star <= hoverRating()" (mouseenter)="hoverRating.set(star)">★</span>
+      <!-- Personalise it -->
+      @if (letteringType() !== 'none') {
+        <div class="personal">
+          <div class="personal-head">
+            <p class="personal-title"><dk-em [text]="'ui.pd.personalise' | translate" /></p>
+            @if (personalFree) {
+              <span class="dk-tag dk-tag--strong">{{ 'ui.common.freeUntil' | translate }}</span>
+            } @else {
+              <span class="dk-tag dk-tag--strong">+{{ maxLetters.price }} ден</span>
             }
+          </div>
+          <p class="personal-sub">{{ (letteringType() === 'balloon' ? 'ui.pd.personalSubBalloon' : 'ui.pd.personalSubRibbon') | translate }}</p>
+          <label for="rb" class="small-label">
+            {{ (letteringType() === 'balloon' ? 'ui.pd.textOnBalloon' : 'ui.pd.textOnRibbon') | translate }} · {{ 'ui.pd.left' | translate: { n: lettersLeft() } }}
+          </label>
+          <input id="rb" class="pin" type="text" [attr.maxlength]="letterMax()" [value]="lettering()" (input)="onLettering($event)" [placeholder]="(letteringType() === 'balloon' ? 'ui.pd.balloonPh' : 'ui.pd.ribbonPh') | translate" autocomplete="off" />
+          @if (letteringType() === 'balloon') {
+            <div class="balloon-stage">
+              <div class="balloon hm-bob"><span>{{ lettering().trim() || ('ui.pd.balloonPh' | translate) }}</span></div>
+              <svg class="balloon-string" width="20" height="40" viewBox="0 0 20 40" fill="none" aria-hidden="true"><path d="M10 0 C4 12 16 22 10 40" stroke="#6E3A45" stroke-width="1.4" /></svg>
+            </div>
           } @else {
-            <span class="star-display" [style.--fill.%]="starFillPercent()">
-              <span class="stars-outline">☆☆☆☆☆</span>
-              <span class="stars-filled">★★★★★</span>
-            </span>
-            @for (star of [1, 2, 3, 4, 5]; track star) {
-              <span class="star hover-target" (mouseenter)="hoverRating.set(star)"></span>
+            <div class="ribbon-stage">
+              <div class="ribbon"><span>{{ lettering().trim() || ('ui.pd.ribbonPh' | translate) }}</span></div>
+            </div>
+          }
+          <button type="button" class="card-toggle" [attr.aria-expanded]="cardOpen()" (click)="cardOpen.set(!cardOpen())">
+            {{ 'ui.pd.card' | translate }} <span class="card-free">· {{ (personalFree ? 'ui.pd.free' : 'ui.pd.plus100') | translate }}</span>
+            <span class="acc" [class.acc--open]="cardOpen()" aria-hidden="true">+</span>
+          </button>
+          @if (cardOpen()) {
+            <div class="card-paper sh-item">
+              <label for="cardmsg" class="card-label">{{ 'ui.pd.yourCard' | translate }}</label>
+              <textarea id="cardmsg" rows="3" maxlength="300" [value]="cardMessage()" (input)="onCard($event)" [placeholder]="'ui.pd.cardPh' | translate"></textarea>
+            </div>
+          }
+        </div>
+      }
+
+      <!-- Extras -->
+      @if (p.extrasEnabled && p.extras.length) {
+        <p class="label">{{ 'ui.pd.extras' | translate }}</p>
+        <div class="extras">
+          @for (x of p.extras; track x.id) {
+            <button type="button" class="extra" [class.extra--on]="selectedExtraNames().has(x.name)" [attr.aria-pressed]="selectedExtraNames().has(x.name)" (click)="toggleExtra(x.name)">
+              <span class="tick">{{ selectedExtraNames().has(x.name) ? '✓' : '' }}</span>
+              <span class="extra-name">{{ extraName(x) }}</span>
+              <span class="extra-price">+{{ den(x.price) }} ден</span>
+            </button>
+            @if (x.customTextEnabled && selectedExtraNames().has(x.name)) {
+              <input class="pin extra-text cu-a" [value]="selectedExtraTexts()[x.name] ?? ''" (input)="setExtraText(x.name, $event)" [placeholder]="'ui.pd.extraTextPh' | translate" [attr.aria-label]="'ui.pd.extraTextPh' | translate" />
             }
+          }
+        </div>
+      }
+
+      <!-- Anything else -->
+      <label for="note" class="label label--block">{{ (p.customTextEnabled ? 'ui.pd.describe' : 'ui.pd.anythingElse') | translate }}</label>
+      <textarea id="note" class="note" rows="2" [value]="note()" (input)="onNote($event)" [placeholder]="(p.customTextEnabled ? 'ui.pd.describePh' : 'ui.pd.anythingElsePh') | translate"></textarea>
+
+      <!-- Delivery info -->
+      <div class="delivery">
+        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#8E1330" stroke-width="1.5" stroke-linejoin="round" aria-hidden="true"><path d="M3 7h11v9H3zM14 10h4l3 3v3h-7" /><circle cx="7" cy="17" r="2" /><circle cx="17" cy="17" r="2" /></svg>
+        <span>{{ 'ui.pd.delivery1' | translate }} <b>ELS Kargo</b> {{ 'ui.pd.delivery2' | translate }} <b>{{ 'ui.pd.inTetovo' | translate }}</b> {{ 'ui.pd.delivery3' | translate }}</span>
+      </div>
+
+      <!-- Action bar -->
+      <div class="actions">
+        <button type="button" class="dm" (click)="openDm()" [attr.aria-label]="'ui.pd.dmAria' | translate">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#8E1330" stroke-width="1.6" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="5" /><circle cx="12" cy="12" r="4" /><circle cx="17.3" cy="6.7" r="1" fill="#8E1330" /></svg>
+          DM
+        </button>
+        <button #addBtn type="button" class="add" [disabled]="!canAdd()" (click)="add()">
+          @if (p.soldOut) {
+            {{ 'ui.common.soldOut' | translate }}
+          } @else {
+            {{ (flying() ? 'ui.pd.wrapping' : 'ui.pd.addToBag') | translate }}
+            <span class="add-price">{{ den(unitPrice()) }} ден</span>
           }
         </button>
-
-        @if (reviews().length > 0) {
-          <span class="rating-meta">{{ averageRating() }} · {{ 'product.reviewCount' | translate: { count: reviews().length } }}</span>
-        } @else {
-          <span class="rating-meta">{{ 'product.noReviews' | translate }}</span>
-        }
       </div>
-
-      @if (reviewSubmitted()) {
-        <p class="review-thanks">{{ 'product.reviewThanks' | translate }}</p>
-      }
-
-      <p class="description">{{ displayDescription() }}</p>
-
-      <p class="price">
-        @if (isCurrentSelectionDiscounted()) {
-          <span class="was-price">{{ regularUnitPrice() }} ден</span>
-        }
-        {{ unitPrice() }} ден
-      </p>
-
-      @if ((p.sizesEnabled && p.sizes.length > 0) || p.customSizeEnabled) {
-        <div class="option-group">
-          <label>{{ 'product.size' | translate }}</label>
-          <div class="pill-row">
-            @if (p.sizesEnabled) {
-              @for (size of p.sizes; track size.id) {
-                <button
-                  type="button"
-                  class="size-pill"
-                  [class.active]="sizeMode() === 'fixed' && size.name === selectedSizeName()"
-                  [class.discounted]="size.discountedPrice !== null"
-                  (click)="selectSize(size.name)"
-                >
-                  <span class="size-name">{{ size.name }}</span>
-                  @if (size.description) {
-                    <span class="size-description">{{ size.description }}</span>
-                  }
-                  @if (size.discountedPrice !== null) {
-                    <span class="size-delta discount">
-                      <span class="was">{{ size.price }} ден</span>
-                      {{ size.discountedPrice }} ден
-                    </span>
-                  } @else {
-                    <span class="size-delta">{{ size.price }} ден</span>
-                  }
-                </button>
-              }
-            }
-            @if (p.customSizeEnabled) {
-              <button
-                type="button"
-                class="size-pill custom-size-pill"
-                [class.active]="sizeMode() === 'custom'"
-                (click)="setSizeMode('custom')"
-              >
-                <span class="size-name">{{ 'product.customSizeLabel' | translate }}</span>
-                <span class="size-delta">
-                  {{ 'product.customSizeFrom' | translate: { price: p.customSizeUnitPrice ?? 0, unit: p.customSizeUnitLabel ?? '' } }}
-                </span>
-              </button>
-            }
-          </div>
-        </div>
-      }
-
-      @if (p.customSizeEnabled && sizeMode() === 'custom') {
-        <div class="option-group custom-size-panel">
-          <label for="customSizeQty">{{ 'product.customSizeQuantity' | translate: { unit: p.customSizeUnitLabel ?? '' } }}</label>
-          <input
-            id="customSizeQty"
-            type="number"
-            min="1"
-            [value]="customSizeQuantity()"
-            (input)="customSizeQuantity.set(+$any($event.target).value || 1)"
-          />
-          <p class="custom-size-math">
-            {{ 'product.customSizeMath' | translate: { quantity: customSizeQuantity(), unit: p.customSizeUnitLabel ?? '', unitPrice: p.customSizeUnitPrice ?? 0 } }}
-            @if ((p.customSizeBaseFee ?? 0) > 0) {
-              {{ 'product.customSizeMathFee' | translate: { fee: p.customSizeBaseFee ?? 0 } }}
-            }
-            {{ 'product.customSizeMathTotal' | translate: { total: customSizeSubtotal() } }}
-          </p>
-        </div>
-      }
-
-      @for (group of p.colorGroups; track group.id) {
-        <div class="option-group">
-          <label>{{ group.name }}</label>
-          <div class="swatch-row">
-            @for (color of group.colors; track color.id) {
-              <button
-                type="button"
-                class="swatch-btn"
-                [class.active]="selectedColorByGroup()[group.name] === color.name"
-                [class.disabled]="color.soldOut"
-                [disabled]="color.soldOut"
-                [style.background-color]="color.hexValue"
-                [title]="color.name + (color.soldOut ? ' — ' + ('product.soldOut' | translate) : '')"
-                (click)="selectColor(group.name, color.name)"
-              >
-                @if (selectedColorByGroup()[group.name] === color.name) {
-                  <span class="check">✓</span>
-                }
-              </button>
-            }
-          </div>
-        </div>
-      }
-
-      @if (p.customTextEnabled) {
-        <div class="option-group">
-          <label for="customText">{{ 'product.customText' | translate }}</label>
-          <textarea
-            id="customText"
-            rows="3"
-            maxlength="300"
-            [placeholder]="'product.customTextPlaceholder' | translate"
-            [value]="customText()"
-            (input)="customText.set($any($event.target).value)"
-          ></textarea>
-        </div>
-      }
-
-      @if (p.extrasEnabled && p.extras.length > 0) {
-        <div class="option-group">
-          <label>{{ 'product.extras' | translate }}</label>
-          <div class="checkbox-list">
-            @for (extra of p.extras; track extra.id) {
-              <label class="checkbox-row" [class.checked]="selectedExtraNames().has(extra.name)">
-                <input
-                  type="checkbox"
-                  [checked]="selectedExtraNames().has(extra.name)"
-                  (change)="toggleExtra(extra.name)"
-                />
-                <span class="extra-name">{{ extraDisplayName(extra) }}</span>
-                <span class="extra-price">+{{ extra.price }} ден</span>
-              </label>
-              @if (extra.customTextEnabled && selectedExtraNames().has(extra.name)) {
-                <textarea
-                  class="extra-custom-text"
-                  rows="2"
-                  maxlength="200"
-                  [placeholder]="'product.extraTextPlaceholder' | translate: { extra: extraDisplayName(extra) }"
-                  [value]="selectedExtraTexts()[extra.name] ?? ''"
-                  (input)="setExtraText(extra.name, $any($event.target).value)"
-                ></textarea>
-              }
-            }
-          </div>
-        </div>
-      }
-
-      <div class="option-group">
-        <label for="quantity">{{ 'product.quantity' | translate }}</label>
-        <input
-          id="quantity"
-          type="number"
-          min="1"
-          [value]="quantity()"
-          (input)="quantity.set(+$any($event.target).value || 1)"
-        />
-      </div>
-
-      <button type="button" class="add-to-cart" [disabled]="!canAddToCart()" (click)="addToCart()">
-        {{ (justAdded() ? 'product.addedToCart' : 'product.addToCart') | translate }} — {{ lineTotal() }} ден
-      </button>
-      <p class="points-line">{{ 'product.pointsEarned' | translate: { points: pointsForThisOrder() } }}</p>
     </div>
+  </div>
 
-    <section class="reviews">
-      <div class="reviews-header">
-        <h2>
-          {{ 'product.reviews' | translate }}
-          @if (reviews().length > 0) {
-            <span class="reviews-summary">{{ averageRating() }} · {{ 'product.reviewCount' | translate: { count: reviews().length } }}</span>
-          }
-        </h2>
-        <button type="button" class="write-review-btn" (click)="openReviewPopup()">{{ 'product.writeReview' | translate }}</button>
-      </div>
-      @if (reviews().length === 0) {
-        <p class="no-reviews">{{ 'product.noReviews' | translate }}</p>
-      } @else {
-        @for (review of reviews(); track review.id) {
-          <div class="review">
-            <div class="review-header">
-              <span class="stars">{{ '★'.repeat(review.rating) }}{{ '☆'.repeat(5 - review.rating) }}</span>
-              <span class="author">{{ review.reviewerName }}</span>
-              <span class="review-date">{{ reviewDateLabel(review) }}</span>
-            </div>
-            @if (review.text) {
-              <p>{{ review.text }}</p>
-            }
-          </div>
+  <!-- Reviews -->
+  <section #reviewsSection class="reviews" id="reviews">
+    <div class="rv-head">
+      <div>
+        <h2 class="rv-title">{{ 'ui.pd.reviews' | translate }}</h2>
+        @if (reviews().length) {
+          <p class="rv-sum"><span class="dk-stars">{{ starString(averageRating()) }}</span> {{ 'ui.pd.outOf5' | translate: { r: averageRating(), n: reviews().length } }}</p>
+        } @else {
+          <p class="rv-sum">{{ 'ui.pd.noReviews' | translate }}</p>
         }
+      </div>
+    </div>
+    @if (!mine()) {
+      <div class="motivate">
+        <dk-coin [size]="34" motion="spin" />
+        <div class="motivate-body">
+          <p class="motivate-title"><dk-em [text]="'ui.pd.gotIt' | translate" /></p>
+          <p class="motivate-sub">{{ 'ui.pd.gotItSub1' | translate }} <b>{{ 'ui.pd.plusCoins' | translate: { n: reviewCoins } }}</b>.</p>
+          <button type="button" class="dk-btn rv-cta" (click)="openReview()">{{ 'ui.pd.writeReview' | translate }}</button>
+        </div>
+      </div>
+    } @else {
+      @if (mine(); as m) {
+        <div class="mine rv-mine">
+          <div class="mine-head"><b>{{ 'ui.pd.you' | translate }}</b><span class="pill">{{ 'ui.pd.waiting' | translate }}</span></div>
+          <p class="mine-stars">{{ starString(m.stars) }}</p>
+          @if (m.text) {
+            <p class="mine-text">{{ m.text }}</p>
+          }
+          @if (m.tags.length) {
+            <p class="mine-tags">{{ m.tags.join(' · ') }}</p>
+          }
+          @if (auth.isLoggedIn()) {
+            <p class="mine-coins"><dk-coin [size]="18" /> {{ 'ui.pd.coinsLand' | translate: { n: reviewCoins } }}</p>
+          }
+        </div>
       }
-    </section>
+    }
+    @for (r of reviews(); track r.id) {
+      <div class="rv">
+        <div class="rv-top"><b>{{ r.reviewerName }}</b><span>{{ when(r) }}</span></div>
+        <p class="rv-stars">{{ starString(r.rating) }}</p>
+        <p class="rv-text">{{ r.text }}</p>
+      </div>
+    }
   </section>
 
-  @if (reviewPopupOpen()) {
-    <div class="modal-backdrop" (click)="closeReviewPopup()">
-      <div class="review-modal" (click)="$event.stopPropagation()">
-        <h3>{{ 'product.rateThisProduct' | translate }}</h3>
-        <div class="popup-star-picker">
-          @for (star of [1, 2, 3, 4, 5]; track star) {
-            <button type="button" [class.filled]="star <= reviewRating()" (click)="reviewRating.set(star)">★</button>
-          }
-        </div>
-        @if (reviewRating() > 0) {
-          <input
-            type="text"
-            class="reviewer-name-input"
-            [placeholder]="'product.yourNameOptional' | translate"
-            [value]="reviewerName()"
-            (input)="reviewerName.set($any($event.target).value)"
-          />
-          <textarea
-            rows="3"
-            [placeholder]="'profilePage.reviewPlaceholder' | translate"
-            [value]="reviewText()"
-            (input)="reviewText.set($any($event.target).value)"
-          ></textarea>
-          <button type="button" class="submit-review-btn" [disabled]="submittingReview()" (click)="submitReview()">
-            {{ 'profilePage.submitReview' | translate }}
-          </button>
+  <!-- Trending -->
+  @if (trending().length) {
+    <section class="rail">
+      <h2 class="rail-title"><dk-em [text]="'ui.pd.trending' | translate" /></h2>
+      <dk-marquee [items]="trending()" variant="product" [inset]="12">
+        <ng-template let-t>
+          <dk-product-card variant="rail" [name]="listName(t)" [link]="link('product', t.id)" [price]="den(t.lowestPrice) + ' ден'" [imageUrl]="img(t.primaryImageUrl)" [showHeart]="false" />
+        </ng-template>
+      </dk-marquee>
+    </section>
+  }
+
+  <!-- Also ordering -->
+  @if (alsoOrdered().length) {
+    <section class="also">
+      <h2 class="rail-title rail-title--in"><dk-em [text]="'ui.pd.alsoOrdering' | translate" /></h2>
+      <div class="also-grid">
+        @for (a of alsoOrdered(); track a.id) {
+          <dk-product-card [name]="listName(a)" [link]="link('product', a.id)" [price]="den(a.lowestPrice) + ' ден'" [imageUrl]="img(a.primaryImageUrl)" [saved]="wishlist.has(a.id)" (savedChange)="wishlist.toggle(a.id)" />
         }
+      </div>
+    </section>
+  }
+
+  <!-- The parcel -->
+  @if (flying()) {
+    <div class="parcel-x pc-x" [style.left.px]="flyVector().left" [style.top.px]="flyVector().top" [style.--px]="flyVector().x + 'px'" [style.--py]="flyVector().y + 'px'" aria-hidden="true">
+      <div class="parcel-y pc-y">
+        <div class="pc-shrink">
+          <div class="parcel pc-box" [style.background-image]="photoUrl() ? 'url(' + photoUrl() + ')' : null">
+            <span class="pc-v band-v"></span>
+            <span class="pc-h band-h"></span>
+            <svg class="pc-bow bow" width="40" height="22" viewBox="0 0 40 22" fill="none"><path d="M20 12 C12 2 2 2 4 10 C6 16 16 14 20 12 C24 14 34 16 36 10 C38 2 28 2 20 12 Z" fill="#8E1330" /><circle cx="20" cy="12" r="3.4" fill="#6B0E24" /><path d="M18 14 L13 21 M22 14 L27 21" stroke="#8E1330" stroke-width="3" stroke-linecap="round" /></svg>
+          </div>
+        </div>
       </div>
     </div>
   }
-}
 
-<app-product-carousel [heading]="'home.trendingNow' | translate" [products]="trending()" [loading]="trendingLoading()" />
-
-@if (alsoOrderedLoading()) {
-  <section class="also-ordered">
-    <h2>{{ 'productDetail.alsoOrdered' | translate }}</h2>
-    <div class="also-ordered-grid">
-      @for (i of alsoOrderedSkeletonSlots; track i) {
-        <div class="skeleton-card">
-          <div class="skeleton-thumb"></div>
-          <div class="skeleton-line"></div>
-          <div class="skeleton-line short"></div>
+  <!-- Bag sheet -->
+  <dk-bottom-sheet [open]="bagSheet()" [label]="'ui.pd.wrappedTitle' | translate" (closed)="bagSheet.set(false)">
+    <div class="sheet-head">
+      <p class="sheet-title"><dk-em [text]="'ui.pd.wrappedTitle' | translate" /></p>
+      <button type="button" class="x" (click)="bagSheet.set(false)" [attr.aria-label]="'ui.common.close' | translate">×</button>
+    </div>
+    <div class="sh-line sheet-line"></div>
+    @if (lastAdded(); as la) {
+      <div class="sh-item added">
+        <div class="added-ph" [style.background-image]="la.image ? 'url(' + la.image + ')' : null"><span class="ab-v"></span><span class="ab-h"></span></div>
+        <div class="added-body">
+          <p class="added-name">{{ la.name }}</p>
+          @if (la.summary) {
+            <p class="added-sum">{{ la.summary }}</p>
+          }
+          @if (la.lettering) {
+            <p class="added-let">“{{ la.lettering }}”</p>
+          }
         </div>
-      }
+        <span class="added-price">{{ den(la.price) }} ден</span>
+      </div>
+    }
+    @if (alsoOrdered().length) {
+      <p class="sh-item2 set-label">{{ 'ui.pd.makeSet' | translate }}</p>
+      <div class="sh-item2 addons no-scrollbar">
+        @for (a of alsoOrdered(); track a.id; let i = $index) {
+          <button type="button" class="addon" [class.addon--on]="wrappedAddons().has(a.id)" [attr.aria-pressed]="wrappedAddons().has(a.id)" (click)="toggleAddon(a)" [disabled]="addonBusy() === a.id">
+            <span class="addon-ph" [class.aw-press]="wrappedAddons().has(a.id)" [style.background-color]="tints[(i + 3) % tints.length]" [style.background-image]="img(a.primaryImageUrl) ? 'url(' + img(a.primaryImageUrl) + ')' : null">
+              @if (wrappedAddons().has(a.id)) {
+                <span class="aw-v addon-v"></span>
+                <span class="aw-h addon-h"></span>
+                <svg class="aw-bow addon-bow" width="30" height="16" viewBox="0 0 40 22" fill="none" aria-hidden="true"><path d="M20 12 C12 2 2 2 4 10 C6 16 16 14 20 12 C24 14 34 16 36 10 C38 2 28 2 20 12 Z" fill="#8E1330" /><circle cx="20" cy="12" r="3.4" fill="#6B0E24" /></svg>
+              }
+            </span>
+            <span class="addon-name">{{ listName(a) }}</span>
+            <span class="addon-state">{{ wrappedAddons().has(a.id) ? ('ui.pd.wrappedTick' | translate) : '+ ' + den(a.lowestPrice) + ' ден' }}</span>
+          </button>
+        }
+      </div>
+    }
+    <div class="bag-line"><span>{{ 'ui.pd.bagItems' | translate: { n: cartSvc.itemCount() } }}</span><b>{{ den(cartSvc.subtotal()) }} ден</b></div>
+    <p class="bag-note">{{ 'ui.pd.bagNote' | translate }}</p>
+    <button type="button" class="dk-btn dk-btn--block dk-btn--split dk-btn--lg" (click)="goCheckout()">{{ 'ui.pd.checkout' | translate }} <span aria-hidden="true">→</span></button>
+    <div class="sheet-links">
+      <button type="button" (click)="goBag()">{{ 'ui.pd.viewBag' | translate }}</button>
+      <button type="button" (click)="bagSheet.set(false)">{{ 'ui.pd.keepShopping' | translate }}</button>
     </div>
-  </section>
-} @else if (alsoOrdered().length > 0) {
-  <section class="also-ordered">
-    <h2>{{ 'productDetail.alsoOrdered' | translate }}</h2>
-    <div class="also-ordered-grid">
-      @for (item of alsoOrdered(); track item.id; let i = $index) {
-        <app-product-card [product]="item" appRevealOnScroll [appRevealOnScrollDelay]="(i % 8) * 45" />
-      }
+  </dk-bottom-sheet>
+
+  <!-- DM sheet -->
+  <dk-bottom-sheet [open]="dmOpen()" [label]="'ui.pd.dmTitle' | translate" (closed)="dmOpen.set(false)">
+    <div class="sheet-head">
+      <p class="sheet-title"><dk-em [text]="'ui.pd.dmTitle' | translate" /></p>
+      <button type="button" class="x" (click)="dmOpen.set(false)" [attr.aria-label]="'ui.common.close' | translate">×</button>
     </div>
-  </section>
+    <div class="dm-card">
+      <b>{{ name() }}</b>
+      @if (summary()) {
+        <br /><span class="dm-sum">{{ summary() }}</span>
+      }
+      @if (lettering().trim()) {
+        <br /><span class="dm-let">{{ (letteringType() === 'balloon' ? 'ui.pd.balloonLabel' : 'ui.pd.ribbonLabel') | translate }}: “{{ lettering().trim() }}”</span>
+      }
+      <br /><span class="dm-link">{{ deepLink() }}</span>
+    </div>
+    <label for="dmmsg" class="small-label dm-label">{{ 'ui.pd.dmAdd' | translate }}</label>
+    <textarea id="dmmsg" class="note" rows="2" (input)="onDmMessage($event)" [placeholder]="'ui.pd.dmPh' | translate"></textarea>
+    <p class="dm-why">{{ 'ui.pd.dmWhy' | translate }}</p>
+    <button type="button" class="dk-btn dk-btn--block dk-btn--lg" (click)="copyDm()">
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="5" /><circle cx="12" cy="12" r="4" /></svg>
+      {{ (dmCopied() ? 'ui.pd.dmCopied' : 'ui.pd.dmCopy') | translate }}
+    </button>
+  </dk-bottom-sheet>
+
+  <!-- Review sheet -->
+  <dk-bottom-sheet [open]="reviewOpen()" [label]="'ui.pd.howWas' | translate" (closed)="closeReview()">
+    @if (reviewStep() !== 'done') {
+      <div class="sheet-head">
+        <p class="sheet-title"><dk-em [text]="'ui.pd.howWas' | translate" /></p>
+        <button type="button" class="x" (click)="closeReview()" [attr.aria-label]="'ui.common.close' | translate">×</button>
+      </div>
+      @if (auth.isLoggedIn()) {
+        <p class="rv-earn"><dk-coin [size]="18" /> {{ 'ui.pd.earnFor1' | translate }} <b>{{ 'ui.pd.plusCoins' | translate: { n: reviewCoins } }}</b> {{ 'ui.pd.earnFor2' | translate }}</p>
+      } @else {
+        <a class="rv-earn rv-earn--link" [routerLink]="link('login')"><dk-coin [size]="18" /> {{ 'ui.pd.signInToEarn' | translate: { n: reviewCoins } }}</a>
+      }
+      <div class="star-row" role="radiogroup" [attr.aria-label]="'ui.pd.rating' | translate">
+        @for (n of starList; track n) {
+          <button type="button" class="star-btn" role="radio" [attr.aria-checked]="stars() === n" [attr.aria-label]="'ui.common.starsOf5' | translate: { n: n }" (click)="pickStar(n)">
+            @for (k of [starAnim()]; track k) {
+              <svg [class]="starClass(n)" width="32" height="32" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.8l2.7 5.9 6.4.7-4.8 4.3 1.4 6.3L12 16.8 6.3 20l1.4-6.3L2.9 9.4l6.4-.7z" [attr.fill]="n <= stars() ? '#B8925A' : 'transparent'" stroke="#B8925A" stroke-width="1" stroke-linejoin="round" /></svg>
+            }
+          </button>
+        }
+      </div>
+      <p class="star-word">{{ starWord() | translate }}</p>
+      @if (!auth.isLoggedIn()) {
+        <label for="rvname" class="sr-only">{{ 'ui.pd.yourName' | translate }}</label>
+        <input id="rvname" class="pin rv-name" [value]="reviewName()" (input)="onReviewName($event)" [placeholder]="'ui.pd.yourName' | translate" autocomplete="given-name" />
+      }
+      <textarea class="rv-input" rows="3" maxlength="600" (input)="onReviewText($event)" [placeholder]="'ui.pd.reviewPh' | translate" [attr.aria-label]="'ui.pd.yourReview' | translate"></textarea>
+      <div class="chips">
+        @for (k of tagKeys; track k) {
+          <button type="button" class="chip" [class.chip--on]="reviewTags().includes(k)" [attr.aria-pressed]="reviewTags().includes(k)" (click)="toggleTag(k)">{{ reviewTags().includes(k) ? '✓' : '+' }} {{ k | translate }}</button>
+        }
+      </div>
+      @if (reviewError()) {
+        <p class="dk-field-error">{{ 'ui.pd.reviewError' | translate }}</p>
+      }
+      <button type="button" class="dk-btn dk-btn--block dk-btn--cta send" (click)="submitReview()" [disabled]="reviewStep() === 'sending'">
+        @if (reviewStep() === 'sending') {
+          {{ 'ui.pd.sending' | translate }}<span class="rv-dot">.</span><span class="rv-dot" style="animation-delay: 0.2s">.</span><span class="rv-dot" style="animation-delay: 0.4s">.</span>
+        } @else {
+          {{ 'ui.pd.sendReview' | translate }}
+        }
+      </button>
+      <p class="rv-fine">{{ 'ui.pd.reviewFine' | translate }}</p>
+    } @else {
+      <div class="thanks">
+        <div class="env-stage">
+          <svg class="rv-env env" width="150" height="110" viewBox="0 0 150 110" aria-hidden="true">
+            <rect x="8" y="22" width="134" height="84" rx="14" fill="#FFFDF9" stroke="#C9A9A6" stroke-width="1.5" />
+            <path d="M10 30 L75 72 L140 30" fill="none" stroke="#C9A9A6" stroke-width="1.5" stroke-linejoin="round" />
+            <path d="M12 104 L60 64 M138 104 L90 64" stroke="#E8DCD2" stroke-width="1.5" />
+            <rect x="34" y="6" width="82" height="44" rx="6" fill="#F3E3DE" />
+            <path d="M46 20h58M46 30h40" stroke="#C9A9A6" stroke-width="2" stroke-linecap="round" />
+          </svg>
+          <div class="rv-seal seal">
+            <svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.2 4.2L19 7" fill="none" stroke="#F6E2B4" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" /></svg>
+          </div>
+          <div class="spark-origin" aria-hidden="true">
+            @for (s of sparks; track s.a) {
+              <svg class="rv-spark" [style.--a]="s.a" [style.animation-delay]="s.d" viewBox="0 0 24 24"><path d="M12 2.8l2.7 5.9 6.4.7-4.8 4.3 1.4 6.3L12 16.8 6.3 20l1.4-6.3L2.9 9.4l6.4-.7z" [attr.fill]="s.gold ? '#B8925A' : '#8E1330'" /></svg>
+            }
+          </div>
+        </div>
+        <p class="rv-t1 thanks-title"><dk-em [text]="'ui.pd.thanksTitle' | translate" /></p>
+        <p class="rv-t2 thanks-sub">{{ 'ui.pd.thanksSub' | translate }}</p>
+        @if (auth.isLoggedIn()) {
+          <div class="rv-pill coin-pill">
+            @for (c of fallingCoins; track c.d) {
+              <span class="rv-coin" [style.--x]="c.x" [style.animation-delay]="c.d"><dk-coin [size]="22" /></span>
+            }
+            <dk-coin [size]="30" motion="drop" />
+            <span class="pill-txt"><span class="rv-num pill-num">+{{ reviewCoins }}</span> <span class="pill-unit">{{ 'ui.pd.dekoraCoins' | translate }}</span></span>
+          </div>
+          <p class="rv-t3 thanks-fine">{{ 'ui.pd.thanksFine' | translate }}</p>
+        }
+        <button type="button" class="rv-t4 dk-btn dk-btn--outline dk-btn--block dk-btn--cta see-mine" (click)="seeMine()">{{ 'ui.pd.seeMine' | translate }}</button>
+      </div>
+    }
+  </dk-bottom-sheet>
+} @else {
+  <div class="pd pd--loading" aria-busy="true">
+    <div class="gallery"><div class="photo ghost"></div></div>
+    <div class="details">
+      <div class="ghost-l" style="width: 30%"></div>
+      <div class="ghost-l ghost-l--big"></div>
+      <div class="ghost-l" style="width: 45%"></div>
+    </div>
+  </div>
 }
