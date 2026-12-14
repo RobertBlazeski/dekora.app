@@ -30,12 +30,9 @@ export const routes: Routes = [
       },
       { path: 'track', loadComponent: () => import('./pages/track/track').then((m) => m.Track) },
       { path: 'not-found', loadComponent: () => import('./pages/not-found/not-found').then((m) => m.NotFound) },
-      { path: 'login', loadComponent: () => import('./pages/login/login').then((m) => m.Login) },
-      { path: 'signup', loadComponent: () => import('./pages/signup/signup').then((m) => m.Signup) },
-      {
-        path: 'forgot-password',
-        loadComponent: () => import('./pages/forgot-password/forgot-password').then((m) => m.ForgotPassword),
-      },
+      { path: 'login', loadComponent: () => import('./pages/sign-in/sign-in').then((m) => m.SignIn), data: { mode: 'in' } },
+      { path: 'signup', loadComponent: () => import('./pages/sign-in/sign-in').then((m) => m.SignIn), data: { mode: 'new' } },
+      { path: 'forgot-password', loadComponent: () => import('./pages/sign-in/sign-in').then((m) => m.SignIn), data: { mode: 'reset' } },
       {
         path: 'reset-password',
         loadComponent: () => import('./pages/reset-password/reset-password').then((m) => m.ResetPassword),

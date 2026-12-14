@@ -1,5 +1,6 @@
 import { Component, computed, inject, signal } from '@angular/core';
-import { ActivatedRoute } from '@angular/router';
+import { ActivatedRoute, RouterLink, RouterLinkActive } from '@angular/router';
+import { TranslatePipe } from '../../../i18n/translate.pipe';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { map } from 'rxjs';
 import { ContactInfoApi } from '../../../core/api/faq.api';
@@ -14,7 +15,7 @@ const DOCS: Record<string, Record<string, LegalDoc>> = {
 
 @Component({
   selector: 'app-legal-page',
-  imports: [],
+  imports: [RouterLink, RouterLinkActive, TranslatePipe],
   templateUrl: './legal-page.html',
   styleUrl: './legal-page.scss',
 })
@@ -32,6 +33,8 @@ export class LegalPage {
   // stay static/prerenderable-in-spirit while never going stale against the real contact info.
   private readonly email = signal('hello@dekora.mk');
   private readonly phone = signal('');
+  protected readonly contactEmail = this.email.asReadonly();
+  protected readonly contactPhone = this.phone.asReadonly();
 
   constructor() {
     this.contactInfoApi.get().subscribe((info) => {
