@@ -1,181 +1,223 @@
-import { isPlatformBrowser } from '@angular/common';
-import { Component, DestroyRef, PLATFORM_ID, computed, inject, signal } from '@angular/core';
+import { Component, computed, inject, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
-import { Category, HomepageContent, ProductListItem, resolveAssetUrl, resolveLocalizedText, resolveProductName } from '@dekora/shared';
+import {
+  Category,
+  HomepageContent,
+  ProductListItem,
+  ReviewAdmin,
+  resolveAssetUrl,
+  resolveLocalizedText,
+  resolveProductName,
+} from '@dekora/shared';
+import { BalloonPreview, Coin, EmText, Marquee, ProductCard, RibbonPreview, injectCountdown } from '@dekora/ui';
 import { environment } from '../../../environments/environment';
 import { BusinessRulesApi } from '../../core/api/business-rules.api';
 import { CategoriesApi } from '../../core/api/categories.api';
 import { HomepageContentApi } from '../../core/api/homepage-content.api';
 import { ProductsApi } from '../../core/api/products.api';
+import { ReviewsApi } from '../../core/api/reviews.api';
 import { AuthService } from '../../core/auth/auth.service';
-import { ProductCarousel } from '../../components/product-carousel/product-carousel';
+import { INSTAGRAM_DM_URL, INSTAGRAM_HANDLE, INSTAGRAM_URL } from '../../core/brand';
 import { RevealOnScrollDirective } from '../../core/reveal/reveal-on-scroll.directive';
+import { WishlistService } from '../../core/wishlist/wishlist.service';
 import { TranslatePipe } from '../../i18n/translate.pipe';
 import { TranslationService } from '../../i18n/translation.service';
 
+/** Valentine's 2027: Friday 12 February is the last home-delivery day (14 Feb is a Sunday). */
+const VALENTINE_LAST_DELIVERY = '2027-02-12T00:00:00';
+const VALENTINE_BLOCK_FROM = '2026-12-01T00:00:00';
+
+const TINTS = ['#D9C3B8', '#E6D6CC', '#CFB5AA', '#EADDD3', '#D3BCB1', '#E2CFC6', '#CDB3A8', '#E9DCD3'];
+
+/** Home (prototype Home.dc.html) — all sections, in the prototype's order. */
 @Component({
   selector: 'app-home',
-  imports: [TranslatePipe, ProductCarousel, RouterLink, RevealOnScrollDirective],
+  imports: [TranslatePipe, RouterLink, RevealOnScrollDirective, Marquee, ProductCard, Coin, RibbonPreview, BalloonPreview, EmText],
   templateUrl: './home.html',
   styleUrl: './home.scss',
 })
 export class Home {
-  private readonly homepageContentApi = inject(HomepageContentApi);
   private readonly productsApi = inject(ProductsApi);
-  private readonly categoriesApi = inject(CategoriesApi);
-  private readonly businessRulesApi = inject(BusinessRulesApi);
   protected readonly auth = inject(AuthService);
   protected readonly translation = inject(TranslationService);
+  protected readonly wishlist = inject(WishlistService);
 
-  // Owner-editable via the admin dashboard; null until the request resolves, at which
-  // point the template falls back to the translated default copy.
+  protected readonly dmUrl = INSTAGRAM_DM_URL;
+  protected readonly igUrl = INSTAGRAM_URL;
+  protected readonly igHandle = INSTAGRAM_HANDLE;
+  protected readonly tints = TINTS;
+
   protected readonly content = signal<HomepageContent | null>(null);
-  protected readonly trending = signal<ProductListItem[]>([]);
-  protected readonly trendingLoading = signal(true);
-
-  protected readonly featuredProduct = computed(() => this.content()?.featuredProduct ?? null);
-
-  protected readonly featuredProductName = computed(() => {
-    const p = this.featuredProduct();
-    return p ? resolveProductName(this.translation.currentLocale(), p) : '';
-  });
-
-  protected readonly featuredProductLink = computed(() => {
-    const p = this.featuredProduct();
-    return p ? ['/', this.translation.currentLocale(), 'product', p.id] : null;
-  });
-
-  // Falls back to the untranslated Macedonian text (or, for title/subtitle, the i18n default
-  // copy) whenever the owner hasn't set a translation for the current locale.
-  protected readonly displayBannerTitle = computed(() => {
-    const c = this.content();
-    if (!c?.bannerTitle) return this.translation.translate('home.title');
-    return resolveLocalizedText(this.translation.currentLocale(), c.bannerTitle, c.bannerTitleEn, c.bannerTitleSq);
-  });
-
-  protected readonly displayBannerSubtitle = computed(() => {
-    const c = this.content();
-    if (!c?.bannerSubtitle) return this.translation.translate('home.subtitle');
-    return resolveLocalizedText(this.translation.currentLocale(), c.bannerSubtitle, c.bannerSubtitleEn, c.bannerSubtitleSq);
-  });
-
-  protected readonly displayBannerCtaLabel = computed(() => {
-    const c = this.content();
-    if (!c?.bannerCtaLabel) return this.translation.translate('home.defaultCtaLabel');
-    return resolveLocalizedText(this.translation.currentLocale(), c.bannerCtaLabel, c.bannerCtaLabelEn, c.bannerCtaLabelSq);
-  });
-
-  protected readonly displayPromoBannerText = computed(() => {
-    const c = this.content();
-    if (!c?.promoBannerText) return '';
-    return resolveLocalizedText(this.translation.currentLocale(), c.promoBannerText, c.promoBannerTextEn, c.promoBannerTextSq);
-  });
-
-  // Falls back to the custom banner photo only when no product is featured.
-  protected readonly heroImageUrl = computed(() => {
-    const featured = this.featuredProduct();
-    if (featured) return resolveAssetUrl(environment.apiUrl, featured.primaryImageUrl);
-    return resolveAssetUrl(environment.apiUrl, this.content()?.bannerImageUrl ?? null);
-  });
-
-  // Ticks once a second so the countdown next to the promo strip stays live. The banner always
-  // has a countdown — either the owner's own end time, or the server's rolling default cycle —
-  // so this label is only ever null before the first content load.
-  protected readonly promoCountdown = signal<string | null>(null);
-
-  protected readonly promoBannerHref = computed(() => {
-    const link = this.content()?.promoBannerLink?.trim();
-    if (!link) return null;
-    if (/^https?:\/\//i.test(link)) return link;
-    return `/${this.translation.currentLocale()}${link.startsWith('/') ? link : '/' + link}`;
-  });
-
-  // The owner enters this as a plain path (e.g. "/shop"). Left as-is it would navigate to a
-  // bare, locale-less URL — which the :lang route guard rejects and silently redirects to the
-  // default locale, discarding whatever language the visitor was actually on. Absolute
-  // (http/https) links pass through untouched in case the owner links somewhere external.
-  protected readonly primaryCtaLink = computed(() => {
-    const link = this.content()?.bannerCtaLink?.trim() || '/shop';
-    if (/^https?:\/\//i.test(link)) return link;
-    return `/${this.translation.currentLocale()}${link.startsWith('/') ? link : '/' + link}`;
-  });
-
-  // A fixed rotation of the site's accent tones — cycles round however many categories exist
-  // (including ones the owner adds later) so every tile still gets a deliberate color even
-  // before it has a representative product photo.
-  private static readonly TILE_TONES = ['coral', 'rose', 'lilac', 'success', 'ink'];
-
+  protected readonly picks = signal<ProductListItem[]>([]);
+  protected readonly allProducts = signal<ProductListItem[]>([]);
   protected readonly categories = signal<Category[]>([]);
-  protected readonly occasionTiles = computed(() => this.buildTiles(this.categories().filter((c) => !c.isProductType)));
-  protected readonly typeTiles = computed(() => this.buildTiles(this.categories().filter((c) => c.isProductType)));
+  protected readonly reviews = signal<ReviewAdmin[]>([]);
+  protected readonly coinMinimum = signal(300);
+  protected readonly coinValue = signal(0.6);
 
-  private buildTiles(categories: Category[]) {
-    return categories.map((category, i) => ({
-      category,
-      tone: Home.TILE_TONES[i % Home.TILE_TONES.length],
-      imageUrl: resolveAssetUrl(environment.apiUrl, category.sampleImageUrl),
-    }));
-  }
+  protected readonly locale = this.translation.currentLocale;
 
-  // Prefers the category's own nameEn/nameSq (settable from the admin dashboard) over the
-  // original 5 categories' hardcoded i18n keys, which stay as the fallback for those five so
-  // nothing regresses for categories nobody's bothered to add a translation to yet. A category
-  // with neither just shows its raw name.
-  protected categoryLabel(category: Category): string {
-    const resolved = resolveProductName(this.translation.currentLocale(), category);
-    if (resolved !== category.name) return resolved;
+  // ---------- Hero ----------
+  protected readonly heroTitle = computed(() => {
+    const c = this.content();
+    return c?.bannerTitle ? resolveLocalizedText(this.locale(), c.bannerTitle, c.bannerTitleEn, c.bannerTitleSq) : this.t('ui.home.heroTitle');
+  });
+  /** Owner's banner sub line (Storefront › Home page banner › small line); shown under the headline. */
+  protected readonly heroSub = computed(() => {
+    const c = this.content();
+    return c?.bannerSubtitle ? resolveLocalizedText(this.locale(), c.bannerSubtitle, c.bannerSubtitleEn, c.bannerSubtitleSq) : '';
+  });
+  protected readonly heroCta = computed(() => {
+    const c = this.content();
+    return c?.bannerCtaLabel ? resolveLocalizedText(this.locale(), c.bannerCtaLabel, c.bannerCtaLabelEn, c.bannerCtaLabelSq) : this.t('ui.home.heroCta');
+  });
+  protected readonly heroCtaLink = computed(() => this.localPath(this.content()?.bannerCtaLink?.trim() || '/shop'));
+  protected readonly heroImage = computed(() => {
+    const c = this.content();
+    return this.img(c?.bannerImageUrl ?? c?.featuredProduct?.primaryImageUrl ?? null);
+  });
 
-    const translated = this.translation.translate('categories.' + category.name);
-    return translated === 'categories.' + category.name ? category.name : translated;
-  }
+  // ---------- Hero product ("The one everyone's ordering") ----------
+  protected readonly heroProduct = computed(() => {
+    const f = this.content()?.featuredProduct;
+    if (f) {
+      const full = this.allProducts().find((p) => p.id === f.id);
+      return {
+        id: f.id,
+        name: resolveProductName(this.locale(), f),
+        image: this.img(f.primaryImageUrl),
+        price: f.lowestPrice,
+        discount: full?.isDiscounted ? full.discountPercent : null,
+      };
+    }
+    const p = this.picks()[0];
+    return p
+      ? { id: p.id, name: this.name(p), image: this.img(p.primaryImageUrl), price: p.lowestPrice, discount: p.isDiscounted ? p.discountPercent : null }
+      : null;
+  });
 
-  // Logged-in visitors already have an account — pushing "create an account" at them is dead
-  // copy, so this section becomes a live points-status readout instead. Logged-out visitors
-  // still see the original pitch, since the server has no way to know whether they already have
-  // an account on another device.
-  protected readonly pointsRedemptionMinimum = signal(300);
-  protected readonly pointsRedemptionValue = signal(0.6);
-  protected readonly currentPoints = computed(() => this.auth.currentUser()?.points ?? 0);
-  protected readonly pointsStillNeeded = computed(() =>
-    Math.max(0, this.pointsRedemptionMinimum() - this.currentPoints()),
-  );
-  protected readonly canRedeemPoints = computed(() => this.currentPoints() >= this.pointsRedemptionMinimum());
-  protected readonly redemptionDiscountAmount = computed(() =>
-    Math.round(this.pointsRedemptionMinimum() * this.pointsRedemptionValue()),
-  );
+  // ---------- Categories ----------
+  protected readonly types = computed(() => this.categories().filter((c) => c.isProductType));
+  protected readonly occasions = computed(() => this.categories().filter((c) => !c.isProductType));
+  /** First three types are the illustrated tiles; any others become burgundy tiles. */
+  protected readonly typeTiles = computed(() => this.types().slice(0, 3));
+  protected readonly typeExtra = computed(() => this.types().slice(3));
+
+  // ---------- Personalised demo ----------
+  protected readonly demoName = signal('');
+  protected readonly demoShown = computed(() => this.demoName().trim() || 'Ana');
+
+  // ---------- Valentine block ----------
+  protected readonly valentineActive = computed(() => {
+    const now = this.now();
+    return now >= new Date(VALENTINE_BLOCK_FROM).getTime() && now < new Date(VALENTINE_LAST_DELIVERY).getTime();
+  });
+  private readonly valCd = injectCountdown(() => VALENTINE_LAST_DELIVERY);
+  private now = () => Date.now();
+  protected readonly clock = computed(() => {
+    const c = this.valCd();
+    return [
+      { v: String(c.days), l: 'ui.home.days' },
+      { v: c.hours, l: 'ui.home.hours' },
+      { v: c.minutes, l: 'ui.home.min' },
+      { v: c.seconds, l: 'ui.home.sec' },
+    ];
+  });
+
+  // ---------- Coins ----------
+  protected readonly points = computed(() => this.auth.currentUser()?.points ?? 0);
+
+  // ---------- Instagram grid (the shop's own photos) ----------
+  protected readonly gramPhotos = computed(() => {
+    const withPhoto = this.allProducts().filter((p) => p.primaryImageUrl);
+    // Full rows only (3 per row on phones, 6 on computers) so the grid never looks broken.
+    const n = withPhoto.length >= 6 ? 6 : withPhoto.length >= 3 ? 3 : 0;
+    return withPhoto.slice(0, n).map((p) => ({ id: p.id, src: this.img(p.primaryImageUrl), alt: this.name(p) }));
+  });
 
   constructor() {
-    this.homepageContentApi.get().subscribe((content) => this.content.set(content));
-    this.productsApi.getTrending().subscribe((products) => {
-      this.trending.set(products);
-      this.trendingLoading.set(false);
+    inject(HomepageContentApi).get().subscribe({ next: (c) => this.content.set(c), error: () => {} });
+    this.productsApi.getTrending(12).subscribe({ next: (p) => this.picks.set(p), error: () => {} });
+    this.productsApi.getAll().subscribe({ next: (p) => this.allProducts.set(p), error: () => {} });
+    inject(CategoriesApi).getAll().subscribe({
+      next: (c) => this.categories.set([...c].sort((a, b) => a.sortOrder - b.sortOrder)),
+      error: () => {},
     });
-    this.categoriesApi.getAll().subscribe((categories) => this.categories.set(categories));
-    this.businessRulesApi.get().subscribe((rules) => {
-      this.pointsRedemptionMinimum.set(rules.pointsRedemptionMinimum);
-      this.pointsRedemptionValue.set(rules.pointsRedemptionValue);
+    inject(ReviewsApi).getRecent(8).subscribe({ next: (r) => this.reviews.set(r), error: () => {} });
+    inject(BusinessRulesApi).get().subscribe({
+      next: (r) => {
+        this.coinMinimum.set(r.pointsRedemptionMinimum);
+        this.coinValue.set(r.pointsRedemptionValue);
+      },
+      error: () => {},
     });
+  }
 
-    if (isPlatformBrowser(inject(PLATFORM_ID))) {
-      const tick = () => {
-        const endsAt = this.content()?.effectivePromoBannerEndsAt;
-        this.promoCountdown.set(endsAt ? formatCountdown(new Date(endsAt).getTime() - Date.now()) : null);
-      };
-      tick();
-      const timer = setInterval(tick, 1000);
-      inject(DestroyRef).onDestroy(() => clearInterval(timer));
-    }
+  protected t(key: string, params?: Record<string, string | number>): string {
+    return this.translation.translate(key, params);
+  }
+
+  protected link(...parts: (string | number)[]): (string | number)[] {
+    return ['/', this.locale(), ...parts];
+  }
+
+  protected catQuery(c: Category): Record<string, string> {
+    return { category: c.name };
+  }
+
+  protected catName(c: Category): string {
+    return resolveProductName(this.locale(), c);
+  }
+
+  protected name(p: ProductListItem): string {
+    return resolveProductName(this.locale(), p);
+  }
+
+  protected img(url: string | null | undefined): string | null {
+    return resolveAssetUrl(environment.apiUrl, url ?? null);
+  }
+
+  protected price(n: number): string {
+    return this.t('ui.common.price', { price: formatDen(n) });
+  }
+
+  protected oldPrice(p: ProductListItem): string | null {
+    return p.isDiscounted && p.basePrice > p.lowestPrice ? this.t('ui.common.price', { price: formatDen(p.basePrice) }) : null;
+  }
+
+  protected tag(p: ProductListItem): string | null {
+    if (p.soldOut) return this.t('ui.common.soldOut');
+    if (p.isDiscounted && p.discountPercent) return `−${p.discountPercent}%`;
+    if (p.isFeatured) return this.t('ui.common.bestseller');
+    return null;
+  }
+
+  protected toggleSave(p: ProductListItem): void {
+    this.wishlist.toggle(p.id);
+  }
+
+  protected onDemoInput(e: Event): void {
+    this.demoName.set((e.target as HTMLInputElement).value);
+  }
+
+  protected stars(n: number): string {
+    return '★★★★★'.slice(0, Math.round(n)) + '☆☆☆☆☆'.slice(0, 5 - Math.round(n));
+  }
+
+  protected firstName(full: string): string {
+    return (full || '').trim().split(/\s+/)[0] || full;
+  }
+
+  private localPath(raw: string): string {
+    if (/^https?:\/\//i.test(raw)) return raw;
+    return `/${this.locale()}${raw.startsWith('/') ? raw : '/' + raw}`;
+  }
+
+  protected isExternal(url: string): boolean {
+    return /^https?:\/\//i.test(url);
   }
 }
 
-function formatCountdown(msRemaining: number): string {
-  const totalSeconds = Math.max(0, Math.floor(msRemaining / 1000));
-  const days = Math.floor(totalSeconds / 86400);
-  const hours = Math.floor((totalSeconds % 86400) / 3600);
-  const minutes = Math.floor((totalSeconds % 3600) / 60);
-  const seconds = totalSeconds % 60;
-  const pad = (n: number) => String(n).padStart(2, '0');
-
-  if (days > 0) return `${days}d ${pad(hours)}h ${pad(minutes)}m`;
-  return `${pad(hours)}:${pad(minutes)}:${pad(seconds)}`;
+export function formatDen(n: number): string {
+  return Math.round(n).toLocaleString('en-US').replace(/,/g, ',');
 }

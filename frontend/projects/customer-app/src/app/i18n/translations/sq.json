@@ -1,5 +1,15 @@
 {
-  "nav": { "shop": "Dyqani", "wishlist": "Të preferuarat", "faq": "Pyetje të shpeshta", "signIn": "Identifikohu", "myAccount": "Llogaria ime", "cart": "Shporta", "trackOrder": "Ndiq porosinë", "searchPlaceholder": "Kërko sipas emrit, etiketës ose rastit — provo 'bebe' ose 'ditëlindje'", "seeAllResultsFor": "Shiko të gjitha rezultatet për \"{{term}}\"" },
+  "nav": {
+    "shop": "Dyqani",
+    "wishlist": "Të preferuarat",
+    "faq": "Pyetje të shpeshta",
+    "signIn": "Identifikohu",
+    "myAccount": "Llogaria ime",
+    "cart": "Shporta",
+    "trackOrder": "Ndiq porosinë",
+    "searchPlaceholder": "Kërko sipas emrit, etiketës ose rastit — provo 'bebe' ose 'ditëlindje'",
+    "seeAllResultsFor": "Shiko të gjitha rezultatet për \"{{term}}\""
+  },
   "footer": {
     "tagline": "Tetovë, Maqedoni e Veriut · Dhurata të bëra me dorë që nga 2025",
     "faqAndContact": "Pyetje të shpeshta & kontakt",
@@ -32,15 +42,44 @@
     "pointsBalanceProgress": "Fito edhe {{needed}} pikë për të shkyçur uljen e parë prej {{amount}} ден.",
     "shopNow": "Bli tani"
   },
-  "shop": { "title": "Dyqani", "subtitle": "Shfleto sipas kategorisë, ngjyrës dhe rastit." },
-  "productDetail": { "title": "Produkti", "subtitle": "Zgjidh madhësinë, ngjyrën dhe shtesat.", "alsoOrdered": "Klientët gjithashtu porosisin" },
-  "cart": { "title": "Shporta", "subtitle": "Rishiko artikujt para porosisë." },
-  "checkout": { "title": "Përfundo porosinë", "subtitle": "Detajet e dërgesës dhe mënyra e pagesës." },
-  "login": { "title": "Identifikohu", "subtitle": "Mirë se erdhe përsëri." },
-  "signup": { "title": "Krijo llogari", "subtitle": "Bashkohu për të fituar pikë me çdo porosi." },
-  "profile": { "title": "Profili", "subtitle": "Bilanci i pikëve dhe historiku i porosive." },
-  "wishlist": { "title": "Të preferuarat", "subtitle": "Produktet që ke ruajtur për më vonë.", "empty": "Ende asgjë e ruajtur." },
-  "wishlistToast": { "added": "Shtuar te të preferuarat", "removed": "Hequr nga të preferuarat" },
+  "shop": {
+    "title": "Dyqani",
+    "subtitle": "Shfleto sipas kategorisë, ngjyrës dhe rastit."
+  },
+  "productDetail": {
+    "title": "Produkti",
+    "subtitle": "Zgjidh madhësinë, ngjyrën dhe shtesat.",
+    "alsoOrdered": "Klientët gjithashtu porosisin"
+  },
+  "cart": {
+    "title": "Shporta",
+    "subtitle": "Rishiko artikujt para porosisë."
+  },
+  "checkout": {
+    "title": "Përfundo porosinë",
+    "subtitle": "Detajet e dërgesës dhe mënyra e pagesës."
+  },
+  "login": {
+    "title": "Identifikohu",
+    "subtitle": "Mirë se erdhe përsëri."
+  },
+  "signup": {
+    "title": "Krijo llogari",
+    "subtitle": "Bashkohu për të fituar pikë me çdo porosi."
+  },
+  "profile": {
+    "title": "Profili",
+    "subtitle": "Bilanci i pikëve dhe historiku i porosive."
+  },
+  "wishlist": {
+    "title": "Të preferuarat",
+    "subtitle": "Produktet që ke ruajtur për më vonë.",
+    "empty": "Ende asgjë e ruajtur."
+  },
+  "wishlistToast": {
+    "added": "Shtuar te të preferuarat",
+    "removed": "Hequr nga të preferuarat"
+  },
   "faq": {
     "title": "Pyetje të shpeshta",
     "subtitle": "Pyetje për dërgesën, pagesën dhe pikët.",
@@ -72,13 +111,19 @@
     "Graduation": "Diplomim",
     "JustBecause": "Thjesht ashtu"
   },
-  "shopFilters": { "allCategories": "Të gjitha kategoritë", "searchPlaceholder": "Kërko produkte…", "noResults": "Asnjë produkt nuk përputhet me kërkimin.", "seeAll": "Shiko të gjitha", "scrollLeft": "Majtas", "scrollRight": "Djathtas" },
+  "shopFilters": {
+    "allCategories": "Të gjitha kategoritë",
+    "searchPlaceholder": "Kërko produkte…",
+    "noResults": "Asnjë produkt nuk përputhet me kërkimin.",
+    "seeAll": "Shiko të gjitha",
+    "scrollLeft": "Majtas",
+    "scrollRight": "Djathtas"
+  },
   "product": {
     "soldOut": "I shitur",
     "bestseller": "Më i shituri",
     "sale": "Zbritje",
     "orderNow": "Porosit tani",
-
     "size": "Madhësia",
     "color": "Ngjyra",
     "boxColor": "Ngjyra e kutisë",
@@ -225,5 +270,105 @@
     "Shipped": "Dërguar",
     "Delivered": "Dorëzuar",
     "Cancelled": "Anuluar"
+  },
+  "ui": {
+    "brand": {
+      "where": "Tetovë · vetëm online",
+      "whereShort": "Tetovë · vetëm online · @dekora.mk"
+    },
+    "header": {
+      "menu": "Menyja",
+      "closeMenu": "Mbyll menynë",
+      "search": "Kërko",
+      "saved": "Dhuratat e ruajtura",
+      "bag": "Shporta",
+      "categories": "Kategoritë"
+    },
+    "nav": {
+      "shop": "Dyqani",
+      "trackOrder": "Gjurmo porosinë",
+      "faqContact": "Pyetje dhe kontakt",
+      "signIn": "Hyr",
+      "account": "Llogaria ime",
+      "terms": "Kushtet",
+      "privacy": "Privatësia",
+      "returns": "Kthimet"
+    },
+    "menu": {
+      "shop": "Dyqani",
+      "allGifts": "Të gjitha dhuratat",
+      "you": "Ju",
+      "saved": "Dhuratat e ruajtura",
+      "track": "Gjurmo porosinë time",
+      "account": "Llogaria dhe monedhat",
+      "signIn": "Hyr",
+      "help": "Ndihmë dhe kontakt",
+      "messageUs": "Na shkruani në Instagram"
+    },
+    "search": {
+      "label": "Kërko dhurata",
+      "placeholder": "Kërko buqeta, balona, kuti…",
+      "popular": "Më të kërkuarat tani",
+      "results": "Rezultatet",
+      "none": "Nuk gjetëm asgjë. Provoni një fjalë tjetër, ose na shkruani dhe do ta bëjmë.",
+      "seeAll": "Të gjitha rezultatet për “{{term}}”"
+    },
+    "common": {
+      "cancel": "Anulo",
+      "fromPrice": "nga {{price}} ден",
+      "price": "{{price}} ден",
+      "seeAll": "Shiko të gjitha",
+      "save": "Ruaj",
+      "saved": "E ruajtur",
+      "soldOut": "E shitur",
+      "bestseller": "Më e shitura",
+      "freeUntil": "Falas deri më 14 shkurt",
+      "starsOf5": "{{n}} nga 5 yje"
+    },
+    "footer": {
+      "motto1": "Çdo dhuratë",
+      "motto2": "tregon një histori.",
+      "shipping": "Dërgojmë në gjithë Maqedoninë e Veriut me ELS Kargo, për 3–7 ditë. Në Tetovë, marrjen e dhuratës e rregullojmë me ju në telefon.",
+      "language": "Gjuha"
+    },
+    "home": {
+      "heroEyebrow": "Punuar me dorë në Tetovë",
+      "heroTitle": "Dhurata për të cilat do të *flasin* gjatë.",
+      "heroCta": "Bli dhurata",
+      "dmUs": "Na shkruani",
+      "oneEveryone": "Ajo që e porosisin të gjithë",
+      "heroProductLine": "Personalizoni shiritin me një emër, shtoni një balonë dhe një kartolinë të shkruar me dorë.",
+      "chipRibbon": "Tekst në shirit",
+      "chipBalloon": "Balonë shtesë",
+      "chipCard": "Kartolinë",
+      "makeItTheirs": "Bëjeni të tyren",
+      "topPicks": "Zgjedhjet *tona*",
+      "shopByType": "Bli sipas *llojit*",
+      "personalEyebrow": "E personalizuar për ta",
+      "personalTitle": "Emri i tyre në *vinil*, në shirit ose në balonë.",
+      "tryIt": "Provojeni: shkruani një emër",
+      "ribbonDemo": "Gëzuar Shën Valentinin, {{name}}",
+      "onBouquets": "Në buqeta dhe kuti",
+      "onBalloons": "Te setet me balona, mbishkrimi vendoset mbi vetë balonën",
+      "personalFoot": "Buqetat dhe kutitë marrin mbishkrim në shirit, setet me balona direkt në balonë. Falas deri më 14 shkurt, pastaj 100 ден.",
+      "everyOccasion": "Për çdo *rast*",
+      "valEyebrow": "Shën Valentini · porositni herët",
+      "valTitle": "Sa më herët të porositni, aq më *i qetë* është 14 shkurti.",
+      "valCopy": "Dërgojmë me ELS Kargo për 3–7 ditë. Dita e fundit e dërgesës në shtëpi para Shën Valentinit është e premte, 12 shkurt, prandaj porositni herët.",
+      "valTimer": "Koha e mbetur deri në ditën e fundit të dërgesës në shtëpi",
+      "days": "ditë",
+      "hours": "orë",
+      "min": "min",
+      "sec": "sek",
+      "shopValentines": "Dhurata për Shën Valentinin",
+      "kindWords": "Fjalë të *ngrohta*",
+      "coinsTitle": "Mblidhni *monedha Dekora*",
+      "coinsSub": "Çdo porosi dhe vlerësim sjell monedha. Përdorini për dhuratën e radhës.",
+      "coinsBalance": "Keni {{n}} monedha. Çdo porosi dhe vlerësim sjell të tjera.",
+      "coinsJoin": "Bashkohu",
+      "coinsSee": "Monedhat e mia",
+      "onInstagram": "Në *Instagram*",
+      "preferDm": "Preferoni të porositni me mesazh? Na shkruani"
+    }
   }
 }

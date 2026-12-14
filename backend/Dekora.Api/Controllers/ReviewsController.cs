@@ -71,6 +71,25 @@ public class ReviewsController(DekoraDbContext db) : ControllerBase
         return Ok(reviews);
     }
 
+    // Home page "Kind words": the newest written 4–5 star reviews across the shop, with the
+    // product name. Public; capped so the home page stays light.
+    [HttpGet("api/reviews/recent")]
+    [AllowAnonymous]
+    public async Task<ActionResult<IReadOnlyList<ReviewAdminDto>>> GetRecent([FromQuery] int take = 8)
+    {
+        take = Math.Clamp(take, 1, 20);
+        var reviews = await db.Reviews
+            .AsNoTracking()
+            .Include(r => r.Product)
+            .Where(r => r.Rating >= 4 && r.Text != "")
+            .OrderByDescending(r => r.CreatedAt)
+            .Take(take)
+            .Select(r => new ReviewAdminDto(r.Id, r.ProductId, r.Product!.Name, r.ReviewerName, r.Rating, r.Text, r.CreatedAt))
+            .ToListAsync();
+
+        return Ok(reviews);
+    }
+
     // Admin moderation surface — every review across every product, newest first, for the
     // admin's Reviews page.
     [HttpGet("api/reviews")]
