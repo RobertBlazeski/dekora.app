@@ -1,0 +1,310 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Dekora home (phone)</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,400;0,500;1,400;1,500&family=Instrument+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+a{color:#2B1E21}a:hover{color:#8E1330}
+.hm-x::-webkit-scrollbar{display:none}
+@keyframes hmMarq{from{transform:translateX(0)}to{transform:translateX(-50%)}}
+@keyframes hmDraw{from{stroke-dashoffset:900}to{stroke-dashoffset:0}}
+@keyframes hmRise{from{opacity:0;transform:translateY(18px)}to{opacity:1;transform:none}}
+@keyframes hmSway{0%,100%{transform:rotate(-3deg)}50%{transform:rotate(3deg)}}
+@keyframes hmBob{0%,100%{transform:translateY(0)}50%{transform:translateY(-8px)}}
+.hm-marq{display:flex;gap:12px;width:max-content;animation:hmMarq 34s linear infinite}
+.hm-marq:hover{animation-play-state:paused}
+.hm-draw path{stroke-dasharray:900;animation:hmDraw 2.2s .3s cubic-bezier(.6,0,.2,1) both}
+.hm-rise{animation:hmRise .9s cubic-bezier(.2,.8,.2,1) both}
+.hm-sway{transform-origin:50% 100%;animation:hmSway 4s ease-in-out infinite}
+.hm-bob{animation:hmBob 3.4s ease-in-out infinite}
+.hm-tile{transition:transform .35s cubic-bezier(.2,.8,.2,1)}
+.hm-tile:active{transform:scale(.97)}
+.hm-in{width:100%;box-sizing:border-box;height:50px;border-radius:14px;border:1px solid #CDBDB2;background:#FFFDF9;padding:0 16px;font-family:'Playfair Display',serif;font-style:italic;font-size:19px;color:#5A1A2A;outline:none}
+.hm-in:focus{border-color:#8E1330;box-shadow:0 0 0 3px rgba(142,19,48,.12)}
+
+@keyframes hrtPop{0%{transform:scale(1)}25%{transform:scale(.72)}60%{transform:scale(1.28)}100%{transform:scale(1)}}
+@keyframes hrtRing{0%{transform:scale(.4);opacity:.9}100%{transform:scale(1.7);opacity:0}}
+@keyframes hrtDot{0%{transform:rotate(var(--a)) translateY(0) scale(1);opacity:1}100%{transform:rotate(var(--a)) translateY(-19px) scale(.2);opacity:0}}
+.hrt{position:relative;border:0;cursor:pointer;display:flex;align-items:center;justify-content:center;-webkit-tap-highlight-color:transparent}
+.hrt svg{transition:transform .2s}
+.hrt-on svg{animation:hrtPop .5s cubic-bezier(.3,1.5,.5,1)}
+.hrt-fx{position:absolute;inset:0;pointer-events:none}
+.hrt-ring{position:absolute;inset:4px;border-radius:50%;border:2px solid #8E1330;animation:hrtRing .5s ease-out forwards}
+.hrt-dot{position:absolute;left:50%;top:50%;width:5px;height:5px;margin:-2.5px;border-radius:50%;background:#8E1330;animation:hrtDot .55s ease-out forwards}
+.hrt-dot:nth-child(odd){background:#C9A36A}
+
+@keyframes coinSpin{0%{transform:rotateY(0)}100%{transform:rotateY(360deg)}}
+@keyframes coinShine{0%,70%{transform:translateX(-140%) rotate(25deg)}100%{transform:translateX(140%) rotate(25deg)}}
+@keyframes coinDrop{0%{transform:translateY(-14px) scale(.6);opacity:0}60%{transform:translateY(2px) scale(1.08);opacity:1}100%{transform:none}}
+.dk-coin{display:inline-block;vertical-align:-3px;flex:none}
+.dk-coin-spin{animation:coinSpin 2.4s cubic-bezier(.5,0,.5,1) infinite;transform-style:preserve-3d}
+.dk-coin-drop{animation:coinDrop .6s cubic-bezier(.3,1.4,.5,1) both}
+@keyframes hmDrawer{from{transform:translateX(-100%)}to{transform:none}}
+@keyframes hmDrop{from{transform:translateY(-100%)}to{transform:none}}
+@keyframes hmFade{from{opacity:0}to{opacity:1}}
+@keyframes hmItem{from{opacity:0;transform:translateX(-14px)}to{opacity:1;transform:none}}
+.hm-drawer{animation:hmDrawer .45s cubic-bezier(.16,1,.3,1)}
+.hm-search{animation:hmDrop .4s cubic-bezier(.16,1,.3,1)}
+.hm-scrim{animation:hmFade .3s ease}
+.hm-mi{animation:hmItem .4s cubic-bezier(.2,.8,.2,1) both}
+</style>
+</helmet>
+<div style="width:390px;background:#F7F1EA;color:#2B1E21;font-family:'Instrument Sans',sans-serif">
+
+  <div style="background:#8E1330;color:#F7F1EA;padding:9px 14px;display:flex;align-items:center;justify-content:center;gap:10px;font-size:12px">
+    <span>Valentine's early orders · [X]% off</span>
+    <span style="background:rgba(247,241,234,.16);border-radius:999px;padding:3px 10px;font-variant-numeric:tabular-nums;letter-spacing:.04em">{{countdown}}</span>
+  </div>
+
+  <div style="position:sticky;top:0;z-index:30;background:rgba(247,241,234,.96);-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);">
+  <header style="display:flex;align-items:center;padding:8px 6px 4px">
+    <button aria-label="Menu" onClick="{{openMenu}}" style="cursor:pointer;width:44px;height:44px;border:0;background:transparent;display:flex;align-items:center;justify-content:center"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#2B1E21" stroke-width="1.5" stroke-linecap="round" aria-hidden="true"><path d="M3 8h18M3 16h12"/></svg></button>
+    <button aria-label="Search" onClick="{{openSearch}}" style="cursor:pointer;width:44px;height:44px;border:0;background:transparent;display:flex;align-items:center;justify-content:center"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#2B1E21" stroke-width="1.5" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="6.5"/><path d="M16 16l4 4"/></svg></button>
+    <div style="flex:1;display:flex;justify-content:center"><img src="../assets/logos/dekora_wordmark.png" alt="dekora" style="height:30px"></div>
+    <a href="Wishlist.dc.html" aria-label="Wishlist" style="width:44px;height:44px;display:flex;align-items:center;justify-content:center"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#2B1E21" stroke-width="1.5" aria-hidden="true"><path d="M12 20s-7-4.4-9-8.6C1.6 8.3 3.6 5 7 5c2 0 3.3 1.1 5 3 1.7-1.9 3-3 5-3 3.4 0 5.4 3.3 4 6.4C19 15.6 12 20 12 20z"/></svg></a>
+    <a href="Cart.dc.html" aria-label="Bag" style="width:44px;height:44px;display:flex;align-items:center;justify-content:center"><svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="#2B1E21" stroke-width="1.5" stroke-linejoin="round" aria-hidden="true"><path d="M5 8h14l-1 12H6L5 8z"/><path d="M9 8V6a3 3 0 0 1 6 0v2"/></svg></a>
+  </header>
+  <nav class="hm-x" style="display:flex;gap:6px;overflow-x:auto;scrollbar-width:none;padding:4px 14px 12px;border-bottom:1px solid #E4D7CD">
+    <sc-for list="{{nav}}" as="n" hint-placeholder-count="6">
+      <a href="Shop.dc.html" style="flex:none;height:40px;padding:0 14px;border-radius:999px;display:flex;align-items:center;font-size:13px;text-decoration:none;{{n.style}}">{{n.name}}</a>
+    </sc-for>
+  </nav>
+  </div>
+
+  <section style="padding:16px 14px 0">
+    <div style="position:relative;height:500px;border-radius:28px;overflow:hidden">
+      <div data-picture-slot style="position:absolute;inset:0;background:#D9C3B8;color:#6E3A45;display:flex;align-items:flex-start;justify-content:flex-end;padding:18px;font-size:12px">Hero photo</div>
+      <div style="position:absolute;inset:auto 0 0 0;height:300px;background:linear-gradient(180deg,rgba(34,23,25,0),rgba(34,23,25,.7))"></div>
+      <svg class="hm-draw" width="362" height="120" viewBox="0 0 362 120" fill="none" aria-hidden="true" style="position:absolute;left:0;top:150px"><path d="M-10 90 C60 20 110 110 170 60 C195 38 205 20 222 40 C236 58 212 72 200 58 C188 42 226 22 262 46 C300 70 340 50 372 40" stroke="#F7F1EA" stroke-width="2.2" stroke-linecap="round" opacity=".85"/></svg>
+      <div class="hm-rise" style="position:absolute;left:22px;right:22px;bottom:24px;color:#F7F1EA">
+        <p style="margin:0 0 8px;font-size:11px;letter-spacing:.16em;text-transform:uppercase">Handmade in Tetovo</p>
+        <h1 style="margin:0;font-family:'Playfair Display',serif;font-weight:400;font-size:42px;line-height:1.04">Gifts they'll <i>keep</i> talking about.</h1>
+        <div style="display:flex;gap:8px;margin-top:20px">
+          <a href="Shop.dc.html" style="flex:1;height:50px;border-radius:14px;background:#F7F1EA;color:#2B1E21;text-decoration:none;display:flex;align-items:center;justify-content:space-between;padding:0 16px;font-size:14px;font-weight:600">Shop Valentine's <span aria-hidden="true">→</span></a>
+          <a href="#" style="height:50px;border-radius:14px;border:1px solid rgba(247,241,234,.6);color:#F7F1EA;text-decoration:none;display:flex;align-items:center;gap:8px;padding:0 14px;font-size:14px"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="5"/><circle cx="12" cy="12" r="4"/><circle cx="17.3" cy="6.7" r="1" fill="currentColor"/></svg>DM us</a>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section style="padding:40px 14px 0">
+    <p style="margin:0 8px 12px;font-size:11px;letter-spacing:.16em;text-transform:uppercase;color:#8E1330">The one everyone's ordering</p>
+    <div style="background:#FFFDF9;border-radius:28px;padding:10px;border:1px solid #EADDD3">
+      <div style="position:relative">
+        <div data-picture-slot style="height:360px;border-radius:20px;background:#E6D6CC;color:#6E3A45;display:flex;align-items:flex-end;padding:14px;font-size:12px">Hero product photo</div>
+        <span style="position:absolute;left:12px;top:12px;background:#8E1330;color:#F7F1EA;font-size:11px;font-weight:600;padding:6px 10px;border-radius:999px">−[X]%</span>
+      </div>
+      <div style="padding:16px 10px 8px">
+        <div style="display:flex;justify-content:space-between;align-items:baseline"><span style="font-family:'Playfair Display',serif;font-size:26px">Red rose bouquet</span><span style="font-size:17px;font-weight:600;color:#8E1330">[PRICE] ден</span></div>
+        <p style="margin:6px 0 12px;font-size:13px;color:#6E5F61">Personalise the ribbon with a name, add a balloon and a handwritten card.</p>
+        <div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:14px">
+          <span style="font-size:12px;padding:6px 10px;border-radius:999px;background:#F3E3DE;color:#6B0E24">Ribbon text</span>
+          <span style="font-size:12px;padding:6px 10px;border-radius:999px;background:#F3E3DE;color:#6B0E24">Balloon add-on</span>
+          <span style="font-size:12px;padding:6px 10px;border-radius:999px;background:#F3E3DE;color:#6B0E24">Card</span>
+        </div>
+        <a href="Main.dc.html" style="height:52px;border-radius:14px;background:#8E1330;color:#F7F1EA;text-decoration:none;display:flex;align-items:center;justify-content:space-between;padding:0 18px;font-size:15px;font-weight:600">Make it theirs <span aria-hidden="true">→</span></a>
+      </div>
+    </div>
+  </section>
+
+  <section style="padding:44px 0 0">
+    <div style="display:flex;justify-content:space-between;align-items:baseline;padding:0 22px 14px">
+      <span style="font-family:'Playfair Display',serif;font-size:28px">Top <i>picks</i></span>
+      <a href="Shop.dc.html" style="font-size:13px">See all</a>
+    </div>
+    <div style="overflow:hidden;padding-left:14px">
+      <div class="hm-marq">
+        <sc-for list="{{picks}}" as="p" hint-placeholder-count="8">
+          <a href="Main.dc.html" style="flex:none;width:168px;text-decoration:none;color:#2B1E21">
+            <div style="position:relative;height:210px;border-radius:20px;background:{{p.tint}}">
+              <sc-if value="{{p.tag}}" hint-placeholder-val="{{ false }}"><span style="position:absolute;left:10px;top:10px;background:#FFFDF9;font-size:11px;font-weight:600;letter-spacing:.06em;padding:5px 8px;border-radius:999px;color:#8E1330">{{p.tag}}</span></sc-if>
+              <span style="position:absolute;right:8px;top:8px"><button class="hrt {{p.cls}}" aria-label="Save" aria-pressed="{{p.fav}}" onClick="{{p.save}}" style="width:38px;height:38px;border-radius:19px;background:rgba(255,253,249,.94);box-shadow:0 4px 12px rgba(43,30,33,.12)"><svg width="15" height="15" viewBox="0 0 24 24" fill="{{p.fill}}" stroke="#8E1330" stroke-width="1.7" stroke-linejoin="round" aria-hidden="true"><path d="M12 20s-7-4.4-9-8.6C1.6 8.3 3.6 5 7 5c2 0 3.3 1.1 5 3 1.7-1.9 3-3 5-3 3.4 0 5.4 3.3 4 6.4C19 15.6 12 20 12 20z"/></svg><sc-if value="{{p.fav}}" hint-placeholder-val="{{ false }}"><span class="hrt-fx"><span class="hrt-ring"></span><span class="hrt-dot" style="--a:0deg"></span><span class="hrt-dot" style="--a:45deg"></span><span class="hrt-dot" style="--a:90deg"></span><span class="hrt-dot" style="--a:135deg"></span><span class="hrt-dot" style="--a:180deg"></span><span class="hrt-dot" style="--a:225deg"></span><span class="hrt-dot" style="--a:270deg"></span><span class="hrt-dot" style="--a:315deg"></span></span></sc-if></button></span>
+            </div>
+            <p style="margin:10px 2px 2px;font-family:'Playfair Display',serif;font-size:16px">{{p.name}}</p>
+            <p style="margin:0 2px;font-size:13px;color:#6E5F61">[PRICE] ден</p>
+          </a>
+        </sc-for>
+      </div>
+    </div>
+  </section>
+
+  <section style="padding:48px 14px 0">
+    <p style="margin:0 8px 14px;font-family:'Playfair Display',serif;font-size:28px">Shop by <i>type</i></p>
+    <div style="display:grid;grid-template-columns:repeat(2, minmax(0, 1fr));gap:10px">
+      <a class="hm-tile" href="Shop.dc.html" style="grid-row:span 2;position:relative;border-radius:24px;overflow:hidden;background:#D9C3B8;min-height:330px;text-decoration:none">
+        <svg class="hm-sway" width="70" height="90" viewBox="0 0 70 90" fill="none" aria-hidden="true" style="position:absolute;left:50px;top:70px"><circle cx="35" cy="22" r="14" stroke="#8E1330" stroke-width="1.6"/><circle cx="20" cy="36" r="11" stroke="#8E1330" stroke-width="1.6"/><circle cx="50" cy="36" r="11" stroke="#8E1330" stroke-width="1.6"/><path d="M35 48 L35 88 M24 46 L33 86 M46 46 L37 86" stroke="#6E3A45" stroke-width="1.4"/></svg>
+        <span style="position:absolute;left:16px;bottom:16px;font-family:'Playfair Display',serif;font-size:24px;color:#2B1E21">Bouquets</span>
+      </a>
+      <a class="hm-tile" href="Shop.dc.html" style="position:relative;border-radius:24px;overflow:hidden;background:#EADDD3;min-height:160px;text-decoration:none">
+        <svg class="hm-bob" width="54" height="74" viewBox="0 0 54 74" fill="none" aria-hidden="true" style="position:absolute;right:16px;top:14px"><ellipse cx="27" cy="24" rx="18" ry="22" stroke="#8E1330" stroke-width="1.6"/><path d="M27 46 C22 56 32 62 27 72" stroke="#6E3A45" stroke-width="1.4"/></svg>
+        <span style="position:absolute;left:16px;bottom:16px;font-family:'Playfair Display',serif;font-size:22px;color:#2B1E21">Balloons</span>
+      </a>
+      <a class="hm-tile" href="Shop.dc.html" style="position:relative;border-radius:24px;overflow:hidden;background:#CFB5AA;min-height:160px;text-decoration:none">
+        <svg width="56" height="54" viewBox="0 0 56 54" fill="none" aria-hidden="true" style="position:absolute;right:16px;top:16px"><rect x="6" y="20" width="44" height="30" rx="4" stroke="#8E1330" stroke-width="1.6"/><path d="M28 20v30M6 30h44M28 20c-6-10-16-8-12-2s12 2 12 2c0 0 8 4 12-2s-6-8-12 2" stroke="#8E1330" stroke-width="1.6"/></svg>
+        <span style="position:absolute;left:16px;bottom:16px;font-family:'Playfair Display',serif;font-size:22px;color:#2B1E21">Gift boxes</span>
+      </a>
+      <a class="hm-tile" href="Shop.dc.html" style="border-radius:20px;background:#8E1330;color:#F7F1EA;min-height:78px;padding:0 16px;display:flex;align-items:center;justify-content:space-between;text-decoration:none;font-family:'Playfair Display',serif;font-size:19px">Weddings <span aria-hidden="true" style="font-family:'Instrument Sans',sans-serif">→</span></a>
+      <a class="hm-tile" href="Shop.dc.html" style="border-radius:20px;background:#8E1330;color:#F7F1EA;min-height:78px;padding:0 16px;display:flex;align-items:center;justify-content:space-between;text-decoration:none;font-family:'Playfair Display',serif;font-size:19px">Events <span aria-hidden="true" style="font-family:'Instrument Sans',sans-serif">→</span></a>
+    </div>
+  </section>
+
+  <section style="margin:48px 14px 0;background:#FFFDF9;border-radius:28px;border:1px solid #EADDD3;padding:26px 18px 22px">
+    <div style="display:flex;justify-content:space-between;align-items:center;gap:8px"><p style="margin:0;font-size:11px;letter-spacing:.16em;text-transform:uppercase;color:#8E1330">Personalised for them</p><span style="font-size:11px;font-weight:600;padding:5px 10px;border-radius:999px;background:#F3E3DE;color:#8E1330">Free until 14 Feb</span></div>
+    <h2 style="margin:8px 0 6px;font-family:'Playfair Display',serif;font-weight:400;font-size:30px;line-height:1.08">Their name in <i>vinyl</i>, on the ribbon or the balloon.</h2>
+    <label for="nm" style="display:block;margin:16px 0 6px;font-size:12px;color:#6E5F61">Try it: type a name</label>
+    <input id="nm" class="hm-in" type="text" maxlength="18" onInput="{{setName}}" placeholder="Ana">
+    <div style="position:relative;height:190px;margin-top:18px">
+      <div style="position:absolute;left:-18px;right:-18px;top:30px;height:46px;background:#8E1330;transform:rotate(-4deg);display:flex;align-items:center;justify-content:center;box-shadow:0 8px 18px rgba(142,19,48,.22)">
+        <span style="font-family:'Playfair Display',serif;font-style:italic;font-size:22px;color:#E9CB92;letter-spacing:.02em">{{ribbonText}}</span>
+      </div>
+      <div class="hm-bob" style="position:absolute;right:18px;top:82px;width:100px;height:116px;border-radius:50% 50% 48% 48%;background:#E9C3BA;display:flex;align-items:center;justify-content:center;text-align:center;padding:0 10px;box-sizing:border-box">
+        <span style="font-family:'Playfair Display',serif;font-size:17px;line-height:1.1;color:#FFFDF9">{{balloonText}}</span>
+      </div>
+      <span style="position:absolute;left:4px;top:4px;font-size:11px;color:#6E5F61">On bouquets &amp; boxes</span>
+      <span style="position:absolute;left:4px;top:120px;font-size:11px;color:#6E5F61;width:190px;line-height:1.4">On balloon sets, the lettering goes on the balloon itself</span>
+    </div>
+    <p style="margin:12px 0 0;font-size:12px;color:#6E5F61">Bouquets and gift boxes get lettering on the ribbon, balloon sets get it right on the balloon. Free until 14 February, then 100 ден.</p>
+  </section>
+
+  <section style="padding:48px 14px 0">
+    <p style="margin:0 8px 14px;font-family:'Playfair Display',serif;font-size:28px">For every <i>occasion</i></p>
+    <div class="hm-x" style="display:flex;gap:10px;overflow-x:auto;scrollbar-width:none">
+      <sc-for list="{{occasions}}" as="o" hint-placeholder-count="6">
+        <a href="Shop.dc.html" style="flex:none;width:130px;text-decoration:none;color:#2B1E21">
+          <div style="height:150px;border-radius:999px 999px 20px 20px;background:{{o.tint}}"></div>
+          <p style="margin:10px 0 0;text-align:center;font-size:14px">{{o.name}}</p>
+        </a>
+      </sc-for>
+    </div>
+  </section>
+
+  <section style="margin:48px 14px 0;background:#8E1330;color:#F7F1EA;border-radius:28px;padding:28px 20px 22px;position:relative;overflow:hidden">
+    <svg width="260" height="100" viewBox="0 0 260 100" fill="none" aria-hidden="true" style="position:absolute;right:-50px;top:-10px;opacity:.3"><path d="M4 80 C60 10 100 100 150 52 C170 32 180 18 192 36 C202 52 182 62 172 48 C162 34 196 16 226 36 C244 48 254 60 258 68" stroke="#F7F1EA" stroke-width="2" stroke-linecap="round"/></svg>
+    <p style="margin:0 0 10px;font-size:11px;letter-spacing:.16em;text-transform:uppercase;color:#F0C9BF">Valentine's · order early</p>
+    <h2 style="margin:0;font-family:'Playfair Display',serif;font-weight:400;font-size:32px;line-height:1.08">The earlier you order, the <i>calmer</i> 14 February is.</h2>
+    <p style="margin:14px 0 18px;font-size:14px;line-height:1.55;color:#F3DCD5">We ship with ELS Kargo in 3–7 days. The last home-delivery day before Valentine's is Friday 12 February, so order before [DATE] for [X]% off.</p>
+    <div style="display:grid;grid-template-columns:repeat(4, minmax(0, 1fr));gap:6px;margin-bottom:16px">
+      <sc-for list="{{clock}}" as="c" hint-placeholder-count="4">
+        <div style="background:rgba(247,241,234,.12);border-radius:14px;padding:10px 0;text-align:center"><p style="margin:0;font-family:'Playfair Display',serif;font-size:26px;font-variant-numeric:tabular-nums">{{c.v}}</p><p style="margin:0;font-size:11px;letter-spacing:.12em;text-transform:uppercase;color:#F0C9BF">{{c.l}}</p></div>
+      </sc-for>
+    </div>
+    <a href="Shop.dc.html" style="height:50px;border-radius:14px;background:#F7F1EA;color:#8E1330;text-decoration:none;display:flex;align-items:center;justify-content:space-between;padding:0 16px;font-size:14px;font-weight:600">Shop Valentine's <span aria-hidden="true">→</span></a>
+  </section>
+
+  <section style="padding:48px 0 0">
+    <p style="margin:0 22px 14px;font-family:'Playfair Display',serif;font-size:28px">Kind <i>words</i></p>
+    <div class="hm-x" style="display:flex;gap:10px;overflow-x:auto;scrollbar-width:none;padding:0 14px">
+      <sc-for list="{{reviews}}" as="r" hint-placeholder-count="3">
+        <div style="flex:none;width:260px;background:#FFFDF9;border:1px solid #EADDD3;border-radius:22px;padding:18px">
+          <p style="margin:0;color:#B8925A;letter-spacing:2px">★★★★★</p>
+          <p style="margin:10px 0 14px;font-family:'Playfair Display',serif;font-style:italic;font-size:17px;line-height:1.4">[A real customer review]</p>
+          <p style="margin:0;font-size:12px;color:#6E5F61">[Name] · {{r}}</p>
+        </div>
+      </sc-for>
+    </div>
+  </section>
+
+  <section style="margin:48px 14px 0;background:#F3E3DE;color:#5A1A2A;border-radius:28px;padding:24px 20px;display:flex;gap:16px;align-items:center">
+    <div aria-hidden="true" style="position:relative;width:64px;height:64px;flex:none"><span style="position:absolute;left:0;top:18px"><svg class="dk-coin dk-coin-drop" width="38" height="38" viewBox="0 0 64 64" aria-hidden="true" style="display:inline-block;vertical-align:-3px;flex:none"><defs><radialGradient id="dkcf1" cx="38%" cy="30%" r="75%"><stop offset="0" stop-color="#F6E2B4"/><stop offset=".55" stop-color="#D7B477"/><stop offset="1" stop-color="#B38A4C"/></radialGradient><linearGradient id="dkcr1" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#C9A262"/><stop offset="1" stop-color="#8F6A33"/></linearGradient></defs><circle cx="32" cy="32" r="31" fill="url(#dkcr1)"/><circle cx="32" cy="32" r="29.2" fill="none" stroke="#EBD3A0" stroke-width="1.6" stroke-dasharray="1.1 1.5" opacity=".8"/><circle cx="32" cy="32" r="26.6" fill="url(#dkcf1)"/><circle cx="32" cy="32" r="23.4" fill="none" stroke="#A98043" stroke-width=".9" opacity=".55"/><path d="M13.5 24.5a20 20 0 0 1 12-11" fill="none" stroke="#FFF3D6" stroke-width="2.2" stroke-linecap="round" opacity=".8"/><g transform="translate(33 32.5) scale(.158) translate(-166.5 -155)"><path d="M137.83,246.75 C138.82,246.61 140.47,246.37 141.50,246.23 C143.89,245.89 147.77,244.93 150.55,243.99 C160.57,240.61 170.15,233.62 175.49,225.79 C177.40,222.99 177.37,222.82 177.44,235.23 C177.51,246.61 177.54,246.93 178.61,246.66 C190.02,243.74 203.71,241.75 212.41,241.75 C216.01,241.75 216.74,241.69 217.02,241.35 C217.58,240.68 216.99,240.14 215.47,239.97 C211.57,239.51 207.46,237.69 205.16,235.42 C202.65,232.94 201.53,230.55 200.74,226.04 C200.27,223.31 200.25,221.90 200.25,189.26 C200.25,157.26 200.23,155.31 199.81,154.94 C199.57,154.73 198.87,154.47 198.25,154.38 C196.55,154.11 186.83,151.05 185.46,150.36 C184.81,150.02 184.06,149.75 183.80,149.75 C183.04,149.75 178.08,153.91 177.77,154.80 C177.58,155.34 177.50,165.05 177.50,186.48 L177.50,217.39 L176.61,219.25 C174.70,223.23 171.41,227.49 167.75,230.70 C163.43,234.49 158.77,236.87 152.75,238.37 C148.76,239.36 141.71,239.48 137.62,238.63 C129.04,236.84 119.32,230.61 113.96,223.47 C108.87,216.69 106.23,211.16 103.88,202.38 C102.39,196.81 102.14,194.46 102.14,186.38 C102.14,178.22 102.30,176.74 103.75,171.02 C104.80,166.84 105.53,164.74 107.38,160.54 C110.13,154.29 112.76,150.48 117.31,146.10 C123.90,139.75 131.22,136.60 140.00,136.32 C146.41,136.12 150.92,136.95 161.34,140.25 C164.16,141.15 174.87,145.39 175.62,145.91 C175.89,146.10 176.43,146.25 176.82,146.25 C177.65,146.25 179.75,144.90 179.75,144.37 C179.75,143.72 177.12,142.52 168.00,139.05 C159.69,135.88 155.25,134.58 149.31,133.58 C145.90,133.00 134.17,132.93 130.62,133.46 C125.82,134.18 119.89,135.59 116.88,136.74 C112.96,138.22 111.87,138.68 109.34,139.87 C101.14,143.75 93.12,150.05 87.70,156.88 C83.50,162.15 79.33,170.35 77.65,176.60 C76.04,182.57 75.87,183.91 75.89,190.62 C75.91,196.79 75.98,197.54 76.96,202.12 C78.18,207.82 79.03,210.25 81.49,215.12 C84.78,221.63 87.66,225.63 92.41,230.27 C95.83,233.60 97.35,234.82 101.14,237.27 C104.08,239.16 110.43,242.40 112.88,243.25 C117.71,244.93 122.27,245.96 128.38,246.74 C130.63,247.03 135.79,247.03 137.83,246.75 Z M139.03,174.11 C149.33,172.19 157.69,167.73 172.25,156.39 C174.38,154.73 176.97,152.73 178.00,151.95 C179.03,151.16 181.07,149.47 182.53,148.20 C183.98,146.92 185.90,145.35 186.78,144.70 C187.66,144.06 190.57,141.90 193.25,139.90 C198.77,135.79 204.24,132.05 209.38,128.88 C219.67,122.53 230.39,119.11 237.97,119.77 C241.07,120.04 241.55,120.16 243.73,121.19 C249.35,123.84 251.00,128.99 248.10,134.78 C245.47,140.05 235.71,145.31 224.72,147.40 C215.39,149.17 201.59,149.16 192.80,147.38 C190.43,146.89 188.23,146.51 187.93,146.52 C187.06,146.55 185.14,147.83 185.05,148.44 C184.95,149.11 185.37,149.33 188.16,150.09 C189.38,150.43 190.99,150.89 191.75,151.12 C201.45,154.06 212.23,155.73 219.60,155.42 C228.02,155.06 234.33,153.51 240.77,150.23 C250.64,145.20 255.94,138.30 256.41,129.88 C256.78,123.33 253.72,118.01 247.99,115.22 C244.53,113.54 241.93,112.95 237.77,112.93 C233.29,112.91 231.04,113.41 223.74,116.07 C222.12,116.66 218.03,118.64 215.78,119.93 C213.63,121.15 203.89,127.68 201.44,129.53 C200.10,130.55 197.91,132.16 196.57,133.11 C192.19,136.22 189.43,138.32 186.22,141.00 C184.49,142.44 182.26,144.30 181.27,145.12 C180.28,145.95 178.77,147.13 177.91,147.75 C177.06,148.37 175.08,149.87 173.52,151.09 C169.27,154.41 162.01,159.19 156.38,162.39 C148.42,166.90 136.20,171.44 128.83,172.62 C127.64,172.81 127.00,173.35 127.45,173.80 C128.15,174.50 135.83,174.71 139.03,174.11 Z M200.11,146.77 C200.22,146.59 200.35,139.10 200.27,137.56 C200.24,137.09 199.22,137.19 198.64,137.72 C198.36,137.98 197.17,138.84 196.00,139.64 C194.83,140.43 193.14,141.67 192.25,142.38 C191.36,143.10 190.37,143.82 190.05,143.98 C189.66,144.18 189.50,144.46 189.55,144.83 C189.65,145.52 190.67,145.87 194.48,146.48 C197.73,147.00 199.90,147.11 200.11,146.77 Z M186.18,139.61 C188.62,137.75 192.54,134.78 194.88,133.01 C197.21,131.23 199.38,129.52 199.69,129.21 L200.25,128.63 L200.19,96.00 L200.12,63.38 L199.38,63.40 C198.96,63.41 197.28,63.90 195.64,64.49 C194.00,65.07 191.47,65.87 190.02,66.27 C188.56,66.67 186.81,67.17 186.12,67.37 C182.38,68.47 173.11,70.25 167.88,70.88 C165.66,71.14 165.50,71.21 165.50,71.88 C165.50,72.56 165.66,72.62 168.12,72.89 C171.68,73.28 174.62,75.25 176.00,78.17 C177.46,81.25 177.51,82.36 177.50,113.20 C177.49,128.36 177.58,140.94 177.70,141.16 C177.98,141.65 180.45,142.95 181.18,142.98 C181.52,142.99 183.38,141.74 186.18,139.61 Z" fill="#7A1029" fill-rule="evenodd" transform="translate(2.5 3)" opacity=".28"/><path d="M137.83,246.75 C138.82,246.61 140.47,246.37 141.50,246.23 C143.89,245.89 147.77,244.93 150.55,243.99 C160.57,240.61 170.15,233.62 175.49,225.79 C177.40,222.99 177.37,222.82 177.44,235.23 C177.51,246.61 177.54,246.93 178.61,246.66 C190.02,243.74 203.71,241.75 212.41,241.75 C216.01,241.75 216.74,241.69 217.02,241.35 C217.58,240.68 216.99,240.14 215.47,239.97 C211.57,239.51 207.46,237.69 205.16,235.42 C202.65,232.94 201.53,230.55 200.74,226.04 C200.27,223.31 200.25,221.90 200.25,189.26 C200.25,157.26 200.23,155.31 199.81,154.94 C199.57,154.73 198.87,154.47 198.25,154.38 C196.55,154.11 186.83,151.05 185.46,150.36 C184.81,150.02 184.06,149.75 183.80,149.75 C183.04,149.75 178.08,153.91 177.77,154.80 C177.58,155.34 177.50,165.05 177.50,186.48 L177.50,217.39 L176.61,219.25 C174.70,223.23 171.41,227.49 167.75,230.70 C163.43,234.49 158.77,236.87 152.75,238.37 C148.76,239.36 141.71,239.48 137.62,238.63 C129.04,236.84 119.32,230.61 113.96,223.47 C108.87,216.69 106.23,211.16 103.88,202.38 C102.39,196.81 102.14,194.46 102.14,186.38 C102.14,178.22 102.30,176.74 103.75,171.02 C104.80,166.84 105.53,164.74 107.38,160.54 C110.13,154.29 112.76,150.48 117.31,146.10 C123.90,139.75 131.22,136.60 140.00,136.32 C146.41,136.12 150.92,136.95 161.34,140.25 C164.16,141.15 174.87,145.39 175.62,145.91 C175.89,146.10 176.43,146.25 176.82,146.25 C177.65,146.25 179.75,144.90 179.75,144.37 C179.75,143.72 177.12,142.52 168.00,139.05 C159.69,135.88 155.25,134.58 149.31,133.58 C145.90,133.00 134.17,132.93 130.62,133.46 C125.82,134.18 119.89,135.59 116.88,136.74 C112.96,138.22 111.87,138.68 109.34,139.87 C101.14,143.75 93.12,150.05 87.70,156.88 C83.50,162.15 79.33,170.35 77.65,176.60 C76.04,182.57 75.87,183.91 75.89,190.62 C75.91,196.79 75.98,197.54 76.96,202.12 C78.18,207.82 79.03,210.25 81.49,215.12 C84.78,221.63 87.66,225.63 92.41,230.27 C95.83,233.60 97.35,234.82 101.14,237.27 C104.08,239.16 110.43,242.40 112.88,243.25 C117.71,244.93 122.27,245.96 128.38,246.74 C130.63,247.03 135.79,247.03 137.83,246.75 Z M139.03,174.11 C149.33,172.19 157.69,167.73 172.25,156.39 C174.38,154.73 176.97,152.73 178.00,151.95 C179.03,151.16 181.07,149.47 182.53,148.20 C183.98,146.92 185.90,145.35 186.78,144.70 C187.66,144.06 190.57,141.90 193.25,139.90 C198.77,135.79 204.24,132.05 209.38,128.88 C219.67,122.53 230.39,119.11 237.97,119.77 C241.07,120.04 241.55,120.16 243.73,121.19 C249.35,123.84 251.00,128.99 248.10,134.78 C245.47,140.05 235.71,145.31 224.72,147.40 C215.39,149.17 201.59,149.16 192.80,147.38 C190.43,146.89 188.23,146.51 187.93,146.52 C187.06,146.55 185.14,147.83 185.05,148.44 C184.95,149.11 185.37,149.33 188.16,150.09 C189.38,150.43 190.99,150.89 191.75,151.12 C201.45,154.06 212.23,155.73 219.60,155.42 C228.02,155.06 234.33,153.51 240.77,150.23 C250.64,145.20 255.94,138.30 256.41,129.88 C256.78,123.33 253.72,118.01 247.99,115.22 C244.53,113.54 241.93,112.95 237.77,112.93 C233.29,112.91 231.04,113.41 223.74,116.07 C222.12,116.66 218.03,118.64 215.78,119.93 C213.63,121.15 203.89,127.68 201.44,129.53 C200.10,130.55 197.91,132.16 196.57,133.11 C192.19,136.22 189.43,138.32 186.22,141.00 C184.49,142.44 182.26,144.30 181.27,145.12 C180.28,145.95 178.77,147.13 177.91,147.75 C177.06,148.37 175.08,149.87 173.52,151.09 C169.27,154.41 162.01,159.19 156.38,162.39 C148.42,166.90 136.20,171.44 128.83,172.62 C127.64,172.81 127.00,173.35 127.45,173.80 C128.15,174.50 135.83,174.71 139.03,174.11 Z M200.11,146.77 C200.22,146.59 200.35,139.10 200.27,137.56 C200.24,137.09 199.22,137.19 198.64,137.72 C198.36,137.98 197.17,138.84 196.00,139.64 C194.83,140.43 193.14,141.67 192.25,142.38 C191.36,143.10 190.37,143.82 190.05,143.98 C189.66,144.18 189.50,144.46 189.55,144.83 C189.65,145.52 190.67,145.87 194.48,146.48 C197.73,147.00 199.90,147.11 200.11,146.77 Z M186.18,139.61 C188.62,137.75 192.54,134.78 194.88,133.01 C197.21,131.23 199.38,129.52 199.69,129.21 L200.25,128.63 L200.19,96.00 L200.12,63.38 L199.38,63.40 C198.96,63.41 197.28,63.90 195.64,64.49 C194.00,65.07 191.47,65.87 190.02,66.27 C188.56,66.67 186.81,67.17 186.12,67.37 C182.38,68.47 173.11,70.25 167.88,70.88 C165.66,71.14 165.50,71.21 165.50,71.88 C165.50,72.56 165.66,72.62 168.12,72.89 C171.68,73.28 174.62,75.25 176.00,78.17 C177.46,81.25 177.51,82.36 177.50,113.20 C177.49,128.36 177.58,140.94 177.70,141.16 C177.98,141.65 180.45,142.95 181.18,142.98 C181.52,142.99 183.38,141.74 186.18,139.61 Z" fill="#8E1330" fill-rule="evenodd"/></g></svg></span><span style="position:absolute;left:22px;top:0;animation-delay:.15s"><svg class="dk-coin dk-coin-spin" width="42" height="42" viewBox="0 0 64 64" aria-hidden="true" style="display:inline-block;vertical-align:-3px;flex:none"><defs><radialGradient id="dkcf2" cx="38%" cy="30%" r="75%"><stop offset="0" stop-color="#F6E2B4"/><stop offset=".55" stop-color="#D7B477"/><stop offset="1" stop-color="#B38A4C"/></radialGradient><linearGradient id="dkcr2" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#C9A262"/><stop offset="1" stop-color="#8F6A33"/></linearGradient></defs><circle cx="32" cy="32" r="31" fill="url(#dkcr2)"/><circle cx="32" cy="32" r="29.2" fill="none" stroke="#EBD3A0" stroke-width="1.6" stroke-dasharray="1.1 1.5" opacity=".8"/><circle cx="32" cy="32" r="26.6" fill="url(#dkcf2)"/><circle cx="32" cy="32" r="23.4" fill="none" stroke="#A98043" stroke-width=".9" opacity=".55"/><path d="M13.5 24.5a20 20 0 0 1 12-11" fill="none" stroke="#FFF3D6" stroke-width="2.2" stroke-linecap="round" opacity=".8"/><g transform="translate(33 32.5) scale(.158) translate(-166.5 -155)"><path d="M137.83,246.75 C138.82,246.61 140.47,246.37 141.50,246.23 C143.89,245.89 147.77,244.93 150.55,243.99 C160.57,240.61 170.15,233.62 175.49,225.79 C177.40,222.99 177.37,222.82 177.44,235.23 C177.51,246.61 177.54,246.93 178.61,246.66 C190.02,243.74 203.71,241.75 212.41,241.75 C216.01,241.75 216.74,241.69 217.02,241.35 C217.58,240.68 216.99,240.14 215.47,239.97 C211.57,239.51 207.46,237.69 205.16,235.42 C202.65,232.94 201.53,230.55 200.74,226.04 C200.27,223.31 200.25,221.90 200.25,189.26 C200.25,157.26 200.23,155.31 199.81,154.94 C199.57,154.73 198.87,154.47 198.25,154.38 C196.55,154.11 186.83,151.05 185.46,150.36 C184.81,150.02 184.06,149.75 183.80,149.75 C183.04,149.75 178.08,153.91 177.77,154.80 C177.58,155.34 177.50,165.05 177.50,186.48 L177.50,217.39 L176.61,219.25 C174.70,223.23 171.41,227.49 167.75,230.70 C163.43,234.49 158.77,236.87 152.75,238.37 C148.76,239.36 141.71,239.48 137.62,238.63 C129.04,236.84 119.32,230.61 113.96,223.47 C108.87,216.69 106.23,211.16 103.88,202.38 C102.39,196.81 102.14,194.46 102.14,186.38 C102.14,178.22 102.30,176.74 103.75,171.02 C104.80,166.84 105.53,164.74 107.38,160.54 C110.13,154.29 112.76,150.48 117.31,146.10 C123.90,139.75 131.22,136.60 140.00,136.32 C146.41,136.12 150.92,136.95 161.34,140.25 C164.16,141.15 174.87,145.39 175.62,145.91 C175.89,146.10 176.43,146.25 176.82,146.25 C177.65,146.25 179.75,144.90 179.75,144.37 C179.75,143.72 177.12,142.52 168.00,139.05 C159.69,135.88 155.25,134.58 149.31,133.58 C145.90,133.00 134.17,132.93 130.62,133.46 C125.82,134.18 119.89,135.59 116.88,136.74 C112.96,138.22 111.87,138.68 109.34,139.87 C101.14,143.75 93.12,150.05 87.70,156.88 C83.50,162.15 79.33,170.35 77.65,176.60 C76.04,182.57 75.87,183.91 75.89,190.62 C75.91,196.79 75.98,197.54 76.96,202.12 C78.18,207.82 79.03,210.25 81.49,215.12 C84.78,221.63 87.66,225.63 92.41,230.27 C95.83,233.60 97.35,234.82 101.14,237.27 C104.08,239.16 110.43,242.40 112.88,243.25 C117.71,244.93 122.27,245.96 128.38,246.74 C130.63,247.03 135.79,247.03 137.83,246.75 Z M139.03,174.11 C149.33,172.19 157.69,167.73 172.25,156.39 C174.38,154.73 176.97,152.73 178.00,151.95 C179.03,151.16 181.07,149.47 182.53,148.20 C183.98,146.92 185.90,145.35 186.78,144.70 C187.66,144.06 190.57,141.90 193.25,139.90 C198.77,135.79 204.24,132.05 209.38,128.88 C219.67,122.53 230.39,119.11 237.97,119.77 C241.07,120.04 241.55,120.16 243.73,121.19 C249.35,123.84 251.00,128.99 248.10,134.78 C245.47,140.05 235.71,145.31 224.72,147.40 C215.39,149.17 201.59,149.16 192.80,147.38 C190.43,146.89 188.23,146.51 187.93,146.52 C187.06,146.55 185.14,147.83 185.05,148.44 C184.95,149.11 185.37,149.33 188.16,150.09 C189.38,150.43 190.99,150.89 191.75,151.12 C201.45,154.06 212.23,155.73 219.60,155.42 C228.02,155.06 234.33,153.51 240.77,150.23 C250.64,145.20 255.94,138.30 256.41,129.88 C256.78,123.33 253.72,118.01 247.99,115.22 C244.53,113.54 241.93,112.95 237.77,112.93 C233.29,112.91 231.04,113.41 223.74,116.07 C222.12,116.66 218.03,118.64 215.78,119.93 C213.63,121.15 203.89,127.68 201.44,129.53 C200.10,130.55 197.91,132.16 196.57,133.11 C192.19,136.22 189.43,138.32 186.22,141.00 C184.49,142.44 182.26,144.30 181.27,145.12 C180.28,145.95 178.77,147.13 177.91,147.75 C177.06,148.37 175.08,149.87 173.52,151.09 C169.27,154.41 162.01,159.19 156.38,162.39 C148.42,166.90 136.20,171.44 128.83,172.62 C127.64,172.81 127.00,173.35 127.45,173.80 C128.15,174.50 135.83,174.71 139.03,174.11 Z M200.11,146.77 C200.22,146.59 200.35,139.10 200.27,137.56 C200.24,137.09 199.22,137.19 198.64,137.72 C198.36,137.98 197.17,138.84 196.00,139.64 C194.83,140.43 193.14,141.67 192.25,142.38 C191.36,143.10 190.37,143.82 190.05,143.98 C189.66,144.18 189.50,144.46 189.55,144.83 C189.65,145.52 190.67,145.87 194.48,146.48 C197.73,147.00 199.90,147.11 200.11,146.77 Z M186.18,139.61 C188.62,137.75 192.54,134.78 194.88,133.01 C197.21,131.23 199.38,129.52 199.69,129.21 L200.25,128.63 L200.19,96.00 L200.12,63.38 L199.38,63.40 C198.96,63.41 197.28,63.90 195.64,64.49 C194.00,65.07 191.47,65.87 190.02,66.27 C188.56,66.67 186.81,67.17 186.12,67.37 C182.38,68.47 173.11,70.25 167.88,70.88 C165.66,71.14 165.50,71.21 165.50,71.88 C165.50,72.56 165.66,72.62 168.12,72.89 C171.68,73.28 174.62,75.25 176.00,78.17 C177.46,81.25 177.51,82.36 177.50,113.20 C177.49,128.36 177.58,140.94 177.70,141.16 C177.98,141.65 180.45,142.95 181.18,142.98 C181.52,142.99 183.38,141.74 186.18,139.61 Z" fill="#7A1029" fill-rule="evenodd" transform="translate(2.5 3)" opacity=".28"/><path d="M137.83,246.75 C138.82,246.61 140.47,246.37 141.50,246.23 C143.89,245.89 147.77,244.93 150.55,243.99 C160.57,240.61 170.15,233.62 175.49,225.79 C177.40,222.99 177.37,222.82 177.44,235.23 C177.51,246.61 177.54,246.93 178.61,246.66 C190.02,243.74 203.71,241.75 212.41,241.75 C216.01,241.75 216.74,241.69 217.02,241.35 C217.58,240.68 216.99,240.14 215.47,239.97 C211.57,239.51 207.46,237.69 205.16,235.42 C202.65,232.94 201.53,230.55 200.74,226.04 C200.27,223.31 200.25,221.90 200.25,189.26 C200.25,157.26 200.23,155.31 199.81,154.94 C199.57,154.73 198.87,154.47 198.25,154.38 C196.55,154.11 186.83,151.05 185.46,150.36 C184.81,150.02 184.06,149.75 183.80,149.75 C183.04,149.75 178.08,153.91 177.77,154.80 C177.58,155.34 177.50,165.05 177.50,186.48 L177.50,217.39 L176.61,219.25 C174.70,223.23 171.41,227.49 167.75,230.70 C163.43,234.49 158.77,236.87 152.75,238.37 C148.76,239.36 141.71,239.48 137.62,238.63 C129.04,236.84 119.32,230.61 113.96,223.47 C108.87,216.69 106.23,211.16 103.88,202.38 C102.39,196.81 102.14,194.46 102.14,186.38 C102.14,178.22 102.30,176.74 103.75,171.02 C104.80,166.84 105.53,164.74 107.38,160.54 C110.13,154.29 112.76,150.48 117.31,146.10 C123.90,139.75 131.22,136.60 140.00,136.32 C146.41,136.12 150.92,136.95 161.34,140.25 C164.16,141.15 174.87,145.39 175.62,145.91 C175.89,146.10 176.43,146.25 176.82,146.25 C177.65,146.25 179.75,144.90 179.75,144.37 C179.75,143.72 177.12,142.52 168.00,139.05 C159.69,135.88 155.25,134.58 149.31,133.58 C145.90,133.00 134.17,132.93 130.62,133.46 C125.82,134.18 119.89,135.59 116.88,136.74 C112.96,138.22 111.87,138.68 109.34,139.87 C101.14,143.75 93.12,150.05 87.70,156.88 C83.50,162.15 79.33,170.35 77.65,176.60 C76.04,182.57 75.87,183.91 75.89,190.62 C75.91,196.79 75.98,197.54 76.96,202.12 C78.18,207.82 79.03,210.25 81.49,215.12 C84.78,221.63 87.66,225.63 92.41,230.27 C95.83,233.60 97.35,234.82 101.14,237.27 C104.08,239.16 110.43,242.40 112.88,243.25 C117.71,244.93 122.27,245.96 128.38,246.74 C130.63,247.03 135.79,247.03 137.83,246.75 Z M139.03,174.11 C149.33,172.19 157.69,167.73 172.25,156.39 C174.38,154.73 176.97,152.73 178.00,151.95 C179.03,151.16 181.07,149.47 182.53,148.20 C183.98,146.92 185.90,145.35 186.78,144.70 C187.66,144.06 190.57,141.90 193.25,139.90 C198.77,135.79 204.24,132.05 209.38,128.88 C219.67,122.53 230.39,119.11 237.97,119.77 C241.07,120.04 241.55,120.16 243.73,121.19 C249.35,123.84 251.00,128.99 248.10,134.78 C245.47,140.05 235.71,145.31 224.72,147.40 C215.39,149.17 201.59,149.16 192.80,147.38 C190.43,146.89 188.23,146.51 187.93,146.52 C187.06,146.55 185.14,147.83 185.05,148.44 C184.95,149.11 185.37,149.33 188.16,150.09 C189.38,150.43 190.99,150.89 191.75,151.12 C201.45,154.06 212.23,155.73 219.60,155.42 C228.02,155.06 234.33,153.51 240.77,150.23 C250.64,145.20 255.94,138.30 256.41,129.88 C256.78,123.33 253.72,118.01 247.99,115.22 C244.53,113.54 241.93,112.95 237.77,112.93 C233.29,112.91 231.04,113.41 223.74,116.07 C222.12,116.66 218.03,118.64 215.78,119.93 C213.63,121.15 203.89,127.68 201.44,129.53 C200.10,130.55 197.91,132.16 196.57,133.11 C192.19,136.22 189.43,138.32 186.22,141.00 C184.49,142.44 182.26,144.30 181.27,145.12 C180.28,145.95 178.77,147.13 177.91,147.75 C177.06,148.37 175.08,149.87 173.52,151.09 C169.27,154.41 162.01,159.19 156.38,162.39 C148.42,166.90 136.20,171.44 128.83,172.62 C127.64,172.81 127.00,173.35 127.45,173.80 C128.15,174.50 135.83,174.71 139.03,174.11 Z M200.11,146.77 C200.22,146.59 200.35,139.10 200.27,137.56 C200.24,137.09 199.22,137.19 198.64,137.72 C198.36,137.98 197.17,138.84 196.00,139.64 C194.83,140.43 193.14,141.67 192.25,142.38 C191.36,143.10 190.37,143.82 190.05,143.98 C189.66,144.18 189.50,144.46 189.55,144.83 C189.65,145.52 190.67,145.87 194.48,146.48 C197.73,147.00 199.90,147.11 200.11,146.77 Z M186.18,139.61 C188.62,137.75 192.54,134.78 194.88,133.01 C197.21,131.23 199.38,129.52 199.69,129.21 L200.25,128.63 L200.19,96.00 L200.12,63.38 L199.38,63.40 C198.96,63.41 197.28,63.90 195.64,64.49 C194.00,65.07 191.47,65.87 190.02,66.27 C188.56,66.67 186.81,67.17 186.12,67.37 C182.38,68.47 173.11,70.25 167.88,70.88 C165.66,71.14 165.50,71.21 165.50,71.88 C165.50,72.56 165.66,72.62 168.12,72.89 C171.68,73.28 174.62,75.25 176.00,78.17 C177.46,81.25 177.51,82.36 177.50,113.20 C177.49,128.36 177.58,140.94 177.70,141.16 C177.98,141.65 180.45,142.95 181.18,142.98 C181.52,142.99 183.38,141.74 186.18,139.61 Z" fill="#8E1330" fill-rule="evenodd"/></g></svg></span></div>
+    <div style="flex:1">
+      <p style="margin:0;font-family:'Playfair Display',serif;font-size:24px;line-height:1.15">Collect <i>Dekora coins</i></p>
+      <p style="margin:6px 0 0;font-size:13px;color:#7A4A55">Every order and review earns coins. Spend them on your next gift.</p>
+    </div>
+    <a href="Account.dc.html" style="height:46px;border-radius:12px;background:#8E1330;color:#F7F1EA;text-decoration:none;display:flex;align-items:center;padding:0 14px;font-size:13px;font-weight:600">Join</a>
+  </section>
+
+  <section style="padding:48px 14px 0">
+    <div style="display:flex;justify-content:space-between;align-items:baseline;padding:0 8px 14px">
+      <span style="font-family:'Playfair Display',serif;font-size:28px">On <i>Instagram</i></span>
+      <span style="font-size:13px;color:#6E5F61">@dekora.mk</span>
+    </div>
+    <div style="display:grid;grid-template-columns:repeat(3, minmax(0, 1fr));gap:6px">
+      <div style="aspect-ratio:1 / 1;border-radius:14px;background:#E2CFC6"></div><div style="aspect-ratio:1 / 1;border-radius:14px;background:#CDB3A8"></div><div style="aspect-ratio:1 / 1;border-radius:14px;background:#E9DCD3"></div>
+      <div style="aspect-ratio:1 / 1;border-radius:14px;background:#D5BFB4"></div><div style="aspect-ratio:1 / 1;border-radius:14px;background:#EADFD6"></div><div style="aspect-ratio:1 / 1;border-radius:14px;background:#C9AEA3"></div>
+    </div>
+    <a href="#" style="margin-top:12px;height:52px;border-radius:14px;border:1px solid #8E1330;text-decoration:none;display:flex;align-items:center;justify-content:center;gap:10px;font-size:14px;font-weight:500"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="5"/><circle cx="12" cy="12" r="4"/></svg>Prefer to order in DM? Message us</a>
+  </section>
+
+  <footer style="margin-top:48px;background:#6B0E24;color:#CDBFB8;padding:34px 22px 28px;font-size:13px;line-height:1.9;border-radius:28px 28px 0 0">
+    <p style="margin:0 0 16px;font-family:'Playfair Display',serif;font-size:30px;color:#F7F1EA;line-height:1.1">Every gift<br><i>tells a story.</i></p>
+    <p style="margin:0 0 16px;font-size:13px;line-height:1.6">Shipping across North Macedonia with ELS Kargo, 3–7 days. In Tetovo, we arrange a pickup with you by phone.</p>
+    <div style="display:grid;grid-template-columns:repeat(2, minmax(0, 1fr));gap:10px;margin-bottom:20px">
+      <div><a href="Shop.dc.html" style="color:#F7F1EA;text-decoration:none">Shop</a><br><a href="Track.dc.html" style="color:#F7F1EA;text-decoration:none">Track order</a><br><a href="FAQ.dc.html" style="color:#F7F1EA;text-decoration:none">FAQ &amp; contact</a><br><a href="SignIn.dc.html" style="color:#F7F1EA;text-decoration:none">Sign in</a></div>
+      <div>Tetovo · online only<br>[PHONE]<br>@dekora.mk</div>
+    </div>
+    <div style="display:flex;gap:16px;border-top:1px solid rgba(247,241,234,.22);padding-top:14px;font-size:12px;letter-spacing:.1em"><span style="color:#F7F1EA">MK</span><span>EN</span><span>AL</span></div>
+  </footer>
+
+  <sc-if value="{{menuOpen}}" hint-placeholder-val="{{ false }}">
+    <div class="hm-scrim" onClick="{{closeMenu}}" style="position:fixed;inset:0;z-index:60;background:rgba(34,23,25,.42)"></div>
+    <nav class="hm-drawer" aria-label="Menu" style="position:fixed;top:0;bottom:0;left:0;z-index:61;width:86%;max-width:340px;background:#F7F1EA;border-radius:0 28px 28px 0;padding:14px 18px 24px;box-sizing:border-box;overflow-y:auto;display:flex;flex-direction:column">
+      <div style="display:flex;align-items:center;justify-content:space-between"><img src="../assets/logos/dekora_wordmark.png" alt="dekora" style="height:28px"><button aria-label="Close menu" onClick="{{closeMenu}}" style="width:44px;height:44px;border:0;background:transparent;font-size:26px;color:#2B1E21;cursor:pointer">×</button></div>
+      <p style="margin:18px 0 6px;font-size:11px;letter-spacing:.14em;text-transform:uppercase;color:#6E5F61">Shop</p>
+      <sc-for list="{{menuShop}}" as="m" hint-placeholder-count="6"><a href="Shop.dc.html" class="hm-mi" style="display:flex;align-items:center;justify-content:space-between;min-height:50px;border-bottom:1px solid #E8DCD2;text-decoration:none;font-family:'Playfair Display',serif;font-size:21px;color:#2B1E21;animation-delay:{{m.d}}">{{m.n}} <span aria-hidden="true" style="font-family:'Instrument Sans',sans-serif;font-size:16px;color:#8E1330">→</span></a></sc-for>
+      <p style="margin:22px 0 6px;font-size:11px;letter-spacing:.14em;text-transform:uppercase;color:#6E5F61">You</p>
+      <sc-for list="{{menuYou}}" as="m" hint-placeholder-count="5"><a href="{{m.href}}" style="display:flex;align-items:center;min-height:46px;text-decoration:none;font-size:15px;color:#2B1E21">{{m.n}}</a></sc-for>
+      <div style="display:flex;gap:6px;margin-top:16px"><sc-for list="{{langs}}" as="l" hint-placeholder-count="3"><button onClick="{{l.pick}}" style="{{l.style}}">{{l.n}}</button></sc-for></div>
+      <a href="#" style="flex:none;margin-top:auto;display:flex;align-items:center;justify-content:center;gap:8px;height:52px;border-radius:16px;background:#8E1330;color:#F7F1EA;text-decoration:none;font-size:15px;font-weight:600">Message us on Instagram</a>
+      <p style="margin:10px 0 0;text-align:center;font-size:12px;color:#6E5F61">Tetovo · online only · @dekora.mk</p>
+    </nav>
+  </sc-if>
+  <sc-if value="{{searchOpen}}" hint-placeholder-val="{{ false }}">
+    <div class="hm-scrim" onClick="{{closeSearch}}" style="position:fixed;inset:0;z-index:60;background:rgba(34,23,25,.42)"></div>
+    <div class="hm-search" role="dialog" aria-label="Search" style="position:fixed;top:0;left:0;right:0;z-index:61;background:#F7F1EA;border-radius:0 0 28px 28px;padding:14px 16px 20px">
+      <div style="display:flex;gap:8px;align-items:center"><label for="hsq" style="position:absolute;left:-9999px">Search gifts</label><input id="hsq" type="search" placeholder="Search bouquets, balloons, boxes…" onInput="{{typeQ}}" style="flex:1;height:50px;border-radius:14px;border:1px solid #8E1330;background:#FFFDF9;padding:0 14px;font-family:inherit;font-size:16px;color:#2B1E21;outline:none;box-shadow:0 0 0 3px rgba(142,19,48,.12)"><button onClick="{{closeSearch}}" style="height:44px;padding:0 6px;border:0;background:transparent;font-family:inherit;font-size:14px;color:#8E1330;cursor:pointer">Cancel</button></div>
+      <p style="margin:16px 4px 8px;font-size:11px;letter-spacing:.14em;text-transform:uppercase;color:#6E5F61">{{searchLabel}}</p>
+      <div style="display:flex;flex-wrap:wrap;gap:6px"><sc-for list="{{popular}}" as="q" hint-placeholder-count="5"><a href="Shop.dc.html" style="min-height:40px;display:flex;align-items:center;padding:0 14px;border-radius:999px;background:#EFE5DB;color:#2B1E21;text-decoration:none;font-size:14px">{{q}}</a></sc-for></div>
+      <div style="margin-top:12px"><sc-for list="{{results}}" as="r" hint-placeholder-count="3"><a href="Main.dc.html" style="display:flex;align-items:center;gap:12px;min-height:64px;border-bottom:1px solid #E8DCD2;text-decoration:none;color:#2B1E21"><span style="width:44px;height:54px;border-radius:12px;background:{{r.tint}};flex:none"></span><span style="flex:1"><span style="display:block;font-family:'Playfair Display',serif;font-size:17px">{{r.name}}</span><span style="font-size:13px;color:#6E5F61">from [PRICE] ден</span></span><span aria-hidden="true" style="color:#8E1330">→</span></a></sc-for></div>
+    </div>
+  </sc-if>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"deadline":{"editor":"text","default":"2027-02-01T00:00:00","section":"Campaign"},"$preview":{"width":390,"height":4650}}'>
+class Component extends DCLogic {
+  constructor(p){ super(p); this.state = { name:'', now: Date.now(), fav:{}, menu:false, search:false, q:'', lang:0 }; }
+  componentDidMount(){ this.iv = setInterval(() => this.setState({ now: Date.now() }), 1000); }
+  componentWillUnmount(){ clearInterval(this.iv); }
+  renderVals() {
+    const s = this.state;
+    const end = new Date(this.props.deadline ?? '2027-02-01T00:00:00').getTime();
+    let d = Math.max(0, Math.floor((end - s.now) / 1000));
+    const dd = Math.floor(d / 86400); d -= dd * 86400; const hh = Math.floor(d / 3600); d -= hh * 3600; const mm = Math.floor(d / 60); const ss = d - mm * 60;
+    const p2 = (n) => String(n).padStart(2, '0');
+    const tints = ['#D9C3B8','#E6D6CC','#CFB5AA','#EADDD3','#D3BCB1','#E2CFC6','#CDB3A8','#E9DCD3'];
+    const picks = [['Red rose bouquet','−[X]%'],['Heart balloon set','New'],['Love gift box',''],['Blush peonies','Bestseller'],['Roses in a hatbox',''],['Chocolate & roses','−[X]%']].map(([n,t],i)=>{ const on = !!s.fav[i]; return { name:n, tag:t, tint:tints[i], fav:on, cls: on ? 'hrt-on' : '', fill: on ? '#8E1330' : 'none', save:(e)=>{ if (e && e.preventDefault) { e.preventDefault(); e.stopPropagation && e.stopPropagation(); } this.setState({fav:{ ...s.fav, [i]: !on }}); } }; });
+    const nm = s.name.trim() || 'Ana';
+    const P = [['Red rose bouquet','#D9C3B8'],['Heart balloon set','#E6D6CC'],['Love gift box','#CFB5AA'],['Blush peonies','#EADDD3'],['Roses in a hatbox','#D3BCB1'],['Chocolate & roses','#E2CFC6']];
+    const q = (s.q||'').trim().toLowerCase();
+    return {
+      menuOpen: s.menu, openMenu: () => this.setState({menu:true}), closeMenu: () => this.setState({menu:false}),
+      searchOpen: s.search, openSearch: () => this.setState({search:true, q:''}), closeSearch: () => this.setState({search:false}),
+      typeQ: (e) => this.setState({q: e && e.target ? e.target.value : ''}),
+      searchLabel: q ? 'Results' : 'Popular right now',
+      popular: q ? [] : ["Valentine's",'Red roses','Balloons with a name','Gift boxes','Under 1500 ден'],
+      results: (q ? P.filter(([n])=>n.toLowerCase().includes(q)) : P.slice(0,3)).map(([name,tint])=>({ name, tint })),
+      menuShop: ["Valentine's",'All gifts','Bouquets','Balloons','Gift boxes','Weddings & events'].map((n,i)=>({ n, d:(60+i*40)+'ms' })),
+      menuYou: [['Saved gifts','Wishlist.dc.html'],['Track my order','Track.dc.html'],['My account & coins','Account.dc.html'],['Sign in','SignIn.dc.html'],['Help & contact','FAQ.dc.html']].map(([n,href])=>({ n, href })),
+      langs: ['MK','EN','AL'].map((n,i)=>({ n, pick:()=>this.setState({lang:i}), style:'flex:1;height:42px;border-radius:12px;font-family:inherit;font-size:14px;cursor:pointer;' + (s.lang===i ? 'background:#8E1330;color:#F7F1EA;border:1px solid #8E1330' : 'background:#FFFDF9;color:#2B1E21;border:1px solid #D6C6BC') })),
+      countdown: dd + 'd ' + p2(hh) + ':' + p2(mm) + ':' + p2(ss),
+      clock: [[dd,'days'],[p2(hh),'hours'],[p2(mm),'min'],[p2(ss),'sec']].map(([v,l])=>({ v:String(v), l })),
+      nav: ["Valentine's",'Bouquets','Balloons','Gift boxes','Weddings','Events','Track order'].map((n,i)=>({ name:n, style: i===0 ? 'background:#8E1330;color:#F7F1EA' : 'background:#EFE5DB;color:#2B1E21' })),
+      picks: picks.concat(picks),
+      setName: (e) => this.setState({ name: e.target.value }),
+      ribbonText: 'Happy Valentine’s, ' + nm,
+      balloonText: nm,
+      cardText: 'To ' + nm + ', with love',
+      occasions: ["Valentine's",'Birthdays','Anniversary','New baby','Graduation','Just because'].map((n,i)=>({ name:n, tint:tints[i] })),
+      reviews: ['Bouquet','Gift box','Balloons']
+    };
+  }
+}
+</script>
+</body>
+</html>

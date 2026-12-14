@@ -1,0 +1,87 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Dekora shop (phone)</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,400;0,500;1,400&family=Instrument+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+a{color:#2B1E21}a:hover{color:#8E1330}
+@keyframes shIn{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:none}}
+.sh-card{animation:shIn .55s cubic-bezier(.2,.8,.2,1) both}
+.sh-chips::-webkit-scrollbar{display:none}
+.sh-img{transition:transform .6s cubic-bezier(.2,.8,.2,1)}
+.sh-card:hover .sh-img{transform:scale(1.03)}
+</style>
+</helmet>
+<div style="width:390px;background:#F7F1EA;color:#2B1E21;font-family:'Instrument Sans',sans-serif">
+  <header style="position:sticky;top:0;z-index:30;background:rgba(247,241,234,.96);-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);display:flex;align-items:center;justify-content:space-between;padding:8px 10px;border-bottom:1px solid #DDCFC4">
+    <a href="Home.dc.html" aria-label="Back to home" style="width:44px;height:44px;display:flex;align-items:center;justify-content:center"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#2B1E21" stroke-width="1.5" stroke-linecap="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></a>
+    <img src="../assets/logos/dekora_wordmark.png" alt="dekora" style="height:30px">
+    <a href="Cart.dc.html" aria-label="Bag" style="width:44px;height:44px;border:0;background:transparent;display:flex;align-items:center;justify-content:center"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#2B1E21" stroke-width="1.5" stroke-linejoin="round" aria-hidden="true"><path d="M5 8h14l-1 12H6L5 8z"/><path d="M9 8V6a3 3 0 0 1 6 0v2"/></svg></a>
+  </header>
+
+  <div style="padding:28px 22px 18px">
+    <p style="margin:0 0 6px;font-size:11px;letter-spacing:.16em;text-transform:uppercase;color:#6E5F61">Shop · {{count}} pieces</p>
+    <h1 style="margin:0;font-family:'Playfair Display',serif;font-weight:400;font-size:44px;line-height:1">{{title}}</h1>
+    <p style="margin:12px 0 0;font-size:14px;line-height:1.55;color:#6E5F61;max-width:300px">{{blurb}}</p>
+    <label for="q" style="position:absolute;left:-9999px">Search</label>
+    <div style="margin-top:16px;display:flex;align-items:center;gap:10px;height:48px;border-radius:14px;border:1px solid #CDBDB2;background:#FFFDF9;padding:0 14px"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#6E5F61" stroke-width="1.6" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="6.5"/><path d="M16 16l4 4"/></svg><input id="q" type="search" placeholder="Search: roses, balloons, 'birthday'…" style="flex:1;border:0;background:transparent;outline:none;font-family:inherit;font-size:15px;color:#2B1E21"></div>
+  </div>
+
+  <div class="sh-chips" style="display:flex;gap:0;overflow-x:auto;scrollbar-width:none;border-top:1px solid #C9A9A6;border-bottom:1px solid #DDCFC4;padding:0 12px">
+    <sc-for list="{{filters}}" as="f" hint-placeholder-count="5">
+      <button onClick="{{f.pick}}" style="{{f.style}}">{{f.name}}</button>
+    </sc-for>
+  </div>
+  <div style="display:flex;justify-content:space-between;align-items:center;padding:12px 22px;font-size:13px;color:#6E5F61">
+    <span>{{count}} results</span>
+    <button style="height:44px;border:0;background:transparent;font-family:inherit;font-size:13px;color:#2B1E21;display:flex;align-items:center;gap:6px">Sort: popular <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button>
+  </div>
+
+  <div style="display:grid;grid-template-columns:repeat(2, minmax(0, 1fr));column-gap:12px;row-gap:28px;padding:4px 14px 10px">
+    <sc-for list="{{items}}" as="p" hint-placeholder-count="8">
+      <a class="sh-card" href="Main.dc.html" style="text-decoration:none;color:#2B1E21;display:block;animation-delay:{{p.delay}}">
+        <div style="position:relative;aspect-ratio:3 / 4;overflow:hidden;border-radius:20px">
+          <div class="sh-img" style="position:absolute;inset:0;background:{{p.tint}};display:flex;align-items:flex-end;padding:8px;font-size:11px;color:#6E3A45">photo</div>
+          <sc-if value="{{p.tag}}" hint-placeholder-val="{{ false }}">
+            <span style="position:absolute;left:10px;top:10px;border-radius:999px;background:#FFFDF9;color:#8E1330;font-size:11px;font-weight:600;letter-spacing:.08em;text-transform:uppercase;padding:5px 9px">{{p.tag}}</span>
+          </sc-if>
+        </div>
+        <p style="margin:10px 0 2px;font-family:'Playfair Display',serif;font-size:17px;line-height:1.2">{{p.name}}</p>
+        <p style="margin:0;font-size:13px;color:#6E5F61">from [PRICE] ден</p>
+      </a>
+    </sc-for>
+  </div>
+
+  <div style="padding:24px 22px 40px;text-align:center">
+    <button style="width:100%;height:50px;border-radius:14px;border:1px solid #8E1330;background:transparent;font-family:inherit;font-size:14px;color:#2B1E21">Show more</button>
+    <p style="margin:26px 0 0;font-family:'Playfair Display',serif;font-style:italic;font-size:19px;line-height:1.35;color:#6E5F61">Want something you don't see?<br><a href="#" style="color:#8E1330">Message us</a> and we'll make it.</p>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":1870}}'>
+class Component extends DCLogic {
+  constructor(p){ super(p); this.state = { f:0 }; }
+  renderVals() {
+    const F = ["Valentine's",'Bouquets','Balloons','Gift boxes','Weddings','Events'];
+    const blurbs = ['Red roses, sweet boxes and balloons, ready for 14 February.','Fresh flowers, wrapped by hand in our Tetovo studio.','Helium balloon sets for every kind of surprise.','Curated boxes with a handwritten card inside.','Décor, bouquets and details for your day.','Birthdays, baby showers and parties, styled.'];
+    const names = [['Red rose bouquet','Bestseller'],['Love gift box',''],['Heart balloon set','New'],['Blush peonies',''],['Roses in a hatbox',''],['Chocolate & roses','Bestseller'],['Single red rose',''],['Teddy surprise box','']];
+    const tints = ['#D9C3B8','#E6D6CC','#CFB5AA','#EADDD3','#D3BCB1','#E2CFC6','#CDB3A8','#E9DCD3'];
+    const s = this.state;
+    return {
+      title: F[s.f], blurb: blurbs[s.f], count: 8,
+      filters: F.map((n,i)=>({ name:n, pick:()=>this.setState({f:i}),
+        style:'flex:none;height:48px;padding:0 14px;border:0;background:transparent;font-family:inherit;font-size:14px;cursor:pointer;transition:color .2s,box-shadow .2s;' + (s.f===i ? 'color:#8E1330;box-shadow:inset 0 -2px 0 #8E1330;font-weight:600' : 'color:#2B1E21') })),
+      items: names.map(([n,t],i)=>({ name:n, tag:t, tint:tints[(i+s.f)%8], delay:(i*60)+'ms' }))
+    };
+  }
+}
+</script>
+</body>
+</html>

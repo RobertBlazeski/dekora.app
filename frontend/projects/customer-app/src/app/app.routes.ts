@@ -4,6 +4,11 @@ import { localeGuard } from './i18n/locale.guard';
 
 export const routes: Routes = [
   { path: '', pathMatch: 'full', redirectTo: DEFAULT_LOCALE },
+  // Hidden design-system gallery (redesign Phase 1) — not linked anywhere.
+  {
+    path: 'dev/components',
+    loadComponent: () => import('./pages/dev-components/dev-components').then((m) => m.DevComponents),
+  },
   {
     path: ':lang',
     canActivate: [localeGuard],
