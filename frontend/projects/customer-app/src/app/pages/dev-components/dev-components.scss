@@ -1,0 +1,146 @@
+:host {
+  display: block;
+  background: var(--color-paper);
+}
+.wrap {
+  max-width: 480px;
+  margin: 0 auto;
+  padding: 0 18px;
+}
+.wrap > .dk-eyebrow {
+  margin-top: 28px;
+}
+.lead {
+  margin: 8px 0 0;
+  font-size: 14px;
+}
+section {
+  padding: 34px 0 6px;
+  border-bottom: 1px solid var(--color-line-2);
+}
+section .dk-h2 {
+  margin-bottom: 14px;
+}
+section.full {
+  max-width: none;
+  border: 0;
+}
+.stack {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+}
+.row.scroll {
+  flex-wrap: nowrap;
+  overflow-x: auto;
+  margin: 12px -18px 10px;
+  padding: 4px 18px;
+}
+.mt {
+  margin-top: 14px;
+}
+.grow {
+  flex: 1;
+}
+.on-burgundy {
+  background: var(--color-burgundy);
+  padding: 16px;
+  border-radius: 20px;
+}
+.where {
+  flex: 1;
+  height: 52px;
+  border-radius: 14px;
+  font-family: inherit;
+  font-size: 15px;
+  cursor: pointer;
+  transition: all 0.2s;
+  background: var(--color-card);
+  color: var(--color-ink);
+  border: 1px solid var(--color-line-strong);
+}
+.where--on {
+  background: var(--color-burgundy);
+  color: var(--color-paper);
+  border-color: var(--color-burgundy);
+}
+.dates {
+  margin-top: 6px;
+}
+.photo-demo {
+  position: relative;
+  width: 120px;
+  aspect-ratio: 4 / 5;
+  border-radius: 20px;
+  background: var(--color-photo-1);
+}
+.corner {
+  position: absolute;
+  right: 8px;
+  top: 8px;
+}
+.coins {
+  gap: 14px;
+}
+.coinline {
+  margin-top: 14px;
+  font-size: 13px;
+  color: var(--color-muted);
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  b {
+    color: var(--color-burgundy);
+  }
+}
+.hm-in-demo {
+  width: 100%;
+  height: 50px;
+  border-radius: 14px;
+  border: 1px solid #cdbdb2;
+  background: var(--color-card);
+  padding: 0 16px;
+  font-family: var(--font-display);
+  font-style: italic;
+  font-size: 19px;
+  color: var(--color-burgundy-ink);
+  outline: none;
+  &:focus {
+    border-color: var(--color-burgundy);
+    box-shadow: var(--shadow-focus);
+  }
+}
+.lettering {
+  position: relative;
+  height: 210px;
+  margin: 18px -18px 0;
+  overflow: hidden;
+  .ribbon {
+    position: absolute;
+    left: 0;
+    right: 0;
+    top: 30px;
+  }
+  .balloon {
+    position: absolute;
+    right: 36px;
+    top: 82px;
+  }
+}
+.grid2 {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  column-gap: 12px;
+  row-gap: 28px;
+}
+.sheet-line {
+  height: 1px;
+  background: var(--color-line-rose);
+  margin: 16px 0;
+}

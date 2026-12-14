@@ -1,0 +1,338 @@
+{
+ "v": 3,
+ "createdOnFiles": {
+  "v": 1,
+  "at": "2026-12-14T13:20:00Z"
+ },
+ "title": "Dekora website redesign",
+ "launch": {
+  "view": "canvas"
+ },
+ "pages": [],
+ "boards": {
+  "Home.dc.html": {
+   "x": 0,
+   "y": 0,
+   "w": 390,
+   "h": 4650,
+   "title": "Home (phone)",
+   "is_interactive": true
+  },
+  "Main.dc.html": {
+   "x": 940,
+   "y": 0,
+   "w": 390,
+   "h": 844,
+   "title": "Product + add to bag",
+   "is_interactive": true,
+   "radius": 36
+  },
+  "Shop.dc.html": {
+   "x": 470,
+   "y": 0,
+   "w": 390,
+   "h": 1870,
+   "title": "Shop (phone)",
+   "is_interactive": true
+  },
+  "Checkout.dc.html": {
+   "x": 1410,
+   "y": 0,
+   "w": 390,
+   "h": 1850,
+   "title": "Checkout (phone)",
+   "is_interactive": true
+  },
+  "Success.dc.html": {
+   "x": 1880,
+   "y": 0,
+   "w": 390,
+   "h": 844,
+   "title": "Order confirmed",
+   "radius": 36
+  },
+  "Account.dc.html": {
+   "x": 2350,
+   "y": 0,
+   "w": 390,
+   "h": 1120,
+   "title": "Account + points"
+  },
+  "HomeDesktop.dc.html": {
+   "x": 2900,
+   "y": 0,
+   "w": 1440,
+   "h": 2900,
+   "title": "Home (desktop)",
+   "expand": "fill"
+  },
+  "AdminDash.dc.html": {
+   "x": 0,
+   "y": 5160,
+   "w": 1280,
+   "h": 1250,
+   "title": "Owner: overview (computer)",
+   "expand": "fill",
+   "is_interactive": true
+  },
+  "AdminOrdersDesk.dc.html": {
+   "x": 1360,
+   "y": 5160,
+   "w": 1280,
+   "h": 1300,
+   "title": "Owner: orders (computer)",
+   "expand": "fill",
+   "is_interactive": true
+  },
+  "AdminProductsDesk.dc.html": {
+   "x": 2720,
+   "y": 5160,
+   "w": 1280,
+   "h": 1250,
+   "title": "Owner: products (computer)",
+   "expand": "fill",
+   "is_interactive": true
+  },
+  "AdminDashPhone.dc.html": {
+   "x": 470,
+   "y": 7200,
+   "w": 390,
+   "h": 844,
+   "title": "Owner: overview (phone)",
+   "is_interactive": true,
+   "radius": 36
+  },
+  "AdminOrdersDeskPhone.dc.html": {
+   "x": 940,
+   "y": 7200,
+   "w": 390,
+   "h": 844,
+   "title": "Owner: orders (phone)",
+   "is_interactive": true,
+   "radius": 36
+  },
+  "AdminProductsDeskPhone.dc.html": {
+   "x": 1410,
+   "y": 7200,
+   "w": 390,
+   "h": 844,
+   "title": "Owner: products (phone)",
+   "is_interactive": true,
+   "radius": 36
+  },
+  "AdminStorefront.dc.html": {
+   "x": 4080,
+   "y": 5160,
+   "w": 1280,
+   "h": 1700,
+   "title": "Owner: storefront (computer)",
+   "expand": "fill",
+   "is_interactive": true
+  },
+  "AdminStorefrontPhone.dc.html": {
+   "x": 1880,
+   "y": 7200,
+   "w": 390,
+   "h": 844,
+   "title": "Owner: storefront (phone)",
+   "is_interactive": true,
+   "radius": 36
+  },
+  "AdminPeople.dc.html": {
+   "x": 5440,
+   "y": 5160,
+   "w": 1280,
+   "h": 1000,
+   "title": "Owner: customers & reviews (computer)",
+   "expand": "fill",
+   "is_interactive": true
+  },
+  "AdminPeoplePhone.dc.html": {
+   "x": 2350,
+   "y": 7200,
+   "w": 390,
+   "h": 844,
+   "title": "Owner: customers & reviews (phone)",
+   "is_interactive": true,
+   "radius": 36
+  },
+  "AdminSettings.dc.html": {
+   "x": 6800,
+   "y": 5160,
+   "w": 1280,
+   "h": 1100,
+   "title": "Owner: settings (computer)",
+   "expand": "fill",
+   "is_interactive": true
+  },
+  "AdminSettingsPhone.dc.html": {
+   "x": 2820,
+   "y": 7200,
+   "w": 390,
+   "h": 844,
+   "title": "Owner: settings (phone)",
+   "is_interactive": true,
+   "radius": 36
+  },
+  "AdminLogin.dc.html": {
+   "x": 0,
+   "y": 7200,
+   "w": 390,
+   "h": 844,
+   "title": "Owner: sign in",
+   "radius": 36
+  },
+  "AdminProduct.dc.html": {
+   "x": 8160,
+   "y": 5160,
+   "w": 1280,
+   "h": 1200,
+   "title": "Owner: add / edit product, step by step (computer)",
+   "expand": "fill",
+   "is_interactive": true
+  },
+  "AdminProductPhone.dc.html": {
+   "x": 3290,
+   "y": 7200,
+   "w": 390,
+   "h": 844,
+   "title": "Owner: add / edit product, step by step (phone)",
+   "is_interactive": true,
+   "radius": 36
+  },
+  "Track.dc.html": {
+   "x": 4420,
+   "y": 0,
+   "w": 390,
+   "h": 844,
+   "title": "Track an order (no account)",
+   "is_interactive": true,
+   "radius": 36
+  },
+  "SignIn.dc.html": {
+   "x": 4890,
+   "y": 0,
+   "w": 390,
+   "h": 844,
+   "title": "Sign in / create account",
+   "is_interactive": true,
+   "radius": 36
+  },
+  "FAQ.dc.html": {
+   "x": 5360,
+   "y": 0,
+   "w": 390,
+   "h": 844,
+   "title": "Help & contact",
+   "is_interactive": true,
+   "radius": 36
+  },
+  "Cart.dc.html": {
+   "x": 5830,
+   "y": 0,
+   "w": 390,
+   "h": 900,
+   "title": "Bag",
+   "is_interactive": true,
+   "radius": 36
+  },
+  "Wishlist.dc.html": {
+   "x": 6300,
+   "y": 0,
+   "w": 390,
+   "h": 844,
+   "title": "Saved gifts",
+   "is_interactive": true,
+   "radius": 36
+  },
+  "Legal.dc.html": {
+   "x": 6770,
+   "y": 0,
+   "w": 390,
+   "h": 844,
+   "title": "Terms, privacy, returns",
+   "is_interactive": true,
+   "radius": 36
+  },
+  "NotFound.dc.html": {
+   "x": 7240,
+   "y": 0,
+   "w": 390,
+   "h": 844,
+   "title": "Page not found",
+   "is_interactive": true,
+   "radius": 36
+  },
+  "Stories.dc.html": {
+   "x": 0,
+   "y": -3000,
+   "w": 1280,
+   "h": 2600,
+   "title": "Personas & stories",
+   "expand": "fill"
+  }
+ },
+ "order": [
+  "Home.dc.html",
+  "Shop.dc.html",
+  "Main.dc.html",
+  "Checkout.dc.html",
+  "Success.dc.html",
+  "Account.dc.html",
+  "HomeDesktop.dc.html",
+  "AdminDash.dc.html",
+  "AdminOrdersDesk.dc.html",
+  "AdminProductsDesk.dc.html",
+  "AdminDashPhone.dc.html",
+  "AdminOrdersDeskPhone.dc.html",
+  "AdminProductsDeskPhone.dc.html",
+  "AdminStorefront.dc.html",
+  "AdminStorefrontPhone.dc.html",
+  "AdminPeople.dc.html",
+  "AdminPeoplePhone.dc.html",
+  "AdminSettings.dc.html",
+  "AdminSettingsPhone.dc.html",
+  "AdminLogin.dc.html",
+  "AdminProduct.dc.html",
+  "AdminProductPhone.dc.html",
+  "Track.dc.html",
+  "SignIn.dc.html",
+  "FAQ.dc.html",
+  "Cart.dc.html",
+  "Wishlist.dc.html",
+  "Legal.dc.html",
+  "NotFound.dc.html",
+  "Stories.dc.html"
+ ],
+ "notes": {
+  "intro": {
+   "x": 0,
+   "y": -260,
+   "text": "Customer \u00b7 phone",
+   "kind": "title1",
+   "maxW": 6000
+  },
+  "owner": {
+   "x": 0,
+   "y": 4900,
+   "text": "Owner \u00b7 computer",
+   "kind": "title1",
+   "maxW": 8000
+  },
+  "ownerphone": {
+   "x": 0,
+   "y": 6940,
+   "text": "Owner \u00b7 phone",
+   "kind": "title1",
+   "maxW": 3700
+  },
+  "stories": {
+   "x": 0,
+   "y": -3260,
+   "text": "Who it's for",
+   "kind": "title1",
+   "maxW": 2000
+  }
+ },
+ "designSystems": []
+}

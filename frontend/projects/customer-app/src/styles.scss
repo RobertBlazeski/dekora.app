@@ -1,4 +1,7 @@
+@use 'tokens';
 @use 'base';
+@use 'motion';
+@use 'components';
 
 // --- Scroll-reveal (see core/reveal/reveal-on-scroll.directive.ts) ---
 // Starts hidden/offset so there's no flash-of-visible-content before the directive has a chance

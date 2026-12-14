@@ -1,0 +1,279 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Dekora admin: orders</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,400;0,500;1,400&family=Instrument+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+a{color:#8E1330}a:hover{color:#6B0E24}
+.ad-in{width:100%;box-sizing:border-box;height:44px;border-radius:12px;border:1px solid #D6C6BC;background:#FFFDF9;padding:0 12px;font-family:'Instrument Sans',sans-serif;font-size:15px;color:#2B1E21;outline:none;transition:border-color .2s,box-shadow .2s}
+.ad-in:focus{border-color:#8E1330;box-shadow:0 0 0 3px rgba(142,19,48,.12)}
+.ad-card{background:#FFFDF9;border:1px solid #E8DCD2;border-radius:20px}
+.ad-nav{transition:background .2s,color .2s}
+.ad-nav:hover{background:#F3E3DE}
+.ad-row{transition:background .2s}
+.ad-row:hover{background:#FBF4EE}
+.ad-btn{transition:transform .15s,box-shadow .2s}
+.ad-btn:active{transform:scale(.97)}
+@keyframes adIn{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
+@keyframes adSlide{from{opacity:0;transform:translateX(24px)}to{opacity:1;transform:none}}
+@keyframes adPulse{0%,100%{box-shadow:0 0 0 0 rgba(142,19,48,.45)}50%{box-shadow:0 0 0 6px rgba(142,19,48,0)}}
+@keyframes adBar{from{transform:scaleY(0)}to{transform:scaleY(1)}}
+.ad-in-anim{animation:adIn .5s cubic-bezier(.2,.8,.2,1) both}
+.ad-slide{animation:adSlide .45s cubic-bezier(.2,.8,.2,1) both}
+.ad-pulse{animation:adPulse 1.8s ease-in-out infinite}
+.ad-bar{transform-origin:bottom;animation:adBar .9s cubic-bezier(.2,.8,.2,1) both}
+.ad-x::-webkit-scrollbar{display:none}
+.ad-tabs{display:none}
+@media (max-width:760px){
+  .ad-side{display:none!important}
+  .ad-tabs{display:flex;position:sticky;bottom:0;z-index:15;flex:1 1 100%;background:rgba(251,246,241,.96);backdrop-filter:blur(8px);border-top:1px solid #E8DCD2;padding:6px 4px calc(6px + env(safe-area-inset-bottom))}
+  .ad-top{display:flex!important}
+  .ad-hide-s{display:none!important}
+  .ad-stack{grid-template-columns:18px minmax(0,1fr) auto!important}
+}
+@media (max-width:760px){.od-panel{display:none}.od-panel.od-open{display:block;position:fixed;inset:0;z-index:25;overflow-y:auto;border-radius:0;border:0;padding-bottom:90px}.od-close{display:flex!important}.od-modal{position:fixed!important;padding:12px!important}}
+</style>
+</helmet>
+<div style="position:relative;display:flex;flex-wrap:wrap;min-height:100vh;background:#F7F1EA;color:#2B1E21;font-family:'Instrument Sans',sans-serif">
+  <aside class="ad-side" style="flex:1 1 230px;max-width:100%;box-sizing:border-box;padding:22px 16px;border-right:1px solid #E8DCD2;display:flex;flex-direction:column;gap:4px;background:#FBF6F1">
+    <div style="display:flex;align-items:center;gap:10px;padding:0 8px 18px">
+      <img src="../assets/logos/dekora_emblem.png" alt="" style="width:40px;height:40px">
+      <img src="../assets/logos/dekora_wordmark.png" alt="dekora" style="height:24px">
+    </div>
+    <nav class="ad-x" style="display:flex;flex-wrap:wrap;gap:4px">
+      <a class="ad-nav" href="AdminDashPhone.dc.html" style="flex:1 1 200px;display:flex;align-items:center;gap:12px;min-height:44px;padding:0 12px;border-radius:12px;text-decoration:none;font-size:14px;color:#2B1E21"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12l9-8 9 8M5 10v10h14V10"/></svg>Overview</a>
+      <a class="ad-nav" href="AdminOrdersDeskPhone.dc.html" style="flex:1 1 200px;display:flex;align-items:center;gap:12px;min-height:44px;padding:0 12px;border-radius:12px;text-decoration:none;font-size:14px;background:#8E1330;color:#F7F1EA"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 6h16l-1.5 12h-13zM9 6V4h6v2"/></svg>Orders<span style="margin-left:auto;min-width:20px;height:20px;border-radius:10px;background:#F7F1EA;color:#8E1330;font-size:12px;font-weight:600;display:flex;align-items:center;justify-content:center;padding:0 6px">[N]</span></a>
+      <a class="ad-nav" href="AdminProductsDeskPhone.dc.html" style="flex:1 1 200px;display:flex;align-items:center;gap:12px;min-height:44px;padding:0 12px;border-radius:12px;text-decoration:none;font-size:14px;color:#2B1E21"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7l8-4 8 4-8 4zM4 7v10l8 4 8-4V7"/></svg>Products</a>
+      <a class="ad-nav" href="AdminStorefrontPhone.dc.html" style="flex:1 1 200px;display:flex;align-items:center;gap:12px;min-height:44px;padding:0 12px;border-radius:12px;text-decoration:none;font-size:14px;color:#2B1E21"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 9l2-5h14l2 5M4 9v11h16V9M9 20v-6h6v6"/></svg>Storefront</a>
+      <a class="ad-nav" href="AdminPeoplePhone.dc.html" style="flex:1 1 200px;display:flex;align-items:center;gap:12px;min-height:44px;padding:0 12px;border-radius:12px;text-decoration:none;font-size:14px;color:#2B1E21"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM2 21c0-4 3-6 6-6s6 2 6 6M17 11l1.5 3 3.5.5-2.5 2.5.5 3.5-3-1.5"/></svg>Customers & reviews</a>
+      <a class="ad-nav" href="AdminSettingsPhone.dc.html" style="flex:1 1 200px;display:flex;align-items:center;gap:12px;min-height:44px;padding:0 12px;border-radius:12px;text-decoration:none;font-size:14px;color:#2B1E21"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6zM19 12l2-1-1-3-2 .5-1.5-1.5.5-2-3-1-1 2h-2l-1-2-3 1 .5 2L7 7.5 5 7 4 10l2 1v2l-2 1 1 3 2-.5 1.5 1.5-.5 2 3 1 1-2h2l1 2 3-1-.5-2 1.5-1.5 2 .5 1-3-2-1z"/></svg>Settings</a>
+    </nav>
+    <div style="margin-top:auto;padding:18px 8px 0;display:flex;flex-direction:column;gap:10px;font-size:13px">
+      <a href="Home.dc.html" style="text-decoration:none">View shop →</a>
+      <span style="color:#6E5F61">Signed in as [OWNER NAME]</span>
+    </div>
+  </aside>
+  <main style="flex:999 1 560px;min-width:0;box-sizing:border-box;padding:28px clamp(16px,3vw,40px) 60px">
+    <div class="ad-top" style="display:none;align-items:center;justify-content:space-between;margin:-12px 0 16px">
+      <img src="../assets/logos/dekora_wordmark.png" alt="dekora" style="height:22px">
+      <a href="Home.dc.html" style="font-size:13px;text-decoration:none">View shop →</a>
+    </div>
+    <div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:12px">
+      <h1 style="margin:0;font-family:'Playfair Display',serif;font-weight:400;font-size:38px">Orders</h1>
+      <button class="ad-btn" onClick="{{openNew}}" style="height:44px;padding:0 16px;border-radius:12px;border:0;background:#8E1330;color:#F7F1EA;font-family:inherit;font-size:14px;font-weight:600;cursor:pointer">+ New order</button>
+    </div>
+    <div class="ad-x" style="display:flex;gap:6px;overflow-x:auto;scrollbar-width:none;margin-top:18px">
+      <sc-for list="{{tabs}}" as="t" hint-placeholder-count="6"><button onClick="{{t.pick}}" style="{{t.style}}">{{t.label}} <span style="opacity:.65">[N]</span></button></sc-for>
+    </div>
+    <div style="display:flex;flex-wrap:wrap;gap:8px;margin-top:12px">
+      <label for="os" style="position:absolute;left:-9999px">Search orders</label>
+      <input id="os" class="ad-in" type="search" placeholder="Search by name, phone or order number" style="flex:1 1 260px;width:auto">
+      <sc-for list="{{chips}}" as="c" hint-placeholder-count="4"><button onClick="{{c.pick}}" style="{{c.style}}">{{c.label}}</button></sc-for>
+    </div>
+
+    <div style="display:flex;flex-wrap:wrap;gap:16px;margin-top:16px;align-items:flex-start">
+      <section class="ad-card" style="flex:3 1 480px;min-width:0;overflow:hidden">
+        <div class="ad-hide-s" style="display:grid;grid-template-columns:18px minmax(0,1.4fr) minmax(0,1fr) minmax(0,1fr) 110px;gap:10px;padding:12px 16px;font-size:12px;letter-spacing:.1em;text-transform:uppercase;color:#6E5F61;border-bottom:1px solid #E8DCD2"><span></span><span>Customer</span><span>Delivery</span><span>To collect</span><span>Status</span></div>
+        <sc-for list="{{rows}}" as="r" hint-placeholder-count="6">
+          <button class="ad-row ad-stack" onClick="{{r.pick}}" style="{{r.style}}">
+            <span style="width:9px;height:9px;border-radius:5px;background:{{r.dot}}"></span>
+            <span style="min-width:0"><span style="display:block;font-size:14px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">{{r.name}}</span><span style="font-size:12px;color:#6E5F61">{{r.item}} · {{r.del}}{{r.manual}}</span></span>
+            <span class="ad-hide-s" style="font-size:13px">{{r.del}}<span style="display:block;font-size:12px;color:#6E5F61">{{r.city}}</span></span>
+            <span class="ad-hide-s" style="font-size:13px">[TOTAL] ден<span style="display:block;font-size:12px;color:#6E5F61">{{r.src}}</span></span>
+            <span style="{{r.pill}}">{{r.status}}</span>
+          </button>
+        </sc-for>
+      </section>
+
+      <section class="{{panelCls}}" style="flex:2 1 340px;min-width:0;padding:20px">
+        <button class="od-close" onClick="{{closePanel}}" style="display:none;align-items:center;gap:6px;height:44px;margin:-6px 0 8px;padding:0 4px;border:0;background:transparent;font-family:inherit;font-size:14px;color:#8E1330;cursor:pointer">← All orders</button>
+        <div style="display:flex;justify-content:space-between;align-items:baseline"><p style="margin:0;font-size:13px;color:#6E5F61">{{sel.no}} · ordered {{sel.when}}</p><span style="font-size:12px;padding:4px 10px;border-radius:999px;background:#F3E3DE;color:#8E1330">{{sel.src}}</span></div>
+        <p style="margin:4px 0 0;font-family:'Playfair Display',serif;font-size:28px">{{sel.name}}</p>
+        <div style="margin-top:10px;padding:12px 14px;border-radius:14px;border:1.5px solid #8E1330;display:flex;align-items:center;gap:12px">
+          <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#8E1330" stroke-width="1.6" stroke-linejoin="round" aria-hidden="true"><path d="M3 7h11v9H3zM14 10h4l3 3v3h-7M6 19a2 2 0 1 0 0-.1M17 19a2 2 0 1 0 0-.1"/></svg>
+          <span style="flex:1"><span style="display:block;font-size:16px;font-weight:600">{{sel.delTitle}}</span><span style="font-size:13px;color:#4E4042">{{sel.delSub}}</span></span>
+        </div>
+        <button onClick="{{toggleCall}}" style="{{callStyle}}"><span style="{{callBox}}">{{callMark}}</span><span style="flex:1;text-align:left"><span style="display:block;font-size:14px;font-weight:600">{{callTitle}}</span><span style="font-size:12px;color:#6E5F61">Cash orders are confirmed by phone before wrapping.</span></span></button>
+        <div style="display:flex;gap:8px;margin-top:10px">
+          <a href="#" style="flex:1;height:44px;border-radius:12px;border:1px solid #D6C6BC;display:flex;align-items:center;justify-content:center;font-size:14px;text-decoration:none;color:#2B1E21">Call [PHONE]</a>
+          <a href="#" style="flex:1;height:44px;border-radius:12px;border:1px solid #D6C6BC;display:flex;align-items:center;justify-content:center;font-size:14px;text-decoration:none;color:#2B1E21">Viber</a>
+        </div>
+
+        <p style="margin:20px 0 8px;font-size:12px;letter-spacing:.14em;text-transform:uppercase;color:#8E1330">To make · tick each one when done</p>
+        <sc-for list="{{sel.items}}" as="it" hint-placeholder-count="1">
+          <div style="border:1px solid #E8DCD2;border-radius:18px;padding:12px;margin-bottom:10px;background:#FFFDF9">
+            <div style="display:flex;gap:12px">
+              <div style="width:110px;flex:none;aspect-ratio:4 / 5;border-radius:14px;background:{{it.tint}};display:flex;align-items:flex-end;justify-content:center;padding-bottom:6px;box-sizing:border-box"><span style="font-size:12px;color:#6E5F61;background:rgba(255,253,249,.85);padding:2px 6px;border-radius:999px">product photo</span></div>
+              <div style="flex:1;min-width:0">
+                <p style="margin:0;font-family:'Playfair Display',serif;font-size:20px;line-height:1.2">{{it.name}}</p>
+                <p style="margin:4px 0 0;font-size:13px;color:#6E5F61">Qty {{it.qty}}</p>
+                <div style="display:flex;flex-wrap:wrap;gap:6px;margin-top:8px">
+                  <sc-for list="{{it.specs}}" as="sp" hint-placeholder-count="3"><span style="display:flex;align-items:center;gap:6px;min-height:30px;padding:0 10px;border-radius:999px;background:#F7F1EA;border:1px solid #E8DCD2;font-size:13px"><span style="width:14px;height:14px;border-radius:7px;background:{{sp.hex}};border:1px solid rgba(0,0,0,.12)"></span><span style="color:#6E5F61">{{sp.k}}</span> <b>{{sp.v}}</b></span></sc-for>
+                </div>
+              </div>
+            </div>
+            <sc-for list="{{it.checks}}" as="ck" hint-placeholder-count="3">
+              <button onClick="{{ck.pick}}" style="{{ck.row}}"><span style="{{ck.box}}">{{ck.mark}}</span><span style="flex:1;min-width:0;text-align:left"><span style="display:block;font-size:12px;color:#6E5F61">{{ck.k}}</span><span style="{{ck.vstyle}}">{{ck.v}}</span></span></button>
+            </sc-for>
+          </div>
+        </sc-for>
+        <div style="padding:12px 14px;border-radius:14px;background:#FBF4EE;font-size:14px"><span style="color:#6E5F61">Customer's note:</span> [Customer's note to us]</div>
+        <div style="margin-top:14px;font-size:14px;line-height:1.8">
+          <div style="display:flex;justify-content:space-between"><span style="color:#6E5F61">Products</span><span>[AMOUNT] ден</span></div>
+          <div style="display:flex;justify-content:space-between"><span style="color:#6E5F61">Delivery fee</span><span>{{sel.fee}}</span></div>
+          <div style="display:flex;justify-content:space-between;color:#8E1330"><span>Coins used</span><span>−[AMOUNT] ден</span></div>
+          <div style="display:flex;justify-content:space-between"><span style="color:#6E5F61">Payment</span><span>{{sel.pay}}</span></div>
+          <div style="display:flex;justify-content:space-between;font-size:18px;font-weight:600;margin-top:4px"><span>{{sel.collectLabel}}</span><span>[TOTAL] ден</span></div>
+        </div>
+        <p style="margin:18px 0 8px;font-size:12px;color:#6E5F61">Status · the customer gets an email at each step</p>
+        <div style="display:grid;grid-template-columns:repeat(4, minmax(0, 1fr));gap:6px">
+          <sc-for list="{{steps}}" as="st" hint-placeholder-count="4"><button onClick="{{st.pick}}" style="{{st.style}}">{{st.label}}</button></sc-for>
+        </div>
+        <sc-if value="{{isDone}}" hint-placeholder-val="{{ false }}">
+        <div style="margin-top:12px;display:flex;align-items:center;gap:12px;padding:12px 14px;border-radius:14px;background:#F3E3DE">
+          <svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true" style="flex:none"><path d="M12 2.8l2.7 5.9 6.4.7-4.8 4.3 1.4 6.3L12 16.8 6.3 20l1.4-6.3L2.9 9.4l6.4-.7z" fill="#B8925A"/></svg>
+          <span style="flex:1;font-size:13px;line-height:1.4;color:#5A1A2A"><b>Ask for a review.</b> We email them a link in 2 days. Ordered by DM? Send the link yourself.</span>
+          <button onClick="{{copyReview}}" style="flex:none;min-height:40px;padding:0 12px;border-radius:12px;border:1px solid #8E1330;background:#FFFDF9;color:#8E1330;font-family:inherit;font-size:13px;cursor:pointer">{{copyLabel}}</button>
+        </div>
+        </sc-if>
+        <div style="display:flex;flex-wrap:wrap;gap:8px;margin-top:14px">
+          <button style="flex:1 1 140px;height:44px;border-radius:12px;border:1px solid #8E1330;background:transparent;color:#8E1330;font-family:inherit;font-size:13px;cursor:pointer">Print packing slip</button>
+          <button style="flex:1 1 140px;height:44px;border-radius:12px;border:1px solid #D6C6BC;background:transparent;color:#2B1E21;font-family:inherit;font-size:13px;cursor:pointer">{{sel.second}}</button>
+          <button onClick="{{openNew}}" style="flex:1 1 140px;height:44px;border-radius:12px;border:1px solid #D6C6BC;background:transparent;color:#2B1E21;font-family:inherit;font-size:13px;cursor:pointer">Edit order</button>
+          <sc-if value="{{canCancel}}" hint-placeholder-val="{{ true }}"><button onClick="{{askCancel}}" style="flex:1 1 140px;height:44px;border:0;background:transparent;color:#6E5F61;font-family:inherit;font-size:13px;text-decoration:underline;cursor:pointer">Cancel order</button></sc-if>
+        </div>
+        <sc-if value="{{confirmCancel}}" hint-placeholder-val="{{ false }}">
+          <div class="ad-in-anim" style="margin-top:10px;padding:14px;border-radius:14px;background:#FBF4EE;border:1px solid #E8DCD2">
+            <p style="margin:0;font-size:14px">Cancel {{sel.no}} for {{sel.name}}? The customer gets an email.</p>
+            <div style="display:flex;gap:8px;margin-top:10px"><button onClick="{{doCancel}}" style="flex:1;height:42px;border-radius:12px;border:0;background:#8E1330;color:#F7F1EA;font-family:inherit;font-size:13px;cursor:pointer">Yes, cancel it</button><button onClick="{{keepOrder}}" style="flex:1;height:42px;border-radius:12px;border:1px solid #D6C6BC;background:transparent;font-family:inherit;font-size:13px;cursor:pointer">Keep order</button></div>
+          </div>
+        </sc-if>
+        <sc-if value="{{isCancelled}}" hint-placeholder-val="{{ false }}">
+          <p style="margin:10px 0 0;font-size:13px;color:#6E5F61">This order is cancelled. <button onClick="{{restore}}" style="border:0;background:transparent;padding:0;font-family:inherit;font-size:13px;color:#8E1330;text-decoration:underline;cursor:pointer">Restore it</button> · <button onClick="{{delOrder}}" style="border:0;background:transparent;padding:0;font-family:inherit;font-size:13px;color:#6E5F61;text-decoration:underline;cursor:pointer">Delete for good</button></p>
+        </sc-if>
+        <div>
+        </div>
+      </section>
+    </div>
+
+    <sc-if value="{{newOpen}}" hint-placeholder-val="{{ false }}">
+      <div class="od-modal" style="position:absolute;inset:0;z-index:30;background:rgba(43,30,33,.45);display:flex;align-items:flex-start;justify-content:center;overflow-y:auto;padding:40px 16px">
+        <div class="ad-in-anim" style="width:100%;max-width:560px;background:#F7F1EA;border-radius:24px;padding:24px">
+          <div style="display:flex;justify-content:space-between;align-items:center"><p style="margin:0;font-family:'Playfair Display',serif;font-size:28px">New <i>order</i></p><button aria-label="Close" onClick="{{closeNew}}" style="width:44px;height:44px;border:0;background:transparent;font-size:24px;cursor:pointer">×</button></div>
+          <p style="margin:4px 0 16px;font-size:13px;color:#6E5F61">For orders from Instagram DMs, phone or in person.</p>
+          <div style="background:#FFFDF9;border:1px dashed #C9A9A6;border-radius:16px;padding:14px">
+            <label for="pl" style="display:block;font-size:13px;font-weight:600;margin-bottom:6px">Paste the Dekora link from the DM</label>
+            <div style="display:flex;gap:8px"><input id="pl" class="ad-in" type="url" placeholder="dekora.mk/p/…" style="flex:1"><button onClick="{{fill}}" style="height:44px;padding:0 14px;border-radius:12px;border:0;background:#8E1330;color:#F7F1EA;font-family:inherit;font-size:13px;cursor:pointer">Fill in</button></div>
+            <sc-if value="{{filled}}" hint-placeholder-val="{{ false }}"><p class="ad-in-anim" style="margin:10px 0 0;font-size:13px;color:#8E1330">✓ Red rose bouquet · Medium · Burgundy ribbon · ribbon text added</p></sc-if>
+          </div>
+          <div style="display:grid;grid-template-columns:repeat(auto-fit, minmax(200px, 1fr));gap:10px;margin-top:14px">
+            <div><label for="nn" style="display:block;font-size:12px;color:#6E5F61;margin-bottom:4px">Customer name</label><input id="nn" class="ad-in" type="text"></div>
+            <div><label for="np" style="display:block;font-size:12px;color:#6E5F61;margin-bottom:4px">Phone</label><input id="np" class="ad-in" type="tel"></div>
+            <div><label for="ne" style="display:block;font-size:12px;color:#6E5F61;margin-bottom:4px">Email (optional, for updates)</label><input id="ne" class="ad-in" type="email"></div>
+            <div><label for="nc" style="display:block;font-size:12px;color:#6E5F61;margin-bottom:4px">City</label><input id="nc" class="ad-in" type="text"></div>
+            <div><label for="na" style="display:block;font-size:12px;color:#6E5F61;margin-bottom:4px">Address</label><input id="na" class="ad-in" type="text"></div>
+          </div>
+          <p style="margin:16px 0 6px;font-size:12px;color:#6E5F61">Products</p>
+          <sc-for list="{{nItems}}" as="ni" hint-placeholder-count="1">
+            <div style="padding:10px;border-radius:14px;background:#FFFDF9;border:1px solid #E8DCD2;margin-bottom:8px">
+              <div style="display:flex;gap:8px;align-items:center"><span style="width:40px;height:48px;border-radius:10px;background:#D9C3B8;flex:none"></span><span style="flex:1;font-size:14px;font-weight:600">{{ni.name}}</span><input aria-label="Quantity" class="ad-in" type="number" value="1" style="width:64px"><button aria-label="Remove" onClick="{{ni.del}}" style="width:40px;height:40px;border-radius:10px;border:1px solid #E8DCD2;background:transparent;cursor:pointer">×</button></div>
+              <div style="display:grid;grid-template-columns:repeat(auto-fit, minmax(130px, 1fr));gap:6px;margin-top:8px"><select aria-label="Size" class="ad-in"><option>Medium</option><option>Small</option><option>Large</option></select><select aria-label="Ribbon colour" class="ad-in"><option>Burgundy ribbon</option><option>Gold ribbon</option></select><input aria-label="Lettering" class="ad-in" placeholder="Lettering (optional)" value="{{ni.text}}"><input aria-label="Card message" class="ad-in" placeholder="Card message (optional)"></div>
+            </div>
+          </sc-for>
+          <div style="display:flex;gap:8px"><input aria-label="Search products to add" class="ad-in" placeholder="Search a product to add" style="flex:1"><button onClick="{{addItem}}" style="height:44px;padding:0 14px;border-radius:12px;border:1px dashed #8E1330;background:transparent;color:#8E1330;font-family:inherit;font-size:13px;cursor:pointer">+ Add</button></div>
+          <p style="margin:14px 0 6px;font-size:12px;color:#6E5F61">Delivery</p>
+          <div style="display:flex;flex-wrap:wrap;gap:6px"><sc-for list="{{nDel}}" as="o" hint-placeholder-count="3"><button onClick="{{o.pick}}" style="{{o.style}}">{{o.label}}</button></sc-for></div>
+          <sc-if value="{{nDated}}" hint-placeholder-val="{{ false }}"><input aria-label="Preferred date" class="ad-in ad-in-anim" type="date" style="margin-top:8px;max-width:220px"></sc-if>
+          <p style="margin:14px 0 6px;font-size:12px;color:#6E5F61">Came from</p>
+          <div style="display:flex;flex-wrap:wrap;gap:6px"><sc-for list="{{sources}}" as="o" hint-placeholder-count="4"><button onClick="{{o.pick}}" style="{{o.style}}">{{o.label}}</button></sc-for></div>
+          <p style="margin:14px 0 6px;font-size:12px;color:#6E5F61">Payment</p>
+          <div style="display:flex;flex-wrap:wrap;gap:6px"><sc-for list="{{pays}}" as="o" hint-placeholder-count="2"><button onClick="{{o.pick}}" style="{{o.style}}">{{o.label}}</button></sc-for></div>
+          <p style="margin:14px 0 6px;font-size:12px;color:#6E5F61">Start as</p>
+          <div style="display:flex;flex-wrap:wrap;gap:6px"><sc-for list="{{nStart}}" as="o" hint-placeholder-count="3"><button onClick="{{o.pick}}" style="{{o.style}}">{{o.label}}</button></sc-for></div>
+          <div style="display:flex;justify-content:space-between;margin-top:16px;padding-top:12px;border-top:1px solid #E8DCD2;font-size:16px;font-weight:600"><span>Total</span><span>[TOTAL] ден</span></div>
+          <label for="nnote" style="display:block;margin:14px 0 4px;font-size:12px;color:#6E5F61">Note (optional)</label><input id="nnote" class="ad-in" type="text">
+          <button onClick="{{closeNew}}" style="margin-top:18px;width:100%;height:52px;border-radius:14px;border:0;background:#8E1330;color:#F7F1EA;font-family:inherit;font-size:15px;font-weight:600;cursor:pointer">Create order</button>
+        </div>
+      </div>
+    </sc-if>
+  </main>
+  <nav class="ad-tabs" aria-label="Sections">
+    <a href="AdminDashPhone.dc.html" style="position:relative;flex:1;min-width:0;min-height:48px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;border-radius:12px;text-decoration:none;font-size:12px;color:#6E5F61;"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12l9-8 9 8M5 10v10h14V10"/></svg>Home</a>
+    <a href="AdminOrdersDeskPhone.dc.html" style="position:relative;flex:1;min-width:0;min-height:48px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;border-radius:12px;text-decoration:none;font-size:12px;color:#8E1330;background:#F3E3DE;"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 6h16l-1.5 12h-13zM9 6V4h6v2"/></svg>Orders<span style="position:absolute;top:2px;right:calc(50% - 16px);width:8px;height:8px;border-radius:4px;background:#8E1330"></span></a>
+    <a href="AdminProductsDeskPhone.dc.html" style="position:relative;flex:1;min-width:0;min-height:48px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;border-radius:12px;text-decoration:none;font-size:12px;color:#6E5F61;"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7l8-4 8 4-8 4zM4 7v10l8 4 8-4V7"/></svg>Products</a>
+    <a href="AdminStorefrontPhone.dc.html" style="position:relative;flex:1;min-width:0;min-height:48px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;border-radius:12px;text-decoration:none;font-size:12px;color:#6E5F61;"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 9l2-5h14l2 5M4 9v11h16V9M9 20v-6h6v6"/></svg>Shop</a>
+    <a href="AdminPeoplePhone.dc.html" style="position:relative;flex:1;min-width:0;min-height:48px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;border-radius:12px;text-decoration:none;font-size:12px;color:#6E5F61;"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM2 21c0-4 3-6 6-6s6 2 6 6M17 11l1.5 3 3.5.5-2.5 2.5.5 3.5-3-1.5"/></svg>People</a>
+    <a href="AdminSettingsPhone.dc.html" style="position:relative;flex:1;min-width:0;min-height:48px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;border-radius:12px;text-decoration:none;font-size:12px;color:#6E5F61;"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6zM19 12l2-1-1-3-2 .5-1.5-1.5.5-2-3-1-1 2h-2l-1-2-3 1 .5 2L7 7.5 5 7 4 10l2 1v2l-2 1 1 3 2-.5 1.5 1.5-.5 2 3 1 1-2h2l1 2 3-1-.5-2 1.5-1.5 2 .5 1-3-2-1z"/></svg>Settings</a>
+  </nav>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+  constructor(p){ super(p); this.state = { tab:0, chip:-1, sel:0, st:{}, newOpen:false, filled:false, src:1, pay:0, done:{}, called:{1:true,2:true,3:true,4:true,5:true}, gone:{}, open:false, ask:false, items:[], nd:0, ns:0 }; }
+  renderVals() {
+    const s = this.state;
+    const STE = ['New','Wrapping','Handed to ELS','Delivered'], STT = ['New','Wrapping','Ready for pickup','Picked up'];
+    const lab = (i,v) => v===4 ? 'Cancelled' : (O[i][3]==='Tetovo' ? STT : STE)[v];
+    const O = [
+      ['[#1042]','Elena','Red rose bouquet','Skopje','Fri 12 Feb','Website','Happy Valentine’s, my love',0],
+      ['[#1041]','Arta','Heart balloon set','Gostivar','ASAP','Instagram DM','Arta & Driton',0],
+      ['[#1040]','Marija','Love gift box','Skopje','Thu 11 Feb','Website','Volim te',1],
+      ['[#1039]','Besa','Blush peonies','Tetovo','Tetovo pickup','Website','Për ty',1],
+      ['[#1038]','Ana','Chocolate & roses','Kičevo','ASAP','Phone','Happy birthday Ana',2],
+      ['[#1037]','Ilir','Teddy surprise box','Gostivar','ASAP','Website','',3]
+    ];
+    const status = (i) => s.st[i] ?? O[i][7];
+    const pill = (v) => 'justify-self:start;font-size:12px;padding:5px 10px;border-radius:999px;white-space:nowrap;' + ['background:#8E1330;color:#F7F1EA','background:#F3E3DE;color:#8E1330','background:#FFFDF9;color:#8E1330;border:1px solid #C9A9A6','background:#EFE8E1;color:#6E5F61','background:transparent;color:#9C8E90;border:1px dashed #C9A9A6;text-decoration:line-through'][v];
+    const T = ['All','New','Wrapping','Sent / ready','Delivered','Cancelled'];
+    const CH = [(d)=>d==='ASAP',(d)=>d!=='ASAP'&&d!=='Tetovo pickup',(d)=>/Feb/.test(d),(d)=>/office/i.test(d),(d)=>d==='Tetovo pickup'];
+    const rows = O.map((o,i)=>({ i, o })).filter(({i})=>!s.gone[i]).filter(({i,o})=> (s.tab===0 ? status(i)!==4 : status(i)===s.tab-1) && (s.chip<0 || CH[s.chip](o[4])));
+    const sel = O[s.sel], sv = status(s.sel);
+    return {
+      tabs: T.map((l,i)=>({ label:l, pick:()=>this.setState({tab:i}), style:'flex:none;height:40px;padding:0 14px;border-radius:12px;font-family:inherit;font-size:13px;cursor:pointer;' + (s.tab===i ? 'background:#8E1330;color:#F7F1EA;border:1px solid #8E1330' : 'background:#FFFDF9;color:#2B1E21;border:1px solid #E8DCD2') })),
+      chips: ['ASAP','Preferred date',"Valentine’s",'ELS office pickup','Tetovo pickup'].map((l,i)=>({ label:l, pick:()=>this.setState({chip: s.chip===i ? -1 : i}), style:'height:44px;padding:0 12px;border-radius:12px;font-family:inherit;font-size:13px;cursor:pointer;' + (s.chip===i ? 'background:#F3E3DE;color:#8E1330;border:1px solid #C9A9A6' : 'background:transparent;color:#4E4042;border:1px solid #E8DCD2') })),
+      rows: rows.map(({i,o})=>({ no:o[0], name:o[1], item:o[2], city:o[3], del:o[4], src:o[5], status:lab(i,status(i)), pill:pill(status(i)), manual: o[5]==='Website' ? '' : ' · added by hand', dot: status(i)===0 ? '#8E1330' : 'transparent',
+        pick:()=>this.setState({sel:i, open:true, ask:false}),
+        style:'width:100%;display:grid;grid-template-columns:18px minmax(0,1.4fr) minmax(0,1fr) minmax(0,1fr) 110px;gap:10px;align-items:center;padding:12px 16px;border:0;border-bottom:1px solid #F0E6DE;font-family:inherit;color:#2B1E21;text-align:left;cursor:pointer;background:' + (s.sel===i ? '#F8EDE8' : 'transparent') })),
+      sel: (()=>{ const tet = sel[3]==='Tetovo'; const balloon = /balloon/i.test(sel[2]); const k = (n)=> s.sel+'-'+n;
+        const chk = (n,label,v,big) => { const on = !!s.done[k(n)]; return { k:label, v, mark: on ? '✓' : '', pick:()=>this.setState({done:{ ...s.done, [k(n)]: !on }}),
+          row:'width:100%;display:flex;align-items:center;gap:12px;min-height:52px;margin-top:8px;padding:8px 10px;border-radius:12px;border:1px solid ' + (on ? '#C9A9A6' : '#E8DCD2') + ';background:' + (on ? '#F3E3DE' : 'transparent') + ';font-family:inherit;color:#2B1E21;cursor:pointer;transition:all .2s',
+          box:'flex:none;width:26px;height:26px;border-radius:8px;display:flex;align-items:center;justify-content:center;font-size:15px;color:#F7F1EA;' + (on ? 'background:#8E1330;border:1px solid #8E1330' : 'background:#FFFDF9;border:1.5px solid #C9A9A6'),
+          vstyle: big ? "display:block;font-family:'Playfair Display',serif;font-style:italic;font-size:22px;line-height:1.25;color:#8E1330;word-break:break-word" + (on ? ';text-decoration:line-through;opacity:.6' : '') : 'display:block;font-size:15px;font-weight:600' + (on ? ';text-decoration:line-through;opacity:.6' : '') }; };
+        const specs = balloon ? [['Size','Set of 7','#FFFDF9'],['Balloons','Red & gold','#C21E35'],['Ribbon','Gold','#C9A36A']] : [['Size','Medium','#FFFDF9'],['Ribbon','Burgundy','#8E1330'],['Paper','Pearl white','#FBF7F1']];
+        const checks = [chk(1, balloon ? 'Vinyl lettering on the balloon · exactly as typed, ' + sel[6].length + ' letters' : 'Vinyl lettering on the ribbon · exactly as typed, ' + sel[6].length + ' letters', sel[6] ? '“' + sel[6] + '”' : 'No lettering', !!sel[6]), chk(2,'Handwritten card','“[Card message]”',true), chk(3,'Extras','Chocolates · Helium balloon',false)];
+        const items = [{ name:sel[2], qty:1, tint:'#D9C3B8', specs: specs.map(([kk,v,hex])=>({k:kk,v,hex})), checks }];
+        return { no:sel[0], name:sel[1], src:sel[5], when:'today 11:24', items,
+          delTitle: tet ? 'Tetovo pickup · arrange by phone' : 'ELS Kargo · ' + (sel[4]==='ASAP' ? 'as soon as possible (3–7 days)' : 'arrive by ' + sel[4]),
+          delSub: tet ? 'Call the customer to agree when and where to hand it over.' : sel[3] + ' · [ADDRESS]',
+          second: tet ? 'Call to arrange pickup' : 'Copy details for ELS', fee: tet ? 'None (pickup)' : '[FEE] ден', pay: tet ? 'Cash at pickup' : 'Cash on delivery', collectLabel: tet ? 'Collect at pickup' : 'Courier collects' }; })(),
+      panelCls: 'ad-card ad-slide od-panel' + (s.open ? ' od-open' : ''), closePanel: () => this.setState({open:false}),
+      ...(()=>{ const c = !!s.called[s.sel]; return { toggleCall: () => this.setState({called:{ ...s.called, [s.sel]: !c }}), callTitle: c ? 'Confirmed by phone' : 'Needs a confirmation call', callMark: c ? '✓' : '!',
+        callStyle:'width:100%;display:flex;align-items:center;gap:12px;min-height:56px;margin-top:10px;padding:8px 12px;border-radius:14px;font-family:inherit;color:#2B1E21;cursor:pointer;transition:all .2s;' + (c ? 'background:#FFFDF9;border:1px solid #E8DCD2' : 'background:#F3E3DE;border:1.5px solid #8E1330'),
+        callBox:'flex:none;width:28px;height:28px;border-radius:14px;display:flex;align-items:center;justify-content:center;font-size:14px;font-weight:700;' + (c ? 'background:#8E1330;color:#F7F1EA' : 'background:#FFFDF9;color:#8E1330;border:1.5px solid #8E1330') }; })(),
+      delOrder: () => { const g = { ...s.gone, [s.sel]: true }; const nxt = [0,1,2,3,4,5].find(i=>!g[i]); this.setState({gone:g, sel: nxt ?? 0, open:false}); },
+      isDone: sv===3, copyLabel: s.copied===s.sel ? 'Copied ✓' : 'Copy review link', copyReview: () => this.setState({copied:s.sel}),
+      canCancel: sv!==4 && !s.ask, confirmCancel: s.ask, isCancelled: sv===4,
+      askCancel: () => this.setState({ask:true}), keepOrder: () => this.setState({ask:false}), doCancel: () => this.setState({ask:false, st:{ ...s.st, [s.sel]: 4 }}), restore: () => this.setState({st:{ ...s.st, [s.sel]: 0 }}),
+      steps: (sel[3]==='Tetovo' ? STT : STE).map((l,i)=>({ label:l, pick:()=>this.setState({st:{ ...s.st, [s.sel]: i }}), style:'min-height:44px;padding:4px;border-radius:12px;font-family:inherit;font-size:12px;cursor:pointer;line-height:1.2;transition:all .2s;' + (i===sv ? 'background:#8E1330;color:#F7F1EA;border:1px solid #8E1330' : i<sv ? 'background:#F3E3DE;color:#8E1330;border:1px solid #F3E3DE' : 'background:transparent;color:#6E5F61;border:1px solid #E8DCD2') })),
+      newOpen: s.newOpen, openNew: () => this.setState({newOpen:true, filled:false, items:[]}), closeNew: () => this.setState({newOpen:false}),
+      filled: s.filled, fill: () => this.setState({filled:true, items:[...s.items, {name:'Red rose bouquet', text:'Happy Valentine’s, my love'}]}),
+      nItems: s.items.map((it,i)=>({ name:it.name, text:it.text, del:()=>this.setState({items: s.items.filter((_,j)=>j!==i)}) })),
+      addItem: () => this.setState({items:[...s.items, {name:'Heart balloon set', text:''}]}),
+      nDel: ['ELS · as soon as possible','ELS · preferred date','Tetovo pickup'].map((l,i)=>({ label:l, pick:()=>this.setState({nd:i}), style:'height:40px;padding:0 12px;border-radius:12px;font-family:inherit;font-size:13px;cursor:pointer;' + (s.nd===i ? 'background:#8E1330;color:#F7F1EA;border:1px solid #8E1330' : 'background:#FFFDF9;color:#2B1E21;border:1px solid #E8DCD2') })),
+      nDated: s.nd===1,
+      nStart: ['New','Wrapping','Already delivered'].map((l,i)=>({ label:l, pick:()=>this.setState({ns:i}), style:'height:40px;padding:0 12px;border-radius:12px;font-family:inherit;font-size:13px;cursor:pointer;' + (s.ns===i ? 'background:#8E1330;color:#F7F1EA;border:1px solid #8E1330' : 'background:#FFFDF9;color:#2B1E21;border:1px solid #E8DCD2') })),
+      sources: ['Instagram DM','Phone','In person','Other'].map((l,i)=>({ label:l, pick:()=>this.setState({src:i}), style:'height:40px;padding:0 12px;border-radius:12px;font-family:inherit;font-size:13px;cursor:pointer;' + (s.src===i ? 'background:#8E1330;color:#F7F1EA;border:1px solid #8E1330' : 'background:#FFFDF9;color:#2B1E21;border:1px solid #E8DCD2') })),
+      pays: ['Cash on delivery','Already paid'].map((l,i)=>({ label:l, pick:()=>this.setState({pay:i}), style:'height:40px;padding:0 12px;border-radius:12px;font-family:inherit;font-size:13px;cursor:pointer;' + (s.pay===i ? 'background:#8E1330;color:#F7F1EA;border:1px solid #8E1330' : 'background:#FFFDF9;color:#2B1E21;border:1px solid #E8DCD2') }))
+    };
+  }
+}
+</script>
+</body>
+</html>
