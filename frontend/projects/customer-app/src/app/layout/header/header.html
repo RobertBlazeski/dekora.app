@@ -1,155 +1,115 @@
-<header class="site-header">
-  <div class="header-row">
-    <a class="brand" [routerLink]="['/', translation.currentLocale()]">Dekora</a>
-
-    <nav class="nav desktop-nav">
-      @for (link of navLinks; track link.path) {
-        <a [routerLink]="['/', translation.currentLocale(), link.path]" routerLinkActive="active">{{
-          link.labelKey | translate
-        }}</a>
+@if (isHome() && promo(); as p) {
+  <dk-countdown-strip [message]="p.text" [endsAt]="p.endsAt" [link]="p.link" />
+}
+<div class="sticky" [class.sticky--home]="isHome()">
+  <header class="bar">
+    <button type="button" class="ib" (click)="openMenu()" [attr.aria-label]="'ui.header.menu' | translate" [attr.aria-expanded]="menuOpen()">
+      <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#2B1E21" stroke-width="1.5" stroke-linecap="round" aria-hidden="true"><path d="M3 8h18M3 16h12" /></svg>
+    </button>
+    <button type="button" class="ib" (click)="openSearch()" [attr.aria-label]="'ui.header.search' | translate">
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#2B1E21" stroke-width="1.5" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="6.5" /><path d="M16 16l4 4" /></svg>
+    </button>
+    <a class="logo" [routerLink]="link()" aria-label="Dekora">
+      <img src="brand/dekora_wordmark.png" alt="dekora" height="30" />
+    </a>
+    <a class="ib" [routerLink]="link('wishlist')" [attr.aria-label]="'ui.header.saved' | translate">
+      <svg width="20" height="20" viewBox="0 0 24 24" [attr.fill]="wishlist.count() ? '#8E1330' : 'none'" [attr.stroke]="wishlist.count() ? '#8E1330' : '#2B1E21'" stroke-width="1.5" aria-hidden="true"><path d="M12 20s-7-4.4-9-8.6C1.6 8.3 3.6 5 7 5c2 0 3.3 1.1 5 3 1.7-1.9 3-3 5-3 3.4 0 5.4 3.3 4 6.4C19 15.6 12 20 12 20z" /></svg>
+    </a>
+    <a #bagLink class="ib bag" [routerLink]="link('cart')" [attr.aria-label]="('ui.header.bag' | translate) + (cart.itemCount() ? ' · ' + cart.itemCount() : '')">
+      @for (k of [bagHit()]; track k) {
+        <span class="bag-icon" [class.bag-hit]="k > 0">
+          <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="#2B1E21" stroke-width="1.5" stroke-linejoin="round" aria-hidden="true"><path d="M5 8h14l-1 12H6L5 8z" /><path d="M9 8V6a3 3 0 0 1 6 0v2" /></svg>
+        </span>
+        @if (cart.itemCount()) {
+          <span class="count" [class.cnt]="k > 0">{{ cart.itemCount() }}</span>
+        }
       }
-      <a [routerLink]="trackOrderPath()" routerLinkActive="active">{{ 'nav.trackOrder' | translate }}</a>
+    </a>
+  </header>
+
+  @if (isHome() && pills().length) {
+    <nav class="pills no-scrollbar" [attr.aria-label]="'ui.header.categories' | translate">
+      @for (c of pills(); track c.id; let i = $index) {
+        <a class="dk-pill" [class.dk-pill--on]="i === 0" [routerLink]="shopLink(c).path" [queryParams]="shopLink(c).query">{{ catName(c) }}</a>
+      }
+      <a class="dk-pill" [routerLink]="link('track')">{{ 'ui.nav.trackOrder' | translate }}</a>
     </nav>
-
-    <div class="actions">
-      <div class="lang-switcher desktop-only">
-        @for (locale of locales; track locale) {
-          <button
-            type="button"
-            [class.active]="locale === translation.currentLocale()"
-            (click)="switchLanguage(locale)"
-          >
-            {{ locale.toUpperCase() }}
-          </button>
-        }
-      </div>
-
-      <button type="button" class="icon-btn" (click)="openSearch()" aria-label="Search">
-        <svg viewBox="0 0 24 24" width="20" height="20"><path d="M10 4a6 6 0 104.47 10.03l4.75 4.75 1.41-1.41-4.75-4.75A6 6 0 0010 4zm0 2a4 4 0 110 8 4 4 0 010-8z"/></svg>
-      </button>
-
-      <!-- Off the persistent row below 640px — with search, cart and the menu button all
-           needing their own room on the narrowest phones, wishlist moves into the mobile menu
-           panel below instead (next to Account) rather than risk the row overflowing. -->
-      <a class="icon-btn desktop-only" [routerLink]="['/', translation.currentLocale(), 'wishlist']" aria-label="Wishlist">
-        <svg viewBox="0 0 24 24" width="20" height="20" [class.filled]="wishlist.count() > 0">
-          <path d="M11.645 20.91l-.007-.003-.022-.012a15.247 15.247 0 01-.383-.218 25.18 25.18 0 01-4.244-3.17C4.688 15.36 2.25 12.174 2.25 8.25 2.25 5.322 4.714 3 7.688 3A5.5 5.5 0 0112 5.052 5.5 5.5 0 0116.313 3c2.973 0 5.437 2.322 5.437 5.25 0 3.925-2.438 7.111-4.739 9.256a25.175 25.175 0 01-4.244 3.17 15.247 15.247 0 01-.383.219l-.022.012-.007.004-.003.001a.752.752 0 01-.704 0l-.003-.001z"/>
-        </svg>
-      </a>
-
-      <a
-        class="icon-btn account desktop-only"
-        [routerLink]="['/', translation.currentLocale(), auth.isLoggedIn() ? 'profile' : 'login']"
-        aria-label="Account"
-      >
-        <svg viewBox="0 0 24 24" width="20" height="20"><path d="M12 12a5 5 0 100-10 5 5 0 000 10zm0 2c-4.4 0-8 2.2-8 5v1h16v-1c0-2.8-3.6-5-8-5z"/></svg>
-        @if (auth.isLoggedIn()) {
-          <span class="status-dot"></span>
-        }
-      </a>
-
-      <a class="cart-link" #cartLink [routerLink]="['/', translation.currentLocale(), 'cart']">
-        <svg viewBox="0 0 24 24" width="18" height="18"><path d="M6 7h12l1 13.1a1 1 0 01-1 1.9H6a1 1 0 01-1-1.9L6 7z M8 7V6a4 4 0 118 0v1" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/></svg>
-        <span class="cart-label">{{ 'nav.cart' | translate }}</span>
-        @if (cart.itemCount() > 0) {
-          <span class="cart-count" [class.bump]="cartBumping()">{{ cart.itemCount() }}</span>
-        }
-      </a>
-
-      <button
-        type="button"
-        class="icon-btn mobile-only"
-        [class.active]="mobileMenuOpen()"
-        (click)="toggleMobileMenu()"
-        aria-label="Menu"
-      >
-        <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round">
-          <path d="M4 7h16M4 12h16M4 17h16"/>
-        </svg>
-      </button>
-    </div>
-  </div>
-
-  <nav class="nav mobile-nav">
-    @for (link of navLinks; track link.path) {
-      <a [routerLink]="['/', translation.currentLocale(), link.path]" routerLinkActive="active">{{
-        link.labelKey | translate
-      }}</a>
-    }
-    <a [routerLink]="trackOrderPath()" routerLinkActive="active">{{ 'nav.trackOrder' | translate }}</a>
-  </nav>
-
-  @if (mobileMenuOpen()) {
-    <div class="mobile-menu-panel">
-      <a
-        class="mobile-menu-account"
-        [routerLink]="['/', translation.currentLocale(), auth.isLoggedIn() ? 'profile' : 'login']"
-        (click)="closeMobileMenu()"
-      >
-        <svg viewBox="0 0 24 24" width="20" height="20"><path d="M12 12a5 5 0 100-10 5 5 0 000 10zm0 2c-4.4 0-8 2.2-8 5v1h16v-1c0-2.8-3.6-5-8-5z"/></svg>
-        {{ (auth.isLoggedIn() ? 'nav.myAccount' : 'nav.signIn') | translate }}
-        @if (auth.isLoggedIn()) {
-          <span class="status-dot"></span>
-        }
-      </a>
-
-      <a
-        class="mobile-menu-account"
-        [routerLink]="['/', translation.currentLocale(), 'wishlist']"
-        (click)="closeMobileMenu()"
-      >
-        <svg viewBox="0 0 24 24" width="20" height="20" [class.filled]="wishlist.count() > 0">
-          <path d="M11.645 20.91l-.007-.003-.022-.012a15.247 15.247 0 01-.383-.218 25.18 25.18 0 01-4.244-3.17C4.688 15.36 2.25 12.174 2.25 8.25 2.25 5.322 4.714 3 7.688 3A5.5 5.5 0 0112 5.052 5.5 5.5 0 0116.313 3c2.973 0 5.437 2.322 5.437 5.25 0 3.925-2.438 7.111-4.739 9.256a25.175 25.175 0 01-4.244 3.17 15.247 15.247 0 01-.383.219l-.022.012-.007.004-.003.001a.752.752 0 01-.704 0l-.003-.001z"/>
-        </svg>
-        {{ 'nav.wishlist' | translate }}
-        @if (wishlist.count() > 0) {
-          <span class="mobile-menu-count">{{ wishlist.count() }}</span>
-        }
-      </a>
-
-      <div class="mobile-menu-langs">
-        @for (locale of locales; track locale) {
-          <button
-            type="button"
-            [class.active]="locale === translation.currentLocale()"
-            (click)="switchLanguage(locale)"
-          >
-            {{ locale.toUpperCase() }}
-          </button>
-        }
-      </div>
-    </div>
   }
-</header>
+</div>
 
-@if (searchOpen()) {
-  <div class="search-overlay" (click)="closeSearch()">
-    <div class="search-modal" (click)="$event.stopPropagation()">
-      <input
-        type="search"
-        autofocus
-        [placeholder]="'nav.searchPlaceholder' | translate"
-        [value]="searchTerm()"
-        (input)="onSearchInput($any($event.target).value)"
-      />
-
-      @if (searchResults().length > 0) {
-        <div class="search-results">
-          @for (result of searchResults(); track result.id) {
-            <button type="button" class="search-result-row" (click)="goToProduct(result.id)">
-              <span class="swatch" [style.background-image]="resolveImageUrl(result.primaryImageUrl) ? 'url(' + resolveImageUrl(result.primaryImageUrl) + ')' : null"></span>
-              <span class="result-name">{{ resolveName(result) }}</span>
-              <span class="result-price">{{ result.basePrice }} ден</span>
-            </button>
-          }
-        </div>
-      }
-
-      @if (searchTerm().trim()) {
-        <button type="button" class="see-all-row" (click)="seeAllResults()">
-          {{ 'nav.seeAllResultsFor' | translate: { term: searchTerm() } }}
-        </button>
+<!-- Menu drawer -->
+@if (menuOpen()) {
+  <div class="scrim hm-scrim" (click)="menuOpen.set(false)" aria-hidden="true"></div>
+  <nav class="drawer hm-drawer" [attr.aria-label]="'ui.header.menu' | translate" (keydown.escape)="menuOpen.set(false)">
+    <div class="drawer-top">
+      <img src="brand/dekora_wordmark.png" alt="dekora" height="28" />
+      <button type="button" class="close" (click)="menuOpen.set(false)" [attr.aria-label]="'ui.header.closeMenu' | translate">×</button>
+    </div>
+    <p class="group">{{ 'ui.menu.shop' | translate }}</p>
+    @for (c of occasions().slice(0, 1); track c.id) {
+      <a class="mi hm-mi" [style.animation-delay]="menuDelay(0)" [routerLink]="shopLink(c).path" [queryParams]="shopLink(c).query">{{ catName(c) }} <span aria-hidden="true">→</span></a>
+    }
+    <a class="mi hm-mi" [style.animation-delay]="menuDelay(1)" [routerLink]="link('shop')">{{ 'ui.menu.allGifts' | translate }} <span aria-hidden="true">→</span></a>
+    @for (c of types(); track c.id; let i = $index) {
+      <a class="mi hm-mi" [style.animation-delay]="menuDelay(i + 2)" [routerLink]="shopLink(c).path" [queryParams]="shopLink(c).query">{{ catName(c) }} <span aria-hidden="true">→</span></a>
+    }
+    <p class="group group--you">{{ 'ui.menu.you' | translate }}</p>
+    <a class="yi" [routerLink]="link('wishlist')">{{ 'ui.menu.saved' | translate }}</a>
+    <a class="yi" [routerLink]="link('track')">{{ 'ui.menu.track' | translate }}</a>
+    <a class="yi" [routerLink]="link('profile')">{{ 'ui.menu.account' | translate }}</a>
+    @if (!auth.isLoggedIn()) {
+      <a class="yi" [routerLink]="link('login')">{{ 'ui.menu.signIn' | translate }}</a>
+    }
+    <a class="yi" [routerLink]="link('faq')">{{ 'ui.menu.help' | translate }}</a>
+    <div class="langs">
+      @for (l of locales; track l) {
+        <button type="button" class="lang" [class.lang--on]="translation.currentLocale() === l" (click)="switchLanguage(l)">{{ localeLabel[l] }}</button>
       }
     </div>
+    <a class="ig" [href]="dmUrl" target="_blank" rel="noopener">{{ 'ui.menu.messageUs' | translate }}</a>
+    <p class="where">{{ 'ui.brand.whereShort' | translate }}</p>
+  </nav>
+}
+
+<!-- Search panel -->
+@if (searchOpen()) {
+  <div class="scrim hm-scrim" (click)="closeSearch()" aria-hidden="true"></div>
+  <div class="search hm-search" role="dialog" [attr.aria-label]="'ui.header.search' | translate" (keydown.escape)="closeSearch()">
+    <form class="search-row" (submit)="$event.preventDefault(); submitSearch()">
+      <label for="hsq" class="sr-only">{{ 'ui.search.label' | translate }}</label>
+      <input #searchInput id="hsq" type="search" autocomplete="off" [placeholder]="'ui.search.placeholder' | translate" (input)="onSearch($event)" />
+      <button type="button" class="cancel" (click)="closeSearch()">{{ 'ui.common.cancel' | translate }}</button>
+    </form>
+    <p class="group">{{ (q().trim() ? 'ui.search.results' : 'ui.search.popular') | translate }}</p>
+    @if (!q().trim()) {
+      <div class="pop">
+        @for (c of pills().slice(0, 5); track c.id) {
+          <a class="pop-chip" [routerLink]="shopLink(c).path" [queryParams]="shopLink(c).query">{{ catName(c) }}</a>
+        }
+      </div>
+    }
+    <div class="results">
+      @for (p of q().trim() ? results() : popularProducts(); track p.id) {
+        <a class="res" [routerLink]="link('product', p.id)">
+          <span class="res-ph">
+            @if (img(p.primaryImageUrl); as src) {
+              <img [src]="src" alt="" loading="lazy" />
+            }
+          </span>
+          <span class="res-txt">
+            <span class="res-name">{{ name(p) }}</span>
+            <span class="res-price">{{ 'ui.common.fromPrice' | translate: { price: p.lowestPrice } }}</span>
+          </span>
+          <span aria-hidden="true" class="arrow">→</span>
+        </a>
+      } @empty {
+        @if (q().trim() && !searching()) {
+          <p class="none">{{ 'ui.search.none' | translate }}</p>
+        }
+      }
+    </div>
+    @if (q().trim() && results().length) {
+      <button type="button" class="all dk-link-btn" (click)="submitSearch()">{{ 'ui.search.seeAll' | translate: { term: q().trim() } }}</button>
+    }
   </div>
 }

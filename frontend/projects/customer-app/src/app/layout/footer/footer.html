@@ -1,10 +1,32 @@
-<footer class="site-footer">
-  <p class="brand">Dekora</p>
-  <p class="tagline">{{ 'footer.tagline' | translate }}</p>
-  <a [routerLink]="['/', translation.currentLocale(), 'faq']">{{ 'footer.faqAndContact' | translate }}</a>
-  <nav class="legal-links">
-    <a [routerLink]="['/', translation.currentLocale(), 'terms']">{{ 'footer.terms' | translate }}</a>
-    <a [routerLink]="['/', translation.currentLocale(), 'privacy']">{{ 'footer.privacy' | translate }}</a>
-    <a [routerLink]="['/', translation.currentLocale(), 'refund-policy']">{{ 'footer.refundPolicy' | translate }}</a>
-  </nav>
+<footer class="foot">
+  <div class="inner">
+    <div class="lead">
+      <p class="motto">{{ 'ui.footer.motto1' | translate }}<br /><i>{{ 'ui.footer.motto2' | translate }}</i></p>
+      <p class="ship">{{ 'ui.footer.shipping' | translate }}</p>
+    </div>
+    <div class="cols">
+      <div class="col">
+        <a [routerLink]="link('shop')">{{ 'ui.nav.shop' | translate }}</a>
+        <a [routerLink]="link('track')">{{ 'ui.nav.trackOrder' | translate }}</a>
+        <a [routerLink]="link('faq')">{{ 'ui.nav.faqContact' | translate }}</a>
+        @if (auth.isLoggedIn()) {
+          <a [routerLink]="link('profile')">{{ 'ui.nav.account' | translate }}</a>
+        } @else {
+          <a [routerLink]="link('login')">{{ 'ui.nav.signIn' | translate }}</a>
+        }
+      </div>
+      <div class="col col--muted">
+        <span>{{ 'ui.brand.where' | translate }}</span>
+        <a [href]="igUrl" target="_blank" rel="noopener">&#64;{{ igHandle }}</a>
+        <a [routerLink]="link('terms')">{{ 'ui.nav.terms' | translate }}</a>
+        <a [routerLink]="link('privacy')">{{ 'ui.nav.privacy' | translate }}</a>
+        <a [routerLink]="link('refund-policy')">{{ 'ui.nav.returns' | translate }}</a>
+      </div>
+    </div>
+    <div class="langs" role="group" [attr.aria-label]="'ui.footer.language' | translate">
+      @for (l of locales; track l) {
+        <button type="button" [class.on]="translation.currentLocale() === l" [attr.aria-pressed]="translation.currentLocale() === l" (click)="switchLanguage(l)">{{ localeLabel[l] }}</button>
+      }
+    </div>
+  </div>
 </footer>

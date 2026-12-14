@@ -1,133 +1,238 @@
-@if (content()?.promoBannerEnabled && content()?.promoBannerText) {
-  <div class="promo-strip">
-    @if (promoBannerHref(); as href) {
-      <a [href]="href">{{ displayPromoBannerText() }}</a>
-    } @else {
-      <span>{{ displayPromoBannerText() }}</span>
-    }
-    @if (promoCountdown(); as countdown) {
-      <span class="promo-countdown">{{ 'home.promoEndsIn' | translate }} {{ countdown }}</span>
-    }
-  </div>
-}
-
-<section class="hero">
-  <div class="hero-copy">
-    <p class="eyebrow">{{ 'home.eyebrow' | translate }}</p>
-    <h1>{{ displayBannerTitle() }}</h1>
-    <p class="subtitle">{{ displayBannerSubtitle() }}</p>
-    <div class="hero-actions">
-      <a class="btn-solid" [href]="primaryCtaLink()">
-        {{ displayBannerCtaLabel() }} →
-      </a>
-      <a class="btn-outline" [routerLink]="['/', translation.currentLocale(), 'shop']">
-        {{ 'home.shopBestsellers' | translate }}
-      </a>
-    </div>
-  </div>
-
-  @if (featuredProduct(); as fp) {
-    <a
-      class="hero-art has-photo featured"
-      [routerLink]="featuredProductLink()"
-      [style.background-image]="heroImageUrl() ? 'url(' + heroImageUrl() + ')' : null"
-    >
-      <span class="featured-price-tag">
-        {{ 'home.fromPrice' | translate: { price: fp.lowestPrice } }}
-        <span class="featured-name">{{ featuredProductName() }}</span>
-      </span>
-    </a>
-  } @else {
-    <div class="hero-art" [class.has-photo]="heroImageUrl()" [style.background-image]="heroImageUrl() ? 'url(' + heroImageUrl() + ')' : null">
-      @if (!heroImageUrl()) {
-        <span class="blob blob-1"></span>
-        <span class="blob blob-2"></span>
-        <span class="blob blob-3"></span>
-      }
-    </div>
-  }
-</section>
-
-<app-product-carousel [heading]="'home.trendingNow' | translate" seeAllLink="shop" [products]="trending()" [loading]="trendingLoading()" />
-
-@if (typeTiles().length > 0) {
-  <section class="occasions">
-    <h2>{{ 'home.shopByType' | translate }}</h2>
-    <div class="occasion-grid">
-      @for (tile of typeTiles(); track tile.category.id; let i = $index) {
-        <a
-          class="occasion-tile"
-          [class]="'tone-' + tile.tone"
-          [class.has-photo]="tile.imageUrl"
-          [style.background-image]="tile.imageUrl ? 'url(' + tile.imageUrl + ')' : null"
-          [routerLink]="['/', translation.currentLocale(), 'shop']"
-          [queryParams]="{ category: tile.category.name }"
-          appRevealOnScroll
-          [appRevealOnScrollDelay]="(i % 8) * 45"
-        >
-          @if (!tile.imageUrl) {
-            <svg class="occasion-icon" viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
-              <polyline points="20 12 20 22 4 22 4 12"></polyline>
-              <rect x="2" y="7" width="20" height="5"></rect>
-              <line x1="12" y1="22" x2="12" y2="7"></line>
-              <path d="M12 7H7.5a2.5 2.5 0 0 1 0-5C11 2 12 7 12 7z"></path>
-              <path d="M12 7h4.5a2.5 2.5 0 0 0 0-5C13 2 12 7 12 7z"></path>
-            </svg>
-          }
-          <span class="occasion-label">{{ categoryLabel(tile.category) }}</span>
-        </a>
-      }
-    </div>
-  </section>
-}
-
-<section class="occasions">
-  <h2>{{ 'home.shopByOccasion' | translate }}</h2>
-  <div class="occasion-grid">
-    @for (tile of occasionTiles(); track tile.category.id; let i = $index) {
-      <a
-        class="occasion-tile"
-        [class]="'tone-' + tile.tone"
-        [class.has-photo]="tile.imageUrl"
-        [style.background-image]="tile.imageUrl ? 'url(' + tile.imageUrl + ')' : null"
-        [routerLink]="['/', translation.currentLocale(), 'shop']"
-        [queryParams]="{ category: tile.category.name }"
-        appRevealOnScroll
-        [appRevealOnScrollDelay]="(i % 8) * 45"
-      >
-        @if (!tile.imageUrl) {
-          <svg class="occasion-icon" viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
-            <polyline points="20 12 20 22 4 22 4 12"></polyline>
-            <rect x="2" y="7" width="20" height="5"></rect>
-            <line x1="12" y1="22" x2="12" y2="7"></line>
-            <path d="M12 7H7.5a2.5 2.5 0 0 1 0-5C11 2 12 7 12 7z"></path>
-            <path d="M12 7h4.5a2.5 2.5 0 0 0 0-5C13 2 12 7 12 7z"></path>
-          </svg>
+<div class="home">
+  <!-- 4 · Hero -->
+  <section class="hero-wrap">
+    <div class="hero">
+      <div class="hero-photo">
+        @if (heroImage(); as src) {
+          <img [src]="src" alt="" fetchpriority="high" />
         }
-        <span class="occasion-label">{{ categoryLabel(tile.category) }}</span>
-      </a>
-    }
-  </div>
-</section>
+      </div>
+      <div class="hero-fade"></div>
+      <svg class="hm-draw hero-ribbon" viewBox="0 0 362 120" fill="none" preserveAspectRatio="none" aria-hidden="true">
+        <path d="M-10 90 C60 20 110 110 170 60 C195 38 205 20 222 40 C236 58 212 72 200 58 C188 42 226 22 262 46 C300 70 340 50 372 40" stroke="#F7F1EA" stroke-width="2.2" stroke-linecap="round" opacity=".85" vector-effect="non-scaling-stroke" />
+      </svg>
+      <div class="hero-copy hm-rise">
+        <p class="hero-eyebrow">{{ 'ui.home.heroEyebrow' | translate }}</p>
+        <h1 class="hero-title"><dk-em [text]="heroTitle()" /></h1>
+        @if (heroSub()) {
+          <p class="hero-sub">{{ heroSub() }}</p>
+        }
+        <div class="hero-actions">
+          @if (isExternal(heroCtaLink())) {
+            <a class="dk-btn dk-btn--cream dk-btn--split hero-cta" [href]="heroCtaLink()">{{ heroCta() }} <span aria-hidden="true">→</span></a>
+          } @else {
+            <a class="dk-btn dk-btn--cream dk-btn--split hero-cta" [routerLink]="heroCtaLink()">{{ heroCta() }} <span aria-hidden="true">→</span></a>
+          }
+          <a class="dk-btn dk-btn--ghost-light hero-dm" [href]="dmUrl" target="_blank" rel="noopener">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="5" /><circle cx="12" cy="12" r="4" /><circle cx="17.3" cy="6.7" r="1" fill="currentColor" /></svg>
+            {{ 'ui.home.dmUs' | translate }}
+          </a>
+        </div>
+      </div>
+    </div>
+  </section>
 
-@if (auth.isLoggedIn()) {
-  <section class="points-banner" appRevealOnScroll>
-    <h2>{{ 'home.pointsBalanceTitle' | translate: { points: currentPoints() } }}</h2>
-    @if (canRedeemPoints()) {
-      <p>{{ 'home.pointsBalanceReady' | translate: { amount: redemptionDiscountAmount() } }}</p>
+  <!-- 5 · Hero product -->
+  @if (heroProduct(); as hp) {
+    <section class="sec sec--pad" appRevealOnScroll>
+      <p class="dk-eyebrow eyebrow-in">{{ 'ui.home.oneEveryone' | translate }}</p>
+      <div class="hp">
+        <a class="hp-photo" [routerLink]="link('product', hp.id)" [attr.aria-label]="hp.name">
+          @if (hp.image) {
+            <img [src]="hp.image" [alt]="hp.name" loading="lazy" />
+          }
+          @if (hp.discount) {
+            <span class="dk-tag dk-tag--sale hp-tag">−{{ hp.discount }}%</span>
+          }
+        </a>
+        <div class="hp-body">
+          <div class="hp-row">
+            <span class="hp-name">{{ hp.name }}</span>
+            <span class="hp-price">{{ price(hp.price) }}</span>
+          </div>
+          <p class="hp-line">{{ 'ui.home.heroProductLine' | translate }}</p>
+          <div class="hp-chips">
+            <span class="dk-tag">{{ 'ui.home.chipRibbon' | translate }}</span>
+            <span class="dk-tag">{{ 'ui.home.chipBalloon' | translate }}</span>
+            <span class="dk-tag">{{ 'ui.home.chipCard' | translate }}</span>
+          </div>
+          <a class="dk-btn dk-btn--block dk-btn--split hp-cta" [routerLink]="link('product', hp.id)">{{ 'ui.home.makeItTheirs' | translate }} <span aria-hidden="true">→</span></a>
+        </div>
+      </div>
+    </section>
+  }
+
+  <!-- 6 · Top picks -->
+  @if (picks().length) {
+    <section class="sec picks" appRevealOnScroll>
+      <div class="sec-head">
+        <h2 class="sec-title"><dk-em [text]="'ui.home.topPicks' | translate" /></h2>
+        <a class="see-all" [routerLink]="link('shop')">{{ 'ui.common.seeAll' | translate }}</a>
+      </div>
+      <dk-marquee [items]="picks()" variant="home">
+        <ng-template let-p>
+          <dk-product-card
+            variant="rail"
+            [name]="name(p)"
+            [link]="link('product', p.id)"
+            [price]="price(p.lowestPrice)"
+            [oldPrice]="oldPrice(p)"
+            [imageUrl]="img(p.primaryImageUrl)"
+            [tag]="tag(p)"
+            [tagTone]="p.isDiscounted ? 'sale' : 'plain'"
+            [saved]="wishlist.has(p.id)"
+            [saveLabel]="'ui.common.save' | translate"
+            [savedLabel]="'ui.common.saved' | translate"
+            (savedChange)="toggleSave(p)"
+          />
+        </ng-template>
+      </dk-marquee>
+    </section>
+  }
+
+  <!-- 7 · Shop by type -->
+  @if (typeTiles().length) {
+    <section class="sec sec--pad" appRevealOnScroll>
+      <h2 class="sec-title sec-title--in"><dk-em [text]="'ui.home.shopByType' | translate" /></h2>
+      <div class="types">
+        @for (c of typeTiles(); track c.id; let i = $index) {
+          <a class="type-tile hm-tile" [class.type-tile--tall]="i === 0" [style.background]="tints[i === 0 ? 0 : i === 1 ? 3 : 2]" [routerLink]="link('shop')" [queryParams]="catQuery(c)">
+            @if (img(c.sampleImageUrl); as src) {
+              <img class="type-photo" [src]="src" alt="" loading="lazy" />
+              <span class="type-fade"></span>
+            } @else {
+              @switch (i) {
+                @case (0) {
+                  <svg class="hm-sway type-icon type-icon--bouquet" width="70" height="90" viewBox="0 0 70 90" fill="none" aria-hidden="true"><circle cx="35" cy="22" r="14" stroke="#8E1330" stroke-width="1.6" /><circle cx="20" cy="36" r="11" stroke="#8E1330" stroke-width="1.6" /><circle cx="50" cy="36" r="11" stroke="#8E1330" stroke-width="1.6" /><path d="M35 48 L35 88 M24 46 L33 86 M46 46 L37 86" stroke="#6E3A45" stroke-width="1.4" /></svg>
+                }
+                @case (1) {
+                  <svg class="hm-bob type-icon type-icon--balloon" width="54" height="74" viewBox="0 0 54 74" fill="none" aria-hidden="true"><ellipse cx="27" cy="24" rx="18" ry="22" stroke="#8E1330" stroke-width="1.6" /><path d="M27 46 C22 56 32 62 27 72" stroke="#6E3A45" stroke-width="1.4" /></svg>
+                }
+                @default {
+                  <svg class="type-icon type-icon--box" width="56" height="54" viewBox="0 0 56 54" fill="none" aria-hidden="true"><rect x="6" y="20" width="44" height="30" rx="4" stroke="#8E1330" stroke-width="1.6" /><path d="M28 20v30M6 30h44M28 20c-6-10-16-8-12-2s12 2 12 2c0 0 8 4 12-2s-6-8-12 2" stroke="#8E1330" stroke-width="1.6" /></svg>
+                }
+              }
+            }
+            <span class="type-name" [class.type-name--light]="!!img(c.sampleImageUrl)">{{ catName(c) }}</span>
+          </a>
+        }
+        @for (c of typeExtra(); track c.id) {
+          <a class="type-burg hm-tile" [routerLink]="link('shop')" [queryParams]="catQuery(c)">{{ catName(c) }} <span aria-hidden="true">→</span></a>
+        }
+      </div>
+    </section>
+  }
+
+  <!-- 8 · Personalised for them -->
+  <section class="sec personal" appRevealOnScroll>
+    <div class="personal-head">
+      <p class="dk-eyebrow">{{ 'ui.home.personalEyebrow' | translate }}</p>
+      <span class="dk-tag dk-tag--strong">{{ 'ui.common.freeUntil' | translate }}</span>
+    </div>
+    <h2 class="personal-title"><dk-em [text]="'ui.home.personalTitle' | translate" /></h2>
+    <label for="nm" class="personal-label">{{ 'ui.home.tryIt' | translate }}</label>
+    <input id="nm" class="personal-in" type="text" maxlength="18" placeholder="Ana" autocomplete="off" (input)="onDemoInput($event)" />
+    <div class="personal-stage">
+      <span class="stage-note stage-note--a">{{ 'ui.home.onBouquets' | translate }}</span>
+      <dk-ribbon-preview class="stage-ribbon" [text]="('ui.home.ribbonDemo' | translate: { name: demoShown() })" />
+      <dk-balloon-preview class="stage-balloon" [text]="demoShown()" />
+      <span class="stage-note stage-note--b">{{ 'ui.home.onBalloons' | translate }}</span>
+    </div>
+    <p class="personal-foot">{{ 'ui.home.personalFoot' | translate }}</p>
+  </section>
+
+  <!-- 9 · For every occasion -->
+  @if (occasions().length) {
+    <section class="sec sec--pad" appRevealOnScroll>
+      <h2 class="sec-title sec-title--in"><dk-em [text]="'ui.home.everyOccasion' | translate" /></h2>
+      <div class="arches no-scrollbar">
+        @for (o of occasions(); track o.id; let i = $index) {
+          <a class="arch" [routerLink]="link('shop')" [queryParams]="catQuery(o)">
+            <span class="arch-shape" [style.background]="tints[i % tints.length]">
+              @if (img(o.sampleImageUrl); as src) {
+                <img [src]="src" alt="" loading="lazy" />
+              }
+            </span>
+            <span class="arch-name">{{ catName(o) }}</span>
+          </a>
+        }
+      </div>
+    </section>
+  }
+
+  <!-- 10 · Valentine block -->
+  @if (valentineActive()) {
+    <section class="sec val" appRevealOnScroll>
+      <svg class="val-ribbon" width="260" height="100" viewBox="0 0 260 100" fill="none" aria-hidden="true"><path d="M4 80 C60 10 100 100 150 52 C170 32 180 18 192 36 C202 52 182 62 172 48 C162 34 196 16 226 36 C244 48 254 60 258 68" stroke="#F7F1EA" stroke-width="2" stroke-linecap="round" /></svg>
+      <p class="val-eyebrow">{{ 'ui.home.valEyebrow' | translate }}</p>
+      <h2 class="val-title"><dk-em [text]="'ui.home.valTitle' | translate" /></h2>
+      <p class="val-copy">{{ 'ui.home.valCopy' | translate }}</p>
+      <div class="val-clock" role="timer" [attr.aria-label]="'ui.home.valTimer' | translate">
+        @for (c of clock(); track c.l) {
+          <div class="val-box"><p class="val-v">{{ c.v }}</p><p class="val-l">{{ c.l | translate }}</p></div>
+        }
+      </div>
+      <a class="dk-btn dk-btn--block dk-btn--split val-cta" [routerLink]="link('shop')">{{ 'ui.home.shopValentines' | translate }} <span aria-hidden="true">→</span></a>
+    </section>
+  }
+
+  <!-- 11 · Kind words -->
+  @if (reviews().length) {
+    <section class="sec kind" appRevealOnScroll>
+      <h2 class="sec-title kind-title"><dk-em [text]="'ui.home.kindWords' | translate" /></h2>
+      <div class="kind-row no-scrollbar">
+        @for (r of reviews(); track r.id) {
+          <figure class="kind-card">
+            <p class="dk-stars" [attr.aria-label]="'ui.common.starsOf5' | translate: { n: r.rating }">{{ stars(r.rating) }}</p>
+            <blockquote class="kind-text">{{ r.text }}</blockquote>
+            <figcaption class="kind-by">{{ firstName(r.reviewerName) }} · {{ r.productName }}</figcaption>
+          </figure>
+        }
+      </div>
+    </section>
+  }
+
+  <!-- 12 · Dekora coins -->
+  <section class="sec coins" appRevealOnScroll>
+    <div class="coins-art" aria-hidden="true">
+      <span class="coin-a"><dk-coin [size]="38" motion="drop" /></span>
+      <span class="coin-b"><dk-coin [size]="42" motion="spin" /></span>
+    </div>
+    <div class="coins-copy">
+      <p class="coins-title"><dk-em [text]="'ui.home.coinsTitle' | translate" /></p>
+      @if (auth.isLoggedIn()) {
+        <p class="coins-sub">{{ 'ui.home.coinsBalance' | translate: { n: points() } }}</p>
+      } @else {
+        <p class="coins-sub">{{ 'ui.home.coinsSub' | translate }}</p>
+      }
+    </div>
+    @if (auth.isLoggedIn()) {
+      <a class="dk-btn coins-btn" [routerLink]="link('profile')">{{ 'ui.home.coinsSee' | translate }}</a>
     } @else {
-      <p>{{ 'home.pointsBalanceProgress' | translate: { needed: pointsStillNeeded(), amount: redemptionDiscountAmount() } }}</p>
+      <a class="dk-btn coins-btn" [routerLink]="link('signup')">{{ 'ui.home.coinsJoin' | translate }}</a>
     }
-    <a class="btn-solid light" [routerLink]="['/', translation.currentLocale(), 'shop']">
-      {{ 'home.shopNow' | translate }}
+  </section>
+
+  <!-- 13 · Instagram -->
+  <section class="sec sec--pad gram" appRevealOnScroll>
+    <div class="sec-head sec-head--in">
+      <h2 class="sec-title"><dk-em [text]="'ui.home.onInstagram' | translate" /></h2>
+      <a class="gram-handle" [href]="igUrl" target="_blank" rel="noopener">&#64;{{ igHandle }}</a>
+    </div>
+    @if (gramPhotos().length) {
+      <div class="gram-grid" [class.gram-grid--3]="gramPhotos().length === 3">
+        @for (g of gramPhotos(); track g.id; let i = $index) {
+          <a class="gram-cell" [style.background]="tints[i % tints.length]" [routerLink]="link('product', g.id)">
+            @if (g.src) {
+              <img [src]="g.src" [alt]="g.alt" loading="lazy" />
+            }
+          </a>
+        }
+      </div>
+    }
+    <a class="dk-btn dk-btn--outline dk-btn--block gram-dm" [href]="dmUrl" target="_blank" rel="noopener">
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="5" /><circle cx="12" cy="12" r="4" /></svg>
+      {{ 'ui.home.preferDm' | translate }}
     </a>
   </section>
-} @else {
-  <section class="points-banner" appRevealOnScroll>
-    <h2>{{ 'home.pointsBannerTitle' | translate }}</h2>
-    <p>{{ 'home.pointsBannerSubtitle' | translate }}</p>
-    <a class="btn-solid light" [routerLink]="['/', translation.currentLocale(), 'signup']">
-      {{ 'home.createAccount' | translate }}
-    </a>
-  </section>
-}
+</div>
