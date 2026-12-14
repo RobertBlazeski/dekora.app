@@ -32,6 +32,13 @@ public class OrdersController(
         if (request.Items.Count == 0)
             return Problem("An order must contain at least one item.", statusCode: 400);
 
+        // Tetovo = pickup arranged by phone (no courier, no fee, no address needed); elsewhere ELS
+        // Kargo with an optional preferred date (never a Sunday; Saturday = ELS office pickup).
+        var delivery = DeliveryRules.Resolve(request.IsTetovo, request.DeliveryMethod, request.PreferredDate);
+        if (delivery.Error is not null) return Problem(delivery.Error, statusCode: 400);
+        if (!request.IsTetovo && (string.IsNullOrWhiteSpace(request.DeliveryCity) || string.IsNullOrWhiteSpace(request.DeliveryAddress)))
+            return Problem("Please add your city and address.", statusCode: 400);
+
         var built = await BuildOrderItemsAsync(request.Items);
         if (built.Error is not null) return Problem(built.Error, statusCode: built.ErrorStatus);
 
@@ -55,7 +62,8 @@ public class OrdersController(
             pointsDiscount = pointsSpent * _rules.PointsRedemptionValue;
         }
 
-        var deliveryFee = _rules.DeliveryFee;
+        // One delivery fee for every city; Tetovo pickups are free.
+        var deliveryFee = request.IsTetovo ? 0m : _rules.DeliveryFee;
         var total = Math.Max(0, built.Subtotal + deliveryFee - pointsDiscount);
 
         // Redeeming points tends to land on an odd, hard-to-make-change-for total (e.g. 997.40
@@ -75,8 +83,11 @@ public class OrdersController(
             CustomerName = request.CustomerName,
             Phone = request.Phone,
             Email = request.Email ?? string.Empty,
-            DeliveryCity = request.DeliveryCity,
-            DeliveryAddress = request.DeliveryAddress,
+            DeliveryCity = request.IsTetovo ? "Тетово" : request.DeliveryCity,
+            DeliveryAddress = request.IsTetovo ? string.Empty : request.DeliveryAddress,
+            DeliveryMethod = delivery.Method,
+            PreferredDate = delivery.Date,
+            IsTetovo = request.IsTetovo,
             Subtotal = built.Subtotal,
             DeliveryFee = deliveryFee,
             PointsDiscount = pointsDiscount,
@@ -99,6 +110,35 @@ public class OrdersController(
 
         var images = await BuildImageLookupAsync(order.Items);
         return CreatedAtAction(nameof(GetById), new { id = order.Id }, ToDto(order, images));
+    }
+
+    // Track order without an account (redesign): order number + the phone it was placed with.
+    // Both must match; returns only what the customer already knows plus the status. Rate-limited
+    // so it can't be used to enumerate orders.
+    [HttpGet("track")]
+    [AllowAnonymous]
+    [EnableRateLimiting("public-write")]
+    public async Task<ActionResult<TrackOrderDto>> Track([FromQuery] string number, [FromQuery] string phone)
+    {
+        static string Digits(string? s) => new((s ?? string.Empty).Where(char.IsDigit).ToArray());
+        var wanted = (number ?? string.Empty).Trim().TrimStart('#').ToUpperInvariant();
+        var phoneDigits = Digits(phone);
+        if (wanted.Length == 0 || phoneDigits.Length < 6) return NotFound();
+
+        var order = await db.Orders.AsNoTracking().Include(o => o.Items)
+            .FirstOrDefaultAsync(o => o.OrderNumber.ToUpper() == wanted);
+        // Compare the last 8 digits so "070 123 456", "+38970123456" and "070123456" all match.
+        static string Tail(string d) => d.Length > 8 ? d[^8..] : d;
+        if (order is null || Tail(Digits(order.Phone)) != Tail(phoneDigits)) return NotFound();
+
+        var images = await BuildImageLookupAsync(order.Items);
+        var first = order.Items.FirstOrDefault();
+        return Ok(new TrackOrderDto(
+            order.OrderNumber, order.Status, order.DeliveryMethod, order.PreferredDate, order.IsTetovo,
+            order.DeliveryCity, order.Total, order.CreatedAt, order.StatusUpdatedAt,
+            first?.ProductNameSnapshot ?? string.Empty,
+            first is null ? null : first.SelectedImageUrl ?? images.GetValueOrDefault(first.ProductId),
+            order.Items.Sum(i => i.Quantity)));
     }
 
     // The owner logging a phone/in-person sale — contact details are optional and no
@@ -441,5 +481,6 @@ public class OrdersController(
         o.PaymentMethod, o.Status, o.Note, o.IsManualEntry, o.CreatedAt, o.StatusUpdatedAt,
         o.Items.Select(i => new OrderItemDto(
             i.Id, i.ProductId, i.ProductNameSnapshot, i.SelectedImageUrl ?? images.GetValueOrDefault(i.ProductId), i.Quantity, i.SelectedSize,
-            i.SelectedColors, i.CustomText, i.SelectedExtras, i.ExtraCustomTexts, i.UnitPrice, i.LineTotal)).ToList());
+            i.SelectedColors, i.CustomText, i.SelectedExtras, i.ExtraCustomTexts, i.UnitPrice, i.LineTotal)).ToList(),
+        o.DeliveryMethod, o.PreferredDate, o.IsTetovo);
 }

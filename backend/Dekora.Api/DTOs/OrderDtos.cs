@@ -36,7 +36,11 @@ public record CreateOrderRequest(
     string? Note,
     PaymentMethod PaymentMethod,
     int PointsToRedeem,
-    List<CreateOrderItemRequest> Items);
+    List<CreateOrderItemRequest> Items,
+    // Redesign checkout. Optional so older clients keep working (they get ELS ASAP).
+    bool IsTetovo = false,
+    DeliveryMethod? DeliveryMethod = null,
+    DateOnly? PreferredDate = null);
 
 // For orders the owner enters themselves (phone/in-person sales) — contact details are all
 // optional since a walk-in customer may only give a name, and the owner picks the starting
@@ -91,7 +95,10 @@ public record OrderDto(
     bool IsManualEntry,
     DateTimeOffset CreatedAt,
     DateTimeOffset StatusUpdatedAt,
-    IReadOnlyList<OrderItemDto> Items);
+    IReadOnlyList<OrderItemDto> Items,
+    DeliveryMethod DeliveryMethod = DeliveryMethod.ElsAsap,
+    DateOnly? PreferredDate = null,
+    bool IsTetovo = false);
 
 public record OrderSummaryDto(
     Guid Id,
@@ -109,3 +116,18 @@ public record OrderSummaryDto(
     DateTimeOffset CreatedAt);
 
 public record UpdateOrderStatusRequest(OrderStatus Status);
+
+// Public "Where's my gift?" result — no personal details beyond what the customer typed.
+public record TrackOrderDto(
+    string OrderNumber,
+    OrderStatus Status,
+    DeliveryMethod DeliveryMethod,
+    DateOnly? PreferredDate,
+    bool IsTetovo,
+    string DeliveryCity,
+    decimal Total,
+    DateTimeOffset CreatedAt,
+    DateTimeOffset StatusUpdatedAt,
+    string FirstItemName,
+    string? FirstItemImageUrl,
+    int ItemCount);

@@ -447,6 +447,7 @@ export class ProductDetail {
       lettering: lettering || null,
       letteringType: lettering ? this.letteringType() : null,
       cardMessage: card || null,
+      personalNote: this.note().trim() || null,
     });
     this.lastAdded.set({ name: this.name(), summary: this.summary(), lettering, price: this.unitPrice(), image: this.img(imageUrl) });
   }
