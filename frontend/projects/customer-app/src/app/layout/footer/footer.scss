@@ -1,41 +1,97 @@
-.site-footer {
-  margin-top: 3rem;
-  padding: 2.5rem 1.5rem;
-  text-align: center;
-  border-top: 1px solid var(--color-line);
+:host {
+  display: block;
 }
-
-.brand {
+.foot {
+  margin-top: 48px;
+  background: #6b0e24;
+  color: #cdbfb8;
+  padding: 34px 22px calc(28px + env(safe-area-inset-bottom));
+  font-size: 13px;
+  line-height: 1.9;
+  border-radius: 28px 28px 0 0;
+}
+.inner {
+  max-width: 1240px;
+  margin: 0 auto;
+}
+.motto {
+  margin: 0 0 16px;
   font-family: var(--font-display);
-  font-size: 1.2rem;
-  font-weight: 600;
-  color: var(--color-coral);
-  margin-bottom: 0.3rem;
+  font-size: 30px;
+  color: #f7f1ea;
+  line-height: 1.1;
 }
-
-.tagline {
-  color: var(--color-ink-soft);
-  font-size: 0.85rem;
-  margin-bottom: 0.75rem;
+.ship {
+  margin: 0 0 16px;
+  font-size: 13px;
+  line-height: 1.6;
+  max-width: 420px;
 }
-
-a {
-  color: var(--color-rose);
-  font-weight: 600;
-  font-size: 0.85rem;
-  text-decoration: none;
+.cols {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+  margin-bottom: 20px;
 }
-
-.legal-links {
+.col {
   display: flex;
-  justify-content: center;
-  flex-wrap: wrap;
-  gap: 0.9rem;
-  margin-top: 1rem;
-
+  flex-direction: column;
+  align-items: flex-start;
   a {
-    color: var(--color-ink-soft);
-    font-weight: 500;
-    font-size: 0.78rem;
+    color: #f7f1ea;
+    text-decoration: none;
+    min-height: 30px;
+    display: inline-flex;
+    align-items: center;
+    &:hover {
+      color: #f0c9bf;
+    }
+  }
+}
+.col--muted a {
+  color: #cdbfb8;
+}
+.langs {
+  display: flex;
+  gap: 6px;
+  border-top: 1px solid rgba(247, 241, 234, 0.22);
+  padding-top: 10px;
+  button {
+    min-width: 44px;
+    height: 40px;
+    border: 0;
+    background: transparent;
+    color: #cdbfb8;
+    font-size: 12px;
+    letter-spacing: 0.1em;
+    cursor: pointer;
+    border-radius: 10px;
+    padding: 0 6px;
+    &.on {
+      color: #f7f1ea;
+      text-decoration: underline;
+      text-underline-offset: 5px;
+    }
+    &:hover {
+      color: #f7f1ea;
+    }
+  }
+}
+
+@media (min-width: 900px) {
+  .foot {
+    padding: 56px 40px 40px;
+  }
+  .inner {
+    display: grid;
+    grid-template-columns: 1.2fr 1fr;
+    gap: 40px;
+    align-items: start;
+  }
+  .motto {
+    font-size: 40px;
+  }
+  .langs {
+    grid-column: 1 / -1;
   }
 }

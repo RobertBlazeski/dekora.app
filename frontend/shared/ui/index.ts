@@ -7,3 +7,4 @@ export * from './marquee';
 export * from './lettering-preview';
 export * from './product-card';
 export * from './misc';
+export * from './em-text';
