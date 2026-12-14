@@ -25,6 +25,7 @@ public class DekoraDbContext(DbContextOptions<DekoraDbContext> options)
     public DbSet<ContactInfo> ContactInfo => Set<ContactInfo>();
     public DbSet<Category> Categories => Set<Category>();
     public DbSet<DeliveryCity> DeliveryCities => Set<DeliveryCity>();
+    public DbSet<BackInStockRequest> BackInStockRequests => Set<BackInStockRequest>();
 
     protected override void OnModelCreating(ModelBuilder builder)
     {

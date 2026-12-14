@@ -1,0 +1,105 @@
+import { Component, computed, inject, signal } from '@angular/core';
+import { ActivatedRoute, Router, RouterLink } from '@angular/router';
+import { Coin, EmText } from '@dekora/ui';
+import { AuthApi } from '../../core/auth/auth.api';
+import { describeAuthError } from '../../core/auth/auth-error.util';
+import { AuthService } from '../../core/auth/auth.service';
+import { passwordRuleStatus } from '../../core/auth/password-policy.validator';
+import { TranslatePipe } from '../../i18n/translate.pipe';
+import { TranslationService } from '../../i18n/translation.service';
+
+type Mode = 'in' | 'new' | 'reset';
+
+/**
+ * Sign in (prototype SignIn.dc.html): one page, three modes — Sign in, New here?, Reset password.
+ * The old /login, /signup and /forgot-password routes all land here (route data `mode`).
+ */
+@Component({
+  selector: 'app-sign-in',
+  imports: [TranslatePipe, RouterLink, Coin, EmText],
+  templateUrl: './sign-in.html',
+  styleUrl: './sign-in.scss',
+})
+export class SignIn {
+  private readonly auth = inject(AuthService);
+  private readonly authApi = inject(AuthApi);
+  private readonly router = inject(Router);
+  private readonly route = inject(ActivatedRoute);
+  protected readonly translation = inject(TranslationService);
+
+  protected readonly mode = signal<Mode>((this.route.snapshot.data['mode'] as Mode) ?? 'in');
+  protected readonly name = signal('');
+  protected readonly phone = signal('');
+  protected readonly email = signal('');
+  protected readonly password = signal('');
+  protected readonly showPw = signal(false);
+  protected readonly busy = signal(false);
+  protected readonly sent = signal(false);
+  protected readonly errors = signal<string[]>([]);
+  protected readonly tried = signal(false);
+
+  protected readonly rules = computed(() => passwordRuleStatus(this.password()));
+  protected readonly titleKey = computed(() => ({ in: 'ui.si.inTitle', new: 'ui.si.newTitle', reset: 'ui.si.resetTitle' })[this.mode()]);
+  protected readonly subKey = computed(() => ({ in: 'ui.si.inSub', new: 'ui.si.newSub', reset: 'ui.si.resetSub' })[this.mode()]);
+  protected readonly btnKey = computed(() => ({ in: 'ui.si.inBtn', new: 'ui.si.newBtn', reset: 'ui.si.resetBtn' })[this.mode()]);
+
+  private readonly emailOk = computed(() => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(this.email().trim()));
+  protected readonly invalid = computed(() => {
+    if (!this.emailOk()) return 'ui.si.errEmail';
+    if (this.mode() === 'in' && !this.password()) return 'ui.si.errPassword';
+    if (this.mode() === 'new') {
+      if (this.name().trim().length < 2) return 'ui.si.errName';
+      const r = this.rules();
+      if (!r.length || !r.letter || !r.digit) return 'ui.si.errRules';
+    }
+    return null;
+  });
+
+  constructor() {
+    if (this.auth.isLoggedIn() && this.mode() !== 'reset') {
+      this.router.navigate(['/', this.translation.currentLocale(), 'profile'], { replaceUrl: true });
+    }
+  }
+
+  protected val(e: Event): string {
+    return (e.target as HTMLInputElement).value;
+  }
+
+  protected setMode(m: Mode): void {
+    this.mode.set(m);
+    this.sent.set(false);
+    this.errors.set([]);
+    this.tried.set(false);
+    // Keep the URL honest so refresh/back behave (no navigation flash: same component).
+    const path = { in: 'login', new: 'signup', reset: 'forgot-password' }[m];
+    this.router.navigate(['/', this.translation.currentLocale(), path], { replaceUrl: true });
+  }
+
+  protected submit(): void {
+    this.tried.set(true);
+    if (this.invalid() || this.busy()) return;
+    this.busy.set(true);
+    this.errors.set([]);
+    const done = () => this.router.navigate(['/', this.translation.currentLocale(), 'profile']);
+    const fail = (err: unknown) => {
+      this.errors.set(describeAuthError(err));
+      this.busy.set(false);
+    };
+    const m = this.mode();
+    if (m === 'in') {
+      this.auth.login({ email: this.email().trim(), password: this.password() }).subscribe({ next: done, error: fail });
+    } else if (m === 'new') {
+      this.auth
+        .register({ fullName: this.name().trim(), email: this.email().trim(), password: this.password(), phone: this.phone().trim() || null })
+        .subscribe({ next: done, error: fail });
+    } else {
+      this.authApi.forgotPassword({ email: this.email().trim() }).subscribe({
+        next: () => {
+          this.sent.set(true);
+          this.busy.set(false);
+        },
+        error: fail,
+      });
+    }
+  }
+}
