@@ -369,11 +369,17 @@ namespace Dekora.Api.Data.Migrations
                         .HasPrecision(18, 2)
                         .HasColumnType("numeric(18,2)");
 
+                    b.Property<int>("DeliveryMethod")
+                        .HasColumnType("integer");
+
                     b.Property<string>("Email")
                         .IsRequired()
                         .HasColumnType("text");
 
                     b.Property<bool>("IsManualEntry")
+                        .HasColumnType("boolean");
+
+                    b.Property<bool>("IsTetovo")
                         .HasColumnType("boolean");
 
                     b.Property<string>("Note")
@@ -401,6 +407,9 @@ namespace Dekora.Api.Data.Migrations
 
                     b.Property<int>("PointsSpent")
                         .HasColumnType("integer");
+
+                    b.Property<DateOnly?>("PreferredDate")
+                        .HasColumnType("date");
 
                     b.Property<string>("Status")
                         .IsRequired()

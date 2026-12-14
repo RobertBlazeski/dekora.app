@@ -31,6 +31,11 @@ export class CartService {
     this.persist();
   }
 
+  updateItem(id: string, patch: Partial<Omit<CartItem, 'id'>>): void {
+    this.items.update((items) => items.map((i) => (i.id === id ? { ...i, ...patch } : i)));
+    this.persist();
+  }
+
   clear(): void {
     this.items.set([]);
     this.persist();

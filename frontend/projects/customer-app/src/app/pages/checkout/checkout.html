@@ -1,169 +1,218 @@
-@if (cart.cartItems().length === 0 && !confirmedOrder()) {
-  <section class="page-placeholder">
-    <p>{{ 'checkoutPage.emptyCart' | translate }}</p>
-    <a [routerLink]="['/', translation.currentLocale(), 'shop']">{{ 'cartPage.browseShop' | translate }}</a>
-  </section>
-} @else {
-  <a class="back-link" [routerLink]="['/', translation.currentLocale(), 'cart']">‹ {{ 'cart.title' | translate }}</a>
-
-  @if (!auth.isLoggedIn()) {
-    <div class="signin-nudge">{{ 'checkoutPage.signInNudge' | translate: { points: pointsEarned() } }}</div>
-  }
-
-  @if (showMissingFieldsAlert()) {
-    <div class="missing-fields-alert" role="alert">
-      <svg viewBox="0 0 24 24" width="18" height="18"><path d="M12 9v4m0 4h.01M10.29 3.86L1.82 18a1 1 0 00.86 1.5h18.64a1 1 0 00.86-1.5L13.71 3.86a1 1 0 00-1.72 0z" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
-      {{ 'checkoutPage.missingFieldsAlert' | translate }}
-    </div>
-  }
-
-  <section class="checkout-layout">
-    <form class="checkout-form" [formGroup]="form" (ngSubmit)="submit()">
-      <div class="card">
-        <h2>{{ 'checkoutPage.contactDetails' | translate }}</h2>
-        <div class="field-grid">
-          <div class="field">
-            <label for="customerName">{{ 'checkoutPage.fullName' | translate }}</label>
-            <input id="customerName" type="text" formControlName="customerName" />
-          </div>
-          <div class="field">
-            <label for="phone">{{ 'checkoutPage.phone' | translate }}</label>
-            <input id="phone" type="tel" formControlName="phone" />
-          </div>
-          <div class="field">
-            <label for="email">{{ (auth.isLoggedIn() ? 'checkoutPage.email' : 'checkoutPage.emailOptional') | translate }}</label>
-            <input id="email" type="email" formControlName="email" />
-          </div>
-          <div class="field">
-            <label for="deliveryCity">{{ 'checkoutPage.deliveryCity' | translate }}</label>
-            <select id="deliveryCity" formControlName="deliveryCity">
-              <option value="" disabled>{{ 'checkoutPage.deliveryCityPlaceholder' | translate }}</option>
-              @for (city of deliveryCities(); track city.id) {
-                <option [value]="city.name">{{ city.name }}</option>
-              }
-            </select>
-          </div>
-          <div class="field">
-            <label for="deliveryAddress">{{ 'checkoutPage.deliveryAddress' | translate }}</label>
-            <input id="deliveryAddress" type="text" formControlName="deliveryAddress" [placeholder]="'checkoutPage.deliveryAddressPlaceholder' | translate" />
-          </div>
-        </div>
-        <label for="note">{{ 'checkoutPage.note' | translate }}</label>
-        <textarea id="note" formControlName="note" rows="2"></textarea>
-      </div>
-
-      <div class="card">
-        <h2>{{ 'checkoutPage.paymentMethod' | translate }}</h2>
-        <label class="payment-row" [class.selected]="form.controls.paymentMethod.value === 'PayAtDelivery'">
-          <input type="radio" formControlName="paymentMethod" value="PayAtDelivery" />
-          <svg viewBox="0 0 24 24" width="22" height="22"><path d="M3 7h18v10H3zM3 10h18" fill="none" stroke="currentColor" stroke-width="1.5"/></svg>
-          <span>
-            <strong>{{ 'checkoutPage.payAtDelivery' | translate }}</strong>
-            <small>{{ 'checkoutPage.payAtDeliverySubtext' | translate }}</small>
-          </span>
-        </label>
-        <label class="payment-row disabled">
-          <input type="radio" formControlName="paymentMethod" value="Card" [disabled]="true" />
-          <svg viewBox="0 0 24 24" width="22" height="22"><path d="M4 6h16a1 1 0 011 1v10a1 1 0 01-1 1H4a1 1 0 01-1-1V7a1 1 0 011-1zM3 10h18" fill="none" stroke="currentColor" stroke-width="1.5"/></svg>
-          <span>
-            <strong>{{ 'checkoutPage.payByCard' | translate }}</strong>
-            <small>{{ 'checkoutPage.payByCardSubtext' | translate }}</small>
-          </span>
-        </label>
-      </div>
-
-      @if (auth.isLoggedIn()) {
-        <div class="card">
-          <h2>{{ 'checkoutPage.redeemPoints' | translate }}</h2>
-          <label class="toggle-row" [class.disabled]="!canRedeemPoints()">
-            <span>
-              <strong>{{ 'checkoutPage.usePoints' | translate }}</strong>
-              <small>
-                @if (canRedeemPoints()) {
-                  {{ 'checkoutPage.pointsAvailable' | translate: { points: availablePoints() } }}
-                } @else {
-                  {{ 'checkoutPage.pointsMinimum' | translate: { minimum: pointsRedemptionMinimum() } }}
-                }
-              </small>
-            </span>
-            <span class="switch">
-              <input type="checkbox" formControlName="redeemPoints" [disabled]="!canRedeemPoints()" />
-              <span class="switch-track"><span class="switch-thumb"></span></span>
-            </span>
-          </label>
-        </div>
-      }
-
-      @if (errorMessage()) {
-        <p class="error">{{ errorMessage() || ('checkoutPage.genericError' | translate) }}</p>
-      }
-
-      <button type="submit" [disabled]="submitting()" [class.loading]="submitting()">
-        {{ (submitting() ? 'checkoutPage.placingOrder' : 'checkoutPage.placeOrder') | translate }}
-      </button>
-    </form>
-
-    <aside class="order-summary">
-      <div class="row">
-        <span>{{ 'checkoutPage.subtotal' | translate }}</span>
-        <span>{{ cart.subtotal() }} ден</span>
-      </div>
-      <div class="row">
-        <span>{{ 'checkoutPage.deliveryFee' | translate }}</span>
-        <span>{{ deliveryFee() }} ден</span>
-      </div>
-      @if (pointsDiscount() > 0) {
-        <div class="row discount">
-          <span>{{ 'checkoutPage.pointsDiscount' | translate }}</span>
-          <span>−{{ pointsDiscount() }} ден</span>
-        </div>
-      }
-      <p class="delivery-clock-note">
-        <svg viewBox="0 0 24 24" width="14" height="14"><path d="M12 7v5l3 2M21 12a9 9 0 11-18 0 9 9 0 0118 0z" fill="none" stroke="currentColor" stroke-width="1.5"/></svg>
-        {{ 'checkoutPage.deliveryNotice' | translate }}
-      </p>
-      <div class="row total">
-        <span>{{ 'checkoutPage.total' | translate }}</span>
-        <span>{{ total() }} ден</span>
-      </div>
-    </aside>
-  </section>
-}
-
-@if (confirmedOrder(); as order) {
-  <div class="modal-backdrop">
-    <div class="confirmation-modal">
-      <div class="confetti">
-        @for (piece of confettiPieces; track $index) {
-          <span
-            class="confetti-piece"
-            [style.left]="piece.left"
-            [style.background]="piece.color"
-            [style.animation-delay]="piece.delay"
-            [style.--rotate]="piece.rotate"
-          ></span>
-        }
-      </div>
-
-      <div class="check-circle">
-        <svg viewBox="0 0 24 24" width="32" height="32"><path d="M5 13l4 4L19 7" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
-      </div>
-
-      <h2>{{ 'checkoutPage.confirmationTitle' | translate: { orderNumber: order.orderNumber } }}</h2>
-      <p>{{ 'checkoutPage.confirmationBody' | translate }}</p>
-      <p class="delivery-note">
-        <svg viewBox="0 0 24 24" width="16" height="16"><path d="M3 7h11v8H3zM14 10h4l3 3v2h-7zM6 19a2 2 0 100-4 2 2 0 000 4zM17 19a2 2 0 100-4 2 2 0 000 4z" fill="none" stroke="currentColor" stroke-width="1.5"/></svg>
-        {{ 'checkoutPage.deliveryNotice' | translate }}
-      </p>
-
-      @if (auth.isLoggedIn()) {
-        <span class="points-pill">{{ 'checkoutPage.pointsEarnedPill' | translate: { points: order.pointsEarned } }}</span>
-        <p class="check-profile-note">{{ 'checkoutPage.checkProfileNote' | translate }}</p>
-        <a class="btn-solid" [routerLink]="['/', translation.currentLocale()]">{{ 'checkoutPage.continueShopping' | translate }}</a>
-      } @else {
-        <a class="btn-solid" [routerLink]="['/', translation.currentLocale(), 'login']">{{ 'checkoutPage.signInToTrackOrder' | translate }}</a>
-        <a class="continue-link" [routerLink]="['/', translation.currentLocale()]">{{ 'checkoutPage.continueShopping' | translate }}</a>
-      }
-    </div>
+<div class="co">
+  <div class="co-head">
+    <h1 class="co-title"><i>{{ 'ui.co.title' | translate }}</i></h1>
   </div>
-}
+
+  @if (!cart.cartItems().length) {
+    <div class="co-empty cu-a">
+      <p class="sec-title"><dk-em [text]="'ui.bag.emptyTitle' | translate" /></p>
+      <a class="dk-btn dk-btn--lg" [routerLink]="link('shop')">{{ 'ui.bag.browse' | translate }}</a>
+    </div>
+  } @else {
+    <div class="layout">
+      <div class="form">
+        @if (!auth.isLoggedIn()) {
+          <a class="nudge" [routerLink]="link('login')"><dk-coin [size]="22" /> <span>{{ 'ui.co.nudge' | translate: { n: potentialCoins() } }}</span> <span class="nudge-arrow" aria-hidden="true">→</span></a>
+        }
+
+        <!-- 01 Your details -->
+        <section class="sec">
+          <p class="num">01</p>
+          <h2 class="sec-title">{{ 'ui.co.details' | translate }}</h2>
+          <p class="sec-sub">{{ 'ui.co.detailsSub' | translate }}</p>
+
+          <label class="ck-lab" for="ck-name">{{ 'ui.co.fullName' | translate }}</label>
+          <input id="ck-name" class="ck-in" [class.is-invalid]="err('name')" type="text" autocomplete="name" [value]="name()" (input)="name.set(val($event))" (blur)="touch('name')" />
+          @if (err('name'); as e) { <p class="dk-field-error">{{ e | translate }}</p> }
+
+          <label class="ck-lab" for="ck-phone">{{ 'ui.co.phone' | translate }}</label>
+          <input id="ck-phone" class="ck-in" [class.is-invalid]="err('phone')" type="tel" inputmode="tel" autocomplete="tel" placeholder="07x xxx xxx" [value]="phone()" (input)="phone.set(val($event))" (blur)="touch('phone')" />
+          @if (err('phone'); as e) { <p class="dk-field-error">{{ e | translate }}</p> }
+
+          <label class="ck-lab" for="ck-email">{{ 'ui.co.email' | translate }} <span class="faint">· {{ 'ui.co.emailWhy' | translate }}</span></label>
+          <input id="ck-email" class="ck-in" [class.is-invalid]="err('email')" type="email" autocomplete="email" [value]="email()" (input)="email.set(val($event))" (blur)="touch('email')" />
+          @if (err('email'); as e) { <p class="dk-field-error">{{ e | translate }}</p> }
+
+          <p class="ck-lab" id="ck-where" tabindex="-1">{{ 'ui.co.where' | translate }}</p>
+          <div class="where" role="radiogroup" [attr.aria-label]="'ui.co.where' | translate">
+            <button type="button" role="radio" class="where-btn" [class.where-btn--on]="tetovo() === true" [attr.aria-checked]="tetovo() === true" (click)="pickWhere(true)">{{ 'ui.co.tetovo' | translate }}</button>
+            <button type="button" role="radio" class="where-btn" [class.where-btn--on]="tetovo() === false" [attr.aria-checked]="tetovo() === false" (click)="pickWhere(false)">{{ 'ui.co.otherCity' | translate }}</button>
+          </div>
+          @if (showMissing() && whereMissing()) { <p class="dk-field-error">{{ 'ui.co.errWhere' | translate }}</p> }
+          @if (tetovo() === false) {
+            <div class="ck-pop">
+              <label class="ck-lab" for="ck-city">{{ 'ui.co.city' | translate }}</label>
+              <input id="ck-city" class="ck-in" [class.is-invalid]="err('city')" type="text" list="ck-cities" autocomplete="address-level2" [placeholder]="'ui.co.cityPh' | translate" [value]="city()" (input)="city.set(val($event))" (blur)="touch('city')" />
+              <datalist id="ck-cities">
+                @for (c of cities(); track c.id) {
+                  <option [value]="c.name"></option>
+                }
+              </datalist>
+              @if (err('city'); as e) { <p class="dk-field-error">{{ e | translate }}</p> }
+              <label class="ck-lab" for="ck-address">{{ 'ui.co.address' | translate }}</label>
+              <input id="ck-address" class="ck-in" [class.is-invalid]="err('address')" type="text" autocomplete="street-address" [placeholder]="'ui.co.addressPh' | translate" [value]="address()" (input)="address.set(val($event))" (blur)="touch('address')" />
+              @if (err('address'); as e) { <p class="dk-field-error">{{ e | translate }}</p> }
+            </div>
+          }
+        </section>
+
+        <!-- 02 Delivery -->
+        <section class="sec">
+          <p class="num">02</p>
+          <h2 class="sec-title">{{ 'ui.co.delivery' | translate }}</h2>
+          <label class="ck-lab" for="ck-note">{{ 'ui.co.note' | translate }} <span class="faint">· {{ 'ui.co.optional' | translate }}</span></label>
+          <input id="ck-note" class="ck-in note" [placeholder]="'ui.co.notePh' | translate" [value]="note()" (input)="note.set(val($event))" />
+          @if (tetovo() === true) {
+            <div class="ck-pop tetovo-box">
+              <p class="tetovo-title">{{ 'ui.co.tetovoTitle' | translate }}</p>
+              <p class="tetovo-text">{{ 'ui.co.tetovoText' | translate }}</p>
+            </div>
+          } @else if (tetovo() === false) {
+            <div class="ck-pop">
+              <p class="els-line">{{ 'ui.co.elsLine' | translate }}</p>
+              <button type="button" class="dk-radio-card" [class.dk-radio-card--on]="mode() === 'asap'" [attr.aria-pressed]="mode() === 'asap'" (click)="pickMode('asap')">
+                <span class="dk-radio-card__dot"></span>
+                <span class="rc-body"><span class="dk-radio-card__title">{{ 'ui.co.asap' | translate }}</span><span class="dk-radio-card__hint">{{ 'ui.co.asapHint' | translate }}</span></span>
+              </button>
+              <button type="button" class="dk-radio-card" [class.dk-radio-card--on]="mode() === 'date'" [attr.aria-pressed]="mode() === 'date'" (click)="pickMode('date')">
+                <span class="dk-radio-card__dot"></span>
+                <span class="rc-body"><span class="dk-radio-card__title">{{ 'ui.co.preferred' | translate }}</span><span class="dk-radio-card__hint">{{ 'ui.co.preferredHint' | translate }}</span></span>
+              </button>
+              @if (mode() === 'date') {
+                <div class="ck-pop dates-wrap" id="ck-date" tabindex="-1">
+                  <div class="dates no-scrollbar">
+                    @for (d of days(); track d.iso) {
+                      <button
+                        type="button"
+                        class="dk-date-chip"
+                        [class.dk-date-chip--on]="day() === d.iso"
+                        [class.dk-date-chip--off]="d.kind === 'none'"
+                        [attr.aria-disabled]="d.kind === 'none'"
+                        [attr.aria-pressed]="day() === d.iso"
+                        [attr.aria-label]="d.wd + ' ' + d.n + ' ' + d.month + (d.kind === 'none' ? ', ' + ('ui.co.noDelivery' | translate) : d.kind === 'office' ? ', ' + ('ui.co.officePickup' | translate) : '')"
+                        (click)="pickDay(d)"
+                      >
+                        <span class="dk-date-chip__wd">{{ d.wd }}</span>
+                        <span class="dk-date-chip__n">{{ d.n }}</span>
+                        <span class="dk-date-chip__tag">{{ d.kind === 'none' ? ('ui.co.noDelivery' | translate) : d.kind === 'office' ? ('ui.co.officePickup' | translate) : d.month }}</span>
+                      </button>
+                    }
+                  </div>
+                  <p class="day-note">{{ dayNote() | translate }}</p>
+                  @if (err('date'); as e) { <p class="dk-field-error">{{ e | translate }}</p> }
+                </div>
+              }
+            </div>
+          } @else {
+            <p class="els-line">{{ 'ui.co.pickWhereFirst' | translate }}</p>
+          }
+        </section>
+
+        <!-- 03 Your card -->
+        @if (cardLines().length) {
+          <section class="sec">
+            <p class="num">03</p>
+            <h2 class="sec-title">{{ 'ui.co.yourCard' | translate }}</h2>
+            <p class="sec-sub sec-sub--gap">{{ 'ui.co.yourCardSub' | translate }}</p>
+            @for (l of cardLines(); track l.id) {
+              <div class="paper">
+                <svg class="paper-bow" width="64" height="20" viewBox="0 0 64 20" fill="none" aria-hidden="true"><path d="M32 10 C24 2 14 2 16 8 C18 13 28 12 32 10 C36 12 46 13 48 8 C50 2 40 2 32 10 Z" fill="#8E1330" /><circle cx="32" cy="10" r="2.6" fill="#6B0E24" /></svg>
+                <label [for]="'cm-' + l.id" class="paper-for">{{ l.productName }}</label>
+                <textarea [id]="'cm-' + l.id" rows="3" maxlength="300" [value]="l.cardMessage" (input)="editCard(l.id, $event)" [placeholder]="'ui.co.cardPh' | translate"></textarea>
+              </div>
+            }
+          </section>
+        }
+
+        <!-- 04 Payment -->
+        <section class="sec">
+          <p class="num">{{ cardLines().length ? '04' : '03' }}</p>
+          <h2 class="sec-title sec-title--gap">{{ 'ui.co.payment' | translate }}</h2>
+          <div class="pay">
+            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#8E1330" stroke-width="1.5" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="6" width="18" height="12" rx="2" /><circle cx="12" cy="12" r="2.5" /></svg>
+            <span class="pay-body">
+              <span class="pay-title">{{ (tetovo() ? 'ui.co.payPickup' : 'ui.co.payDelivery') | translate }}</span>
+              <span class="pay-hint">{{ (tetovo() ? 'ui.co.payPickupHint' : 'ui.co.payDeliveryHint') | translate }}</span>
+            </span>
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#8E1330" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M5 12.5l4.2 4.2L19 7" /></svg>
+          </div>
+          @if (auth.isLoggedIn()) {
+            <button type="button" class="coins-toggle" [class.coins-toggle--off]="!canUseCoins()" (click)="toggleCoins()" [attr.aria-pressed]="useCoins()" [disabled]="!canUseCoins()">
+              <dk-coin [size]="28" />
+              <span class="ct-body">
+                <span class="ct-title">{{ 'ui.co.useCoins' | translate }}</span>
+                @if (canUseCoins()) {
+                  <span class="ct-hint">{{ 'ui.co.coinsWorth' | translate: { n: balance(), d: den(balance() * coinValue()) } }}</span>
+                } @else {
+                  <span class="ct-hint">{{ 'ui.co.coinsMin' | translate: { n: balance(), min: coinMin() } }}</span>
+                }
+              </span>
+              <span class="dk-switch" [class.dk-switch--on]="useCoins()" aria-hidden="true"></span>
+            </button>
+          }
+        </section>
+      </div>
+
+      <!-- Summary -->
+      <aside class="summary">
+        @for (i of cart.cartItems(); track i.id) {
+          <div class="srow"><span class="sname">{{ i.productName }} × {{ i.quantity }}</span><span>{{ den(i.unitPrice * i.quantity) }} ден</span></div>
+          @if (i.lettering) {
+            <div class="srow srow--sub"><span>{{ (i.letteringType === 'balloon' ? 'ui.co.balloonLettering' : 'ui.co.ribbonLettering') | translate }}</span><span class="burg">{{ 'ui.co.free' | translate }}</span></div>
+          }
+        }
+        <div class="srow"><span>{{ deliveryLabel() }}</span><span>{{ deliveryFee() ? den(deliveryFee()) + ' ден' : ('ui.co.free' | translate) }}</span></div>
+        @if (coinsSpent() > 0) {
+          @for (k of [flash()]; track k) {
+            <div class="srow coins-line ck-flash">
+              <span class="pour">
+                <span class="ck-pour"><dk-coin [size]="18" /></span>
+                <span class="ck-pour pour-2"><dk-coin [size]="18" /></span>
+                <span class="ck-pour pour-3"><dk-coin [size]="18" /></span>
+                {{ 'ui.co.coinsLine' | translate: { n: coinsSpent() } }}
+              </span>
+              <span class="ck-num-wrap">−{{ den(coinsDiscount()) }} ден</span>
+            </div>
+          }
+        }
+        @for (k of [flash()]; track k) {
+          <div class="total" [class.ck-flash]="k > 0">
+            <span class="total-label">{{ (tetovo() ? 'ui.co.toPayPickup' : 'ui.co.toPayDelivery') | translate }}</span>
+            <span class="total-amt">{{ den(total()) }} ден</span>
+          </div>
+        }
+
+        <!-- Coin meter -->
+        @if (auth.isLoggedIn() && coinsEarned() > 0) {
+          <div class="meter">
+            <div class="meter-top">
+              @for (k of [hop()]; track k) {
+                <span class="hop" [class.ck-hopA]="k > 0 && k % 2 === 1" [class.ck-hopB]="k > 0 && k % 2 === 0"><dk-coin [size]="30" /></span>
+              }
+              <p class="meter-text">{{ 'ui.co.youEarn1' | translate }} <b>+{{ coinsEarned() }} {{ 'ui.pd.dekoraCoins' | translate }}</b><br /><span>{{ (useCoins() ? 'ui.co.earnStill' : 'ui.co.earnWhen') | translate }}</span></p>
+            </div>
+            <div class="bar">
+              <div class="bar-base" [style.width.%]="meterBase()"></div>
+              <div class="bar-earn ck-fill" [style.left.%]="meterBase()" [style.width.%]="meterEarn()"></div>
+            </div>
+            <div class="meter-foot">
+              <span>{{ (useCoins() ? 'ui.co.barUsed' : 'ui.co.barNow') | translate }}</span>
+              <span class="burg">{{ toNext() === 0 ? ('ui.co.reachesReward' | translate) : ('ui.co.toNext' | translate: { n: toNext() }) }}</span>
+            </div>
+          </div>
+        }
+
+        @if (showMissing()) {
+          <p class="missing cu-a" role="alert">{{ 'ui.co.missing' | translate }}</p>
+        }
+        @if (serverError(); as e) {
+          <p class="missing cu-a" role="alert">{{ e }}</p>
+        }
+        <button type="button" class="dk-btn dk-btn--block dk-btn--split dk-btn--cta place" (click)="submit()" [disabled]="submitting()">
+          {{ (submitting() ? 'ui.co.placing' : 'ui.co.place') | translate }} <span aria-hidden="true">→</span>
+        </button>
+        <p class="fine">{{ 'ui.co.fine' | translate }}</p>
+      </aside>
+    </div>
+  }
+</div>

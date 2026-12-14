@@ -24,6 +24,12 @@ export const routes: Routes = [
       },
       { path: 'cart', loadComponent: () => import('./pages/cart/cart').then((m) => m.Cart) },
       { path: 'checkout', loadComponent: () => import('./pages/checkout/checkout').then((m) => m.Checkout) },
+      {
+        path: 'order-confirmed',
+        loadComponent: () => import('./pages/order-confirmed/order-confirmed').then((m) => m.OrderConfirmed),
+      },
+      { path: 'track', loadComponent: () => import('./pages/track/track').then((m) => m.Track) },
+      { path: 'not-found', loadComponent: () => import('./pages/not-found/not-found').then((m) => m.NotFound) },
       { path: 'login', loadComponent: () => import('./pages/login/login').then((m) => m.Login) },
       { path: 'signup', loadComponent: () => import('./pages/signup/signup').then((m) => m.Signup) },
       {
@@ -52,7 +58,7 @@ export const routes: Routes = [
         loadComponent: () => import('./pages/legal/legal-page/legal-page').then((m) => m.LegalPage),
         data: { doc: 'refund' },
       },
-      { path: '**', redirectTo: '' },
+      { path: '**', loadComponent: () => import('./pages/not-found/not-found').then((m) => m.NotFound) },
     ],
   },
   { path: '**', redirectTo: DEFAULT_LOCALE },
