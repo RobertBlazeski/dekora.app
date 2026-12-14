@@ -1,69 +1,77 @@
-<section class="shop-header">
-  <h1>{{ 'shop.title' | translate }}</h1>
-
-  <div class="search-bar">
-    <svg viewBox="0 0 24 24" width="18" height="18"><path d="M10 4a6 6 0 104.47 10.03l4.75 4.75 1.41-1.41-4.75-4.75A6 6 0 0010 4zm0 2a4 4 0 110 8 4 4 0 010-8z"/></svg>
-    <input
-      type="search"
-      [placeholder]="'shopFilters.searchPlaceholder' | translate"
-      [value]="search()"
-      (input)="onSearchInput($any($event.target).value)"
-    />
+<div class="shop">
+  <div class="intro">
+    <p class="eyebrow">{{ 'ui.shop.eyebrow' | translate: { n: products().length } }}</p>
+    <h1 class="title">{{ title() }}</h1>
+    <p class="blurb">{{ (current() ? 'ui.shop.blurbCategory' : 'ui.shop.blurbAll') | translate }}</p>
+    <label for="q" class="sr-only">{{ 'ui.search.label' | translate }}</label>
+    <div class="search">
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#6E5F61" stroke-width="1.6" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="6.5" /><path d="M16 16l4 4" /></svg>
+      <input id="q" type="search" [value]="q()" [placeholder]="'ui.shop.searchPlaceholder' | translate" (input)="onSearch($event)" autocomplete="off" />
+    </div>
   </div>
 
-  <div class="chip-row">
-    <button type="button" class="chip" [class.active]="selectedCategory() === ''" (click)="selectCategory('')">
-      {{ 'shopFilters.allCategories' | translate }}
-    </button>
+  <div class="tabs no-scrollbar" role="tablist" [attr.aria-label]="'ui.header.categories' | translate">
+    <button type="button" role="tab" class="tab" [class.tab--on]="!category()" [attr.aria-selected]="!category()" (click)="pick(null)">{{ 'ui.shop.all' | translate }}</button>
+    @for (c of tabs(); track c.id) {
+      <button type="button" role="tab" class="tab" [class.tab--on]="category() === c.name" [attr.aria-selected]="category() === c.name" (click)="pick(c)">{{ catName(c) }}</button>
+    }
   </div>
 
-  @if (typeCategories().length > 0) {
-    <p class="chip-group-label">{{ 'home.shopByType' | translate }}</p>
-    <div class="chip-row">
-      @for (category of typeCategories(); track category.id) {
-        <button
-          type="button"
-          class="chip"
-          [class.active]="selectedCategory() === category.name"
-          (click)="selectCategory(category.name)"
-        >
-          {{ categoryLabel(category) }}
-        </button>
+  <div class="bar">
+    <span>{{ 'ui.shop.results' | translate: { n: products().length } }}</span>
+    <label class="sort">
+      <span class="sr-only">{{ 'ui.shop.sortLabel' | translate }}</span>
+      <select (change)="onSort($event)" [value]="sort()">
+        <option value="popular">{{ 'ui.shop.sortPopular' | translate }}</option>
+        <option value="priceAsc">{{ 'ui.shop.sortPriceAsc' | translate }}</option>
+        <option value="priceDesc">{{ 'ui.shop.sortPriceDesc' | translate }}</option>
+      </select>
+      <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M6 9l6 6 6-6" /></svg>
+    </label>
+  </div>
+
+  @if (loading() && !products().length) {
+    <div class="grid">
+      @for (i of [1, 2, 3, 4, 5, 6]; track i) {
+        <div class="ghost"><div class="ghost-ph"></div><div class="ghost-l"></div><div class="ghost-l ghost-l--s"></div></div>
       }
     </div>
-  }
-
-  <p class="chip-group-label">{{ 'home.shopByOccasion' | translate }}</p>
-  <div class="chip-row">
-    @for (category of occasionCategories(); track category.id) {
-      <button
-        type="button"
-        class="chip"
-        [class.active]="selectedCategory() === category.name"
-        (click)="selectCategory(category.name)"
-      >
-        {{ categoryLabel(category) }}
-      </button>
-    }
-  </div>
-</section>
-
-@if (!loading() && products().length === 0) {
-  <p class="no-results">{{ 'shopFilters.noResults' | translate }}</p>
-}
-
-<div class="product-grid">
-  @if (loading()) {
-    @for (i of skeletonCount; track i) {
-      <div class="skeleton-card">
-        <div class="skeleton-thumb"></div>
-        <div class="skeleton-line"></div>
-        <div class="skeleton-line short"></div>
+  } @else if (!products().length) {
+    <div class="empty cu-a">
+      <p class="empty-title"><dk-em [text]="'ui.shop.emptyTitle' | translate" /></p>
+      <p class="empty-hint">{{ 'ui.shop.emptyHint' | translate }}</p>
+      <button type="button" class="dk-btn dk-btn--outline" (click)="pick(null)">{{ 'ui.shop.showAll' | translate }}</button>
+    </div>
+  } @else {
+    @for (g of [gen()]; track g) {
+      <div class="grid">
+        @for (p of visible(); track p.id; let i = $index) {
+          <dk-product-card
+            class="sh-card"
+            [style.animation-delay]="delay(i)"
+            [name]="name(p)"
+            [link]="link(p)"
+            [price]="price(p)"
+            [oldPrice]="oldPrice(p)"
+            [imageUrl]="img(p.primaryImageUrl)"
+            [tag]="tag(p)"
+            [tagTone]="p.isDiscounted ? 'sale' : 'plain'"
+            [soldOut]="p.soldOut"
+            [soldOutLabel]="'ui.common.soldOut' | translate"
+            [saved]="wishlist.has(p.id)"
+            [saveLabel]="'ui.common.save' | translate"
+            [savedLabel]="'ui.common.saved' | translate"
+            (savedChange)="wishlist.toggle(p.id)"
+          />
+        }
       </div>
     }
-  } @else {
-    @for (product of products(); track product.id; let i = $index) {
-      <app-product-card [product]="product" appRevealOnScroll [appRevealOnScrollDelay]="(i % 8) * 45" />
-    }
   }
+
+  <div class="more">
+    @if (sorted().length > shown()) {
+      <button type="button" class="dk-btn dk-btn--outline dk-btn--block more-btn" (click)="shown.set(shown() + 12)">{{ 'ui.shop.showMore' | translate }}</button>
+    }
+    <p class="custom">{{ 'ui.shop.custom1' | translate }}<br /><a [href]="dmUrl" target="_blank" rel="noopener">{{ 'ui.shop.custom2' | translate }}</a> {{ 'ui.shop.custom3' | translate }}</p>
+  </div>
 </div>

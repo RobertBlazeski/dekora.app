@@ -1,75 +1,153 @@
 import { Component, computed, effect, inject, signal } from '@angular/core';
-import { ActivatedRoute } from '@angular/router';
-import { Category, ProductCategory, ProductListItem, resolveProductName } from '@dekora/shared';
-import { ProductsApi } from '../../core/api/products.api';
+import { toSignal } from '@angular/core/rxjs-interop';
+import { ActivatedRoute, Router } from '@angular/router';
+import { Category, ProductListItem, resolveAssetUrl, resolveProductName } from '@dekora/shared';
+import { EmText, ProductCard } from '@dekora/ui';
+import { environment } from '../../../environments/environment';
 import { CategoriesApi } from '../../core/api/categories.api';
-import { ProductCard } from '../../components/product-card/product-card';
-import { RevealOnScrollDirective } from '../../core/reveal/reveal-on-scroll.directive';
+import { ProductsApi } from '../../core/api/products.api';
+import { INSTAGRAM_DM_URL } from '../../core/brand';
+import { WishlistService } from '../../core/wishlist/wishlist.service';
 import { TranslatePipe } from '../../i18n/translate.pipe';
 import { TranslationService } from '../../i18n/translation.service';
+import { formatDen } from '../home/home';
 
+type SortKey = 'popular' | 'priceAsc' | 'priceDesc';
+const PAGE = 12;
+
+/** Shop (prototype Shop.dc.html): eyebrow + big title, search, underline tabs, 2-col grid, show more. */
 @Component({
   selector: 'app-shop',
-  imports: [TranslatePipe, ProductCard, RevealOnScrollDirective],
+  imports: [TranslatePipe, ProductCard, EmText],
   templateUrl: './shop.html',
   styleUrl: './shop.scss',
 })
 export class Shop {
   private readonly productsApi = inject(ProductsApi);
-  private readonly categoriesApi = inject(CategoriesApi);
   private readonly route = inject(ActivatedRoute);
+  private readonly router = inject(Router);
   protected readonly translation = inject(TranslationService);
+  protected readonly wishlist = inject(WishlistService);
+  protected readonly dmUrl = INSTAGRAM_DM_URL;
 
-  // The owner can add categories beyond the original 5 — loaded live rather than hardcoded.
+  private readonly query = toSignal(this.route.queryParamMap, { initialValue: this.route.snapshot.queryParamMap });
+  protected readonly category = computed(() => this.query().get('category') ?? '');
+  protected readonly q = computed(() => this.query().get('q') ?? '');
+
   protected readonly categories = signal<Category[]>([]);
-  protected readonly occasionCategories = computed(() => this.categories().filter((c) => !c.isProductType));
-  protected readonly typeCategories = computed(() => this.categories().filter((c) => c.isProductType));
-  protected readonly search = signal(this.route.snapshot.queryParamMap.get('q') ?? '');
-  protected readonly selectedCategory = signal<ProductCategory | ''>(
-    (this.route.snapshot.queryParamMap.get('category') as ProductCategory | null) ?? '',
-  );
+  protected readonly tabs = computed(() => {
+    const c = this.categories();
+    return [...c.filter((x) => x.isProductType), ...c.filter((x) => !x.isProductType)];
+  });
+  protected readonly current = computed(() => this.categories().find((c) => c.name === this.category()) ?? null);
+
   protected readonly products = signal<ProductListItem[]>([]);
   protected readonly loading = signal(true);
-  // Matches the 4-column desktop grid so the loading state fills a full couple of rows without
-  // ever looking sparse, however narrow the actual result count turns out to be.
-  protected readonly skeletonCount = Array.from({ length: 8 }, (_, i) => i);
+  protected readonly sort = signal<SortKey>('popular');
+  protected readonly shown = signal(PAGE);
+  /** Bumps on every filter change so the cards replay their staggered rise. */
+  protected readonly gen = signal(0);
 
-  private searchDebounceTimer: ReturnType<typeof setTimeout> | undefined;
+  protected readonly sorted = computed(() => {
+    const list = [...this.products()];
+    switch (this.sort()) {
+      case 'priceAsc':
+        return list.sort((a, b) => a.lowestPrice - b.lowestPrice);
+      case 'priceDesc':
+        return list.sort((a, b) => b.lowestPrice - a.lowestPrice);
+      default:
+        // Popular: in stock first, then featured/trending, keeping the server's order otherwise.
+        return list
+          .map((p, i) => ({ p, i, s: (p.soldOut ? 100 : 0) - (p.isFeatured ? 2 : 0) - (p.isTrending ? 1 : 0) }))
+          .sort((a, b) => a.s - b.s || a.i - b.i)
+          .map((x) => x.p);
+    }
+  });
+  protected readonly visible = computed(() => this.sorted().slice(0, this.shown()));
+
+  protected readonly title = computed(() => {
+    const c = this.current();
+    if (c) return resolveProductName(this.translation.currentLocale(), c);
+    if (this.q()) return this.translation.translate('ui.shop.resultsFor', { term: this.q() });
+    return this.translation.translate('ui.shop.allTitle');
+  });
+
+  private searchTimer: ReturnType<typeof setTimeout> | undefined;
 
   constructor() {
-    this.categoriesApi.getAll().subscribe((categories) => this.categories.set(categories));
+    inject(CategoriesApi)
+      .getAll()
+      .subscribe({ next: (c) => this.categories.set([...c].sort((a, b) => a.sortOrder - b.sortOrder)), error: () => {} });
 
     effect(() => {
-      const search = this.search();
-      const category = this.selectedCategory();
+      const category = this.category();
+      const search = this.q();
       this.loading.set(true);
-      this.productsApi
-        .getAll({ search: search || undefined, category: category || undefined })
-        .subscribe((products) => {
-          this.products.set(products);
+      this.shown.set(PAGE);
+      this.productsApi.getAll({ search: search || undefined, category: category || undefined }).subscribe({
+        next: (p) => {
+          this.products.set(p);
           this.loading.set(false);
-        });
+          this.gen.update((g) => g + 1);
+        },
+        error: () => this.loading.set(false),
+      });
     });
   }
 
-  protected onSearchInput(value: string): void {
-    clearTimeout(this.searchDebounceTimer);
-    this.searchDebounceTimer = setTimeout(() => this.search.set(value), 300);
+  protected pick(c: Category | null): void {
+    this.router.navigate([], {
+      relativeTo: this.route,
+      queryParams: { category: c?.name ?? null, q: null },
+      queryParamsHandling: 'merge',
+      replaceUrl: true,
+    });
   }
 
-  protected selectCategory(category: ProductCategory | ''): void {
-    this.selectedCategory.set(category);
+  protected onSearch(e: Event): void {
+    const value = (e.target as HTMLInputElement).value;
+    clearTimeout(this.searchTimer);
+    this.searchTimer = setTimeout(() => {
+      this.router.navigate([], {
+        relativeTo: this.route,
+        queryParams: { q: value.trim() || null },
+        queryParamsHandling: 'merge',
+        replaceUrl: true,
+      });
+    }, 300);
   }
 
-  // Prefers the category's own nameEn/nameSq (settable from the admin dashboard) over the
-  // original 5 categories' hardcoded i18n keys, which stay as the fallback for those five so
-  // nothing regresses for categories nobody's bothered to add a translation to yet. A category
-  // with neither just shows its raw name.
-  protected categoryLabel(category: Category): string {
-    const resolved = resolveProductName(this.translation.currentLocale(), category);
-    if (resolved !== category.name) return resolved;
+  protected onSort(e: Event): void {
+    this.sort.set((e.target as HTMLSelectElement).value as SortKey);
+  }
 
-    const translated = this.translation.translate('categories.' + category.name);
-    return translated === 'categories.' + category.name ? category.name : translated;
+  protected catName(c: Category): string {
+    return resolveProductName(this.translation.currentLocale(), c);
+  }
+  protected name(p: ProductListItem): string {
+    return resolveProductName(this.translation.currentLocale(), p);
+  }
+  protected img(url: string | null): string | null {
+    return resolveAssetUrl(environment.apiUrl, url);
+  }
+  protected link(p: ProductListItem): (string | number)[] {
+    return ['/', this.translation.currentLocale(), 'product', p.id];
+  }
+  protected price(p: ProductListItem): string {
+    return this.translation.translate('ui.common.fromPrice', { price: formatDen(p.lowestPrice) });
+  }
+  protected oldPrice(p: ProductListItem): string | null {
+    return p.isDiscounted && p.basePrice > p.lowestPrice
+      ? this.translation.translate('ui.common.price', { price: formatDen(p.basePrice) })
+      : null;
+  }
+  protected tag(p: ProductListItem): string | null {
+    if (p.isDiscounted && p.discountPercent) return `−${p.discountPercent}%`;
+    if (p.isFeatured) return this.translation.translate('ui.common.bestseller');
+    if (p.isTrending) return this.translation.translate('ui.shop.trending');
+    return null;
+  }
+  protected delay(i: number): string {
+    return (i % PAGE) * 45 + 'ms';
   }
 }
