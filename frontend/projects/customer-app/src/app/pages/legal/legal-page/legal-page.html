@@ -1,13 +1,23 @@
-<article class="legal-page">
-  <h1>{{ doc().title }}</h1>
-  <p class="intro">{{ doc().intro }}</p>
-
-  @for (section of doc().sections; track section.heading) {
-    <section>
-      <h2>{{ section.heading }}</h2>
-      @for (paragraph of section.paragraphs; track paragraph) {
-        <p>{{ paragraph }}</p>
-      }
-    </section>
+<article class="legal">
+  <nav class="dk-seg tabs" [attr.aria-label]="'ui.lg.docs' | translate">
+    <a class="dk-seg__btn" routerLinkActive="dk-seg__btn--on" [routerLink]="['/', translation.currentLocale(), 'terms']">{{ 'ui.nav.terms' | translate }}</a>
+    <a class="dk-seg__btn" routerLinkActive="dk-seg__btn--on" [routerLink]="['/', translation.currentLocale(), 'privacy']">{{ 'ui.nav.privacy' | translate }}</a>
+    <a class="dk-seg__btn" routerLinkActive="dk-seg__btn--on" [routerLink]="['/', translation.currentLocale(), 'refund-policy']">{{ 'ui.nav.returns' | translate }}</a>
+  </nav>
+  @for (d of [doc()]; track d.title) {
+    <h1 class="title cu-a">{{ d.title }}</h1>
+    <p class="intro cu-a">{{ d.intro }}</p>
+    @for (section of d.sections; track section.heading) {
+      <section class="cu-a">
+        <h2>{{ section.heading }}</h2>
+        @for (paragraph of section.paragraphs; track paragraph) {
+          <p>{{ paragraph }}</p>
+        }
+      </section>
+    }
   }
+  <div class="contact">
+    <p class="contact-title">{{ 'ui.lg.questions' | translate }}</p>
+    <p>{{ 'ui.lg.write' | translate }} <a [href]="'mailto:' + contactEmail()">{{ contactEmail() }}</a>@if (contactPhone()) { <span> · {{ contactPhone() }}</span>}</p>
+  </div>
 </article>

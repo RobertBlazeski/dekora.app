@@ -286,6 +286,12 @@ export class ProductDetail {
         this.selectedColorByGroup.set(sel);
         this.applyDeepLink(p);
         if (this.isBrowser) this.doc.defaultView?.scrollTo({ top: 0 });
+        // From Account › "Gifts waiting for your words": open the review sheet with that rating.
+        const preset = Number(this.route.snapshot.queryParamMap.get('review'));
+        if (this.isBrowser && preset >= 1 && preset <= 5) {
+          this.stars.set(preset);
+          setTimeout(() => this.openReview(), 400);
+        }
       },
       error: () => this.router.navigate(['/', this.locale(), 'not-found'], { skipLocationChange: true }),
     });
