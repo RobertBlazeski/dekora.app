@@ -1,0 +1,82 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Dekora: help and contact</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,400;0,500;1,400&family=Instrument+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+a{color:#8E1330}
+.cu-in{width:100%;box-sizing:border-box;height:50px;border-radius:14px;border:1px solid #D6C6BC;background:#FFFDF9;padding:0 14px;font-family:'Instrument Sans',sans-serif;font-size:16px;color:#2B1E21;outline:none;transition:border-color .2s,box-shadow .2s}
+.cu-in:focus{border-color:#8E1330;box-shadow:0 0 0 3px rgba(142,19,48,.12)}
+.cu-lab{display:block;font-size:13px;color:#6E5F61;margin:14px 0 6px}
+@keyframes cuIn{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
+@keyframes cuFill{from{width:0}}
+.cu-a{animation:cuIn .5s cubic-bezier(.2,.8,.2,1) both}
+.cu-fill{animation:cuFill 1.2s .2s cubic-bezier(.2,.8,.2,1) both}
+
+@keyframes hrtPop{0%{transform:scale(1)}25%{transform:scale(.72)}60%{transform:scale(1.28)}100%{transform:scale(1)}}
+@keyframes hrtRing{0%{transform:scale(.4);opacity:.9}100%{transform:scale(1.7);opacity:0}}
+@keyframes hrtDot{0%{transform:rotate(var(--a)) translateY(0) scale(1);opacity:1}100%{transform:rotate(var(--a)) translateY(-19px) scale(.2);opacity:0}}
+.hrt{position:relative;border:0;cursor:pointer;display:flex;align-items:center;justify-content:center;-webkit-tap-highlight-color:transparent}
+.hrt svg{transition:transform .2s}
+.hrt-on svg{animation:hrtPop .5s cubic-bezier(.3,1.5,.5,1)}
+.hrt-fx{position:absolute;inset:0;pointer-events:none}
+.hrt-ring{position:absolute;inset:4px;border-radius:50%;border:2px solid #8E1330;animation:hrtRing .5s ease-out forwards}
+.hrt-dot{position:absolute;left:50%;top:50%;width:5px;height:5px;margin:-2.5px;border-radius:50%;background:#8E1330;animation:hrtDot .55s ease-out forwards}
+.hrt-dot:nth-child(odd){background:#C9A36A}
+
+@keyframes coinSpin{0%{transform:rotateY(0)}100%{transform:rotateY(360deg)}}
+@keyframes coinShine{0%,70%{transform:translateX(-140%) rotate(25deg)}100%{transform:translateX(140%) rotate(25deg)}}
+@keyframes coinDrop{0%{transform:translateY(-14px) scale(.6);opacity:0}60%{transform:translateY(2px) scale(1.08);opacity:1}100%{transform:none}}
+.dk-coin{display:inline-block;vertical-align:-3px;flex:none}
+.dk-coin-spin{animation:coinSpin 2.4s cubic-bezier(.5,0,.5,1) infinite;transform-style:preserve-3d}
+.dk-coin-drop{animation:coinDrop .6s cubic-bezier(.3,1.4,.5,1) both}
+</style>
+</helmet>
+<div style="min-height:100vh;background:#F7F1EA;color:#2B1E21;font-family:'Instrument Sans',sans-serif">
+  <header style="position:sticky;top:0;z-index:30;background:rgba(247,241,234,.96);-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);display:flex;align-items:center;justify-content:space-between;padding:8px 10px;border-bottom:1px solid #DDCFC4">
+    <a href="Home.dc.html" aria-label="Back to shop" style="width:44px;height:44px;display:flex;align-items:center;justify-content:center;text-decoration:none;font-size:22px;color:#2B1E21">←</a>
+    <img src="../assets/logos/dekora_wordmark.png" alt="dekora" style="height:30px">
+    <span style="width:44px"></span>
+  </header>
+  <div style="padding:28px 22px 40px">
+    <h1 style="margin:0;font-family:'Playfair Display',serif;font-weight:400;font-size:36px;line-height:1.1">Help <i>&amp; contact</i></h1>
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:18px">
+      <a href="#" style="min-height:64px;border-radius:16px;background:#8E1330;color:#F7F1EA;text-decoration:none;display:flex;flex-direction:column;justify-content:center;padding:0 14px;font-size:14px"><b>Message us</b><span style="font-size:12px;color:#F3DCD5">@dekora.mk on Instagram</span></a>
+      <a href="#" style="min-height:64px;border-radius:16px;border:1px solid #D6C6BC;color:#2B1E21;text-decoration:none;display:flex;flex-direction:column;justify-content:center;padding:0 14px;font-size:14px"><b>Call</b><span style="font-size:12px;color:#6E5F61">[PHONE]</span></a>
+    </div>
+    <p style="margin:12px 0 0;font-size:13px;color:#6E5F61">Based in Tetovo · online only · we reply [HOURS]</p>
+    <a href="Track.dc.html" style="display:block;margin-top:12px;font-size:14px">Track an order →</a>
+    <div style="margin-top:20px">
+      <sc-for list="{{qs}}" as="q" hint-placeholder-count="6">
+        <div style="border-bottom:1px solid #E2D5CB">
+          <button onClick="{{q.pick}}" style="width:100%;min-height:58px;display:flex;align-items:center;gap:10px;border:0;background:transparent;font-family:inherit;font-size:15px;color:#2B1E21;text-align:left;cursor:pointer;padding:0"><span style="flex:1">{{q.q}}</span><span style="{{q.icon}}">+</span></button>
+          <sc-if value="{{q.open}}" hint-placeholder-val="{{ false }}"><p class="cu-a" style="margin:0 0 16px;font-size:14px;line-height:1.55;color:#4E4042">{{q.a}}</p></sc-if>
+        </div>
+      </sc-for>
+    </div>
+    <div style="display:flex;flex-wrap:wrap;gap:14px;margin-top:24px;font-size:13px"><a href="Legal.dc.html">Terms</a><a href="Legal.dc.html">Privacy</a><a href="Legal.dc.html">Returns</a></div>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+  constructor(p){ super(p); this.state = { o:0 }; }
+  renderVals(){ const s=this.state;
+    const Q=[['How long does delivery take?','ELS Kargo delivers in 3 to 7 days anywhere outside Tetovo. There are no deliveries on Sundays.'],
+      ['Can I choose the day it arrives?','Yes. Pick a preferred date at checkout and we plan the shipment around it. Courier timing can vary, so order early for special days.'],
+      ['I live in Tetovo. How do I get it?','We do not courier within Tetovo. After you order, we call you to arrange a pickup time and place.'],
+      ['How do I pay?','Cash only: to the courier on delivery, or in person when you pick it up in Tetovo.'],
+      ['Is the lettering free?','Ribbon and balloon lettering and handwritten cards are free until 14 February. After that they cost 100 ден.'],
+      ['Can I change or cancel my order?','Message or call us as soon as you can. Once it is wrapped or sent we may not be able to change it.']];
+    return { qs: Q.map(([q,a],i)=>({ q, a, open: s.o===i, pick:()=>this.setState({o: s.o===i ? -1 : i}), icon:'flex:none;width:28px;height:28px;border-radius:14px;display:flex;align-items:center;justify-content:center;font-size:18px;color:#8E1330;background:#F3E3DE;transition:transform .25s;transform:rotate(' + (s.o===i ? '45deg' : '0') + ')' })) }; }
+}
+</script>
+</body>
+</html>

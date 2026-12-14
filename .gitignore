@@ -7,7 +7,8 @@
 .env
 
 # Local dev-tool state (machine-specific, not project source)
-.claude/
+# Visual-check output
+visual-check/
 
 # Product photos uploaded through the admin dashboard (see UploadsController) — these are
 # runtime data, not source, and in production live in a separate Docker volume
