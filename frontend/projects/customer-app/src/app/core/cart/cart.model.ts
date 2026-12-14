@@ -20,4 +20,9 @@ export interface CartItem {
   // since the server matches those against Product.Extras[].Name exactly for pricing.
   extraCustomTexts: string[];
   customSizeQuantity: number | null;
+  // Redesign personalisation — shown in the Bag and Checkout. (Sent to the API inside customText
+  // until the order API gets its own lettering/card fields.)
+  lettering?: string | null;
+  letteringType?: 'ribbon' | 'balloon' | 'none' | null;
+  cardMessage?: string | null;
 }
