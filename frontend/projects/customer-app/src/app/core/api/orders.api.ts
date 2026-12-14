@@ -1,7 +1,7 @@
 import { HttpClient } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
 import { Observable } from 'rxjs';
-import { CreateOrderRequest, Order } from '@dekora/shared';
+import { CreateOrderRequest, Order, TrackedOrder } from '@dekora/shared';
 import { environment } from '../../../environments/environment';
 
 @Injectable({ providedIn: 'root' })
@@ -10,6 +10,10 @@ export class OrdersApi {
 
   create(request: CreateOrderRequest): Observable<Order> {
     return this.http.post<Order>(`${environment.apiUrl}/orders`, request);
+  }
+
+  track(number: string, phone: string): Observable<TrackedOrder> {
+    return this.http.get<TrackedOrder>(`${environment.apiUrl}/orders/track`, { params: { number, phone } });
   }
 
   getMine(): Observable<Order[]> {

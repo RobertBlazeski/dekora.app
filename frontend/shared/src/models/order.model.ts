@@ -1,4 +1,4 @@
-import { OrderStatus, PaymentMethod } from './enums';
+import { DeliveryMethod, OrderStatus, PaymentMethod } from './enums';
 
 export interface SelectedColorChoice {
   groupName: string;
@@ -34,6 +34,10 @@ export interface CreateOrderRequest {
   paymentMethod: PaymentMethod;
   pointsToRedeem: number;
   items: CreateOrderItemRequest[];
+  // Redesign delivery: Tetovo = pickup by phone arrangement (no fee); else ELS ASAP or a date.
+  isTetovo?: boolean;
+  deliveryMethod?: DeliveryMethod | null;
+  preferredDate?: string | null; // yyyy-MM-dd
 }
 
 // The owner logging a phone/in-person sale from the admin dashboard — everything but the name
@@ -88,6 +92,9 @@ export interface Order {
   createdAt: string;
   statusUpdatedAt: string;
   items: OrderItem[];
+  deliveryMethod?: DeliveryMethod;
+  preferredDate?: string | null;
+  isTetovo?: boolean;
 }
 
 export interface OrderSummary {
@@ -102,4 +109,20 @@ export interface OrderSummary {
   isManualEntry: boolean;
   isViewed: boolean;
   createdAt: string;
+}
+
+// Public "Where's my gift?" lookup (GET /api/orders/track).
+export interface TrackedOrder {
+  orderNumber: string;
+  status: OrderStatus;
+  deliveryMethod: DeliveryMethod;
+  preferredDate: string | null;
+  isTetovo: boolean;
+  deliveryCity: string;
+  total: number;
+  createdAt: string;
+  statusUpdatedAt: string;
+  firstItemName: string;
+  firstItemImageUrl: string | null;
+  itemCount: number;
 }

@@ -25,4 +25,6 @@ export interface CartItem {
   lettering?: string | null;
   letteringType?: 'ribbon' | 'balloon' | 'none' | null;
   cardMessage?: string | null;
+  /** The customer's own "anything else" note for this line (customText is rebuilt from these). */
+  personalNote?: string | null;
 }

@@ -22,6 +22,12 @@ public class Order
     public string DeliveryCity { get; set; } = string.Empty;
     public string DeliveryAddress { get; set; } = string.Empty;
 
+    // Redesign delivery rules (ELS Kargo 3–7 days, no Sundays, Saturday = office pickup, Tetovo =
+    // pickup by phone arrangement with no fee). Existing orders default to ELS ASAP.
+    public DeliveryMethod DeliveryMethod { get; set; } = DeliveryMethod.ElsAsap;
+    public DateOnly? PreferredDate { get; set; }
+    public bool IsTetovo { get; set; }
+
     public decimal Subtotal { get; set; }
     public decimal DeliveryFee { get; set; }
     public decimal PointsDiscount { get; set; }

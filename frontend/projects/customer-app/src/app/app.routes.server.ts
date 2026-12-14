@@ -25,6 +25,9 @@ export const serverRoutes: ServerRoute[] = [
   { path: ':lang/reset-password', renderMode: RenderMode.Client },
   { path: ':lang/profile', renderMode: RenderMode.Client },
   { path: ':lang/wishlist', renderMode: RenderMode.Client },
+  { path: ':lang/order-confirmed', renderMode: RenderMode.Client },
+  { path: ':lang/track', renderMode: RenderMode.Client },
+  { path: 'dev/components', renderMode: RenderMode.Client },
 
   { path: '**', renderMode: RenderMode.Server },
 ];

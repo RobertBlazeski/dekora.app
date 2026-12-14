@@ -1,42 +1,44 @@
-import { isPlatformBrowser } from '@angular/common';
+import { DOCUMENT, isPlatformBrowser } from '@angular/common';
 import { Component, PLATFORM_ID, computed, inject, signal } from '@angular/core';
-import { toSignal } from '@angular/core/rxjs-interop';
-import { FormControl, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
-import { RouterLink } from '@angular/router';
-import { CreateOrderItemRequest, DeliveryCity, Order, PaymentMethod } from '@dekora/shared';
+import { Router, RouterLink } from '@angular/router';
+import { CreateOrderItemRequest, DeliveryCity, DeliveryMethod } from '@dekora/shared';
+import { Coin, EmText } from '@dekora/ui';
 import { BusinessRulesApi } from '../../core/api/business-rules.api';
 import { DeliveryCitiesApi } from '../../core/api/delivery-cities.api';
 import { OrdersApi } from '../../core/api/orders.api';
 import { AuthService } from '../../core/auth/auth.service';
 import { CartService } from '../../core/cart/cart.service';
+import { LastOrderService } from '../../core/cart/last-order.service';
+import { REVIEW_COINS, buildPersonalNote } from '../../core/personalisation';
 import { TranslatePipe } from '../../i18n/translate.pipe';
 import { TranslationService } from '../../i18n/translation.service';
+import { formatDen } from '../home/home';
 
 const SAVED_DETAILS_KEY = 'dekora.last-order-details';
+const EARLIEST_DAYS_AHEAD = 2; // = server DeliveryRules.EarliestDaysAhead
 
-interface SavedOrderDetails {
+interface SavedDetails {
   customerName: string;
   phone: string;
   deliveryCity: string;
   deliveryAddress: string;
+  isTetovo?: boolean;
 }
 
-// Not tied to a customer account — even guests get this, since remembering "where to deliver"
-// is a browser-level convenience, not something that needs an account. Still fully editable;
-// this only ever fills in a starting value.
-function readSavedDetails(isBrowser: boolean): SavedOrderDetails | null {
-  if (!isBrowser) return null;
-  try {
-    const raw = localStorage.getItem(SAVED_DETAILS_KEY);
-    return raw ? (JSON.parse(raw) as SavedOrderDetails) : null;
-  } catch {
-    return null;
-  }
+interface DayChip {
+  iso: string;
+  wd: string;
+  n: number;
+  month: string;
+  kind: 'home' | 'office' | 'none';
 }
 
+type Field = 'name' | 'phone' | 'email' | 'city' | 'address' | 'date';
+
+/** Checkout (prototype Checkout.dc.html). Cash only; Tetovo = pickup by phone; ELS elsewhere. */
 @Component({
   selector: 'app-checkout',
-  imports: [TranslatePipe, ReactiveFormsModule, RouterLink],
+  imports: [TranslatePipe, RouterLink, Coin, EmText],
   templateUrl: './checkout.html',
   styleUrl: './checkout.scss',
 })
@@ -44,198 +46,310 @@ export class Checkout {
   protected readonly cart = inject(CartService);
   protected readonly auth = inject(AuthService);
   protected readonly translation = inject(TranslationService);
-  private readonly businessRulesApi = inject(BusinessRulesApi);
   private readonly ordersApi = inject(OrdersApi);
-  private readonly deliveryCitiesApi = inject(DeliveryCitiesApi);
+  private readonly lastOrder = inject(LastOrderService);
+  private readonly router = inject(Router);
+  private readonly doc = inject(DOCUMENT);
   private readonly isBrowser = isPlatformBrowser(inject(PLATFORM_ID));
-  private readonly savedDetails = readSavedDetails(this.isBrowser);
 
-  protected readonly deliveryCities = signal<DeliveryCity[]>([]);
+  // ---------- rules from the API ----------
+  protected readonly fee = signal(170);
+  protected readonly coinRate = signal(0.05);
+  protected readonly coinMin = signal(300);
+  protected readonly coinValue = signal(0.6);
+  protected readonly cities = signal<DeliveryCity[]>([]);
 
-  protected readonly deliveryFee = signal(0);
-  protected readonly pointsEarnRate = signal(0.05);
-  protected readonly pointsRedemptionMinimum = signal(300);
-  protected readonly pointsRedemptionValue = signal(0.6);
-
-  protected readonly confirmedOrder = signal<Order | null>(null);
+  // ---------- form ----------
+  private readonly saved = this.readSaved();
+  protected readonly name = signal(this.auth.currentUser()?.fullName ?? this.saved?.customerName ?? '');
+  protected readonly phone = signal(this.auth.currentUser()?.phone ?? this.saved?.phone ?? '');
+  protected readonly email = signal(this.auth.currentUser()?.email ?? '');
+  protected readonly tetovo = signal<boolean | null>(this.saved?.isTetovo ?? null);
+  protected readonly city = signal(this.saved?.deliveryCity && this.saved.deliveryCity !== 'Тетово' ? this.saved.deliveryCity : '');
+  protected readonly address = signal(this.saved?.deliveryAddress ?? '');
+  protected readonly note = signal('');
+  protected readonly mode = signal<'asap' | 'date'>('asap');
+  protected readonly day = signal<string | null>(null);
+  protected readonly useCoins = signal(false);
+  protected readonly touched = signal<Set<Field>>(new Set());
   protected readonly submitting = signal(false);
-  protected readonly errorMessage = signal<string | null>(null);
-  protected readonly showMissingFieldsAlert = signal(false);
+  protected readonly serverError = signal<string | null>(null);
+  protected readonly showMissing = signal(false);
 
-  private static readonly CONFETTI_COLORS = ['#E2635F', '#C97B92', '#7C9473', '#EFE4EE', '#F6E4E9'];
-  protected readonly confettiPieces = Array.from({ length: 14 }, (_, i) => ({
-    left: `${(i * 7.3) % 100}%`,
-    color: Checkout.CONFETTI_COLORS[i % Checkout.CONFETTI_COLORS.length],
-    delay: `${(i % 6) * 0.08}s`,
-    rotate: `${(i * 47) % 360}deg`,
-  }));
+  // ---------- animation keys ----------
+  protected readonly hop = signal(0);
+  protected readonly flash = signal(0);
 
-  protected readonly form = new FormGroup({
-    customerName: new FormControl(this.auth.currentUser()?.fullName ?? this.savedDetails?.customerName ?? '', {
-      nonNullable: true,
-      validators: [Validators.required],
-    }),
-    phone: new FormControl(this.auth.currentUser()?.phone ?? this.savedDetails?.phone ?? '', {
-      nonNullable: true,
-      validators: [Validators.required],
-    }),
-    // Only a logged-in customer is guaranteed to have an email on file — requiring it from a
-    // guest blocked checkout with no way for them to tell why. Validators.email itself already
-    // treats an empty value as valid, so a guest who does type something still gets format
-    // feedback; only the required-ness differs.
-    email: new FormControl(this.auth.currentUser()?.email ?? '', {
-      nonNullable: true,
-      validators: this.auth.isLoggedIn() ? [Validators.required, Validators.email] : [Validators.email],
-    }),
-    deliveryCity: new FormControl(this.savedDetails?.deliveryCity ?? '', {
-      nonNullable: true,
-      validators: [Validators.required],
-    }),
-    deliveryAddress: new FormControl(this.savedDetails?.deliveryAddress ?? '', {
-      nonNullable: true,
-      validators: [Validators.required],
-    }),
-    note: new FormControl('', { nonNullable: true }),
-    paymentMethod: new FormControl<PaymentMethod>('PayAtDelivery', { nonNullable: true }),
-    redeemPoints: new FormControl(false, { nonNullable: true }),
+  /** Card messages written on the product page (editable here). */
+  protected readonly cardLines = computed(() => this.cart.cartItems().filter((i) => i.cardMessage));
+
+  // ---------- delivery dates ----------
+  protected readonly days = computed<DayChip[]>(() => {
+    const locale = this.dateLocale();
+    const start = new Date();
+    start.setHours(12, 0, 0, 0);
+    start.setDate(start.getDate() + EARLIEST_DAYS_AHEAD);
+    return Array.from({ length: 14 }, (_, i) => {
+      const d = new Date(start);
+      d.setDate(start.getDate() + i);
+      const dow = d.getDay();
+      return {
+        iso: toIso(d),
+        wd: d.toLocaleDateString(locale, { weekday: 'short' }),
+        n: d.getDate(),
+        month: d.toLocaleDateString(locale, { month: 'short' }),
+        kind: dow === 0 ? 'none' : dow === 6 ? 'office' : 'home',
+      };
+    });
+  });
+  protected readonly chosenDay = computed(() => this.days().find((d) => d.iso === this.day()) ?? null);
+  protected readonly dayNote = computed(() => {
+    const d = this.chosenDay();
+    if (d?.kind === 'office') return 'ui.co.satNote';
+    if (d && /-02-(0[89]|1[0-4])$/.test(d.iso)) return 'ui.co.valNote';
+    return 'ui.co.dateNote';
   });
 
-  protected readonly availablePoints = computed(() => this.auth.currentUser()?.points ?? 0);
-  protected readonly canRedeemPoints = computed(() => this.availablePoints() >= this.pointsRedemptionMinimum());
-
-  private readonly redeemPointsInput = toSignal(this.form.controls.redeemPoints.valueChanges, {
-    initialValue: false,
-  });
-
-  // Toggling "use my points" redeems the full available balance — no manual amount entry.
-  protected readonly pointsToRedeem = computed(() =>
-    this.redeemPointsInput() && this.canRedeemPoints() ? this.availablePoints() : 0,
-  );
-
-  protected readonly pointsDiscount = computed(() => this.pointsToRedeem() * this.pointsRedemptionValue());
-  protected readonly pointsEarned = computed(() => Math.round(this.cart.subtotal() * this.pointsEarnRate()));
-
-  // Mirrors the backend exactly (see OrdersController.Create): redeeming points rounds the
-  // total to the nearest 100 ден, since payment is cash-on-delivery — this is only the preview
-  // shown before submit, the real total is always whatever the server actually charges.
+  // ---------- money ----------
+  protected readonly balance = computed(() => this.auth.currentUser()?.points ?? 0);
+  protected readonly canUseCoins = computed(() => this.auth.isLoggedIn() && this.balance() >= this.coinMin());
+  protected readonly coinsSpent = computed(() => (this.useCoins() && this.canUseCoins() ? this.balance() : 0));
+  protected readonly coinsDiscount = computed(() => this.coinsSpent() * this.coinValue());
+  protected readonly deliveryFee = computed(() => (this.tetovo() ? 0 : this.fee()));
+  /** Mirrors the server: when coins are used the cash total rounds to the nearest 100 ден. */
   protected readonly total = computed(() => {
-    const raw = Math.max(0, this.cart.subtotal() + this.deliveryFee() - this.pointsDiscount());
-    return this.pointsToRedeem() > 0 ? Math.round(raw / 100) * 100 : raw;
+    const raw = Math.max(0, this.cart.subtotal() + this.deliveryFee() - this.coinsDiscount());
+    return this.coinsSpent() > 0 ? Math.round(raw / 100) * 100 : raw;
   });
+  protected readonly coinsEarned = computed(() => (this.auth.isLoggedIn() ? Math.round(this.cart.subtotal() * this.coinRate()) : 0));
+  protected readonly potentialCoins = computed(() => Math.round(this.cart.subtotal() * this.coinRate()));
+
+  // Coin meter: gold = coins you have, striped = this order, out of the next reward (minimum to spend).
+  protected readonly meterBase = computed(() => (this.useCoins() ? 0 : Math.min(100, (this.balance() / this.coinMin()) * 100)));
+  protected readonly meterEarn = computed(() => Math.max(2, Math.min(100 - this.meterBase(), (this.coinsEarned() / this.coinMin()) * 100)));
+  protected readonly toNext = computed(() => Math.max(0, this.coinMin() - (this.useCoins() ? 0 : this.balance()) - this.coinsEarned()));
+
+  protected readonly deliveryLabel = computed(() => {
+    if (this.tetovo()) return this.t('ui.co.tetovoLine');
+    if (this.mode() === 'asap' || !this.chosenDay()) return this.t('ui.co.elsAsapLine');
+    const d = this.chosenDay()!;
+    return d.kind === 'office'
+      ? this.t('ui.co.elsOfficeLine', { d: `${d.wd} ${d.n} ${d.month}` })
+      : this.t('ui.co.elsDateLine', { d: `${d.wd} ${d.n} ${d.month}` });
+  });
+
+  // ---------- validation ----------
+  protected readonly errors = computed<Partial<Record<Field, string>>>(() => {
+    const e: Partial<Record<Field, string>> = {};
+    if (this.name().trim().length < 2) e.name = 'ui.co.errName';
+    if (!isMkPhone(this.phone())) e.phone = 'ui.co.errPhone';
+    const em = this.email().trim();
+    if (this.auth.isLoggedIn() && !em) e.email = 'ui.co.errEmail';
+    if (em && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(em)) e.email = 'ui.co.errEmail';
+    if (this.tetovo() === false) {
+      if (!this.city().trim()) e.city = 'ui.co.errCity';
+      if (this.address().trim().length < 4) e.address = 'ui.co.errAddress';
+      if (this.mode() === 'date' && !this.chosenDay()) e.date = 'ui.co.errDate';
+    }
+    return e;
+  });
+  protected readonly whereMissing = computed(() => this.tetovo() === null);
 
   constructor() {
-    this.businessRulesApi.get().subscribe((rules) => {
-      this.deliveryFee.set(rules.deliveryFee);
-      this.pointsEarnRate.set(rules.pointsEarnRate);
-      this.pointsRedemptionMinimum.set(rules.pointsRedemptionMinimum);
-      this.pointsRedemptionValue.set(rules.pointsRedemptionValue);
+    inject(BusinessRulesApi).get().subscribe({
+      next: (r) => {
+        this.fee.set(r.deliveryFee);
+        this.coinRate.set(r.pointsEarnRate);
+        this.coinMin.set(r.pointsRedemptionMinimum);
+        this.coinValue.set(r.pointsRedemptionValue);
+      },
+      error: () => {},
     });
-
-    // A stale/expired session (JWT lifetime is 7 days) would otherwise only surface after
-    // placing the order — order creation is a public endpoint, so an invalid token doesn't
-    // reject the request, it just silently falls back to an anonymous guest order (no points
-    // earned, nothing saved to "my orders"). Refreshing here forces that check up front: if the
-    // token's actually invalid the interceptor logs the customer out immediately, before they
-    // fill out the form believing they're earning points on an order that won't be theirs.
-    if (this.auth.isLoggedIn()) this.auth.refreshCurrentUser();
-
-    this.deliveryCitiesApi.getAll().subscribe((cities) => this.deliveryCities.set(cities));
-
-    // localStorage only remembers details on the same browser/device. A logged-in customer's
-    // own order history is the more reliable source, so it wins once it loads — but only into
-    // fields the customer hasn't already touched (in case they typed something in first).
+    inject(DeliveryCitiesApi).getAll().subscribe({ next: (c) => this.cities.set(c), error: () => {} });
+    // A stale session would otherwise only surface after ordering (as a guest, without coins).
     if (this.auth.isLoggedIn()) {
-      this.ordersApi.getMine().subscribe((orders) => {
-        const last = orders[0];
-        if (!last) return;
-        if (!this.form.controls.phone.dirty && last.phone) this.form.controls.phone.setValue(last.phone);
-        if (!this.form.controls.deliveryCity.dirty && last.deliveryCity) {
-          this.form.controls.deliveryCity.setValue(last.deliveryCity);
-        }
-        if (!this.form.controls.deliveryAddress.dirty && last.deliveryAddress) {
-          this.form.controls.deliveryAddress.setValue(last.deliveryAddress);
-        }
+      this.auth.refreshCurrentUser();
+      this.ordersApi.getMine().subscribe({
+        next: (orders) => {
+          const last = orders[0];
+          if (!last) return;
+          if (!this.phone()) this.phone.set(last.phone);
+          if (last.isTetovo && this.tetovo() === null) this.tetovo.set(true);
+          if (!last.isTetovo && !this.city()) this.city.set(last.deliveryCity);
+          if (!last.isTetovo && !this.address()) this.address.set(last.deliveryAddress);
+        },
+        error: () => {},
       });
     }
+  }
+
+  // ---------- helpers ----------
+  protected t(key: string, params?: Record<string, string | number>): string {
+    return this.translation.translate(key, params);
+  }
+  protected den(n: number): string {
+    return formatDen(n);
+  }
+  protected link(...p: string[]): string[] {
+    return ['/', this.translation.currentLocale(), ...p];
+  }
+  private dateLocale(): string {
+    const l = this.translation.currentLocale();
+    return l === 'mk' ? 'mk-MK' : l === 'sq' ? 'sq-AL' : 'en-GB';
+  }
+  protected val(e: Event): string {
+    return (e.target as HTMLInputElement).value;
+  }
+  protected touch(f: Field): void {
+    this.touched.update((s) => new Set(s).add(f));
+  }
+  protected err(f: Field): string | null {
+    return this.touched().has(f) ? this.errors()[f] ?? null : null;
+  }
+  /** Anything that moves the total makes the coin hop (ckHopA/B alternate so it replays). */
+  private bump(flashTotal = false): void {
+    this.hop.update((k) => k + 1);
+    if (flashTotal) this.flash.update((k) => k + 1);
+  }
+
+  // ---------- actions ----------
+  protected pickWhere(isTetovo: boolean): void {
+    if (this.tetovo() === isTetovo) return;
+    this.tetovo.set(isTetovo);
+    this.bump(true);
+  }
+  protected pickMode(m: 'asap' | 'date'): void {
+    if (this.mode() === m) return;
+    this.mode.set(m);
+    if (m === 'date' && !this.day()) {
+      const first = this.days().find((d) => d.kind === 'home');
+      if (first) this.day.set(first.iso);
+    }
+    this.bump();
+  }
+  protected pickDay(d: DayChip): void {
+    if (d.kind === 'none' || this.day() === d.iso) return;
+    this.day.set(d.iso);
+    this.bump();
+  }
+  protected toggleCoins(): void {
+    if (!this.canUseCoins()) return;
+    this.useCoins.update((v) => !v);
+    this.bump(true);
+  }
+  protected editCard(id: string, e: Event): void {
+    const msg = (e.target as HTMLTextAreaElement).value;
+    const item = this.cart.cartItems().find((i) => i.id === id);
+    if (!item) return;
+    this.cart.updateItem(id, { cardMessage: msg });
   }
 
   protected submit(): void {
-    if (this.form.invalid || this.cart.cartItems().length === 0) {
-      this.form.markAllAsTouched();
-      this.flashMissingFieldsAlert();
+    this.touched.set(new Set<Field>(['name', 'phone', 'email', 'city', 'address', 'date']));
+    if (this.whereMissing() || Object.keys(this.errors()).length || !this.cart.cartItems().length) {
+      this.showMissing.set(true);
+      setTimeout(() => this.showMissing.set(false), 4000);
+      this.scrollToFirstError();
       return;
     }
 
-    const items: CreateOrderItemRequest[] = this.cart.cartItems().map((item) => ({
-      productId: item.productId,
-      quantity: item.quantity,
-      selectedSize: item.selectedSize,
-      selectedColors: item.selectedColors,
-      customText: item.customText,
-      selectedExtras: item.selectedExtras,
-      extraCustomTexts: item.extraCustomTexts,
-      customSizeQuantity: item.customSizeQuantity,
-      imageUrl: item.imageUrl,
+    const items: CreateOrderItemRequest[] = this.cart.cartItems().map((i) => ({
+      productId: i.productId,
+      quantity: i.quantity,
+      selectedSize: i.selectedSize,
+      selectedColors: i.selectedColors,
+      // Rebuilt so a card message edited here is what the owner sees.
+      customText:
+        i.lettering !== undefined || i.cardMessage !== undefined
+          ? buildPersonalNote(i.letteringType ?? 'ribbon', i.lettering?.trim() ?? '', i.cardMessage?.trim() ?? '', i.personalNote ?? '')
+          : i.customText,
+      selectedExtras: i.selectedExtras,
+      extraCustomTexts: i.extraCustomTexts,
+      customSizeQuantity: i.customSizeQuantity,
+      imageUrl: i.imageUrl,
     }));
-
-    const value = this.form.getRawValue();
+    const isTetovo = !!this.tetovo();
+    const dated = !isTetovo && this.mode() === 'date' && this.chosenDay();
+    const method: DeliveryMethod = isTetovo
+      ? 'TetovoPickup'
+      : dated
+        ? this.chosenDay()!.kind === 'office'
+          ? 'ElsOfficePickup'
+          : 'ElsPreferredDate'
+        : 'ElsAsap';
 
     this.submitting.set(true);
-    this.errorMessage.set(null);
-
+    this.serverError.set(null);
     this.ordersApi
       .create({
-        customerName: value.customerName,
-        phone: value.phone,
-        email: value.email || null,
-        deliveryCity: value.deliveryCity,
-        deliveryAddress: value.deliveryAddress,
-        note: value.note || null,
-        paymentMethod: value.paymentMethod,
-        pointsToRedeem: this.pointsToRedeem(),
+        customerName: this.name().trim(),
+        phone: this.phone().trim(),
+        email: this.email().trim() || null,
+        deliveryCity: isTetovo ? 'Тетово' : this.city().trim(),
+        deliveryAddress: isTetovo ? '' : this.address().trim(),
+        note: this.note().trim() || null,
+        paymentMethod: 'PayAtDelivery',
+        pointsToRedeem: this.coinsSpent(),
         items,
+        isTetovo,
+        deliveryMethod: method,
+        preferredDate: dated ? this.chosenDay()!.iso : null,
       })
       .subscribe({
         next: (order) => {
-          this.saveDetailsForNextTime();
+          this.saveDetails(isTetovo);
+          const card = this.cardLines().map((l) => l.cardMessage).find(Boolean) ?? null;
+          this.lastOrder.set({ order, cardMessage: card, coinsUsed: this.coinsSpent() > 0, reviewCoins: REVIEW_COINS });
           this.cart.clear();
-          this.confirmedOrder.set(order);
-          this.submitting.set(false);
           if (this.auth.isLoggedIn()) this.auth.refreshCurrentUser();
+          this.router.navigate(this.link('order-confirmed'));
         },
         error: (err) => {
-          this.errorMessage.set(err?.error?.detail ?? null);
+          this.serverError.set(err?.error?.detail ?? this.t('ui.co.errServer'));
           this.submitting.set(false);
         },
       });
   }
 
-  // Marking fields red on their own is easy to miss on a long form, especially on a phone where
-  // the invalid field might be scrolled off-screen — the banner plus a jump to the first
-  // offender is what actually tells the customer why nothing happened when they tapped submit.
-  private flashMissingFieldsAlert(): void {
-    this.showMissingFieldsAlert.set(true);
-    setTimeout(() => this.showMissingFieldsAlert.set(false), 4000);
-
+  private scrollToFirstError(): void {
     if (!this.isBrowser) return;
-    const firstInvalidName = Object.keys(this.form.controls).find(
-      (name) => this.form.get(name)?.invalid,
-    );
-    if (!firstInvalidName) return;
-    const el = document.getElementById(firstInvalidName);
+    const order: (Field | 'where')[] = ['name', 'phone', 'email', 'where', 'city', 'address', 'date'];
+    const first = order.find((f) => (f === 'where' ? this.whereMissing() : this.errors()[f as Field]));
+    const el = this.doc.getElementById('ck-' + first);
     el?.scrollIntoView({ behavior: 'smooth', block: 'center' });
-    el?.focus({ preventScroll: true });
+    (el as HTMLElement | null)?.focus?.({ preventScroll: true });
   }
 
-  private saveDetailsForNextTime(): void {
-    if (!this.isBrowser) return;
-    const value = this.form.getRawValue();
-    const details: SavedOrderDetails = {
-      customerName: value.customerName,
-      phone: value.phone,
-      deliveryCity: value.deliveryCity,
-      deliveryAddress: value.deliveryAddress,
-    };
-    localStorage.setItem(SAVED_DETAILS_KEY, JSON.stringify(details));
+  private readSaved(): SavedDetails | null {
+    if (!this.isBrowser) return null;
+    try {
+      const raw = localStorage.getItem(SAVED_DETAILS_KEY);
+      return raw ? (JSON.parse(raw) as SavedDetails) : null;
+    } catch {
+      return null;
+    }
   }
+  private saveDetails(isTetovo: boolean): void {
+    if (!this.isBrowser) return;
+    const d: SavedDetails = {
+      customerName: this.name().trim(),
+      phone: this.phone().trim(),
+      deliveryCity: isTetovo ? 'Тетово' : this.city().trim(),
+      deliveryAddress: this.address().trim(),
+      isTetovo,
+    };
+    localStorage.setItem(SAVED_DETAILS_KEY, JSON.stringify(d));
+  }
+}
+
+function toIso(d: Date): string {
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+}
+
+/** North Macedonian phone: 07x xxx xxx (mobile) or 0xx landline; +389 / 00389 prefixes allowed. */
+function isMkPhone(raw: string): boolean {
+  let d = raw.replace(/[^\d+]/g, '');
+  if (d.startsWith('+389')) d = '0' + d.slice(4);
+  else if (d.startsWith('00389')) d = '0' + d.slice(5);
+  return /^0\d{8}$/.test(d);
 }
