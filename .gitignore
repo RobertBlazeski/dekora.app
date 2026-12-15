@@ -492,3 +492,7 @@ $RECYCLE.BIN/
 
 # Vim temporary swap files
 *.swp
+
+# Owner's raw photo drop folder (sources for seeding / hero) — not source code
+/Images/
+
