@@ -1,12 +1,12 @@
 import { PeopleTabs } from '../../components/people-tabs/people-tabs';
-import { DatePipe } from '@angular/common';
+import { DatePipe, DecimalPipe } from '@angular/common';
 import { Component, computed, inject, signal } from '@angular/core';
 import { ReviewAdmin, ReviewStats } from '@dekora/shared';
 import { ReviewsApi } from '../../core/api/reviews.api';
 
 @Component({
   selector: 'app-reviews',
-  imports: [PeopleTabs, DatePipe],
+  imports: [PeopleTabs, DatePipe, DecimalPipe],
   templateUrl: './reviews.html',
   styleUrl: './reviews.scss',
 })
@@ -17,6 +17,12 @@ export class Reviews {
   protected readonly stats = signal<ReviewStats | null>(null);
   protected readonly minRating = signal(0);
   protected readonly deletingId = signal<string | null>(null);
+  protected readonly confirmId = signal<string | null>(null);
+
+  protected starString(n: number): string {
+    const r = Math.max(0, Math.min(5, Math.round(n)));
+    return '★'.repeat(r) + '☆'.repeat(5 - r);
+  }
 
   protected readonly filteredReviews = computed(() =>
     this.reviews().filter((r) => r.rating >= this.minRating()),
@@ -42,11 +48,10 @@ export class Reviews {
   }
 
   protected delete(review: ReviewAdmin): void {
-    if (!confirm(`Delete this review by ${review.reviewerName}? This can't be undone.`)) return;
-
     this.deletingId.set(review.id);
     this.reviewsApi.delete(review.id).subscribe(() => {
       this.deletingId.set(null);
+      this.confirmId.set(null);
       this.reload();
     });
   }
