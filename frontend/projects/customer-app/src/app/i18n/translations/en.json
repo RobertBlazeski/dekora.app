@@ -339,7 +339,7 @@
     "home": {
       "heroEyebrow": "Handmade in Tetovo",
       "heroTitle": "Gifts they'll *keep* talking about.",
-      "heroCta": "Shop gifts",
+      "heroCta": "Shop Valentine's",
       "dmUs": "DM us",
       "oneEveryone": "The one everyone's ordering",
       "heroProductLine": "Personalise the ribbon with a name, add a balloon and a handwritten card.",
@@ -355,7 +355,7 @@
       "ribbonDemo": "Happy Valentine’s, {{name}}",
       "onBouquets": "On bouquets & boxes",
       "onBalloons": "On balloon sets, the lettering goes on the balloon itself",
-      "personalFoot": "Bouquets and gift boxes get lettering on the ribbon, balloon sets get it right on the balloon. Free until 14 February, then 100 ден.",
+      "personalFoot": "Bouquets and gift boxes get lettering on the ribbon, balloon sets get it right on the balloon.",
       "everyOccasion": "For every *occasion*",
       "valEyebrow": "Valentine's · order early",
       "valTitle": "The earlier you order, the *calmer* 14 February is.",
@@ -373,7 +373,10 @@
       "coinsJoin": "Join",
       "coinsSee": "My coins",
       "onInstagram": "On *Instagram*",
-      "preferDm": "Prefer to order in DM? Message us"
+      "preferDm": "Prefer to order in DM? Message us",
+      "ribbonDefault": "Happy Valentine's, Ana",
+      "demoName": "Ana",
+      "freeNow": "Free until 14 February"
     },
     "shop": {
       "eyebrow": "Shop · {{n}} pieces",
@@ -409,8 +412,8 @@
       "more": "More",
       "quantity": "Quantity",
       "personalise": "*Personalise* it",
-      "personalSubRibbon": "Vinyl lettering on the ribbon, applied exactly as you type it. After 14 February it's 100 ден.",
-      "personalSubBalloon": "Vinyl lettering right on the balloon, applied exactly as you type it. After 14 February it's 100 ден.",
+      "personalSubRibbon": "Vinyl lettering on the ribbon, applied exactly as you type it.",
+      "personalSubBalloon": "Vinyl lettering right on the balloon, applied exactly as you type it.",
       "textOnRibbon": "Text on the ribbon",
       "textOnBalloon": "Text on the balloon",
       "left": "{{n}} left",
