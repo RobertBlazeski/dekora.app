@@ -72,10 +72,8 @@ export class Home {
     return c?.bannerCtaLabel ? resolveLocalizedText(this.locale(), c.bannerCtaLabel, c.bannerCtaLabelEn, c.bannerCtaLabelSq) : this.t('ui.home.heroCta');
   });
   protected readonly heroCtaLink = computed(() => this.localPath(this.content()?.bannerCtaLink?.trim() || '/shop'));
-  protected readonly heroImage = computed(() => {
-    const c = this.content();
-    return this.img(c?.bannerImageUrl ?? c?.featuredProduct?.primaryImageUrl ?? null);
-  });
+  /** Storefront banner photo if the owner set one, else the Valentine's hero. */
+  protected readonly heroImage = computed(() => this.img(this.content()?.bannerImageUrl ?? null) ?? 'brand/hero-valentine.jpg');
 
   // ---------- Hero product ("The one everyone's ordering") ----------
   protected readonly heroProduct = computed(() => {
@@ -105,7 +103,19 @@ export class Home {
 
   // ---------- Personalised demo ----------
   protected readonly demoName = signal('');
-  protected readonly demoShown = computed(() => this.demoName().trim() || 'Ana');
+  /** Empty → a short default in the visitor's language; typed → exactly what they typed. */
+  protected readonly ribbonText = computed(() => {
+    this.locale();
+    return this.demoName().trim() || this.t('ui.home.ribbonDefault');
+  });
+  protected readonly balloonText = computed(() => {
+    this.locale();
+    return this.demoName().trim() || this.t('ui.home.demoName');
+  });
+  protected readonly ribbonSize = computed(() => {
+    const n = this.ribbonText().length;
+    return n > 24 ? 15 : n > 18 ? 18 : 22;
+  });
 
   // ---------- Valentine block ----------
   protected readonly valentineActive = computed(() => {

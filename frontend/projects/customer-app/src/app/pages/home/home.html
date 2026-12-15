@@ -1,36 +1,32 @@
 <div class="home">
-  <!-- 4 · Hero -->
+  <!-- 4 · Hero: photo fades into a cream card; copy in ink on the cream (phone) · split (computer) -->
   <section class="hero-wrap">
-    <div class="hero">
-      <div class="hero-photo">
-        @if (heroImage(); as src) {
-          <img [src]="src" alt="" fetchpriority="high" />
-        }
+    <div class="hero2">
+      <div class="h2-photo">
+        <img [src]="heroImage()" alt="" fetchpriority="high" />
+        <span class="h2-fade"></span>
       </div>
-      <div class="hero-fade"></div>
-      <!-- pathLength=900 makes the 900-unit draw-in cover the whole path at any width. -->
-      <svg class="hm-draw hero-ribbon hero-ribbon--phone" viewBox="0 0 362 120" fill="none" aria-hidden="true">
-        <path pathLength="900" d="M-10 90 C60 20 110 110 170 60 C195 38 205 20 222 40 C236 58 212 72 200 58 C188 42 226 22 262 46 C300 70 340 50 372 40" stroke="#F7F1EA" stroke-width="2.4" stroke-linecap="round" opacity=".9" />
+      <svg class="hm-draw h2-ribbon h2-ribbon--phone" viewBox="0 0 362 120" fill="none" aria-hidden="true">
+        <path pathLength="900" d="M-10 90 C60 20 110 110 170 60 C195 38 205 20 222 40 C236 58 212 72 200 58 C188 42 226 22 262 46 C300 70 340 50 372 40" stroke="#8E1330" stroke-width="2.2" stroke-linecap="round" opacity=".7" />
       </svg>
-      <svg class="hm-draw hero-ribbon hero-ribbon--desk" viewBox="0 0 1240 300" fill="none" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
-        <path pathLength="900" class="ribbon-soft" d="M-40 238 C170 70 330 290 560 168 C650 120 690 62 748 104 C800 142 742 186 708 152 C668 112 780 52 892 112 C1020 180 1140 132 1290 64" stroke="#F7F1EA" stroke-width="9" stroke-linecap="round" opacity=".16" />
-        <path pathLength="900" d="M-40 238 C170 70 330 290 560 168 C650 120 690 62 748 104 C800 142 742 186 708 152 C668 112 780 52 892 112 C1020 180 1140 132 1290 64" stroke="#F7F1EA" stroke-width="3.2" stroke-linecap="round" opacity=".92" />
+      <svg class="hm-draw h2-ribbon h2-ribbon--desk" viewBox="0 0 1240 300" fill="none" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
+        <path pathLength="900" d="M-40 238 C170 70 330 290 560 168 C650 120 690 62 748 104 C800 142 742 186 708 152 C668 112 780 52 892 112 C1020 180 1140 132 1290 64" stroke="#8E1330" stroke-width="2.6" stroke-linecap="round" opacity=".55" />
       </svg>
-      <div class="hero-copy hm-rise">
-        <p class="hero-eyebrow">{{ 'ui.home.heroEyebrow' | translate }}</p>
-        <h1 class="hero-title"><dk-em [text]="heroTitle()" /></h1>
+      <div class="h2-copy hm-rise">
+        <p class="h2-eyebrow">{{ 'ui.home.heroEyebrow' | translate }}</p>
+        <h1 class="h2-title"><dk-em [text]="heroTitle()" /></h1>
         @if (heroSub()) {
-          <p class="hero-sub">{{ heroSub() }}</p>
+          <p class="h2-sub">{{ heroSub() }}</p>
         }
-        <div class="hero-actions">
+        <div class="h2-actions">
           @if (isExternal(heroCtaLink())) {
-            <a class="dk-btn dk-btn--cream dk-btn--split hero-cta" [href]="heroCtaLink()">{{ heroCta() }} <span aria-hidden="true">→</span></a>
+            <a class="dk-btn dk-btn--split h2-cta" [href]="heroCtaLink()">{{ heroCta() }} <span aria-hidden="true">→</span></a>
           } @else {
-            <a class="dk-btn dk-btn--cream dk-btn--split hero-cta" [routerLink]="heroCtaLink()">{{ heroCta() }} <span aria-hidden="true">→</span></a>
+            <a class="dk-btn dk-btn--split h2-cta" [routerLink]="heroCtaLink()">{{ heroCta() }} <span aria-hidden="true">→</span></a>
           }
-          <a class="dk-btn dk-btn--ghost-light hero-dm" [href]="dmUrl" target="_blank" rel="noopener">
+          <a class="dk-btn dk-btn--outline h2-dm" [href]="dmUrl" target="_blank" rel="noopener" [attr.aria-label]="'ui.home.dmUs' | translate">
             <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="5" /><circle cx="12" cy="12" r="4" /><circle cx="17.3" cy="6.7" r="1" fill="currentColor" /></svg>
-            {{ 'ui.home.dmUs' | translate }}
+            <span class="h2-dm-l">{{ 'ui.home.dmUs' | translate }}</span>
           </a>
         </div>
       </div>
@@ -136,14 +132,15 @@
     </div>
     <h2 class="personal-title"><dk-em [text]="'ui.home.personalTitle' | translate" /></h2>
     <label for="nm" class="personal-label">{{ 'ui.home.tryIt' | translate }}</label>
-    <input id="nm" class="personal-in" type="text" maxlength="18" placeholder="Ana" autocomplete="off" (input)="onDemoInput($event)" />
+    <input id="nm" class="personal-in" type="text" maxlength="24" [placeholder]="'ui.home.demoName' | translate" autocomplete="off" (input)="onDemoInput($event)" />
     <div class="personal-stage">
       <span class="stage-note stage-note--a">{{ 'ui.home.onBouquets' | translate }}</span>
-      <dk-ribbon-preview class="stage-ribbon" [text]="('ui.home.ribbonDemo' | translate: { name: demoShown() })" />
-      <dk-balloon-preview class="stage-balloon" [text]="demoShown()" />
+      <dk-ribbon-preview class="stage-ribbon" [text]="ribbonText()" [fontSize]="ribbonSize()" />
+      <dk-balloon-preview class="stage-balloon" [text]="balloonText()" [fontSize]="balloonText().length > 9 ? 14 : 17" />
       <span class="stage-note stage-note--b">{{ 'ui.home.onBalloons' | translate }}</span>
     </div>
     <p class="personal-foot">{{ 'ui.home.personalFoot' | translate }}</p>
+    <p class="price-note"><s>100 ден</s> <b>{{ 'ui.home.freeNow' | translate }}</b></p>
   </section>
 
   <!-- 9 · For every occasion -->

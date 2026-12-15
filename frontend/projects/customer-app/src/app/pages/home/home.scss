@@ -362,9 +362,27 @@
 }
 .stage-note--b {
   left: 4px;
-  top: 120px;
-  width: 190px;
+  top: 118px;
+  width: calc(100% - 150px);
+  max-width: 220px;
   line-height: 1.4;
+}
+.price-note {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  margin: 12px 0 0;
+  padding: 8px 14px;
+  border-radius: 999px;
+  background: #f3e3de;
+  font-size: 14px;
+  color: #8e1330;
+  s {
+    color: #9c8e90;
+  }
+  b {
+    font-weight: 600;
+  }
 }
 .personal-foot {
   margin: 12px 0 0;
@@ -902,3 +920,190 @@
     margin: 18px auto 0;
   }
 }
+
+// =====================================================================
+// Hero (v2): the photo fades into a cream card; copy in ink sits on the cream. Built for the
+// Valentine's hero (4:5, empty cream lower third) but readable over any photo.
+// =====================================================================
+$hero-cream: #f4e5da;
+.hero2 {
+  position: relative;
+  border-radius: 28px;
+  overflow: hidden;
+  background: $hero-cream;
+}
+.h2-photo {
+  position: relative;
+  aspect-ratio: 4 / 5;
+  img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    object-position: center top;
+    display: block;
+  }
+}
+.h2-fade {
+  position: absolute;
+  inset: auto 0 0 0;
+  height: 55%;
+  background: linear-gradient(180deg, rgba(244, 229, 218, 0) 0%, rgba(244, 229, 218, 0.85) 55%, $hero-cream 100%);
+}
+.h2-ribbon {
+  position: absolute;
+  left: 0;
+  width: 100%;
+  pointer-events: none;
+}
+.h2-ribbon--phone {
+  top: 46%;
+  height: auto;
+}
+.h2-ribbon--desk {
+  display: none;
+}
+.h2-copy {
+  position: relative;
+  margin-top: -170px;
+  padding: 0 22px 24px;
+  color: #2b1e21;
+}
+.h2-eyebrow {
+  margin: 0 0 8px;
+  font-size: 12px;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: #8e1330;
+}
+.h2-title {
+  margin: 0;
+  font-family: var(--font-display);
+  font-weight: 400;
+  font-size: 40px;
+  line-height: 1.05;
+  text-wrap: balance;
+}
+.h2-sub {
+  margin: 10px 0 0;
+  font-size: 15px;
+  line-height: 1.5;
+  color: #4e4042;
+}
+.h2-actions {
+  display: flex;
+  gap: 8px;
+  margin-top: 18px;
+}
+.h2-cta {
+  flex: 1;
+  height: 52px;
+  padding: 0 18px;
+  font-size: 15px;
+  box-shadow: 0 8px 20px rgba(142, 19, 48, 0.22);
+}
+.h2-dm {
+  height: 52px;
+  padding: 0 16px;
+  background: rgba(255, 253, 249, 0.7);
+}
+
+@media (min-width: 900px) {
+  .hero2 {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    align-items: center;
+    border-radius: 36px;
+    min-height: 560px;
+  }
+  .h2-photo {
+    grid-column: 2;
+    grid-row: 1;
+    height: 100%;
+    max-height: 720px;
+    aspect-ratio: auto;
+    img {
+      object-position: center 20%;
+    }
+  }
+  .h2-fade {
+    inset: 0 auto 0 0;
+    width: 30%;
+    height: 100%;
+    background: linear-gradient(90deg, $hero-cream 0%, rgba(244, 229, 218, 0) 100%);
+  }
+  .h2-ribbon--phone {
+    display: none;
+  }
+  .h2-ribbon--desk {
+    display: block;
+    top: 0;
+    height: 100%;
+  }
+  .h2-copy {
+    grid-column: 1;
+    grid-row: 1;
+    margin: 0;
+    padding: 56px 40px 56px 64px;
+    z-index: 1;
+  }
+  .h2-eyebrow {
+    font-size: 13px;
+    margin-bottom: 16px;
+  }
+  .h2-title {
+    font-size: 64px;
+  }
+  .h2-sub {
+    font-size: 17px;
+    max-width: 440px;
+  }
+  .h2-actions {
+    margin-top: 30px;
+  }
+  .h2-cta {
+    flex: none;
+    min-width: 260px;
+    height: 56px;
+  }
+  .h2-dm {
+    height: 56px;
+    padding: 0 22px;
+  }
+}
+
+// Phone hero: ribbon stays in the photo; DM is a compact Instagram button so the long
+// localized CTA keeps the full width.
+@media (max-width: 899px) {
+  .h2-ribbon--phone {
+    top: 34%;
+  }
+  .h2-copy {
+    margin-top: -150px;
+  }
+  .h2-cta {
+    min-width: 0;
+    white-space: normal;
+    text-align: left;
+    line-height: 1.2;
+  }
+  .h2-dm {
+    flex: none;
+    width: 52px;
+    padding: 0;
+  }
+  .h2-dm-l {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip: rect(0 0 0 0);
+  }
+}
+
+@media (min-width: 900px) {
+  .h2-ribbon--desk {
+    top: -20%;
+    opacity: 0.8;
+  }
+}
+

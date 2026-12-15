@@ -125,6 +125,9 @@
             }
           </div>
           <p class="personal-sub">{{ (letteringType() === 'balloon' ? 'ui.pd.personalSubBalloon' : 'ui.pd.personalSubRibbon') | translate }}</p>
+          @if (personalFree) {
+            <p class="price-note"><s>{{ maxLetters.price }} ден</s> <b>{{ 'ui.home.freeNow' | translate }}</b></p>
+          }
           <label for="rb" class="small-label">
             {{ (letteringType() === 'balloon' ? 'ui.pd.textOnBalloon' : 'ui.pd.textOnRibbon') | translate }} · {{ 'ui.pd.left' | translate: { n: lettersLeft() } }}
           </label>
@@ -136,7 +139,7 @@
             </div>
           } @else {
             <div class="ribbon-stage">
-              <div class="ribbon"><span>{{ lettering().trim() || ('ui.pd.ribbonPh' | translate) }}</span></div>
+              <div class="ribbon"><span [style.font-size.px]="(lettering().trim() || ('ui.pd.ribbonPh' | translate)).length > 20 ? 15 : 18">{{ lettering().trim() || ('ui.pd.ribbonPh' | translate) }}</span></div>
             </div>
           }
           <button type="button" class="card-toggle" [attr.aria-expanded]="cardOpen()" (click)="cardOpen.set(!cardOpen())">

@@ -89,12 +89,20 @@
       <button type="button" class="close" (click)="menuOpen.set(false)" [attr.aria-label]="'ui.header.closeMenu' | translate">×</button>
     </div>
     <p class="group">{{ 'ui.menu.shop' | translate }}</p>
-    @for (c of occasions().slice(0, 1); track c.id) {
-      <a class="mi hm-mi" [style.animation-delay]="menuDelay(0)" [routerLink]="shopLink(c).path" [queryParams]="shopLink(c).query">{{ catName(c) }} <span aria-hidden="true">→</span></a>
+    <a class="mi hm-mi" [style.animation-delay]="menuDelay(0)" [routerLink]="link('shop')">{{ 'ui.menu.allGifts' | translate }} <span aria-hidden="true">→</span></a>
+    @if (featured(); as f) {
+      <a class="mi mi--feature hm-mi" [style.animation-delay]="menuDelay(1)" [routerLink]="shopLink(f).path" [queryParams]="shopLink(f).query">{{ catName(f) }} <span aria-hidden="true">♥</span></a>
     }
-    <a class="mi hm-mi" [style.animation-delay]="menuDelay(1)" [routerLink]="link('shop')">{{ 'ui.menu.allGifts' | translate }} <span aria-hidden="true">→</span></a>
     @for (c of types(); track c.id; let i = $index) {
       <a class="mi hm-mi" [style.animation-delay]="menuDelay(i + 2)" [routerLink]="shopLink(c).path" [queryParams]="shopLink(c).query">{{ catName(c) }} <span aria-hidden="true">→</span></a>
+    }
+    @if (otherOccasions().length) {
+      <p class="group group--sub">{{ 'ui.header.byOccasion' | translate }}</p>
+      <div class="occ">
+        @for (c of otherOccasions(); track c.id) {
+          <a class="occ-chip" [routerLink]="shopLink(c).path" [queryParams]="shopLink(c).query">{{ catName(c) }}</a>
+        }
+      </div>
     }
     <p class="group group--you">{{ 'ui.menu.you' | translate }}</p>
     <a class="yi" [routerLink]="link('wishlist')">{{ 'ui.menu.saved' | translate }}</a>

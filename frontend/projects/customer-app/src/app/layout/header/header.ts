@@ -83,10 +83,15 @@ export class Header {
   protected readonly categories = signal<Category[]>([]);
   protected readonly occasions = computed(() => this.categories().filter((c) => !c.isProductType));
   protected readonly types = computed(() => this.categories().filter((c) => c.isProductType));
-  /** Home pills: featured occasion first (selected), then types, then the rest of the occasions. */
+  /** The current campaign (Valentine's) — featured only if such a category exists. */
+  protected readonly featured = computed(
+    () => this.occasions().find((c) => /valentin|вљубен|shën valentin/i.test([c.name, c.nameEn ?? '', c.nameSq ?? ''].join(' '))) ?? null,
+  );
+  protected readonly otherOccasions = computed(() => this.occasions().filter((c) => c !== this.featured()));
+  /** Home pills: campaign first, then product types, then the other occasions. */
   protected readonly pills = computed(() => {
-    const occ = this.occasions();
-    return [...occ.slice(0, 1), ...this.types(), ...occ.slice(1)];
+    const f = this.featured();
+    return [...(f ? [f] : []), ...this.types(), ...this.otherOccasions()];
   });
 
   /** Top strip from Storefront › promo banner. Counts to its end, or rolls every 24h. */

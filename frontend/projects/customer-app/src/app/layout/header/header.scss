@@ -549,3 +549,33 @@
     color: #6e5f61;
   }
 }
+
+// Drawer: campaign gets a soft accent; occasions are secondary chips, not big rows.
+.mi--feature {
+  color: #8e1330;
+  span {
+    color: #8e1330;
+  }
+}
+.group--sub {
+  margin-top: 16px;
+}
+.occ {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.occ-chip {
+  min-height: 40px;
+  display: inline-flex;
+  align-items: center;
+  padding: 0 14px;
+  border-radius: 999px;
+  background: #efe5db;
+  color: #2b1e21;
+  text-decoration: none;
+  font-size: 14px;
+  &:hover {
+    color: #8e1330;
+  }
+}
