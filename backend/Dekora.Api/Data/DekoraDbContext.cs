@@ -29,6 +29,7 @@ public class DekoraDbContext(DbContextOptions<DekoraDbContext> options)
     public DbSet<ShopSettings> ShopSettings => Set<ShopSettings>();
     public DbSet<DmLead> DmLeads => Set<DmLead>();
     public DbSet<LegalPage> LegalPages => Set<LegalPage>();
+    public DbSet<CoinAdjustment> CoinAdjustments => Set<CoinAdjustment>();
 
     protected override void OnModelCreating(ModelBuilder builder)
     {
@@ -40,6 +41,7 @@ public class DekoraDbContext(DbContextOptions<DekoraDbContext> options)
         });
 
         builder.Entity<LegalPage>(e => e.HasIndex(l => l.Key).IsUnique());
+        builder.Entity<CoinAdjustment>(e => e.HasIndex(c => c.CustomerId));
 
         builder.Entity<Product>(e =>
         {
