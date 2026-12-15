@@ -83,7 +83,7 @@ export class Orders {
   protected readonly tabs: { key: Tab; label: string }[] = [
     { key: 'all', label: 'All' },
     { key: 'new', label: 'New' },
-    { key: 'wrapping', label: 'Wrapping' },
+    { key: 'wrapping', label: 'In the making' },
     { key: 'sent', label: 'Sent / ready' },
     { key: 'delivered', label: 'Delivered' },
     { key: 'cancelled', label: 'Cancelled' },
@@ -135,7 +135,7 @@ export class Orders {
     const tet = !!o?.isTetovo;
     return [
       { status: 'PendingConfirmation' as OrderStatus, label: 'New' },
-      { status: 'Preparing' as OrderStatus, label: 'Wrapping' },
+      { status: 'Preparing' as OrderStatus, label: 'Making' },
       { status: 'Shipped' as OrderStatus, label: tet ? 'Ready for pickup' : 'Handed to ELS' },
       { status: 'Delivered' as OrderStatus, label: tet ? 'Picked up' : 'Delivered' },
     ];
@@ -194,7 +194,7 @@ export class Orders {
       case 'Confirmed':
         return 'New';
       case 'Preparing':
-        return 'Wrapping';
+        return 'In the making';
       case 'Shipped':
         return tetovo ? 'Ready for pickup' : 'Handed to ELS';
       case 'Delivered':

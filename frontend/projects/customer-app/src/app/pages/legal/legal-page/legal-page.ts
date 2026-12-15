@@ -31,7 +31,7 @@ export class LegalPage {
   // Owner-editable (see the admin FAQ & Contact page) — the static legal text below only ever
   // references these as {{email}}/{{phone}} tokens, substituted at render time, so the pages
   // stay static/prerenderable-in-spirit while never going stale against the real contact info.
-  private readonly email = signal('hello@dekora.mk');
+  private readonly email = signal('dekora.mk.official@gmail.com');
   private readonly phone = signal('');
   protected readonly contactEmail = this.email.asReadonly();
   protected readonly contactPhone = this.phone.asReadonly();

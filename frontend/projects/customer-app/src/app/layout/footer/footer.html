@@ -17,6 +17,12 @@
       </div>
       <div class="col col--muted">
         <span>{{ 'ui.brand.where' | translate }}</span>
+        @for (p of phones(); track p) {
+          <a [href]="'tel:' + p.replace(' ', '').replace(' ', '')">{{ p }}</a>
+        }
+        @if (email()) {
+          <a [href]="'mailto:' + email()">{{ email() }}</a>
+        }
         <a [href]="igUrl" target="_blank" rel="noopener">&#64;{{ igHandle }}</a>
         <a [routerLink]="link('terms')">{{ 'ui.nav.terms' | translate }}</a>
         <a [routerLink]="link('privacy')">{{ 'ui.nav.privacy' | translate }}</a>
