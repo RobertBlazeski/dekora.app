@@ -11,9 +11,6 @@
   } @else {
     <div class="layout">
       <div class="items">
-        @if (!auth.isLoggedIn() && coins() > 0) {
-          <a class="nudge" [routerLink]="link('login')"><dk-coin [size]="22" /> <span>{{ 'ui.bag.nudge' | translate: { n: coins() } }}</span> <span aria-hidden="true" class="nudge-arrow">›</span></a>
-        }
         @if (stock.hasUnavailable()) {
           <div class="out-banner cu-a" role="alert">
             <span>{{ 'ui.bag.soldOutBanner' | translate }}</span>
@@ -49,13 +46,40 @@
             </div>
           </div>
         }
+        @if (smallAdds().length) {
+          <section class="small" aria-labelledby="small-h">
+            <p id="small-h" class="small-h">{{ 'ui.cg.smallTitle' | translate }}</p>
+            <p class="small-sub">{{ 'ui.cg.smallSub' | translate }}</p>
+            <div class="small-row no-scrollbar">
+              @for (p of smallAdds(); track p.id) {
+                @let unlock = g.unlocks(p.lowestPrice);
+                <div class="sm-card" [class.sm-card--hot]="unlock">
+                  <a class="sm-ph" [routerLink]="link('product', p.slug || p.id)" [attr.aria-label]="name(p)">
+                    @if (img(p.primaryImageUrl); as u) {<img [src]="u" alt="" loading="lazy" />}
+                    @if (unlock === 'delivery') {
+                      <span class="sm-badge">{{ 'ui.cg.unlockDelivery' | translate }}</span>
+                    } @else if (unlock === 'coins') {
+                      <span class="sm-badge sm-badge--gold">{{ 'ui.cg.unlockCoins' | translate: { n: g.min() } }}</span>
+                    }
+                  </a>
+                  <p class="sm-name">{{ name(p) }}</p>
+                  <p class="sm-meta"><b>{{ den(p.lowestPrice) }} ден</b> · +{{ g.coinsFor(p.lowestPrice) }} <dk-coin [size]="13" /></p>
+                  <button type="button" class="sm-add" [disabled]="adding() === p.id" (click)="addSmall(p)">
+                    {{ adding() === p.id ? '…' : ('ui.cg.add' | translate) }}
+                  </button>
+                </div>
+              }
+            </div>
+          </section>
+        }
       </div>
 
       <aside class="summary">
         <div class="sum-row"><span>{{ 'ui.bag.products' | translate }}</span><span>{{ den(cart.subtotal()) }} ден</span></div>
         <div class="sum-row"><span>{{ 'ui.bag.delivery' | translate }}</span><span class="muted">{{ 'ui.bag.setAtCheckout' | translate }}</span></div>
         <dk-free-delivery [over]="shop.freeDeliveryOver()" [total]="cart.subtotal()" [leftTemplate]="'ui.fd.left' | translate" [doneText]="'ui.fd.done' | translate" />
-        <p class="sum-coins"><dk-coin [size]="18" /> {{ 'ui.bag.earn' | translate: { n: coins() } }}</p>
+        <app-coin-progress />
+        <p class="sum-cash">{{ 'ui.cg.cashOnly' | translate }}</p>
         <a class="dk-btn dk-btn--block dk-btn--split dk-btn--lg go" [routerLink]="link('checkout')">{{ 'ui.bag.goCheckout' | translate }} <span aria-hidden="true">→</span></a>
         <a class="keep" [routerLink]="link('shop')">{{ 'ui.pd.keepShopping' | translate }}</a>
       </aside>

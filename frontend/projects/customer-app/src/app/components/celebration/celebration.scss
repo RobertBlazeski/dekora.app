@@ -1,0 +1,104 @@
+.cel {
+  position: fixed;
+  inset: 0;
+  z-index: 90;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 24px;
+  background: rgba(43, 30, 33, 0.28);
+  backdrop-filter: blur(2px);
+  animation: celFade 0.3s ease both;
+}
+@keyframes celFade {
+  from {
+    opacity: 0;
+  }
+}
+.cel-card {
+  position: relative;
+  width: min(340px, 100%);
+  padding: 34px 24px 26px;
+  border-radius: 28px;
+  background: radial-gradient(120% 90% at 50% 0%, #fff8ec 0%, #fffdf9 55%);
+  text-align: center;
+  box-shadow: 0 30px 60px -24px rgba(142, 19, 48, 0.55);
+  animation: celPop 0.55s cubic-bezier(0.2, 1.4, 0.3, 1) both;
+}
+@keyframes celPop {
+  from {
+    transform: scale(0.6) translateY(20px);
+    opacity: 0;
+  }
+}
+.cel-burst {
+  position: relative;
+  height: 92px;
+}
+.cel-main {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  transform: translate(-50%, -50%);
+  animation: celMain 0.7s cubic-bezier(0.2, 1.5, 0.3, 1) 0.1s both;
+}
+@keyframes celMain {
+  from {
+    transform: translate(-50%, -50%) scale(0.2) rotate(-40deg);
+  }
+}
+.cel-truck svg {
+  animation: celDrive 1.2s ease-in-out 0.4s infinite alternate;
+}
+@keyframes celDrive {
+  to {
+    transform: translateX(6px);
+  }
+}
+.cel-b {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  display: inline-flex;
+  animation: celBurst 1.3s cubic-bezier(0.15, 0.8, 0.3, 1) both;
+}
+.cel-heart {
+  color: #c2456a;
+  font-size: 18px;
+}
+@keyframes celBurst {
+  0% {
+    transform: translate(-50%, -50%) scale(0.3);
+    opacity: 0;
+  }
+  20% {
+    opacity: 1;
+  }
+  100% {
+    transform: translate(calc(-50% + var(--x)), calc(-50% + var(--y))) scale(1) rotate(200deg);
+    opacity: 0;
+  }
+}
+.cel-t {
+  margin: 14px 0 6px;
+  font-family: var(--font-display);
+  font-size: 28px;
+  line-height: 1.1;
+  color: #8e1330;
+}
+.cel-s {
+  margin: 0;
+  font-size: 15px;
+  line-height: 1.5;
+  color: #4e4042;
+}
+@media (prefers-reduced-motion: reduce) {
+  .cel-b {
+    display: none;
+  }
+  .cel-card,
+  .cel-main,
+  .cel-truck svg {
+    animation: none;
+  }
+}

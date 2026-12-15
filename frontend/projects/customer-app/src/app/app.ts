@@ -6,6 +6,7 @@ import { RouterOutlet } from '@angular/router';
 import { Header } from './layout/header/header';
 import { Footer } from './layout/footer/footer';
 import { ConsentBanner } from './layout/consent-banner/consent-banner';
+import { Celebration } from './components/celebration/celebration';
 import { WishlistToast } from './components/wishlist-toast/wishlist-toast';
 import { AnalyticsApi } from './core/api/analytics.api';
 
@@ -13,7 +14,7 @@ const VISIT_PINGED_KEY = 'dekora.visit-pinged';
 
 @Component({
   selector: 'app-root',
-  imports: [RouterOutlet, Header, Footer, ConsentBanner, WishlistToast],
+  imports: [RouterOutlet, Header, Footer, ConsentBanner, WishlistToast, Celebration],
   templateUrl: './app.html',
   styleUrl: './app.scss',
 })

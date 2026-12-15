@@ -140,7 +140,7 @@
     <div class="personal-stage">
       <span class="stage-note stage-note--a">{{ 'ui.home.onBouquets' | translate }}</span>
       <dk-ribbon-preview class="stage-ribbon" [text]="ribbonText()" [fontSize]="ribbonSize()" />
-      <dk-balloon-preview class="stage-balloon" [text]="balloonText()" [fontSize]="balloonText().length > 9 ? 14 : 17" />
+      <dk-balloon-preview class="stage-balloon" [text]="balloonText()" />
       <span class="stage-note stage-note--b">{{ 'ui.home.onBalloons' | translate }}</span>
     </div>
     <p class="personal-foot">{{ 'ui.home.personalFoot' | translate }}</p>
@@ -306,9 +306,15 @@
         }
       </div>
     }
-    <a class="dk-btn dk-btn--outline dk-btn--block gram-dm" [href]="dmUrl" target="_blank" rel="noopener">
-      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="5" /><circle cx="12" cy="12" r="4" /></svg>
-      {{ 'ui.home.preferDm' | translate }}
+    <a class="gram-dm" [href]="dmUrl" target="_blank" rel="noopener">
+      <span class="gdm-ic" aria-hidden="true">
+        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><rect x="3" y="3" width="18" height="18" rx="5" /><circle cx="12" cy="12" r="4" /><circle cx="17.3" cy="6.7" r="0.9" fill="currentColor" /></svg>
+      </span>
+      <span class="gdm-t">
+        <small>{{ 'ui.home.preferDmQ' | translate }}</small>
+        <b>{{ 'ui.home.preferDmCta' | translate }}</b>
+      </span>
+      <span class="gdm-go" aria-hidden="true">→</span>
     </a>
   </section>
 </div>
