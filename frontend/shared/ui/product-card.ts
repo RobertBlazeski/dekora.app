@@ -51,20 +51,26 @@ import { SaveHeart } from './save-heart';
     .card:hover .sh-img { transform: scale(1.03); }
     .tag {
       position: absolute; left: 10px; top: 10px; border-radius: 999px; background: #FFFDF9; color: #8E1330;
-      font-size: 11px; font-weight: 600; letter-spacing: .08em; text-transform: uppercase; padding: 5px 9px;
+      font-size: 12px; font-weight: 600; letter-spacing: .08em; text-transform: uppercase; padding: 5px 9px;
     }
     .rail .tag { letter-spacing: .06em; text-transform: none; padding: 5px 8px; }
     .tag--sale { background: #8E1330; color: #F7F1EA; }
     .sold {
-      position: absolute; left: 8px; bottom: 8px; font-size: 11px; padding: 4px 8px; border-radius: 999px;
+      position: absolute; left: 8px; bottom: 8px; font-size: 12px; padding: 4px 8px; border-radius: 999px;
       background: #FFFDF9; color: #6E5F61;
     }
     .heart { position: absolute; right: 8px; top: 8px; }
     .name { margin: 10px 0 2px; font-family: var(--font-display); font-size: 17px; line-height: 1.2; }
     .rail .name { margin: 10px 2px 2px; font-size: 16px; }
-    .price { margin: 0; font-size: 13px; color: #6E5F61; }
+    .price { margin: 0; font-size: 14px; color: #6E5F61; }
     .rail .price { margin: 0 2px; }
     .now { color: #8E1330; font-weight: 600; }
+    @media (min-width: 900px) {
+      .card.rail { width: 232px; }
+      .rail .name, .name { font-size: 19px; }
+      .price { font-size: 15px; }
+      .photo { border-radius: 24px; }
+    }
     .was { color: #9C8E90; margin-left: 4px; }
   `,
 })

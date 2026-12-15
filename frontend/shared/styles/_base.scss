@@ -36,6 +36,22 @@ body {
   min-height: 100dvh;
 }
 
+// Macedonian (Cyrillic): Instrument Sans has no Cyrillic, so body text fell back to the system
+// font beside Playfair's Cyrillic — a mismatched pair. MK gets a pair drawn for Cyrillic:
+// Lora (warm serif with a calligraphic italic for the one-word accents) + Onest (clean sans,
+// same proportions as Instrument Sans). EN / AL keep the approved Playfair + Instrument Sans.
+:root:lang(mk) {
+  --font-display: 'Lora', Georgia, serif;
+  --font-body: 'Onest', system-ui, sans-serif;
+}
+:lang(mk) {
+  h1,
+  h2,
+  h3 {
+    letter-spacing: -0.01em;
+  }
+}
+
 h1,
 h2,
 h3,

@@ -1,4 +1,4 @@
-﻿// Dekora design tokens (redesign) - from design-handoff/design-tokens/_tokens.scss.
+// Dekora design tokens (redesign) - from design-handoff/design-tokens/_tokens.scss.
 // Fix vs. the handoff file: its legacy block re-declared $radius-sm/md/lg/xl with the OLD values,
 // silently overriding the new scale for every component. Legacy colour aliases are kept so pages
 // that haven't been rebuilt yet still compile.
@@ -33,7 +33,7 @@ $color-photo-4: #EADDD3;
 $color-scrim: rgba(34,23,25,.42);
 $color-scrim-admin: rgba(43,30,33,.45);
 $font-display: 'Playfair Display', Georgia, serif;
-$font-body: 'Instrument Sans', system-ui, sans-serif;
+$font-body: 'Instrument Sans', 'Onest', system-ui, sans-serif;
 $radius-xs: 8px;
 $radius-sm: 10px;
 $radius-md: 12px;

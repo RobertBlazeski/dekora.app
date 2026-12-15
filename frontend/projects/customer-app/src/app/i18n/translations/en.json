@@ -282,7 +282,9 @@
       "search": "Search",
       "saved": "Saved gifts",
       "bag": "Bag",
-      "categories": "Categories"
+      "categories": "Categories",
+      "more": "More",
+      "searchShort": "Search gifts…"
     },
     "nav": {
       "shop": "Shop",
