@@ -1,4 +1,4 @@
-import { Component, inject } from '@angular/core';
+import { Component, RESPONSE_INIT, inject } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { EmText } from '@dekora/ui';
 import { TranslatePipe } from '../../i18n/translate.pipe';
@@ -33,4 +33,10 @@ import { TranslationService } from '../../i18n/translation.service';
 })
 export class NotFound {
   protected readonly translation = inject(TranslationService);
+
+  constructor() {
+    // A real 404 for search engines (otherwise Google treats it as an empty page that exists).
+    const init = inject(RESPONSE_INIT, { optional: true });
+    if (init) init.status = 404;
+  }
 }

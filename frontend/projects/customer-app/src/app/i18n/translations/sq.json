@@ -334,7 +334,8 @@
       "bestseller": "Më e shitura",
       "freeUntil": "Falas deri më {{date}}",
       "starsOf5": "{{n}} nga 5 yje",
-      "close": "Mbyll"
+      "close": "Mbyll",
+      "policiesNotice": "Njoftim për rregullat tona"
     },
     "footer": {
       "motto1": "Çdo dhuratë",

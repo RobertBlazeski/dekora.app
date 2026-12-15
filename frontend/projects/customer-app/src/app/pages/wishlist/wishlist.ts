@@ -91,6 +91,7 @@ export class Wishlist {
         productId,
         email: isEmail ? contact : null,
         phone: contact && !isEmail ? contact : null,
+        locale: this.translation.currentLocale(),
       })
       .subscribe({
         next: () => {

@@ -1,8 +1,21 @@
+(common) {
+	# Smaller pages = faster on phones (and a small ranking signal for Google).
+	encode zstd gzip
+	header {
+		Strict-Transport-Security "max-age=31536000; includeSubDomains"
+		X-Content-Type-Options "nosniff"
+		Referrer-Policy "strict-origin-when-cross-origin"
+		-Server
+	}
+}
+
 {$CUSTOMER_DOMAIN} {
+	import common
 	handle /api/* {
 		reverse_proxy api:8080
 	}
 	handle /uploads/* {
+		header Cache-Control "public, max-age=2592000"
 		reverse_proxy api:8080
 	}
 	handle {
@@ -10,7 +23,15 @@
 	}
 }
 
+# One address for Google: www.dekora.mk → dekora.mk (needs a www DNS record too).
+www.{$CUSTOMER_DOMAIN} {
+	redir https://{$CUSTOMER_DOMAIN}{uri} permanent
+}
+
 {$ADMIN_DOMAIN} {
+	import common
+	# The owner dashboard should never appear in search results.
+	header X-Robots-Tag "noindex, nofollow"
 	handle /api/* {
 		reverse_proxy api:8080
 	}

@@ -9,7 +9,7 @@ using Microsoft.EntityFrameworkCore;
 
 namespace Dekora.Api.Controllers;
 
-public record CreateBackInStockRequest(Guid ProductId, string? Email, string? Phone);
+public record CreateBackInStockRequest(Guid ProductId, string? Email, string? Phone, string? Locale = null);
 public record BackInStockDto(Guid Id, Guid ProductId, string ProductName, string? Email, string? Phone, DateTimeOffset CreatedAt, DateTimeOffset? NotifiedAt);
 
 [ApiController]
@@ -47,6 +47,7 @@ public class BackInStockController(DekoraDbContext db) : ControllerBase
             db.BackInStockRequests.Add(new BackInStockRequest
             {
                 ProductId = request.ProductId,
+                Locale = request.Locale is "en" or "sq" ? request.Locale : "mk",
                 CustomerId = customerId,
                 Email = string.IsNullOrWhiteSpace(email) ? null : email,
                 Phone = string.IsNullOrWhiteSpace(phone) ? null : phone,

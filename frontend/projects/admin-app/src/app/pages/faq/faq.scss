@@ -44,7 +44,7 @@
     background: none;
     color: var(--color-ink-soft);
     cursor: pointer;
-    font-size: 0.7rem;
+    font-size: 12px;
     padding: 0.1rem;
     // The up/down reorder arrows were close to un-tappable at their natural glyph size.
     width: 32px;
@@ -98,7 +98,7 @@
     border: 1px solid var(--color-line);
     background: transparent;
     font: inherit;
-    font-size: 0.78rem;
+    font-size: 12px;
     font-weight: 600;
     cursor: pointer;
   }

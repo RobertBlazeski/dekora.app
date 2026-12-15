@@ -624,3 +624,9 @@ textarea.ad-in {
   color: var(--color-gold);
   letter-spacing: 2px;
 }
+
+// Links inside running text: a bigger invisible tap area (vertical padding on an inline element
+// doesn't change the line layout) so they reach ~40px on phones.
+.tap-pad {
+  padding-block: 12px;
+}

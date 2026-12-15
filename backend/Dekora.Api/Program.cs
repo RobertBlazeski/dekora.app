@@ -105,6 +105,7 @@ builder.Services.AddAuthorization();
 
 builder.Services.AddScoped<IJwtTokenService, JwtTokenService>();
 builder.Services.AddScoped<ShopSettingsService>();
+builder.Services.AddScoped<CustomerEmails>();
 builder.Services.AddSingleton<IEmailSender, SmtpEmailSender>();
 builder.Services.AddHttpClient<ITelegramSender, TelegramSender>();
 builder.Services.AddHttpClient<Dekora.Api.Controllers.TranslationController>();

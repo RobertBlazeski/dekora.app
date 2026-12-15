@@ -45,7 +45,8 @@ public record CreateOrderRequest(
     bool IsTetovo = false,
     DeliveryMethod? DeliveryMethod = null,
     DateOnly? PreferredDate = null,
-    string? PromoCode = null);
+    string? PromoCode = null,
+    string? Locale = null);
 
 // For orders the owner enters themselves (phone/in-person sales) — contact details are all
 // optional since a walk-in customer may only give a name, and the owner picks the starting
