@@ -510,3 +510,42 @@
     min-width: 0;
   }
 }
+
+@media (min-width: 1024px) {
+  .dnav {
+    justify-content: center;
+    gap: 6px;
+  }
+  .mega {
+    min-width: 420px;
+    padding: 14px;
+  }
+  .mega-all {
+    display: flex !important;
+    justify-content: space-between;
+    font-family: var(--font-display);
+    font-size: 19px !important;
+    border-bottom: 1px solid #e8dcd2;
+    border-radius: 12px 12px 0 0 !important;
+    margin-bottom: 6px;
+    span {
+      color: #8e1330;
+    }
+  }
+  .mega-cols {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
+    gap: 6px;
+    > div {
+      display: flex;
+      flex-direction: column;
+    }
+  }
+  .mega-h {
+    margin: 6px 12px 4px;
+    font-size: 11px;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    color: #6e5f61;
+  }
+}

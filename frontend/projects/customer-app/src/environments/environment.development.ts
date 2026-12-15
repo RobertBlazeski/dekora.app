@@ -1,6 +1,9 @@
+// Dev: talk to the API on whatever host the page was opened from, so the same build works on
+// this PC (localhost) and from a phone on the same Wi-Fi (http://<PC-IP>:4200). SSR runs in
+// Node (no window) and uses localhost. Plain HTTP: Node doesn't trust the dev HTTPS cert.
+const host = typeof window !== 'undefined' ? window.location.hostname : 'localhost';
+
 export const environment = {
   production: false,
-  // Plain HTTP in local dev — the SSR server runs in Node, which doesn't trust ASP.NET Core's
-  // self-signed HTTPS dev certificate by default. Production sits behind a real certificate.
-  apiUrl: 'http://localhost:5297/api',
+  apiUrl: `http://${host}:5297/api`,
 };

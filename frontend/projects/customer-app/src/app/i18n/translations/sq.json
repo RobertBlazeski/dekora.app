@@ -284,7 +284,9 @@
       "bag": "Shporta",
       "categories": "Kategoritë",
       "more": "Më shumë",
-      "searchShort": "Kërko dhurata…"
+      "searchShort": "Kërko dhurata…",
+      "byType": "Sipas llojit",
+      "byOccasion": "Sipas rastit"
     },
     "nav": {
       "shop": "Dyqani",
