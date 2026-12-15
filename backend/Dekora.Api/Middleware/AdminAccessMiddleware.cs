@@ -20,6 +20,17 @@ public class AdminAccessMiddleware(RequestDelegate next)
     {
         if (ctx.User.IsInRole(Roles.Admin) && ctx.User.GetUserId() is { } id)
         {
+            // Still on the team? (Removing someone takes effect at once, not when their login expires.)
+            var stillAdmin = await (from ur in db.UserRoles
+                                    join r in db.Roles on ur.RoleId equals r.Id
+                                    where ur.UserId == id && r.Name == Roles.Admin
+                                    select ur).AnyAsync();
+            if (!stillAdmin)
+            {
+                ctx.Response.StatusCode = StatusCodes.Status401Unauthorized;
+                await ctx.Response.WriteAsJsonAsync(new { title = "You're no longer on the Dekora team." });
+                return;
+            }
             var access = await db.Users.Where(u => u.Id == id).Select(u => u.AdminAccess).FirstOrDefaultAsync();
             if (access is "orders" or "products" && !Allowed(access, ctx.Request.Method, ctx.Request.Path.Value ?? ""))
             {

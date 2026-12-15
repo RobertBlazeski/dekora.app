@@ -5,7 +5,7 @@ import { filter, map } from 'rxjs';
 import { environment } from '../../../environments/environment';
 import { AuthService } from '../../core/auth/auth.service';
 import { OrderNotifications } from '../../core/orders/order-notifications.service';
-import { NAV_ICON_PATHS, NAV_LINKS, NavLink } from '../nav-links';
+import { NAV_ICON_PATHS, NAV_LINKS, NavLink, canSee } from '../nav-links';
 
 /** Owner sidebar (≥ 760px): emblem + wordmark, nav with order badge, View shop, signed-in name. */
 @Component({
@@ -18,7 +18,7 @@ import { NAV_ICON_PATHS, NAV_LINKS, NavLink } from '../nav-links';
         <img src="brand/dekora_wordmark.png" alt="dekora" height="24" />
       </a>
       <nav class="nav">
-        @for (l of links; track l.path) {
+        @for (l of links(); track l.path) {
           <a class="ad-nav item" [class.item--on]="isActive(l)" [routerLink]="l.path">
             <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path [attr.d]="icons[l.icon]" /></svg>
             {{ l.label }}
@@ -61,7 +61,7 @@ export class Sidebar {
   protected readonly auth = inject(AuthService);
   protected readonly notifications = inject(OrderNotifications);
   private readonly router = inject(Router);
-  protected readonly links = NAV_LINKS;
+  protected readonly links = computed(() => NAV_LINKS.filter((l) => canSee(this.auth.access(), l.need)));
   protected readonly icons = NAV_ICON_PATHS;
   protected readonly shopUrl = environment.shopUrl;
   private readonly url = toSignal(
