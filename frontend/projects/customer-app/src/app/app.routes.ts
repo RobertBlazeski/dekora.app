@@ -1,14 +1,14 @@
 import { Routes } from '@angular/router';
 import { DEFAULT_LOCALE } from './i18n/locale';
 import { localeGuard } from './i18n/locale.guard';
+import { environment } from '../environments/environment';
 
 export const routes: Routes = [
   { path: '', pathMatch: 'full', redirectTo: DEFAULT_LOCALE },
-  // Hidden design-system gallery (redesign Phase 1) — not linked anywhere.
-  {
-    path: 'dev/components',
-    loadComponent: () => import('./pages/dev-components/dev-components').then((m) => m.DevComponents),
-  },
+  // Hidden design-system gallery (redesign Phase 1): development only, never in the live shop.
+  ...(environment.production
+    ? []
+    : [{ path: 'dev/components', loadComponent: () => import('./pages/dev-components/dev-components').then((m) => m.DevComponents) }]),
   {
     path: ':lang',
     canActivate: [localeGuard],

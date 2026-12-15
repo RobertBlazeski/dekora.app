@@ -72,6 +72,6 @@
     @if (sorted().length > shown()) {
       <button type="button" class="dk-btn dk-btn--outline dk-btn--block more-btn" (click)="shown.set(shown() + 12)">{{ 'ui.shop.showMore' | translate }}</button>
     }
-    <p class="custom">{{ 'ui.shop.custom1' | translate }}<br /><a [href]="dmUrl" target="_blank" rel="noopener">{{ 'ui.shop.custom2' | translate }}</a> {{ 'ui.shop.custom3' | translate }}</p>
+    <p class="custom">{{ 'ui.shop.custom1' | translate }}<br /><a class="tap-pad" [href]="dmUrl" target="_blank" rel="noopener">{{ 'ui.shop.custom2' | translate }}</a> {{ 'ui.shop.custom3' | translate }}</p>
   </div>
 </div>

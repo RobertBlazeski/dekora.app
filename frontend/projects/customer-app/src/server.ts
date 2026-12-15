@@ -57,7 +57,8 @@ async function buildSitemap(): Promise<string> {
       path: `/product/${p.slug || p.id}`,
       priority: '0.8',
       changefreq: 'weekly',
-      image: p.primaryImageUrl ? (/^https?:/.test(p.primaryImageUrl) ? p.primaryImageUrl : `${API_URL.replace(/\/api$/, '')}${p.primaryImageUrl}`) : undefined,
+      // Uploads are served from the shop's own address (Caddy proxies /uploads to the API).
+      image: p.primaryImageUrl ? (/^https?:/.test(p.primaryImageUrl) ? p.primaryImageUrl : `${SITE_URL}${p.primaryImageUrl}`) : undefined,
       title: p.name,
     })),
     { path: '/faq', priority: '0.5', changefreq: 'monthly' },

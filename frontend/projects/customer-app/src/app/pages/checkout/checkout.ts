@@ -348,6 +348,7 @@ export class Checkout {
         deliveryMethod: method,
         preferredDate: dated ? this.chosenDay()!.iso : null,
         promoCode: this.promo()?.code ?? null,
+        locale: this.translation.currentLocale(),
       })
       .subscribe({
         next: (order) => {

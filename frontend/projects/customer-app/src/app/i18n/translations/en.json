@@ -334,7 +334,8 @@
       "bestseller": "Bestseller",
       "freeUntil": "Free until {{date}}",
       "starsOf5": "{{n}} out of 5 stars",
-      "close": "Close"
+      "close": "Close",
+      "policiesNotice": "Notice about our policies"
     },
     "footer": {
       "motto1": "Every gift",

@@ -278,7 +278,7 @@
 
     </div>
     @if (auth.isLoggedIn()) {
-      <a class="dk-btn coins-btn" [routerLink]="link('profile')">{{ 'ui.home.coinsSee' | translate }}</a>
+      <a class="dk-btn coins-btn" [routerLink]="link('profile')" fragment="coins">{{ 'ui.home.coinsSee' | translate }}</a>
     } @else {
       <a class="dk-btn coins-btn" [routerLink]="link('signup')">{{ 'ui.home.coinsJoin' | translate }}</a>
     }
@@ -293,7 +293,7 @@
   <section class="sec sec--pad gram" appRevealOnScroll>
     <div class="sec-head sec-head--in">
       <h2 class="sec-title"><dk-em [text]="'ui.home.onInstagram' | translate" /></h2>
-      <a class="gram-handle" [href]="igUrl" target="_blank" rel="noopener">&#64;{{ igHandle }}</a>
+      <a class="gram-handle tap-pad" [href]="igUrl" target="_blank" rel="noopener">&#64;{{ igHandle }}</a>
     </div>
     @if (gramPhotos().length) {
       <div class="gram-grid" [class.gram-grid--3]="gramPhotos().length === 3">

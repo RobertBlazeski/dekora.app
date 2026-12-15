@@ -42,6 +42,8 @@ export interface CreateOrderRequest {
   deliveryMethod?: DeliveryMethod | null;
   preferredDate?: string | null; // yyyy-MM-dd
   promoCode?: string | null;
+  /** Language for the customer's emails. */
+  locale?: string;
 }
 
 // The owner logging a phone/in-person sale from the admin dashboard — everything but the name
