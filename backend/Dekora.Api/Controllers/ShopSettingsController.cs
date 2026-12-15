@@ -44,6 +44,7 @@ public class ShopSettingsController(DekoraDbContext db, ShopSettingsService shop
             return Problem("Maximum letters must be between 1 and 80.", statusCode: 400);
 
         var (saleEn, saleSq) = await AutoTranslate.FillAsync(translator, r.SaleName, r.SaleNameEn, r.SaleNameSq, ct);
+        var (dmEn, dmSq) = await AutoTranslate.FillAsync(translator, r.DmGreeting, r.DmGreetingEn, r.DmGreetingSq, ct);
 
         var s = await shopSettings.GetAsync(ct);
         s.DeliveryFee = r.DeliveryFee;
@@ -71,6 +72,12 @@ public class ShopSettingsController(DekoraDbContext db, ShopSettingsService shop
         s.PromoEnabled = r.PromoEnabled;
         s.PromoCode = string.IsNullOrWhiteSpace(r.PromoCode) ? null : r.PromoCode.Trim().ToUpperInvariant();
         s.PromoPercent = r.PromoPercent;
+        s.DmGreeting = Clean(r.DmGreeting);
+        s.DmGreetingEn = s.DmGreeting is null ? null : dmEn;
+        s.DmGreetingSq = s.DmGreeting is null ? null : dmSq;
+        s.MetaPixelId = Clean(r.MetaPixelId);
+        s.GoogleAnalyticsId = Clean(r.GoogleAnalyticsId);
+        s.GoogleSiteVerification = Clean(r.GoogleSiteVerification);
         await db.SaveChangesAsync(ct);
 
         return Ok(ToDto(s));
@@ -104,5 +111,8 @@ public class ShopSettingsController(DekoraDbContext db, ShopSettingsService shop
         s.SaleEnabled, s.SaleName, s.SaleNameEn, s.SaleNameSq, s.SalePercent, s.SaleStartsAt, s.SaleEndsAt, s.SaleCategories,
         s.PromoEnabled, s.PromoCode, s.PromoPercent,
         ActiveSale.From(s) is not null,
-        s.PromoEnabled && !string.IsNullOrWhiteSpace(s.PromoCode) && s.PromoPercent > 0);
+        s.PromoEnabled && !string.IsNullOrWhiteSpace(s.PromoCode) && s.PromoPercent > 0,
+        s.DmGreeting, s.DmGreetingEn, s.DmGreetingSq, s.MetaPixelId, s.GoogleAnalyticsId, s.GoogleSiteVerification);
+
+    private static string? Clean(string? v) => string.IsNullOrWhiteSpace(v) ? null : v.Trim();
 }

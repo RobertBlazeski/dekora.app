@@ -165,6 +165,7 @@ using (var scope = app.Services.CreateScope())
 {
     var db = scope.ServiceProvider.GetRequiredService<DekoraDbContext>();
     await db.Database.MigrateAsync();
+    await SlugAssigner.BackfillAsync(db);
     await DbSeeder.SeedAsync(scope.ServiceProvider);
 }
 
@@ -236,6 +237,7 @@ app.UseRateLimiter();
 
 app.UseAuthentication();
 app.UseAuthorization();
+app.UseMiddleware<Dekora.Api.Middleware.AdminAccessMiddleware>();
 
 app.MapControllers();
 

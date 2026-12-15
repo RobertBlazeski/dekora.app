@@ -23,7 +23,8 @@ public record ProductListItemDto(
     bool IsTrending,
     bool IsFeatured,
     string? PrimaryImageUrl,
-    int? TrendingOrder = null);
+    int? TrendingOrder = null,
+    string? Slug = null);
 
 public record ProductDetailDto(
     Guid Id,
@@ -53,7 +54,8 @@ public record ProductDetailDto(
     IReadOnlyList<ProductColorGroupDto> ColorGroups,
     IReadOnlyList<ProductExtraDto> Extras,
     string? LetteringType,
-    bool CardEnabled);
+    bool CardEnabled,
+    string? Slug = null);
 
 public record UpsertProductSizeRequest(string Name, string? Description, decimal Price, decimal? DiscountedPrice);
 public record UpsertProductColorRequest(string Name, string HexValue, bool SoldOut);
