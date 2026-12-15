@@ -605,7 +605,7 @@ export class ProductDetail {
   }
   protected async copyDm(): Promise<void> {
     const lines = [
-      this.t('ui.pd.dmHello'),
+      this.shop.dmGreeting() || this.t('ui.pd.dmHello'),
       `${this.name()}${this.summary() ? ' — ' + this.summary() : ''}`,
       this.lettering().trim() ? `${this.t(this.letteringType() === 'balloon' ? 'ui.pd.balloonLabel' : 'ui.pd.ribbonLabel')}: “${this.lettering().trim()}”` : '',
       this.cardOpen() && this.cardMessage().trim() ? `${this.t('ui.pd.cardShort')}: “${this.cardMessage().trim()}”` : '',

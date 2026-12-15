@@ -106,35 +106,61 @@
   </div>
 }
 
-<div class="page-header team-header">
-  <h1>Team access</h1>
-  <p>Everyone listed here can sign in to this dashboard with full owner access.</p>
-</div>
+<section class="team">
+  <p class="team-title">Team &amp; <i>sign-in</i></p>
+  <p class="team-sub">People who can open this dashboard. Choose how much each person can see and change.</p>
 
-<div class="admin-list">
-  @for (admin of admins(); track admin.id) {
-    <div class="admin-row">
-      <span class="admin-name">{{ admin.fullName }}</span>
-      <span class="admin-email">{{ admin.email }}</span>
+  <div class="members">
+    @for (admin of admins(); track admin.id) {
+      <div class="member">
+        <span class="av" aria-hidden="true">{{ admin.fullName.charAt(0).toUpperCase() }}</span>
+        <span class="who">
+          <b>{{ admin.fullName }}@if (admin.id === meId()) { <small class="you">you</small> }</b>
+          <small>{{ admin.email }}</small>
+        </span>
+        @if (admin.id === meId()) {
+          <span class="role-fixed">{{ admin.access === 'everything' ? 'Everything' : admin.access === 'products' ? 'Orders & products' : 'Orders only' }}</span>
+        } @else {
+          <select class="role" [ngModel]="admin.access" (ngModelChange)="setAccess(admin, $event)" [attr.aria-label]="'Access for ' + admin.fullName">
+            @for (o of accessOptions; track o.value) {
+              <option [value]="o.value">{{ o.label }}</option>
+            }
+          </select>
+          @if (confirmRemove() === admin.id) {
+            <span class="rm-confirm">
+              <button type="button" class="rm-yes" (click)="remove(admin)">Remove</button>
+              <button type="button" class="rm-no" (click)="confirmRemove.set(null)">Keep</button>
+            </span>
+          } @else {
+            <button type="button" class="rm" (click)="confirmRemove.set(admin.id)" [attr.aria-label]="'Remove ' + admin.fullName">×</button>
+          }
+        }
+      </div>
+    }
+  </div>
+
+  <div class="add">
+    <p class="add-title">Add someone</p>
+    <div class="add-grid">
+      <label>Full name<input type="text" [ngModel]="newAdminName()" (ngModelChange)="newAdminName.set($event)" /></label>
+      <label>Email<input type="email" [ngModel]="newAdminEmail()" (ngModelChange)="newAdminEmail.set($event)" /></label>
+      <label>Temporary password<input type="text" autocomplete="off" [ngModel]="newAdminPassword()" (ngModelChange)="newAdminPassword.set($event)" /></label>
     </div>
-  }
-</div>
-
-<div class="add-admin-card">
-  <label>Full name</label>
-  <input type="text" [ngModel]="newAdminName()" (ngModelChange)="newAdminName.set($event)" />
-
-  <label>Email</label>
-  <input type="email" [ngModel]="newAdminEmail()" (ngModelChange)="newAdminEmail.set($event)" />
-
-  <label>Password</label>
-  <input type="password" [ngModel]="newAdminPassword()" (ngModelChange)="newAdminPassword.set($event)" />
-
-  @if (adminError()) {
-    <p class="admin-error">{{ adminError() }}</p>
-  }
-
-  <button type="button" class="save-btn" [disabled]="creatingAdmin()" (click)="createAdmin()">
-    {{ creatingAdmin() ? 'Adding…' : 'Add admin' }}
-  </button>
-</div>
+    <p class="add-title add-title--sm">What can they do?</p>
+    <div class="roles">
+      @for (o of accessOptions; track o.value) {
+        <button type="button" class="role-card" [class.on]="newAdminAccess() === o.value" (click)="newAdminAccess.set(o.value)">
+          <b>{{ o.label }}</b>
+          <small>{{ o.hint }}</small>
+        </button>
+      }
+    </div>
+    @if (adminError()) {
+      <p class="admin-error">{{ adminError() }}</p>
+    }
+    <button type="button" class="add-btn" [disabled]="creatingAdmin() || !newAdminName().trim() || !newAdminEmail().trim() || !newAdminPassword()" (click)="createAdmin()">
+      {{ creatingAdmin() ? 'Adding…' : '+ Add to the team' }}
+    </button>
+    <p class="hint">Send them the email and temporary password; they can sign in at once. Changing someone's access applies straight away.</p>
+  </div>
+</section>

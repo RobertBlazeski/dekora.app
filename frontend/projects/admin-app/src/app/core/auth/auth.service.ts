@@ -20,6 +20,8 @@ export class AuthService {
   private readonly session = signal<StoredSession | null>(this.readStoredSession());
 
   readonly currentUser = computed(() => this.session()?.user ?? null);
+  /** Team access level (owner when not set). */
+  readonly access = computed(() => this.currentUser()?.access ?? 'everything');
   readonly token = computed(() => this.session()?.token ?? null);
   readonly isLoggedIn = computed(() => (this.session()?.user.roles.includes('Admin') ?? false));
 

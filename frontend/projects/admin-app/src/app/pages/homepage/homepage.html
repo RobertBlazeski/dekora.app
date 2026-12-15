@@ -195,6 +195,7 @@
           <div class="sec-body" [class.sec-body--dim]="!banner().promoOn">
             <label class="ad-lab" for="strip-msg">Message <small>{{ banner().promoText.length }}/80</small></label>
             <input id="strip-msg" class="ad-in" maxlength="80" placeholder="Нарачајте до петок за доставa за Денот на вљубените" [ngModel]="banner().promoText" (ngModelChange)="patchBanner({ promoText: $event })" />
+            <ng-container *ngTemplateOutlet="trBox; context: { f: 'promoText', mk: banner().promoText }" />
             <div class="ad-field-row">
               <div>
                 <label class="ad-lab" for="strip-link">Opens when tapped</label>
@@ -246,12 +247,15 @@
             <div class="b-fields">
               <label class="ad-lab" for="b-title">Big headline <small>put *stars* around a word to make it italic</small></label>
               <input id="b-title" class="ad-in" [placeholder]="defaults.title" [ngModel]="banner().title" (ngModelChange)="patchBanner({ title: $event })" />
+              <ng-container *ngTemplateOutlet="trBox; context: { f: 'title', mk: banner().title }" />
               <label class="ad-lab" for="b-sub">Small line under it <small>optional</small></label>
               <input id="b-sub" class="ad-in" placeholder="Рачно завиткано во Тетово, доставено со ELS Kargo." [ngModel]="banner().sub" (ngModelChange)="patchBanner({ sub: $event })" />
+              <ng-container *ngTemplateOutlet="trBox; context: { f: 'sub', mk: banner().sub }" />
               <div class="ad-field-row">
                 <div>
                   <label class="ad-lab" for="b-cta">Button text</label>
                   <input id="b-cta" class="ad-in" [placeholder]="defaults.cta" [ngModel]="banner().cta" (ngModelChange)="patchBanner({ cta: $event })" />
+                  <ng-container *ngTemplateOutlet="trBox; context: { f: 'cta', mk: banner().cta }" />
                 </div>
                 <div>
                   <label class="ad-lab" for="b-link">Button goes to</label>
@@ -522,3 +526,15 @@
 @if (cropFile(); as f) {
   <app-image-cropper [file]="f" [aspectRatio]="0.8" (cropped)="onCropped($event)" (cancelled)="cropFile.set(null)" />
 }
+
+<ng-template #trBox let-f="f" let-mk="mk">
+  @if (mk && (trOf(f).en || trOf(f).sq)) {
+    <details class="tr">
+      <summary>EN · {{ trOf(f).en || '…' }} &nbsp;·&nbsp; AL · {{ trOf(f).sq || '…' }} <span class="tr-edit">edit</span></summary>
+      <div class="ad-field-row">
+        <div><label class="ad-lab">English</label><input class="ad-in" [ngModel]="trOf(f).en" (ngModelChange)="setTr(f, 'en', $event)" /></div>
+        <div><label class="ad-lab">Albanian</label><input class="ad-in" [ngModel]="trOf(f).sq" (ngModelChange)="setTr(f, 'sq', $event)" /></div>
+      </div>
+    </details>
+  }
+</ng-template>

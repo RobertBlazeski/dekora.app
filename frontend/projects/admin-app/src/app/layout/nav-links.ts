@@ -7,12 +7,19 @@ export interface NavLink {
   icon: 'home' | 'orders' | 'products' | 'shop' | 'people' | 'settings';
   /** Extra URL prefixes that should light this item (e.g. reviews under People). */
   also?: string[];
+  /** Lowest team access that sees it: orders < products < everything. */
+  need?: 'orders' | 'products';
+}
+
+const RANK = { orders: 0, products: 1, everything: 2 } as const;
+export function canSee(access: 'everything' | 'products' | 'orders', need: 'orders' | 'products' | 'everything' = 'everything'): boolean {
+  return RANK[access] >= RANK[need];
 }
 
 export const NAV_LINKS: NavLink[] = [
-  { path: '/overview', label: 'Overview', short: 'Home', icon: 'home', also: ['/analytics'] },
-  { path: '/orders', label: 'Orders', short: 'Orders', icon: 'orders' },
-  { path: '/products', label: 'Products', short: 'Products', icon: 'products' },
+  { path: '/overview', label: 'Overview', short: 'Home', icon: 'home', also: ['/analytics'], need: 'orders' },
+  { path: '/orders', label: 'Orders', short: 'Orders', icon: 'orders', need: 'orders' },
+  { path: '/products', label: 'Products', short: 'Products', icon: 'products', need: 'products' },
   { path: '/homepage', label: 'Storefront', short: 'Shop', icon: 'shop' },
   { path: '/customers', label: 'Customers & reviews', short: 'People', icon: 'people', also: ['/reviews'] },
   { path: '/settings', label: 'Settings', short: 'Settings', icon: 'settings', also: ['/notifications', '/faq'] },

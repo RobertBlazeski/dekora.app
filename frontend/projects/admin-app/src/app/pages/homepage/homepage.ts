@@ -1,4 +1,4 @@
-import { DatePipe } from '@angular/common';
+import { DatePipe, NgTemplateOutlet } from '@angular/common';
 import { Component, DestroyRef, ElementRef, computed, effect, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { forkJoin, of } from 'rxjs';
@@ -25,7 +25,11 @@ interface Banner {
   promoLink: string;
   promoEndsAt: string | null;
   featuredId: string | null;
+  /** English / Albanian, filled in on save; the owner can correct them. */
+  tr: Record<TrField, { en: string | null; sq: string | null }>;
 }
+
+type TrField = 'title' | 'sub' | 'cta' | 'promoText';
 
 type Section = 'sale' | 'personal' | 'strip' | 'banner' | 'hero' | 'picks' | 'tiles';
 
@@ -46,7 +50,7 @@ const DAY = 86_400_000;
  */
 @Component({
   selector: 'app-homepage',
-  imports: [FormsModule, DatePipe, ImageCropper, EmText],
+  imports: [FormsModule, DatePipe, NgTemplateOutlet, ImageCropper, EmText],
   templateUrl: './homepage.html',
   styleUrl: './homepage.scss',
 })
@@ -135,6 +139,12 @@ export class Homepage {
   }
   protected patchBanner(p: Partial<Banner>): void {
     this.banner.update((b) => ({ ...b, ...p }));
+  }
+  protected trOf(f: string): { en: string | null; sq: string | null } {
+    return this.banner().tr[f as TrField];
+  }
+  protected setTr(f: TrField, lang: 'en' | 'sq', v: string): void {
+    this.banner.update((b) => ({ ...b, tr: { ...b.tr, [f]: { ...b.tr[f], [lang]: v || null } } }));
   }
   protected patchSettings(p: Partial<ShopSettings>): void {
     this.settings.update((s) => (s ? { ...s, ...p } : s));
@@ -376,12 +386,17 @@ export class Homepage {
     this.saving.set(true);
     const b = this.banner();
     // A changed Macedonian text gets fresh translations; unchanged ones keep theirs.
-    const tr = (mk: string, old: string | null, en: string | null, sq: string | null) =>
-      mk.trim() === (old ?? '').trim() ? { en, sq } : { en: null, sq: null };
-    const title = tr(b.title, c.bannerTitle, c.bannerTitleEn, c.bannerTitleSq);
-    const sub = tr(b.sub, c.bannerSubtitle, c.bannerSubtitleEn, c.bannerSubtitleSq);
-    const cta = tr(b.cta, c.bannerCtaLabel, c.bannerCtaLabelEn, c.bannerCtaLabelSq);
-    const promo = tr(b.promoText, c.promoBannerText, c.promoBannerTextEn, c.promoBannerTextSq);
+    // Unless the owner corrected a translation by hand (then it's kept).
+    const loaded = fromContent(c).tr;
+    const tr = (f: TrField, mk: string, old: string | null) => {
+      const cur = b.tr[f];
+      if (mk.trim() === (old ?? '').trim()) return cur;
+      return { en: cur.en !== loaded[f].en ? cur.en : null, sq: cur.sq !== loaded[f].sq ? cur.sq : null };
+    };
+    const title = tr('title', b.title, c.bannerTitle);
+    const sub = tr('sub', b.sub, c.bannerSubtitle);
+    const cta = tr('cta', b.cta, c.bannerCtaLabel);
+    const promo = tr('promoText', b.promoText, c.promoBannerText);
     const request: UpdateHomepageContentRequest = {
       bannerTitle: b.title.trim(),
       bannerTitleEn: title.en,
@@ -468,7 +483,11 @@ function pad(n: number): string {
 }
 
 function emptyBanner(): Banner {
-  return { title: '', sub: '', cta: '', ctaLink: '/shop', imageUrl: null, promoOn: false, promoText: '', promoLink: '', promoEndsAt: null, featuredId: null };
+  const none = { en: null, sq: null };
+  return {
+    title: '', sub: '', cta: '', ctaLink: '/shop', imageUrl: null, promoOn: false, promoText: '', promoLink: '', promoEndsAt: null, featuredId: null,
+    tr: { title: none, sub: none, cta: none, promoText: none },
+  };
 }
 
 function fromContent(c: HomepageContent): Banner {
@@ -483,6 +502,12 @@ function fromContent(c: HomepageContent): Banner {
     promoLink: c.promoBannerLink ?? '',
     promoEndsAt: c.promoBannerEndsAt,
     featuredId: c.featuredProduct?.id ?? null,
+    tr: {
+      title: { en: c.bannerTitleEn, sq: c.bannerTitleSq },
+      sub: { en: c.bannerSubtitleEn, sq: c.bannerSubtitleSq },
+      cta: { en: c.bannerCtaLabelEn, sq: c.bannerCtaLabelSq },
+      promoText: { en: c.promoBannerTextEn, sq: c.promoBannerTextSq },
+    },
   };
 }
 

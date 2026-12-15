@@ -1,13 +1,17 @@
 import { Component, computed, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, Router } from '@angular/router';
-import { DayKind, SavedColor, ShopSettings } from '@dekora/shared';
+import { DayKind, PRIVACY_CONTENT, REFUND_CONTENT, SavedColor, ShopSettings, TERMS_CONTENT, legalToText } from '@dekora/shared';
+import { HttpClient } from '@angular/common/http';
+import { environment } from '../../../environments/environment';
 import { ShopSettingsApi } from '../../core/api/shop-settings.api';
 import { SavedColorsApi } from '../../core/api/saved-colors.api';
 import { Faq } from '../faq/faq';
 import { Notifications } from '../notifications/notifications';
 
-type Section = 'delivery' | 'alerts' | 'contact' | 'colours';
+type Section = 'delivery' | 'marketing' | 'alerts' | 'contact' | 'legal' | 'colours';
+type LegalKey = 'terms' | 'privacy' | 'refund';
+interface LegalRow { key: string; body: string; bodyEn: string | null; bodySq: string | null; updatedAt: string; }
 
 /**
  * Settings (prototype AdminSettings.dc.html): section buttons (left column on computers,
@@ -27,7 +31,9 @@ export class Settings {
   protected readonly sections: { key: Section; label: string; hint: string }[] = [
     { key: 'delivery', label: 'Delivery & coins', hint: 'ELS Kargo, days, Tetovo, Dekora coins' },
     { key: 'alerts', label: 'Order alerts & team', hint: 'Email, Telegram, WhatsApp · who can sign in' },
-    { key: 'contact', label: 'Contact, FAQ & legal', hint: 'Instagram, phones, questions' },
+    { key: 'marketing', label: 'Instagram, ads & Google', hint: 'DM greeting, Meta Pixel, Analytics, Search Console' },
+    { key: 'contact', label: 'Contact & FAQ', hint: 'Instagram, phones, questions' },
+    { key: 'legal', label: 'Legal pages', hint: 'Terms, privacy, returns' },
     { key: 'colours', label: 'Colours', hint: 'Saved colour gallery for products' },
   ];
   protected readonly section = signal<Section>((this.route.snapshot.queryParamMap.get('s') as Section) || 'delivery');
@@ -56,6 +62,55 @@ export class Settings {
       error: () => {},
     });
     this.colorsApi.getAll().subscribe({ next: (c) => this.colors.set(c), error: () => {} });
+    this.loadLegal();
+  }
+
+  // ---------- Legal pages ----------
+  private readonly http = inject(HttpClient);
+  protected readonly legalDocs: { key: LegalKey; label: string; path: string }[] = [
+    { key: 'terms', label: 'Terms of sale', path: 'terms' },
+    { key: 'privacy', label: 'Privacy', path: 'privacy' },
+    { key: 'refund', label: 'Returns', path: 'refund-policy' },
+  ];
+  protected readonly legalKey = signal<LegalKey>('terms');
+  protected readonly legalRows = signal<LegalRow[]>([]);
+  protected readonly legalText = signal('');
+  protected readonly legalSaving = signal(false);
+  protected readonly legalMsg = signal<string | null>(null);
+  protected readonly shopUrl = (environment as { shopUrl?: string }).shopUrl ?? 'http://localhost:4200';
+  protected readonly legalRow = computed(() => this.legalRows().find((r) => r.key === this.legalKey()) ?? null);
+  private builtIn(key: LegalKey): string {
+    const set = key === 'privacy' ? PRIVACY_CONTENT : key === 'refund' ? REFUND_CONTENT : TERMS_CONTENT;
+    return legalToText(set.mk);
+  }
+  private loadLegal(): void {
+    this.http.get<LegalRow[]>(`${environment.apiUrl}/legal`).subscribe({
+      next: (rows) => {
+        this.legalRows.set(rows);
+        this.pickLegal(this.legalKey());
+      },
+      error: () => {},
+    });
+  }
+  protected pickLegal(key: LegalKey): void {
+    this.legalKey.set(key);
+    this.legalMsg.set(null);
+    this.legalText.set(this.legalRows().find((r) => r.key === key)?.body ?? this.builtIn(key));
+  }
+  protected saveLegal(reset = false): void {
+    this.legalSaving.set(true);
+    const key = this.legalKey();
+    this.http.put<LegalRow | null>(`${environment.apiUrl}/legal/${key}`, { body: reset ? '' : this.legalText(), bodyEn: null, bodySq: null }).subscribe({
+      next: () => {
+        this.legalSaving.set(false);
+        this.legalMsg.set(reset ? 'Back to the standard text.' : 'Saved and translated. The shop shows it now ✓');
+        this.loadLegal();
+      },
+      error: () => {
+        this.legalSaving.set(false);
+        this.legalMsg.set('Could not save. Try again.');
+      },
+    });
   }
 
   protected patch(p: Partial<ShopSettings>): void {
