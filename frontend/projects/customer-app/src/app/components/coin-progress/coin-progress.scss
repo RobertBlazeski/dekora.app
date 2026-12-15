@@ -1,0 +1,157 @@
+:host {
+  display: block;
+}
+.cp {
+  margin: 12px 0 4px;
+  padding: 12px 14px 12px;
+  border-radius: 16px;
+  background: linear-gradient(135deg, #fbf1e0, #f6e6cf);
+  border: 1px solid #ecd6b3;
+  color: #5b3f1a;
+}
+.cp--done {
+  background: linear-gradient(135deg, #fbeedd, #f3dcc0);
+  border-color: #d9b47c;
+  box-shadow: 0 10px 22px -16px rgba(184, 146, 90, 0.9);
+}
+.cp-top {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.cp-coin {
+  display: inline-flex;
+}
+.cp-now {
+  flex: 1;
+  font-size: 14px;
+  b {
+    display: inline-block;
+    font-size: 18px;
+    color: #8e1330;
+    font-variant-numeric: tabular-nums;
+  }
+}
+.cp-goal {
+  font-size: 13px;
+  color: #8a6a3a;
+  font-weight: 600;
+}
+.cp-bar {
+  position: relative;
+  height: 10px;
+  margin: 10px 0 8px;
+  border-radius: 5px;
+  background: rgba(255, 253, 249, 0.85);
+  overflow: visible;
+}
+.cp-have,
+.cp-earn {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  transition:
+    width 0.9s cubic-bezier(0.2, 0.8, 0.2, 1),
+    left 0.9s cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+.cp-have {
+  left: 0;
+  border-radius: 5px 0 0 5px;
+  background: linear-gradient(90deg, #d9b47c, #b8925a);
+}
+.cp-earn {
+  border-radius: 0 5px 5px 0;
+  background: repeating-linear-gradient(-45deg, #8e1330 0 6px, #a8233f 6px 12px);
+  background-size: 34px 100%;
+  animation: cpStripes 1.2s linear infinite;
+}
+@keyframes cpStripes {
+  to {
+    background-position: 34px 0;
+  }
+}
+.cp-mark {
+  position: absolute;
+  top: -4px;
+  bottom: -4px;
+  width: 2px;
+  margin-left: -1px;
+  border-radius: 1px;
+  background: #5b3f1a;
+  opacity: 0.55;
+}
+.cp-line {
+  margin: 0;
+  font-size: 13.5px;
+  line-height: 1.45;
+}
+.cp-yay {
+  color: #b8925a;
+}
+.cp-sub {
+  margin: 4px 0 0;
+  font-size: 12.5px;
+  color: #8a6a3a;
+}
+.cp--guest {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  text-decoration: none;
+  color: #5b3f1a;
+  transition: transform 0.2s;
+  &:active {
+    transform: scale(0.98);
+  }
+}
+.cp-guest-t {
+  flex: 1;
+  min-width: 0;
+  b {
+    display: block;
+    font-size: 15px;
+    color: #8e1330;
+  }
+  small {
+    font-size: 13px;
+    line-height: 1.4;
+  }
+}
+.cp-arrow {
+  font-size: 24px;
+  color: #8e1330;
+}
+// Replays whenever the number changes.
+.cg-hop {
+  animation: cgHop 0.6s cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+@keyframes cgHop {
+  0% {
+    transform: translateY(0) rotate(0);
+  }
+  40% {
+    transform: translateY(-8px) rotate(-12deg);
+  }
+  100% {
+    transform: translateY(0) rotate(0);
+  }
+}
+.cg-tick {
+  animation: cgTick 0.5s cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+@keyframes cgTick {
+  0% {
+    transform: scale(1.35);
+    color: #b8925a;
+  }
+  100% {
+    transform: scale(1);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .cg-hop,
+  .cg-tick,
+  .cp-earn {
+    animation: none;
+  }
+}

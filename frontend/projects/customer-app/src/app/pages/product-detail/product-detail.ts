@@ -13,10 +13,12 @@ import {
   resolveLocalizedText,
   resolveProductName,
 } from '@dekora/shared';
-import { BottomSheet, Coin, EmText, Marquee, ProductCard, SaveHeart } from '@dekora/ui';
+import { BalloonPreview, BottomSheet, FreeDelivery, Coin, EmText, Marquee, ProductCard, RibbonPreview, SaveHeart } from '@dekora/ui';
 import { environment } from '../../../environments/environment';
 import { BusinessRulesApi } from '../../core/api/business-rules.api';
 import { ShopSettingsStore } from '../../core/shop-settings.store';
+import { QuickAddService } from '../../core/cart/quick-add.service';
+import { CoinProgress } from '../../components/coin-progress/coin-progress';
 import { SITE_URL, SeoService } from '../../core/seo.service';
 import { CategoriesApi } from '../../core/api/categories.api';
 import { ProductsApi } from '../../core/api/products.api';
@@ -44,7 +46,7 @@ const STAR_WORDS = ['', 'ui.pd.star1', 'ui.pd.star2', 'ui.pd.star3', 'ui.pd.star
 /** Product page (prototype Main.dc.html). */
 @Component({
   selector: 'app-product-detail',
-  imports: [TranslatePipe, RouterLink, Coin, EmText, Marquee, ProductCard, SaveHeart, BottomSheet],
+  imports: [TranslatePipe, RouterLink, Coin, EmText, Marquee, ProductCard, SaveHeart, BottomSheet, RibbonPreview, BalloonPreview, FreeDelivery, CoinProgress],
   templateUrl: './product-detail.html',
   styleUrl: './product-detail.scss',
 })
@@ -66,6 +68,7 @@ export class ProductDetail {
 
   protected readonly tints = TINTS;
   protected readonly shop = inject(ShopSettingsStore);
+  private readonly quickAdd = inject(QuickAddService);
   protected readonly reviewCoins = this.shop.reviewCoins;
   /** Personalisation price and limits from the owner's Storefront settings. */
   protected readonly personal = this.shop.personal;
@@ -554,28 +557,8 @@ export class ProductDetail {
     }
     if (this.addonBusy()) return;
     this.addonBusy.set(item.id);
-    this.productsApi.getById(item.id).subscribe({
-      next: (d) => {
-        const size = d.sizesEnabled ? d.sizes[0] : null;
-        const price = size ? size.discountedPrice ?? size.price : d.customSizeEnabled ? (d.customSizeUnitPrice ?? 0) + (d.customSizeBaseFee ?? 0) : d.discountedPrice ?? d.basePrice;
-        this.cart.addItem({
-          productId: d.id,
-          productName: resolveProductName(this.locale(), d),
-          imageUrl: d.images[0]?.url ?? null,
-          unitPrice: price,
-          quantity: 1,
-          selectedSize: size ? size.name : d.customSizeEnabled ? `Custom (1 x ${d.customSizeUnitLabel ?? ''})` : null,
-          selectedColors: d.colorGroups
-            .map((g) => ({ groupName: g.name, colorName: g.colors.find((c) => !c.soldOut)?.name ?? '' }))
-            .filter((c) => c.colorName),
-          customText: null,
-          selectedExtras: [],
-          extraCustomTexts: [],
-          customSizeQuantity: d.customSizeEnabled && !size ? 1 : null,
-          lettering: null,
-          letteringType: null,
-          cardMessage: null,
-        });
+    this.quickAdd.add(item.id).subscribe({
+      next: () => {
         wrapped.add(item.id);
         this.wrappedAddons.set(new Set(wrapped));
         this.addonBusy.set(null);

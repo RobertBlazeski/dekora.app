@@ -392,7 +392,9 @@
       "ribbonDefault": "Happy Valentine's, Ana",
       "demoName": "Ana",
       "freeNow": "Free until {{date}}",
-      "occCount": "{{n}} gifts"
+      "occCount": "{{n}} gifts",
+      "preferDmQ": "Prefer to order by message?",
+      "preferDmCta": "Message us on Instagram"
     },
     "shop": {
       "eyebrow": "Shop · {{n}} pieces",
@@ -787,6 +789,25 @@
       "left": "Add {{n}} ден more for free delivery",
       "done": "Free delivery on this order",
       "over": "Free delivery over {{n}} ден."
+    },
+    "cg": {
+      "afterDelivery": "coins after delivery",
+      "canUse": "You have {{n}} coins: use them for {{d}} ден off at checkout.",
+      "missing": "{{coins}} more coins to reach {{min}} ({{worth}} ден off). That's {{den}} ден more in your bag.",
+      "reached": "This order takes you to {{min}} coins: {{worth}} ден off your next gift.",
+      "thisOrder": "+{{n}} coins from this order, after delivery",
+      "guestTitle": "Earn {{n}} Dekora coins",
+      "guestSub": "+{{welcome}} for a new account and +{{n}} from this order. Sign in or create an account.",
+      "smallTitle": "Add something small",
+      "smallSub": "A little extra for them, and it can unlock free delivery or your coins.",
+      "unlockDelivery": "+ free delivery",
+      "unlockCoins": "reach {{n}} coins",
+      "add": "+ Add",
+      "cashOnly": "Cash only, paid on delivery.",
+      "celCoinsT": "{{n}} coins!",
+      "celCoinsS": "After delivery you'll have {{n}} coins, that's {{d}} ден off your next gift.",
+      "celDeliveryT": "Free delivery!",
+      "celDeliveryS": "Your order is over {{n}} ден, so delivery is on us."
     }
   }
 }
