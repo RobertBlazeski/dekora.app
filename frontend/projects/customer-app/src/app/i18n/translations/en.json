@@ -326,7 +326,7 @@
       "saved": "Saved",
       "soldOut": "Sold out",
       "bestseller": "Bestseller",
-      "freeUntil": "Free until 14 Feb",
+      "freeUntil": "Free until {{date}}",
       "starsOf5": "{{n}} out of 5 stars",
       "close": "Close"
     },
@@ -376,7 +376,7 @@
       "preferDm": "Prefer to order in DM? Message us",
       "ribbonDefault": "Happy Valentine's, Ana",
       "demoName": "Ana",
-      "freeNow": "Free until 14 February"
+      "freeNow": "Free until {{date}}"
     },
     "shop": {
       "eyebrow": "Shop · {{n}} pieces",
@@ -421,7 +421,7 @@
       "balloonPh": "Ana",
       "card": "Handwritten card",
       "free": "free",
-      "plus100": "+100 ден",
+      "plus100": "+{{n}} ден",
       "yourCard": "Your card",
       "cardPh": "To my favourite person…",
       "cardShort": "card",
@@ -583,7 +583,13 @@
       "errCity": "Which city should we send it to?",
       "errAddress": "Please add your street and number.",
       "errDate": "Please pick a day.",
-      "errWhere": "Choose Tetovo or another city."
+      "errWhere": "Choose Tetovo or another city.",
+      "promoHave": "Have a code?",
+      "promoLabel": "Promo code",
+      "promoApply": "Apply",
+      "promoChecking": "Checking…",
+      "promoBad": "That code doesn't work. Check the spelling and try again.",
+      "promoRemove": "Remove code"
     },
     "ok": {
       "order": "Order {{n}}",

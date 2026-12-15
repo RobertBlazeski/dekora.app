@@ -15,37 +15,85 @@
     <div class="body">
       @switch (section()) {
         @case ('delivery') {
-          <section class="ad-card pad ad-in-anim">
-            <p class="ad-h2">Delivery · <i>ELS Kargo</i></p>
-            @if (rules(); as r) {
-              <div class="facts">
-                <div class="fact"><span>One delivery fee for all cities</span><b>{{ r.deliveryFee }} ден</b></div>
-                <div class="fact"><span>Usual delivery time</span><b>3–7 days</b></div>
-                <div class="fact"><span>Tetovo</span><b>Pickup by phone arrangement · no fee</b></div>
-              </div>
-            }
-            <p class="ad-lab">Days</p>
-            <div class="days">
-              @for (d of days; track d.d) {
-                <div class="day" [class.day--off]="d.mode === 'No delivery'" [class.day--office]="d.mode === 'Office pickup'">
-                  <b>{{ d.d }}</b><small>{{ d.mode }}</small>
+          @if (shop(); as s) {
+            <section class="ad-card pad ad-in-anim">
+              <p class="ad-h2">Delivery · <i>ELS Kargo</i></p>
+              <div class="ad-field-row">
+                <div>
+                  <label class="ad-lab" for="fee">One delivery fee for every city</label>
+                  <span class="unit"><input id="fee" class="ad-in" type="number" min="0" step="10" [ngModel]="s.deliveryFee" (ngModelChange)="patch({ deliveryFee: num($event) })" /><span>ден</span></span>
                 </div>
-              }
-            </div>
-            <p class="note">Sunday is always "No delivery". Saturday preferred dates are collected from the customer's nearest ELS office. The checkout and the server both enforce these rules.</p>
-          </section>
-          <section class="ad-card pad ad-in-anim">
-            <p class="ad-h2">Dekora <i>coins</i></p>
-            @if (rules(); as r) {
-              <div class="facts">
-                <div class="fact"><span>Coins per 100 ден spent</span><b>{{ r.pointsEarnRate * 100 }}</b></div>
-                <div class="fact"><span>Value of 1 coin</span><b>{{ r.pointsRedemptionValue }} ден</b></div>
-                <div class="fact"><span>Minimum to spend</span><b>{{ r.pointsRedemptionMinimum }} coins</b></div>
+                <div>
+                  <label class="ad-lab" for="free-over">Free delivery over <small>optional</small></label>
+                  <span class="unit"><input id="free-over" class="ad-in" type="number" min="0" step="100" placeholder="Never free" [ngModel]="s.freeDeliveryOver" (ngModelChange)="patch({ freeDeliveryOver: $event ? num($event) : null })" /><span>ден</span></span>
+                </div>
               </div>
-              <p class="preview">A 2,000 ден order earns <b>{{ 2000 * r.pointsEarnRate }}</b> coins · {{ r.pointsRedemptionMinimum }} coins = <b>{{ r.pointsRedemptionMinimum * r.pointsRedemptionValue }} ден</b> off.</p>
-            }
-            <p class="note">These values come from the server configuration today. Editing them here (with closed dates and the free-delivery threshold) arrives with the shop-settings update.</p>
-          </section>
+              <div class="facts">
+                <div class="fact"><span>Tetovo</span><b>Pickup arranged by phone · no fee</b></div>
+              </div>
+
+              <p class="ad-lab">Days <small>tap a day to change it</small></p>
+              <div class="days">
+                @for (d of weekdayNames; track d; let i = $index) {
+                  <button type="button" class="day day--btn" [class.day--off]="s.weekdays[i] === 'none'" [class.day--office]="s.weekdays[i] === 'office'" (click)="cycleDay(i)">
+                    <b>{{ d }}</b><small>{{ dayLabel[s.weekdays[i]] }}</small>
+                  </button>
+                }
+                <div class="day day--off day--locked" title="Sunday is always closed">
+                  <b>Sun</b><small>No delivery 🔒</small>
+                </div>
+              </div>
+
+              <p class="ad-lab">Closed dates <small>holidays, days off; customers can't pick them</small></p>
+              <div class="closed">
+                @for (d of s.closedDates; track d) {
+                  <span class="cd cu-a">{{ closedLabel(d) }}<button type="button" (click)="removeClosed(d)" [attr.aria-label]="'Remove ' + d">×</button></span>
+                }
+                <span class="cd-add">
+                  <input class="ad-in" type="date" aria-label="Closed date" [ngModel]="newClosed()" (ngModelChange)="newClosed.set($event)" />
+                  <button type="button" class="ad-b ad-b--sm" [disabled]="!newClosed()" (click)="addClosed()">+ Add date</button>
+                </span>
+              </div>
+              <p class="note">Sunday is always "No delivery". Office pickup means the customer collects it from their nearest ELS office that day. Checkout and the server both follow these days.</p>
+            </section>
+
+            <section class="ad-card pad ad-in-anim">
+              <p class="ad-h2">Dekora <i>coins</i></p>
+              <div class="ad-field-row">
+                <div>
+                  <label class="ad-lab" for="c100">Coins per 100 ден spent</label>
+                  <input id="c100" class="ad-in" type="number" min="0" [ngModel]="s.coinsPer100Den" (ngModelChange)="patch({ coinsPer100Den: num($event) })" />
+                </div>
+                <div>
+                  <label class="ad-lab" for="cval">Value of 1 coin</label>
+                  <span class="unit"><input id="cval" class="ad-in" type="number" min="0" step="0.1" [ngModel]="s.coinValueDen" (ngModelChange)="patch({ coinValueDen: num($event) })" /><span>ден</span></span>
+                </div>
+                <div>
+                  <label class="ad-lab" for="cmin">Minimum to spend</label>
+                  <input id="cmin" class="ad-in" type="number" min="0" step="10" [ngModel]="s.coinsMinimumToSpend" (ngModelChange)="patch({ coinsMinimumToSpend: num($event) })" />
+                </div>
+                <div>
+                  <label class="ad-lab" for="crev">Coins for a review</label>
+                  <input id="crev" class="ad-in" type="number" min="0" [ngModel]="s.coinsForReview" (ngModelChange)="patch({ coinsForReview: num($event) })" />
+                </div>
+              </div>
+              <p class="preview">
+                A 2 000 ден order earns <b>{{ (2000 * s.coinsPer100Den) / 100 }}</b> coins · {{ s.coinsMinimumToSpend }} coins =
+                <b>{{ s.coinsMinimumToSpend * s.coinValueDen }} ден</b> off · a review gives <b>+{{ s.coinsForReview }}</b> once you approve it.
+              </p>
+            </section>
+
+            <div class="save-row" [class.save-row--on]="dirty() || savedFlash() || saveError()">
+              @if (saveError(); as e) {
+                <span class="save-err">{{ e }}</span>
+              } @else {
+                <span>{{ savedFlash() ? 'Saved. The shop uses it now.' : 'You have unsaved changes' }}</span>
+              }
+              <button type="button" class="ad-b ad-b--primary" [disabled]="saving() || !dirty()" (click)="saveShop()">{{ saving() ? 'Saving…' : savedFlash() ? 'Saved ✓' : 'Save changes' }}</button>
+            </div>
+          } @else {
+            <section class="ad-card pad"><p class="ad-muted">Loading…</p></section>
+          }
         }
         @case ('alerts') {
           <div class="embed ad-in-anim"><app-notifications /></div>

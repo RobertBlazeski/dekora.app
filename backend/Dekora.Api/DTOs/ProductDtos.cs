@@ -22,7 +22,8 @@ public record ProductListItemDto(
     bool SoldOut,
     bool IsTrending,
     bool IsFeatured,
-    string? PrimaryImageUrl);
+    string? PrimaryImageUrl,
+    int? TrendingOrder = null);
 
 public record ProductDetailDto(
     Guid Id,

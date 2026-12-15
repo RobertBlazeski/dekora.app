@@ -1,321 +1,524 @@
-<div class="page-header">
-  <h1>Homepage</h1>
+<div class="ad-page sf">
+  <header class="sf-head">
+    <div>
+      <h1 class="ad-h1">Store<i>front</i></h1>
+      <p class="ad-muted">What customers see on the home page. Edit on the left; the phone on the right shows it as you type.</p>
+    </div>
+    <div class="sf-head-acts">
+      <a class="ad-b" [href]="shopUrl" target="_blank" rel="noopener">Open the shop ↗</a>
+    </div>
+  </header>
+
+  @if (error(); as e) {
+    <p class="ad-card sf-err">{{ e }}</p>
+  }
+
+  @if (loaded() && settings(); as s) {
+    <div class="sf-grid">
+      <div class="sf-edit">
+        <!-- ============ 1 · Sale ============ -->
+        <section id="sec-sale" class="ad-card sec ad-in-anim" [class.sec--on]="focus() === 'sale'" (focusin)="focus.set('sale')" (mouseenter)="focus.set('sale')">
+          <div class="sec-head">
+            <span class="sec-n">1</span>
+            <div class="sec-t">
+              <h2>Sale <i>&amp; countdown</i></h2>
+              <p>Lowers prices on the categories you choose, between two dates. A product that already has a better sale price keeps it, never both.</p>
+            </div>
+            <button type="button" class="ad-switch ad-switch--lg" [class.on]="s.saleEnabled" role="switch" [attr.aria-checked]="s.saleEnabled" aria-label="Sale is on" (click)="patchSettings({ saleEnabled: !s.saleEnabled })"></button>
+          </div>
+
+          <div class="state state--{{ saleState() }}">
+            @switch (saleState()) {
+              @case ('off') { <span class="dot"></span>Off. Switch it on to start a sale. }
+              @case ('scheduled') { <span class="dot"></span>Starts {{ s.saleStartsAt | date: 'EEE d MMM' }} · in {{ left(s.saleStartsAt) }} }
+              @case ('live') { <span class="dot dot--pulse"></span>Live in the shop now{{ s.saleEndsAt ? ' · ends in ' + left(s.saleEndsAt) : '' }} }
+              @case ('ended') { <span class="dot"></span>Ended {{ s.saleEndsAt | date: 'd MMM' }}. Pick new dates to run it again. }
+            }
+          </div>
+
+          <div class="sec-body" [class.sec-body--dim]="!s.saleEnabled">
+            <label class="ad-lab" for="sale-name">Sale name <small>shown in the top strip</small></label>
+            <input id="sale-name" class="ad-in" placeholder="e.g. Попуст за вљубените" [ngModel]="s.saleName" (ngModelChange)="patchSettings({ saleName: $event })" />
+            @if (s.saleNameEn || s.saleNameSq) {
+              <details class="tr">
+                <summary>EN · {{ s.saleNameEn || '…' }} &nbsp;·&nbsp; AL · {{ s.saleNameSq || '…' }} <span class="tr-edit">edit</span></summary>
+                <div class="ad-field-row">
+                  <div><label class="ad-lab" for="sale-en">English</label><input id="sale-en" class="ad-in" [ngModel]="s.saleNameEn" (ngModelChange)="patchSettings({ saleNameEn: $event })" /></div>
+                  <div><label class="ad-lab" for="sale-sq">Albanian</label><input id="sale-sq" class="ad-in" [ngModel]="s.saleNameSq" (ngModelChange)="patchSettings({ saleNameSq: $event })" /></div>
+                </div>
+              </details>
+            } @else {
+              <p class="tr-note">English and Albanian are translated when you save.</p>
+            }
+
+            <span class="ad-lab">Discount</span>
+            <div class="ad-chips">
+              @for (p of salePercents; track p) {
+                <button type="button" class="ad-chip" [class.ad-chip--on]="s.salePercent === p" (click)="patchSettings({ salePercent: p })">−{{ p }}%</button>
+              }
+              <span class="pct-in">
+                <input class="ad-in" type="number" min="1" max="90" aria-label="Other discount" [ngModel]="s.salePercent" (ngModelChange)="patchSettings({ salePercent: num($event, 0, 90) })" />%
+              </span>
+            </div>
+
+            <div class="ad-field-row">
+              <div>
+                <label class="ad-lab" for="sale-start">Starts <small>empty = now</small></label>
+                <input id="sale-start" class="ad-in" type="date" [ngModel]="dateValue(s.saleStartsAt)" (ngModelChange)="setSaleStart($event)" />
+              </div>
+              <div>
+                <label class="ad-lab" for="sale-end">Ends <small>last day included</small></label>
+                <input id="sale-end" class="ad-in" type="date" [ngModel]="dateValue(s.saleEndsAt)" (ngModelChange)="setSaleEnd($event)" />
+              </div>
+            </div>
+            <div class="ad-chips presets">
+              @for (p of endPresets(); track p.label) {
+                <button type="button" class="ad-chip ad-chip--light" [class.ad-chip--on]="dateValue(s.saleEndsAt) === p.value" (click)="setSaleEnd(p.value)">{{ p.label }}</button>
+              }
+            </div>
+
+            <span class="ad-lab">Applies to <small>{{ saleCount() }} product{{ saleCount() === 1 ? '' : 's' }}</small></span>
+            <div class="ad-chips">
+              <button type="button" class="ad-chip" [class.ad-chip--on]="s.saleCategories.length === 0" (click)="patchSettings({ saleCategories: [] })">Everything</button>
+              @for (c of categories(); track c.id) {
+                <button type="button" class="ad-chip" [class.ad-chip--on]="s.saleCategories.includes(c.name)" (click)="toggleSaleCategory(c.name)">{{ c.name }}</button>
+              }
+            </div>
+
+            @if (s.saleEnabled && !s.saleEndsAt) {
+              <p class="note">Add an end date to show a countdown. Without one the sale runs until you switch it off.</p>
+            }
+            @if (saleExample(); as ex) {
+              <p class="example">
+                e.g. <b>{{ ex.name }}</b>: <s>{{ den(ex.was) }} ден</s> → <b class="burg">{{ den(ex.now) }} ден</b>
+              </p>
+            }
+          </div>
+
+          <div class="promo">
+            <div class="promo-head">
+              <span class="promo-ic" aria-hidden="true">%</span>
+              <div>
+                <b>Promo code</b>
+                <small>Extra % off at checkout for people who have the code, e.g. from an Instagram story. Works with or without the sale.</small>
+              </div>
+              <button type="button" class="ad-switch" [class.on]="s.promoEnabled" role="switch" [attr.aria-checked]="s.promoEnabled" aria-label="Promo code on" (click)="patchSettings({ promoEnabled: !s.promoEnabled })"></button>
+            </div>
+            @if (s.promoEnabled) {
+              <div class="ad-field-row cu-a">
+                <div>
+                  <label class="ad-lab" for="promo-code">Code</label>
+                  <input id="promo-code" class="ad-in code-in" placeholder="DEKORA10" maxlength="24" [ngModel]="s.promoCode" (ngModelChange)="patchSettings({ promoCode: ($event || '').toUpperCase().replace(' ', '') })" />
+                </div>
+                <div>
+                  <span class="ad-lab">Gives</span>
+                  <div class="ad-chips">
+                    @for (p of [5, 10, 15]; track p) {
+                      <button type="button" class="ad-chip" [class.ad-chip--on]="s.promoPercent === p" (click)="patchSettings({ promoPercent: p })">−{{ p }}%</button>
+                    }
+                    <span class="pct-in"><input class="ad-in" type="number" min="1" max="90" aria-label="Other promo discount" [ngModel]="s.promoPercent" (ngModelChange)="patchSettings({ promoPercent: num($event, 0, 90) })" />%</span>
+                  </div>
+                </div>
+              </div>
+              @if (s.promoCode) {
+                <p class="example">Customers type <b class="code">{{ s.promoCode }}</b> at checkout and get <b class="burg">{{ s.promoPercent }}% off</b> the products.</p>
+              }
+            }
+          </div>
+        </section>
+
+        <!-- ============ 2 · Personalisation ============ -->
+        <section id="sec-personal" class="ad-card sec ad-in-anim" style="animation-delay: 60ms" [class.sec--on]="focus() === 'personal'" (focusin)="focus.set('personal')" (mouseenter)="focus.set('personal')">
+          <div class="sec-head">
+            <span class="sec-n">2</span>
+            <div class="sec-t">
+              <h2>Personalisation <i>price</i></h2>
+              <p>Lettering on the ribbon or balloon, and the handwritten card.</p>
+            </div>
+            <span class="badge" [class.badge--free]="personalFree()">{{ personalFree() ? 'Free now' : '+' + den(s.personalisationPrice) + ' ден' }}</span>
+          </div>
+          <div class="ad-field-row">
+            <div>
+              <label class="ad-lab" for="free-until">Free until <small>this day included</small></label>
+              <input id="free-until" class="ad-in" type="date" [ngModel]="s.personalisationFreeUntil ?? ''" (ngModelChange)="patchSettings({ personalisationFreeUntil: $event || null })" />
+            </div>
+            <div>
+              <label class="ad-lab" for="p-price">Then costs</label>
+              <span class="unit-in"><input id="p-price" class="ad-in" type="number" min="0" step="10" [ngModel]="s.personalisationPrice" (ngModelChange)="patchSettings({ personalisationPrice: num($event) })" /><span>ден</span></span>
+            </div>
+          </div>
+          <div class="ad-chips presets">
+            <button type="button" class="ad-chip ad-chip--light" [class.ad-chip--on]="s.personalisationFreeUntil === endPresets()[0].value" (click)="patchSettings({ personalisationFreeUntil: endPresets()[0].value })">Free until Valentine's</button>
+            <button type="button" class="ad-chip ad-chip--light" [class.ad-chip--on]="!s.personalisationFreeUntil" (click)="patchSettings({ personalisationFreeUntil: null })">Charge from now</button>
+          </div>
+          <div class="ad-field-row">
+            <div>
+              <span class="ad-lab">Max letters on a ribbon</span>
+              <div class="stepper">
+                <button type="button" aria-label="Fewer" (click)="patchSettings({ ribbonMaxLetters: num(s.ribbonMaxLetters - 1, 1, 80) })">−</button>
+                <b>{{ s.ribbonMaxLetters }}</b>
+                <button type="button" aria-label="More" (click)="patchSettings({ ribbonMaxLetters: num(s.ribbonMaxLetters + 1, 1, 80) })">+</button>
+              </div>
+            </div>
+            <div>
+              <span class="ad-lab">Max letters on a balloon</span>
+              <div class="stepper">
+                <button type="button" aria-label="Fewer" (click)="patchSettings({ balloonMaxLetters: num(s.balloonMaxLetters - 1, 1, 80) })">−</button>
+                <b>{{ s.balloonMaxLetters }}</b>
+                <button type="button" aria-label="More" (click)="patchSettings({ balloonMaxLetters: num(s.balloonMaxLetters + 1, 1, 80) })">+</button>
+              </div>
+            </div>
+          </div>
+          <div class="says">
+            Customers see:
+            @if (personalFree()) {
+              <s>{{ den(s.personalisationPrice) }} ден</s> <b class="burg">Free until {{ s.personalisationFreeUntil | date: 'd MMM' }}</b>
+            } @else {
+              <b class="burg">+{{ den(s.personalisationPrice) }} ден</b> for lettering, and the same for a card
+            }
+          </div>
+        </section>
+
+        <!-- ============ 3 · Top strip ============ -->
+        <section id="sec-strip" class="ad-card sec ad-in-anim" style="animation-delay: 120ms" [class.sec--on]="focus() === 'strip'" (focusin)="focus.set('strip')" (mouseenter)="focus.set('strip')">
+          <div class="sec-head">
+            <span class="sec-n">3</span>
+            <div class="sec-t">
+              <h2>Top <i>strip</i></h2>
+              <p>The thin burgundy line above the menu on every page, with a live countdown.</p>
+            </div>
+            <button type="button" class="ad-switch ad-switch--lg" [class.on]="banner().promoOn" role="switch" [attr.aria-checked]="banner().promoOn" aria-label="Top strip on" (click)="patchBanner({ promoOn: !banner().promoOn })"></button>
+          </div>
+          @if (saleLive()) {
+            <p class="note">While the sale is live, the strip shows the sale and its countdown. Your message comes back when it ends.</p>
+          }
+          <div class="sec-body" [class.sec-body--dim]="!banner().promoOn">
+            <label class="ad-lab" for="strip-msg">Message <small>{{ banner().promoText.length }}/80</small></label>
+            <input id="strip-msg" class="ad-in" maxlength="80" placeholder="Нарачајте до петок за доставa за Денот на вљубените" [ngModel]="banner().promoText" (ngModelChange)="patchBanner({ promoText: $event })" />
+            <div class="ad-field-row">
+              <div>
+                <label class="ad-lab" for="strip-link">Opens when tapped</label>
+                <select id="strip-link" class="ad-in" [ngModel]="banner().promoLink" (ngModelChange)="patchBanner({ promoLink: $event })">
+                  <option value="">Nothing</option>
+                  @for (o of linkOptions(); track o.value) {
+                    <option [value]="o.value">{{ o.label }}</option>
+                  }
+                </select>
+              </div>
+              <div>
+                <label class="ad-lab" for="strip-end">Countdown ends</label>
+                <input id="strip-end" class="ad-in" type="datetime-local" [ngModel]="localDateTime(banner().promoEndsAt)" (ngModelChange)="setPromoEnd($event)" />
+              </div>
+            </div>
+            <div class="ad-chips presets">
+              <button type="button" class="ad-chip ad-chip--light" (click)="promoEndPreset('tonight')">Tonight 23:59</button>
+              <button type="button" class="ad-chip ad-chip--light" (click)="promoEndPreset('vday')">Last order day for Valentine's</button>
+              <button type="button" class="ad-chip ad-chip--light" [class.ad-chip--on]="!banner().promoEndsAt" (click)="patchBanner({ promoEndsAt: null })">Restart every 24 h</button>
+            </div>
+          </div>
+        </section>
+
+        <!-- ============ 4 · Banner ============ -->
+        <section id="sec-banner" class="ad-card sec ad-in-anim" style="animation-delay: 180ms" [class.sec--on]="focus() === 'banner'" (focusin)="focus.set('banner')" (mouseenter)="focus.set('banner')">
+          <div class="sec-head">
+            <span class="sec-n">4</span>
+            <div class="sec-t">
+              <h2>Home page <i>banner</i></h2>
+              <p>The big photo and headline people see first. Leave a text empty to use the standard Dekora wording.</p>
+            </div>
+          </div>
+          <div class="banner">
+            <div class="b-photo">
+              <img [src]="bannerImage()" alt="Banner photo" />
+              @if (uploading()) {
+                <span class="b-busy">Uploading…</span>
+              }
+              <div class="b-acts">
+                <label class="ad-b ad-b--sm b-change">
+                  Change photo
+                  <input type="file" accept="image/*" (change)="onPhoto($event)" hidden />
+                </label>
+                @if (banner().imageUrl) {
+                  <button type="button" class="ad-b ad-b--sm" (click)="patchBanner({ imageUrl: null })">Use the Valentine's photo</button>
+                }
+              </div>
+            </div>
+            <div class="b-fields">
+              <label class="ad-lab" for="b-title">Big headline <small>put *stars* around a word to make it italic</small></label>
+              <input id="b-title" class="ad-in" [placeholder]="defaults.title" [ngModel]="banner().title" (ngModelChange)="patchBanner({ title: $event })" />
+              <label class="ad-lab" for="b-sub">Small line under it <small>optional</small></label>
+              <input id="b-sub" class="ad-in" placeholder="Рачно завиткано во Тетово, доставено со ELS Kargo." [ngModel]="banner().sub" (ngModelChange)="patchBanner({ sub: $event })" />
+              <div class="ad-field-row">
+                <div>
+                  <label class="ad-lab" for="b-cta">Button text</label>
+                  <input id="b-cta" class="ad-in" [placeholder]="defaults.cta" [ngModel]="banner().cta" (ngModelChange)="patchBanner({ cta: $event })" />
+                </div>
+                <div>
+                  <label class="ad-lab" for="b-link">Button goes to</label>
+                  <select id="b-link" class="ad-in" [ngModel]="banner().ctaLink" (ngModelChange)="patchBanner({ ctaLink: $event })">
+                    @for (o of linkOptions(); track o.value) {
+                      <option [value]="o.value">{{ o.label }}</option>
+                    }
+                  </select>
+                </div>
+              </div>
+              <p class="note note--soft">Write in Macedonian. English and Albanian are translated automatically when you save.</p>
+            </div>
+          </div>
+        </section>
+
+        <!-- ============ 5 · Hero product ============ -->
+        <section id="sec-hero" class="ad-card sec ad-in-anim" style="animation-delay: 240ms" [class.sec--on]="focus() === 'hero'" (focusin)="focus.set('hero')" (mouseenter)="focus.set('hero')">
+          <div class="sec-head">
+            <span class="sec-n">5</span>
+            <div class="sec-t">
+              <h2>Hero <i>product</i></h2>
+              <p>The big “{{ defaults.heroLine }}” card under the banner. It uses the product's own photo and price.</p>
+            </div>
+          </div>
+          <div class="search">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#6E5F61" stroke-width="1.6" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="6.5" /><path d="M16 16l4 4" /></svg>
+            <input type="search" placeholder="Find a product" aria-label="Find a product" [ngModel]="heroSearch()" (ngModelChange)="heroSearch.set($event)" />
+          </div>
+          <div class="choices">
+            <button type="button" class="choice" [class.choice--on]="!banner().featuredId" (click)="patchBanner({ featuredId: null })">
+              <span class="ch-ph ch-ph--auto" aria-hidden="true">★</span>
+              <span class="ch-t"><b>Automatic</b><small>The first of your top picks</small></span>
+              <span class="radio"></span>
+            </button>
+            @for (p of heroChoices(); track p.id) {
+              <button type="button" class="choice" [class.choice--on]="banner().featuredId === p.id" (click)="patchBanner({ featuredId: p.id })">
+                <span class="ch-ph">@if (img(p.primaryImageUrl); as u) {<img [src]="u" alt="" loading="lazy" />}</span>
+                <span class="ch-t"><b>{{ p.name }}</b><small>from {{ den(price(p).now) }} ден{{ p.soldOut ? ' · sold out' : '' }}</small></span>
+                <span class="radio"></span>
+              </button>
+            }
+          </div>
+        </section>
+
+        <!-- ============ 6 · Top picks ============ -->
+        <section id="sec-picks" class="ad-card sec ad-in-anim" style="animation-delay: 300ms" [class.sec--on]="focus() === 'picks'" (focusin)="focus.set('picks')" (mouseenter)="focus.set('picks')">
+          <div class="sec-head">
+            <span class="sec-n">6</span>
+            <div class="sec-t">
+              <h2>Top <i>picks</i></h2>
+              <p>The moving row on the home page, in this order. Same as ★ in Products.</p>
+            </div>
+            <button type="button" class="ad-b ad-b--sm ad-b--primary" (click)="addPickOpen.set(!addPickOpen())">{{ addPickOpen() ? 'Done' : '+ Add' }}</button>
+          </div>
+          @if (addPickOpen()) {
+            <div class="addpick cu-a">
+              <div class="search">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#6E5F61" stroke-width="1.6" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="6.5" /><path d="M16 16l4 4" /></svg>
+                <input type="search" placeholder="Find a product to add" aria-label="Find a product to add" [ngModel]="pickSearch()" (ngModelChange)="pickSearch.set($event)" />
+              </div>
+              <div class="add-grid">
+                @for (p of pickCandidates(); track p.id) {
+                  <button type="button" class="add-tile" (click)="addPick(p.id)">
+                    <span class="at-ph">@if (img(p.primaryImageUrl); as u) {<img [src]="u" alt="" loading="lazy" />}<span class="at-plus">+</span></span>
+                    <span class="at-n">{{ p.name }}</span>
+                  </button>
+                } @empty {
+                  <p class="ad-muted">Every product is already a top pick.</p>
+                }
+              </div>
+            </div>
+          }
+          <ol class="picks">
+            @for (p of pickProducts(); track p.id; let i = $index; let first = $first; let last = $last) {
+              <li class="pick">
+                <span class="pk-n">{{ i + 1 }}</span>
+                <span class="pk-ph">@if (img(p.primaryImageUrl); as u) {<img [src]="u" alt="" loading="lazy" />}</span>
+                <span class="pk-t"><b>{{ p.name }}</b><small>{{ den(price(p).now) }} ден{{ p.soldOut ? ' · sold out' : '' }}</small></span>
+                <span class="pk-acts">
+                  <button type="button" aria-label="Move up" [disabled]="first" (click)="movePick(i, -1)">↑</button>
+                  <button type="button" aria-label="Move down" [disabled]="last" (click)="movePick(i, 1)">↓</button>
+                  <button type="button" class="pk-x" aria-label="Remove from top picks" (click)="removePick(p.id)">×</button>
+                </span>
+              </li>
+            } @empty {
+              <li class="ad-muted pk-empty">No top picks yet. Tap “+ Add” to choose some.</li>
+            }
+          </ol>
+        </section>
+
+        <!-- ============ 7 · Category photos ============ -->
+        <section id="sec-tiles" class="ad-card sec ad-in-anim" style="animation-delay: 360ms" [class.sec--on]="focus() === 'tiles'" (focusin)="focus.set('tiles')" (mouseenter)="focus.set('tiles')">
+          <div class="sec-head">
+            <span class="sec-n">7</span>
+            <div class="sec-t">
+              <h2>Category <i>photos</i></h2>
+              <p>Tap a tile to pick which product photo represents it. These save straight away.</p>
+            </div>
+          </div>
+          @for (group of [{ t: 'Shop by type', list: types() }, { t: 'Every occasion', list: occasions() }]; track group.t) {
+            <h3 class="grp">{{ group.t }}</h3>
+            <div class="tiles">
+              @for (c of group.list; track c.id) {
+                <div class="tile-w">
+                  <button type="button" class="tile" [class.tile--open]="tileOpen() === c.id" (click)="tileOpen.set(tileOpen() === c.id ? null : c.id)">
+                    @if (img(c.sampleImageUrl); as u) {
+                      <img [src]="u" alt="" loading="lazy" />
+                    } @else {
+                      <span class="tile-plain">Plain tile</span>
+                    }
+                    <span class="tile-l">{{ c.name }}</span>
+                    <span class="tile-edit">{{ c.sampleImageUrl ? 'Change' : 'Pick a photo' }}</span>
+                  </button>
+                </div>
+              }
+            </div>
+            @for (c of group.list; track c.id) {
+              @if (tileOpen() === c.id) {
+                <div class="tile-pick cu-a">
+                  <p><b>{{ c.name }}</b>: pick a photo from its products</p>
+                  <div class="tp-grid">
+                    @for (p of tileCandidates(c); track p.id) {
+                      <button type="button" class="tp" [class.tp--on]="img(p.primaryImageUrl) === img(c.sampleImageUrl)" (click)="pickTile(c, p)">
+                        <span class="tp-ph"><img [src]="img(p.primaryImageUrl)" alt="" loading="lazy" /></span>
+                        <span class="tp-n">{{ p.name }}</span>
+                      </button>
+                    } @empty {
+                      <p class="ad-muted">No products with a photo in “{{ c.name }}” yet.</p>
+                    }
+                  </div>
+                  <div class="tp-acts">
+                    @if (c.sampleImageUrl) {
+                      <button type="button" class="ad-b ad-b--sm" (click)="pickTile(c, null)">Use a plain tile</button>
+                    }
+                    <button type="button" class="ad-b ad-b--sm" (click)="tileOpen.set(null)">Close</button>
+                  </div>
+                </div>
+              }
+            }
+          }
+        </section>
+      </div>
+
+      <!-- ============ Live preview ============ -->
+      <aside class="sf-prev" [class.sf-prev--open]="previewOpen()" aria-label="Live preview of the home page">
+        <div class="prev-cap">
+          <span><span class="live-dot"></span>Live preview</span>
+          <button type="button" class="prev-close" (click)="previewOpen.set(false)" aria-label="Close preview">×</button>
+        </div>
+        <div class="phone">
+          <div class="screen">
+            @if (strip(); as st) {
+              <button type="button" class="p-strip hot" data-sec="strip" [class.glow]="focus() === 'strip' || (focus() === 'sale' && st.kind === 'sale')" (click)="goTo(st.kind === 'sale' ? 'sale' : 'strip')">
+                <span class="p-strip-t">{{ st.text }}</span>
+                @if (st.ends) {
+                  <span class="p-strip-c">{{ left(st.ends) }}</span>
+                }
+              </button>
+            }
+            <div class="p-bar">
+              <span class="p-burger" aria-hidden="true"><i></i><i></i><i></i></span>
+              <img src="brand/dekora_wordmark.png" alt="dekora" />
+              <span class="p-bag" aria-hidden="true"></span>
+            </div>
+
+            <button type="button" class="p-hero hot" data-sec="banner" [class.glow]="focus() === 'banner'" (click)="goTo('banner')">
+              <img [src]="bannerImage()" alt="" />
+              <span class="p-hero-card">
+                <span class="p-kick">{{ defaults.kicker }}</span>
+                <span class="p-title"><dk-em [text]="banner().title.trim() || defaults.title" /></span>
+                @if (banner().sub.trim()) {
+                  <span class="p-sub">{{ banner().sub }}</span>
+                }
+                <span class="p-ctas">
+                  <span class="p-cta">{{ banner().cta.trim() || defaults.cta }} →</span>
+                  <span class="p-dm" aria-hidden="true">✉</span>
+                </span>
+              </span>
+            </button>
+
+            @if (heroProduct(); as hp) {
+              <button type="button" class="p-one hot" data-sec="hero" [class.glow]="focus() === 'hero'" (click)="goTo('hero')">
+                <span class="p-one-ph">
+                  @if (img(hp.primaryImageUrl); as u) {<img [src]="u" alt="" />}
+                  @if (price(hp).was) {<span class="p-sale">−{{ settings()!.salePercent }}%</span>}
+                </span>
+                <span class="p-one-t">
+                  <small>{{ defaults.heroLine }}</small>
+                  <b>{{ hp.name }}</b>
+                  <span class="p-price">@if (price(hp).was; as w) {<s>{{ den(w) }}</s>} {{ den(price(hp).now) }} ден</span>
+                </span>
+              </button>
+            }
+
+            <button type="button" class="p-picks hot" data-sec="picks" [class.glow]="focus() === 'picks' || focus() === 'sale'" (click)="goTo('picks')">
+              <span class="p-h">Наш <i>избор</i></span>
+              <span class="p-row">
+                @for (p of pickProducts().slice(0, 6); track p.id) {
+                  <span class="p-card">
+                    <span class="p-card-ph">
+                      @if (img(p.primaryImageUrl); as u) {<img [src]="u" alt="" />}
+                      @if (price(p).was) {<span class="p-sale">−{{ settings()!.salePercent }}%</span>}
+                    </span>
+                    <span class="p-card-n">{{ p.name }}</span>
+                    <span class="p-price">@if (price(p).was; as w) {<s>{{ den(w) }}</s>} {{ den(price(p).now) }} ден</span>
+                  </span>
+                } @empty {
+                  <span class="p-empty">No top picks</span>
+                }
+              </span>
+            </button>
+
+            <button type="button" class="p-tiles hot" data-sec="tiles" [class.glow]="focus() === 'tiles'" (click)="goTo('tiles')">
+              <span class="p-h">Купи по <i>вид</i></span>
+              <span class="p-tgrid">
+                @for (c of categories().slice(0, 6); track c.id) {
+                  <span class="p-tile">
+                    @if (img(c.sampleImageUrl); as u) {<img [src]="u" alt="" />}
+                    <span>{{ c.name }}</span>
+                  </span>
+                }
+              </span>
+            </button>
+
+            <button type="button" class="p-personal hot" data-sec="personal" [class.glow]="focus() === 'personal'" (click)="goTo('personal')">
+              <span class="p-ribbon">Со љубов, Ана</span>
+              <span class="p-pn">
+                @if (personalFree()) {
+                  <s>{{ den(s.personalisationPrice) }} ден</s> Бесплатно до {{ s.personalisationFreeUntil | date: 'd.M' }}
+                } @else {
+                  +{{ den(s.personalisationPrice) }} ден за натпис
+                }
+              </span>
+            </button>
+          </div>
+        </div>
+        <p class="prev-hint">Tap any part of the phone to jump to it.</p>
+      </aside>
+    </div>
+
+    <button type="button" class="prev-fab" (click)="previewOpen.set(true)">
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true"><rect x="7" y="2.5" width="10" height="19" rx="2.5" /><path d="M11 18.5h2" /></svg>
+      Preview
+    </button>
+    @if (previewOpen()) {
+      <div class="ad-scrim prev-scrim" (click)="previewOpen.set(false)"></div>
+    }
+  } @else if (!error()) {
+    <div class="sf-skel">
+      <div class="ad-card sk"></div>
+      <div class="ad-card sk"></div>
+      <div class="ad-card sk"></div>
+    </div>
+  }
+
+  <!-- Save bar: appears as soon as something changes -->
+  <div class="savebar" [class.savebar--on]="dirty()" role="region" aria-label="Unsaved changes">
+    <span class="sb-t"><span class="sb-dot"></span>You have unsaved changes</span>
+    <button type="button" class="ad-b sb-undo" (click)="discard()" [disabled]="saving()">Undo</button>
+    <button type="button" class="ad-b ad-b--primary sb-save" (click)="save()" [disabled]="saving()">{{ saving() ? 'Saving…' : 'Save & publish' }}</button>
+  </div>
+
+  @if (toast(); as t) {
+    <div class="sf-toast cu-a" role="status">{{ t }}</div>
+  }
 </div>
 
-<section class="card">
-  <h2>Hero banner</h2>
-  <p class="hint">
-    Feature a real product instead of a stock photo — it shows the product's own photo with a
-    "from [price]" tag that links straight to it, which tends to convert far better than a
-    generic banner.
-  </p>
-
-  @if (content().featuredProduct; as featured) {
-    <div class="featured-product-card">
-      <span class="featured-thumb" [style.background-image]="resolveUrl(featured.primaryImageUrl) ? 'url(' + resolveUrl(featured.primaryImageUrl) + ')' : null"></span>
-      <div class="featured-info">
-        <strong>{{ featured.name }}</strong>
-        <span>From {{ featured.lowestPrice }} ден</span>
-      </div>
-      <button type="button" class="remove-featured-btn" (click)="clearFeaturedProduct()">Remove</button>
-    </div>
-  } @else {
-    <div class="featured-product-search">
-      <input
-        type="search"
-        placeholder="Search for a product to feature…"
-        [ngModel]="featuredProductSearch()"
-        (ngModelChange)="featuredProductSearch.set($event)"
-      />
-      @if (featuredProductResults().length > 0) {
-        <div class="search-dropdown">
-          @for (product of featuredProductResults(); track product.id) {
-            <button type="button" class="search-result" (click)="pickFeaturedProduct(product)">
-              <span class="result-thumb" [style.background-image]="resolveUrl(product.primaryImageUrl) ? 'url(' + resolveUrl(product.primaryImageUrl) + ')' : null"></span>
-              {{ product.name }} · {{ product.lowestPrice }} ден
-            </button>
-          }
-        </div>
-      }
-    </div>
-
-    <p class="hint">Or fall back to a custom photo instead:</p>
-    <div class="banner-image-field">
-      <app-image-upload [url]="content().bannerImageUrl" [aspectRatio]="4 / 3" (urlChange)="updateField('bannerImageUrl', $event)" />
-    </div>
-  }
-
-  <label>Headline</label>
-  <input type="text" [ngModel]="content().bannerTitle" (ngModelChange)="updateField('bannerTitle', $event)" />
-
-  <label>Supporting paragraph</label>
-  <textarea rows="2" [ngModel]="content().bannerSubtitle" (ngModelChange)="updateField('bannerSubtitle', $event)"></textarea>
-
-  <div class="cta-grid">
-    <div>
-      <label>Primary button label</label>
-      <input type="text" [ngModel]="content().bannerCtaLabel" (ngModelChange)="updateField('bannerCtaLabel', $event)" />
-    </div>
-    <div>
-      <label>Primary button link</label>
-      <input type="text" [ngModel]="content().bannerCtaLink" (ngModelChange)="updateField('bannerCtaLink', $event)" />
-    </div>
-  </div>
-
-  <button type="button" class="translations-toggle" (click)="showTranslations.set(!showTranslations())">
-    {{ showTranslations() ? '▾' : '▸' }} Translations (optional)
-  </button>
-  @if (showTranslations()) {
-    <div class="translation-grid">
-      <div>
-        <label>English headline</label>
-        <div class="field-with-translate">
-          <input type="text" placeholder="Falls back to the headline above" [ngModel]="content().bannerTitleEn" (ngModelChange)="updateField('bannerTitleEn', $event)" />
-          <app-translate-button [sourceText]="content().bannerTitle" targetLanguage="en" (translated)="updateField('bannerTitleEn', $event)" />
-        </div>
-      </div>
-      <div>
-        <label>Albanian headline</label>
-        <div class="field-with-translate">
-          <input type="text" placeholder="Falls back to the headline above" [ngModel]="content().bannerTitleSq" (ngModelChange)="updateField('bannerTitleSq', $event)" />
-          <app-translate-button [sourceText]="content().bannerTitle" targetLanguage="sq" (translated)="updateField('bannerTitleSq', $event)" />
-        </div>
-      </div>
-      <div>
-        <label>English supporting paragraph</label>
-        <div class="field-with-translate">
-          <textarea rows="2" placeholder="Falls back to the paragraph above" [ngModel]="content().bannerSubtitleEn" (ngModelChange)="updateField('bannerSubtitleEn', $event)"></textarea>
-          <app-translate-button [sourceText]="content().bannerSubtitle" targetLanguage="en" (translated)="updateField('bannerSubtitleEn', $event)" />
-        </div>
-      </div>
-      <div>
-        <label>Albanian supporting paragraph</label>
-        <div class="field-with-translate">
-          <textarea rows="2" placeholder="Falls back to the paragraph above" [ngModel]="content().bannerSubtitleSq" (ngModelChange)="updateField('bannerSubtitleSq', $event)"></textarea>
-          <app-translate-button [sourceText]="content().bannerSubtitle" targetLanguage="sq" (translated)="updateField('bannerSubtitleSq', $event)" />
-        </div>
-      </div>
-      <div>
-        <label>English button label</label>
-        <div class="field-with-translate">
-          <input type="text" placeholder="Falls back to the label above" [ngModel]="content().bannerCtaLabelEn" (ngModelChange)="updateField('bannerCtaLabelEn', $event)" />
-          <app-translate-button [sourceText]="content().bannerCtaLabel ?? ''" targetLanguage="en" (translated)="updateField('bannerCtaLabelEn', $event)" />
-        </div>
-      </div>
-      <div>
-        <label>Albanian button label</label>
-        <div class="field-with-translate">
-          <input type="text" placeholder="Falls back to the label above" [ngModel]="content().bannerCtaLabelSq" (ngModelChange)="updateField('bannerCtaLabelSq', $event)" />
-          <app-translate-button [sourceText]="content().bannerCtaLabel ?? ''" targetLanguage="sq" (translated)="updateField('bannerCtaLabelSq', $event)" />
-        </div>
-      </div>
-    </div>
-  }
-
-  <button type="button" class="save-btn" [disabled]="saving()" (click)="save()">
-    {{ saving() ? 'Saving…' : saved() ? 'Saved ✓' : 'Save banner' }}
-  </button>
-</section>
-
-<section class="card">
-  <div class="promo-header">
-    <h2>Promo banner</h2>
-    <label class="switch">
-      <input
-        type="checkbox"
-        [ngModel]="content().promoBannerEnabled"
-        (ngModelChange)="updateField('promoBannerEnabled', $event)"
-      />
-      <span class="switch-track"><span class="switch-thumb"></span></span>
-    </label>
-  </div>
-  <p class="hint">
-    A thin announcement strip shown above the header on every page — good for a time-limited
-    promotion, without touching the hero banner below.
-  </p>
-
-  @if (content().promoBannerEnabled) {
-    <label>Message</label>
-    <input
-      type="text"
-      placeholder="e.g. Free delivery this week only!"
-      [ngModel]="content().promoBannerText"
-      (ngModelChange)="updateField('promoBannerText', $event)"
-    />
-
-    <button type="button" class="translations-toggle" (click)="showTranslations.set(!showTranslations())">
-      {{ showTranslations() ? '▾' : '▸' }} Translations (optional)
-    </button>
-    @if (showTranslations()) {
-      <div class="translation-grid">
-        <div>
-          <label>English message</label>
-          <div class="field-with-translate">
-            <input type="text" placeholder="Falls back to the message above" [ngModel]="content().promoBannerTextEn" (ngModelChange)="updateField('promoBannerTextEn', $event)" />
-            <app-translate-button [sourceText]="content().promoBannerText ?? ''" targetLanguage="en" (translated)="updateField('promoBannerTextEn', $event)" />
-          </div>
-        </div>
-        <div>
-          <label>Albanian message</label>
-          <div class="field-with-translate">
-            <input type="text" placeholder="Falls back to the message above" [ngModel]="content().promoBannerTextSq" (ngModelChange)="updateField('promoBannerTextSq', $event)" />
-            <app-translate-button [sourceText]="content().promoBannerText ?? ''" targetLanguage="sq" (translated)="updateField('promoBannerTextSq', $event)" />
-          </div>
-        </div>
-      </div>
-    }
-
-    <label>Link (optional)</label>
-    <input
-      type="text"
-      placeholder="/shop"
-      [ngModel]="content().promoBannerLink"
-      (ngModelChange)="updateField('promoBannerLink', $event)"
-    />
-
-    <label>Countdown ends at (optional)</label>
-    <input
-      type="datetime-local"
-      [ngModel]="promoBannerEndsAtLocal"
-      (ngModelChange)="setPromoBannerEndsAtLocal($event)"
-    />
-    <p class="hint">
-      The banner always shows a live countdown. Leave this blank (or let it pass) and it counts down on a
-      rolling 24-hour cycle that restarts itself automatically — set a date here to override it with your own
-      deadline instead.
-    </p>
-  }
-
-  <button type="button" class="save-btn" [disabled]="saving()" (click)="save()">
-    {{ saving() ? 'Saving…' : saved() ? 'Saved ✓' : 'Save banner' }}
-  </button>
-</section>
-
-<section class="card">
-  <h2>Category tile photos</h2>
-  <p class="hint">
-    Each "shop by occasion" / "shop by type" tile on the homepage shows a real product photo — pick which
-    product represents each category here. A category with no pick yet just shows as a plain color tile
-    instead of guessing one for you.
-  </p>
-
-  <p class="hint category-tile-group-label">Occasion</p>
-  <div class="category-tile-grid">
-    @for (category of occasionCategories(); track category.id) {
-      <button type="button" class="cat-tile" [class.active]="activeCategoryTileId() === category.id" (click)="toggleCategoryTile(category.id)">
-        <span class="cat-tile-photo" [style.background-image]="resolveUrl(category.sampleImageUrl) ? 'url(' + resolveUrl(category.sampleImageUrl) + ')' : null">
-          @if (!category.sampleImageUrl) {
-            <span class="cat-tile-empty">No photo</span>
-          }
-        </span>
-        <span class="cat-tile-name">{{ category.name }}</span>
-      </button>
-    } @empty {
-      <p class="hint">No occasion categories yet.</p>
-    }
-  </div>
-
-  @if (typeCategories().length > 0) {
-    <p class="hint category-tile-group-label">Product type</p>
-    <div class="category-tile-grid">
-      @for (category of typeCategories(); track category.id) {
-        <button type="button" class="cat-tile" [class.active]="activeCategoryTileId() === category.id" (click)="toggleCategoryTile(category.id)">
-          <span class="cat-tile-photo" [style.background-image]="resolveUrl(category.sampleImageUrl) ? 'url(' + resolveUrl(category.sampleImageUrl) + ')' : null">
-            @if (!category.sampleImageUrl) {
-              <span class="cat-tile-empty">No photo</span>
-            }
-          </span>
-          <span class="cat-tile-name">{{ category.name }}</span>
-        </button>
-      }
-    </div>
-  }
-
-  @if (activeCategoryTile(); as activeCategory) {
-    <div class="cat-tile-picker">
-      <div class="cat-tile-picker-header">
-        <strong>Pick a photo for "{{ activeCategory.name }}"</strong>
-        @if (activeCategory.sampleImageUrl) {
-          <button type="button" class="remove-featured-btn" (click)="clearCategoryShowcase($event)">Remove photo</button>
-        }
-      </div>
-      <input
-        type="search"
-        class="search-input"
-        placeholder="Search this category's products…"
-        [ngModel]="categoryTileSearch()"
-        (ngModelChange)="categoryTileSearch.set($event)"
-      />
-      <div class="cat-tile-picker-grid">
-        @for (product of categoryTileCandidates(); track product.id) {
-          <button type="button" class="search-result" (click)="pickCategoryShowcase(product)">
-            <span class="result-thumb" [style.background-image]="resolveUrl(product.primaryImageUrl) ? 'url(' + resolveUrl(product.primaryImageUrl) + ')' : null"></span>
-            {{ product.name }}
-          </button>
-        } @empty {
-          <p class="hint">No products in this category yet.</p>
-        }
-      </div>
-    </div>
-  }
-</section>
-
-<section class="card">
-  <h2>Trending / featured picks</h2>
-  <p class="hint">
-    Trending products show in the "Trending now" carousel on the homepage and product pages. Featured is
-    saved for a future homepage section — safe to set now either way.
-  </p>
-
-  <div class="trending-filters">
-    <input type="search" class="search-input" placeholder="Search products…" [ngModel]="productSearch()" (ngModelChange)="productSearch.set($event)" />
-    <div class="chip-row">
-      <button type="button" class="chip" [class.active]="trendingCategoryFilter() === ''" (click)="trendingCategoryFilter.set('')">
-        All
-      </button>
-      @for (category of categories(); track category.id) {
-        <button
-          type="button"
-          class="chip"
-          [class.active]="trendingCategoryFilter() === category.name"
-          (click)="trendingCategoryFilter.set(category.name)"
-        >
-          {{ category.name }}
-        </button>
-      }
-    </div>
-  </div>
-
-  <div class="trending-grid">
-    @for (product of filteredProducts(); track product.id) {
-      <div
-        class="trend-tile"
-        [class.active]="activeTileId() === product.id"
-        (click)="toggleActiveTile(product.id)"
-        (keydown.enter)="toggleActiveTile(product.id)"
-        tabindex="0"
-        role="button"
-      >
-        <div class="trend-photo" [style.background-image]="resolveUrl(product.primaryImageUrl) ? 'url(' + resolveUrl(product.primaryImageUrl) + ')' : null">
-          @if (product.isTrending) {
-            <span class="trend-badge trending">★ Trending</span>
-          }
-          @if (product.isFeatured) {
-            <span class="trend-badge featured">✓ Featured</span>
-          }
-          <div class="trend-overlay">
-            <button type="button" [class.active]="product.isTrending" (click)="toggleTrending(product); $event.stopPropagation()">
-              {{ product.isTrending ? '✕ Remove trending' : '+ Add to trending' }}
-            </button>
-            <button type="button" [class.active]="product.isFeatured" (click)="toggleFeatured(product); $event.stopPropagation()">
-              {{ product.isFeatured ? '✕ Remove featured' : '+ Add to featured' }}
-            </button>
-          </div>
-        </div>
-        <p class="trend-name">{{ product.name }}</p>
-      </div>
-    } @empty {
-      <p class="hint">No products match that search/filter.</p>
-    }
-  </div>
-</section>
+@if (cropFile(); as f) {
+  <app-image-cropper [file]="f" [aspectRatio]="0.8" (cropped)="onCropped($event)" (cancelled)="cropFile.set(null)" />
+}

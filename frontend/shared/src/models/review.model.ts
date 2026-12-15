@@ -15,8 +15,13 @@ export interface Review {
   createdAt: string;
 }
 
+export type ReviewStatus = 'waiting' | 'approved' | 'hidden';
+
 export interface ReviewAdmin extends Review {
   productName: string;
+  status: ReviewStatus;
+  hasAccount: boolean;
+  coinsAwarded: boolean;
 }
 
 export interface RatingBreakdown {
@@ -28,4 +33,6 @@ export interface ReviewStats {
   totalReviews: number;
   averageRating: number;
   breakdown: RatingBreakdown[];
+  /** Reviews waiting for the owner's approval. */
+  waiting: number;
 }

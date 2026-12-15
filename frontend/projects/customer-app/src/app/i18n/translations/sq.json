@@ -326,7 +326,7 @@
       "saved": "E ruajtur",
       "soldOut": "E shitur",
       "bestseller": "Më e shitura",
-      "freeUntil": "Falas deri më 14 shkurt",
+      "freeUntil": "Falas deri më {{date}}",
       "starsOf5": "{{n}} nga 5 yje",
       "close": "Mbyll"
     },
@@ -376,7 +376,7 @@
       "preferDm": "Preferoni të porositni me mesazh? Na shkruani",
       "ribbonDefault": "Të dua, Ana",
       "demoName": "Ana",
-      "freeNow": "Falas deri më 14 shkurt"
+      "freeNow": "Falas deri më {{date}}"
     },
     "shop": {
       "eyebrow": "Dyqani · {{n}} artikuj",
@@ -421,7 +421,7 @@
       "balloonPh": "Ana",
       "card": "Kartolinë e shkruar me dorë",
       "free": "falas",
-      "plus100": "+100 ден",
+      "plus100": "+{{n}} ден",
       "yourCard": "Kartolina juaj",
       "cardPh": "Për personin tim të preferuar…",
       "cardShort": "kartolinë",
@@ -583,7 +583,13 @@
       "errCity": "Në cilin qytet ta dërgojmë?",
       "errAddress": "Shtoni rrugën dhe numrin.",
       "errDate": "Zgjidhni një ditë.",
-      "errWhere": "Zgjidhni Tetovën ose një qytet tjetër."
+      "errWhere": "Zgjidhni Tetovën ose një qytet tjetër.",
+      "promoHave": "Keni një kod?",
+      "promoLabel": "Kodi i zbritjes",
+      "promoApply": "Apliko",
+      "promoChecking": "Po kontrollojmë…",
+      "promoBad": "Ky kod nuk vlen. Kontrolloni drejtshkrimin dhe provoni sërish.",
+      "promoRemove": "Hiqe kodin"
     },
     "ok": {
       "order": "Porosia {{n}}",

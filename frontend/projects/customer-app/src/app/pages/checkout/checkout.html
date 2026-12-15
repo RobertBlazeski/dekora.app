@@ -164,7 +164,26 @@
         @for (i of cart.cartItems(); track i.id) {
           <div class="srow" [class.srow--out]="stock.unavailableLines().has(i.id)"><span class="sname">{{ i.productName }} × {{ i.quantity }}@if (stock.unavailableLines().has(i.id)) { <b class="out-tag">{{ 'ui.common.soldOut' | translate }}</b> }</span><span>{{ den(i.unitPrice * i.quantity) }} ден</span></div>
           @if (i.lettering) {
-            <div class="srow srow--sub"><span>{{ (i.letteringType === 'balloon' ? 'ui.co.balloonLettering' : 'ui.co.ribbonLettering') | translate }}</span><span class="burg">{{ 'ui.co.free' | translate }}</span></div>
+            <div class="srow srow--sub"><span>{{ (i.letteringType === 'balloon' ? 'ui.co.balloonLettering' : 'ui.co.ribbonLettering') | translate }}</span><span class="burg">{{ shop.personalFree() ? ('ui.co.free' | translate) : '+' + den(shop.personal().price) + ' ден' }}</span></div>
+          }
+        }
+        <!-- Promo code -->
+        @if (promo(); as pr) {
+          <div class="srow promo-line cu-a">
+            <span><span class="promo-code">{{ pr.code }}</span> −{{ pr.percent }}% <button type="button" class="promo-x" (click)="removePromo()" [attr.aria-label]="'ui.co.promoRemove' | translate">×</button></span>
+            <span class="burg">−{{ den(promoDiscount()) }} ден</span>
+          </div>
+        } @else if (shop.promoAvailable()) {
+          @if (!promoOpen()) {
+            <button type="button" class="promo-open" (click)="promoOpen.set(true)">{{ 'ui.co.promoHave' | translate }}</button>
+          } @else {
+            <form class="promo-form cu-a" (submit)="$event.preventDefault(); applyPromo()">
+              <input class="ck-in" type="text" autocapitalize="characters" autocomplete="off" [attr.aria-label]="'ui.co.promoLabel' | translate" [placeholder]="'ui.co.promoLabel' | translate" [value]="promoInput()" (input)="promoInput.set(val($event)); promoError.set(false)" />
+              <button type="submit" class="dk-btn dk-btn--outline" [disabled]="promoChecking() || !promoInput().trim()">{{ (promoChecking() ? 'ui.co.promoChecking' : 'ui.co.promoApply') | translate }}</button>
+            </form>
+            @if (promoError()) {
+              <p class="promo-err cu-a" role="alert">{{ 'ui.co.promoBad' | translate }}</p>
+            }
           }
         }
         <div class="srow"><span>{{ deliveryLabel() }}</span><span>{{ deliveryFee() ? den(deliveryFee()) + ' ден' : ('ui.co.free' | translate) }}</span></div>

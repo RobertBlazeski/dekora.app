@@ -9,9 +9,10 @@ import {
   resolveLocalizedText,
   resolveProductName,
 } from '@dekora/shared';
-import { BalloonPreview, Coin, EmText, Marquee, ProductCard, RibbonPreview, injectCountdown } from '@dekora/ui';
+import { BalloonPreview, Coin, EmText, Marquee, ProductCard, RibbonPreview, injectCountdown, splitLink } from '@dekora/ui';
 import { environment } from '../../../environments/environment';
 import { BusinessRulesApi } from '../../core/api/business-rules.api';
+import { ShopSettingsStore } from '../../core/shop-settings.store';
 import { CategoriesApi } from '../../core/api/categories.api';
 import { HomepageContentApi } from '../../core/api/homepage-content.api';
 import { ProductsApi } from '../../core/api/products.api';
@@ -56,6 +57,7 @@ export class Home {
   protected readonly coinValue = signal(0.6);
 
   protected readonly locale = this.translation.currentLocale;
+  protected readonly shop = inject(ShopSettingsStore);
 
   // ---------- Hero ----------
   protected readonly heroTitle = computed(() => {
@@ -72,6 +74,7 @@ export class Home {
     return c?.bannerCtaLabel ? resolveLocalizedText(this.locale(), c.bannerCtaLabel, c.bannerCtaLabelEn, c.bannerCtaLabelSq) : this.t('ui.home.heroCta');
   });
   protected readonly heroCtaLink = computed(() => this.localPath(this.content()?.bannerCtaLink?.trim() || '/shop'));
+  protected readonly ctaParts = computed(() => splitLink(this.heroCtaLink()));
   /** Storefront banner photo if the owner set one, else the Valentine's hero. */
   protected readonly heroImage = computed(() => this.img(this.content()?.bannerImageUrl ?? null) ?? 'brand/hero-valentine.jpg');
 

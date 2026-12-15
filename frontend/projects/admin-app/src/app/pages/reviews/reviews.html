@@ -1,5 +1,5 @@
 <div class="ad-page">
-  <app-people-tabs active="reviews" />
+  <app-people-tabs active="reviews" [waiting]="counts().waiting" />
 
   @if (stats(); as s) {
     <div class="ad-card summary">
@@ -7,7 +7,7 @@
         <span class="avg-n">{{ s.averageRating ? (s.averageRating | number: '1.1-1') : '—' }}</span>
         <span>
           <span class="stars">{{ starString(roundedAverage()) }}</span>
-          <small>{{ s.totalReviews }} review{{ s.totalReviews === 1 ? '' : 's' }}</small>
+          <small>{{ s.totalReviews }} review{{ s.totalReviews === 1 ? '' : 's' }} in the shop</small>
         </span>
       </div>
       <div class="bars">
@@ -22,37 +22,82 @@
           <button type="button" class="clear" (click)="setMinRating(0)">Showing {{ minRating() }} ★ only · show all</button>
         }
       </div>
+      @if (settings(); as st) {
+        <button type="button" class="auto" (click)="toggleAutoApprove()" role="switch" [attr.aria-checked]="st.autoApproveReviews">
+          <span class="auto-t">
+            <b>New reviews go live</b>
+            <small>{{ st.autoApproveReviews ? 'Straight away, without checking' : 'After you approve them (recommended)' }}</small>
+          </span>
+          <span class="ad-switch" [class.on]="st.autoApproveReviews" aria-hidden="true"></span>
+        </button>
+      }
     </div>
   }
 
+  <nav class="views" aria-label="Show reviews">
+    <button type="button" class="ad-tab" [class.ad-tab--on]="activeView() === 'waiting'" (click)="view.set('waiting')">
+      Waiting @if (counts().waiting) {<span class="vbadge">{{ counts().waiting }}</span>}
+    </button>
+    <button type="button" class="ad-tab" [class.ad-tab--on]="activeView() === 'approved'" (click)="view.set('approved')">In the shop · {{ counts().approved }}</button>
+    <button type="button" class="ad-tab" [class.ad-tab--on]="activeView() === 'hidden'" (click)="view.set('hidden')">Hidden · {{ counts().hidden }}</button>
+    <button type="button" class="ad-tab" [class.ad-tab--on]="activeView() === 'all'" (click)="view.set('all')">All · {{ counts().all }}</button>
+  </nav>
+
   <div class="cards">
     @for (r of filteredReviews(); track r.id; let i = $index) {
-      <article class="ad-card rv ad-in-anim" [style.animation-delay]="(i % 10) * 40 + 'ms'">
+      <article class="ad-card rv ad-in-anim" [class.rv--waiting]="r.status === 'waiting'" [class.rv--hidden]="r.status === 'hidden'" [style.animation-delay]="(i % 10) * 40 + 'ms'">
         <div class="rv-top">
           <span class="stars big">{{ starString(r.rating) }}</span>
-          <span class="date">{{ r.createdAt | date: 'd MMM y' }}</span>
+          <span class="st st--{{ r.status }}">{{ r.status === 'waiting' ? 'Waiting' : r.status === 'approved' ? 'In the shop' : 'Hidden' }}</span>
         </div>
         @if (r.text) {
           <p class="text">“{{ r.text }}”</p>
         } @else {
           <p class="text text--none">No text, just stars.</p>
         }
-        <p class="by"><b>{{ r.reviewerName }}</b> · {{ r.productName }}</p>
+        <p class="by"><b>{{ r.reviewerName }}</b> · {{ r.productName }} · <span class="date">{{ r.createdAt | date: 'd MMM y' }}</span></p>
+        @if (r.status === 'waiting' && r.hasAccount && !r.coinsAwarded) {
+          <p class="coins"><img src="brand/dekora-coin.svg" alt="" width="16" height="16" /> Approving gives them +{{ coinsForReview() }} coins</p>
+        }
         @if (confirmId() === r.id) {
           <div class="confirm cu-a">
-            <span>Delete this review by {{ r.reviewerName }}? It disappears from the shop.</span>
-            <button type="button" class="ad-b ad-b--primary ad-b--sm" [disabled]="deletingId() === r.id" (click)="delete(r)">{{ deletingId() === r.id ? 'Deleting…' : 'Delete' }}</button>
+            <span>Delete this review by {{ r.reviewerName }} for good?</span>
+            <button type="button" class="ad-b ad-b--primary ad-b--sm" [disabled]="busyId() === r.id" (click)="delete(r)">{{ busyId() === r.id ? 'Deleting…' : 'Delete' }}</button>
             <button type="button" class="ad-b ad-b--sm" (click)="confirmId.set(null)">Keep</button>
           </div>
         } @else {
           <div class="acts">
-            <span class="live">● Live in the shop</span>
-            <button type="button" class="ad-b ad-b--sm ad-b--danger" (click)="confirmId.set(r.id)">Delete</button>
+            @switch (r.status) {
+              @case ('waiting') {
+                <button type="button" class="ad-b ad-b--primary ad-b--sm" [disabled]="busyId() === r.id" (click)="setStatus(r, 'approved')">✓ Approve</button>
+                <button type="button" class="ad-b ad-b--sm" [disabled]="busyId() === r.id" (click)="setStatus(r, 'hidden')">Hide</button>
+              }
+              @case ('approved') {
+                <span class="live">● Live in the shop</span>
+                <button type="button" class="ad-b ad-b--sm" [disabled]="busyId() === r.id" (click)="setStatus(r, 'hidden')">Hide</button>
+              }
+              @case ('hidden') {
+                <button type="button" class="ad-b ad-b--outline ad-b--sm" [disabled]="busyId() === r.id" (click)="setStatus(r, 'approved')">Show it again</button>
+              }
+            }
+            <button type="button" class="trash" aria-label="Delete review" (click)="confirmId.set(r.id)">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3" /></svg>
+            </button>
           </div>
         }
       </article>
     } @empty {
-      <p class="none">No reviews {{ minRating() > 0 ? 'at this rating' : 'yet' }}.</p>
+      <p class="none">
+        @switch (activeView()) {
+          @case ('waiting') { Nothing waiting. You're all caught up ✓ }
+          @case ('hidden') { No hidden reviews. }
+          @default { No reviews {{ minRating() > 0 ? 'at this rating' : 'yet' }}. }
+        }
+      </p>
     }
   </div>
 </div>
+
+@if (toast(); as t) {
+  <div class="rv-toast cu-a" role="status">{{ t }}</div>
+}

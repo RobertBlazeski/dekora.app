@@ -952,3 +952,54 @@
     padding-bottom: 150px;
   }
 }
+
+// ---------- lettering choice ----------
+.let-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px;
+}
+.let {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  padding: 14px 10px 12px;
+  border-radius: 16px;
+  border: 1px solid #e8dcd2;
+  background: #fffdf9;
+  font-family: inherit;
+  color: #2b1e21;
+  cursor: pointer;
+  transition: border-color 0.2s, background 0.2s, transform 0.15s;
+  svg {
+    width: 100%;
+    max-width: 120px;
+    height: 56px;
+  }
+  b {
+    font-size: 14px;
+  }
+  small {
+    font-size: 12px;
+    color: #6e5f61;
+  }
+  &:active {
+    transform: scale(0.97);
+  }
+}
+.let--on {
+  border: 2px solid #8e1330;
+  background: #f8ede8;
+  padding: 13px 9px 11px;
+}
+.let-hint {
+  margin: 8px 0 0;
+  font-size: 13px;
+  color: #6e5f61;
+}
+@media (max-width: 520px) {
+  .let small {
+    display: none;
+  }
+}

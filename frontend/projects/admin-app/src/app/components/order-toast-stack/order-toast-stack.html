@@ -1,7 +1,7 @@
 @if (notifications.toastQueue().length > 0) {
   <div class="toast-stack" aria-live="polite">
     @for (order of notifications.toastQueue().slice(0, 3); track order.id; let i = $index) {
-      <div class="toast ad-in-anim" [style.animation-delay]="i * 80 + 'ms'" role="button" tabindex="0" (click)="open(order.id)" (keydown.enter)="open(order.id)">
+      <div class="ot ad-in-anim" [style.animation-delay]="i * 80 + 'ms'" role="button" tabindex="0" (click)="open(order.id)" (keydown.enter)="open(order.id)">
         <span class="dot ad-pulse"></span>
         <span class="body">
           <b>New order {{ order.orderNumber }}</b> · {{ order.customerName }} · {{ order.total }} ден

@@ -34,6 +34,7 @@ import { Locale, SUPPORTED_LOCALES } from '../../i18n/locale';
 import { TranslatePipe } from '../../i18n/translate.pipe';
 import { TranslationService } from '../../i18n/translation.service';
 import { INSTAGRAM_DM_URL } from '../../core/brand';
+import { ShopSettingsStore } from '../../core/shop-settings.store';
 
 /**
  * Site header (prototype Home.dc.html): sticky cream bar with menu + search, centred wordmark,
@@ -96,10 +97,20 @@ export class Header {
 
   /** Top strip from Storefront › promo banner. Counts to its end, or rolls every 24h. */
   private readonly content = signal<HomepageContent | null>(null);
+  private readonly shop = inject(ShopSettingsStore);
   protected readonly promo = computed(() => {
     const c = this.content();
-    if (!c?.promoBannerEnabled || !c.promoBannerText) return null;
     const locale = this.translation.currentLocale();
+    // A live shop-wide sale takes over the strip, counting down to its end.
+    const sale = this.shop.sale();
+    if (sale) {
+      return {
+        text: `${sale.name} · −${sale.percent}%`,
+        endsAt: sale.endsAt ?? c?.effectivePromoBannerEndsAt ?? null,
+        link: `/${locale}/shop`,
+      };
+    }
+    if (!c?.promoBannerEnabled || !c.promoBannerText) return null;
     const text = resolveLocalizedText(locale, c.promoBannerText, c.promoBannerTextEn, c.promoBannerTextSq);
     const raw = c.promoBannerLink?.trim();
     const link = !raw ? null : /^https?:\/\//i.test(raw) ? raw : `/${locale}${raw.startsWith('/') ? raw : '/' + raw}`;
