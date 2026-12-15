@@ -47,18 +47,79 @@
         </button>
         @if (open() === c.id) {
           <div class="detail cu-a">
-            <div class="d-info">
-              <p><span>Email</span><a [href]="'mailto:' + c.email">{{ c.email }}</a></p>
-              <p><span>Phone</span>{{ c.phone || '—' }}</p>
-              <p><span>Average order</span>{{ c.orderCount ? den(c.totalSpent / c.orderCount) + ' ден' : '—' }}</p>
+            <div class="d-top">
+              <div class="d-info">
+                <p><span>Email</span><a [href]="'mailto:' + c.email">{{ c.email }}</a></p>
+                <p><span>Phone</span>{{ c.phone || '—' }}</p>
+                <p><span>Average order</span>{{ c.orderCount ? den(c.totalSpent / c.orderCount) + ' ден' : '—' }}</p>
+              </div>
+              <div class="d-acts">
+                @if (c.phone) {
+                  <a class="ad-b ad-b--outline ad-b--sm" [href]="tel(c.phone)">Call</a>
+                }
+                <a class="ad-b ad-b--sm" [href]="'mailto:' + c.email">Email</a>
+                <a class="ad-b ad-b--primary ad-b--sm" routerLink="/orders" [queryParams]="{ new: 1 }">New order for them</a>
+              </div>
             </div>
-            <div class="d-acts">
-              @if (c.phone) {
-                <a class="ad-b ad-b--outline ad-b--sm" [href]="tel(c.phone)">Call</a>
-              }
-              <a class="ad-b ad-b--sm" [href]="'mailto:' + c.email">Email</a>
-              <a class="ad-b ad-b--primary ad-b--sm" routerLink="/orders" [queryParams]="{ new: 1 }">New order for them</a>
-            </div>
+
+            @if (detail(); as d) {
+              <div class="d-grid">
+                <section class="d-box">
+                  <p class="d-h">Orders <small>{{ d.orders.length }}</small></p>
+                  @for (o of d.orders.slice(0, 6); track o.id) {
+                    <a class="d-order" routerLink="/orders" [queryParams]="{ open: o.id }">
+                      <span class="do-t"><b>{{ o.orderNumber }}</b> · {{ o.firstItemName }}@if (o.itemCount > 1) { <small> +{{ o.itemCount - 1 }}</small>}<small class="do-date">{{ o.createdAt | date: 'd MMM y' }}</small></span>
+                      <span class="st st--{{ o.status }}">{{ statusLabel[o.status] || o.status }}</span>
+                      <span class="do-sum">{{ den(o.total) }} ден</span>
+                    </a>
+                  } @empty {
+                    <p class="d-none">No orders yet.</p>
+                  }
+                </section>
+
+                <section class="d-box d-coins">
+                  <p class="d-h">Dekora <i>coins</i></p>
+                  <div class="coin-now">
+                    <img src="brand/dekora-coin.svg" alt="" width="30" height="30" />
+                    <b>{{ d.points }}</b>
+                    @if (d.pendingCoins > 0) {
+                      <span class="coin-pend">+{{ d.pendingCoins }} after delivery</span>
+                    }
+                  </div>
+                  <div class="coin-form">
+                    <div class="ad-seg sign" role="group" aria-label="Add or remove">
+                      <button type="button" [class.on]="coinSign() === 1" (click)="coinSign.set(1)">+ Add</button>
+                      <button type="button" [class.on]="coinSign() === -1" (click)="coinSign.set(-1)">− Remove</button>
+                    </div>
+                    <div class="ad-chips quick">
+                      @for (q of quick; track q) {
+                        <button type="button" class="ad-chip" [class.ad-chip--on]="coinAmount() === q" (click)="coinAmount.set(q)">{{ coinSign() === 1 ? '+' : '−' }}{{ q }}</button>
+                      }
+                      <input class="ad-in amt" type="number" min="1" placeholder="Other" aria-label="Coins" [ngModel]="coinAmount()" (ngModelChange)="coinAmount.set($event ? +$event : null)" />
+                    </div>
+                    <input class="ad-in" placeholder="Reason (required), e.g. Sorry for the late delivery" maxlength="200" [ngModel]="coinReason()" (ngModelChange)="coinReason.set($event)" />
+                    <button type="button" class="ad-b ad-b--primary ad-b--sm" [disabled]="coinBusy()" (click)="applyCoins(c)">
+                      {{ coinBusy() ? 'Saving…' : (coinSign() === 1 ? 'Add ' : 'Remove ') + (coinAmount() || '') + ' coins' }}
+                    </button>
+                    @if (coinMsg(); as m) {
+                      <p class="coin-msg">{{ m }}</p>
+                    }
+                  </div>
+                  @if (d.coinHistory.length) {
+                    <ul class="coin-log">
+                      @for (h of d.coinHistory.slice(0, 5); track h.id) {
+                        <li>
+                          <b [class.neg]="h.amount < 0">{{ h.amount > 0 ? '+' : '' }}{{ h.amount }}</b>
+                          <span>{{ h.reason }}<small>{{ h.adminName }} · {{ h.createdAt | date: 'd MMM y' }}</small></span>
+                        </li>
+                      }
+                    </ul>
+                  }
+                </section>
+              </div>
+            } @else {
+              <p class="d-none">Loading…</p>
+            }
           </div>
         }
       </div>
