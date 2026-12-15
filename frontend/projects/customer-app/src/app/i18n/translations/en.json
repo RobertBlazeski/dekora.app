@@ -284,7 +284,9 @@
       "bag": "Bag",
       "categories": "Categories",
       "more": "More",
-      "searchShort": "Search gifts…"
+      "searchShort": "Search gifts…",
+      "byType": "By type",
+      "byOccasion": "By occasion"
     },
     "nav": {
       "shop": "Shop",
