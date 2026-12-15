@@ -8,7 +8,7 @@
 }
 .eyebrow {
   margin: 0 4px;
-  font-size: 11px;
+  font-size: 12px;
   letter-spacing: 0.16em;
   text-transform: uppercase;
   color: #6e5f61;
@@ -41,7 +41,7 @@
 }
 .coins-cap {
   margin: 0;
-  font-size: 11px;
+  font-size: 12px;
   letter-spacing: 0.14em;
   text-transform: uppercase;
   color: #f0c9bf;
@@ -54,7 +54,7 @@
 }
 .coins-worth {
   margin: 6px 0 0;
-  font-size: 14px;
+  font-size: 15px;
   color: #f3dcd5;
 }
 .cbar {
@@ -71,7 +71,7 @@
 }
 .coins-next {
   margin: 8px 0 0;
-  font-size: 12px;
+  font-size: 13px;
   color: #f3dcd5;
 }
 .on-way {
@@ -82,7 +82,7 @@
   padding: 6px 12px;
   border-radius: 999px;
   background: rgba(247, 241, 234, 0.14);
-  font-size: 12px;
+  font-size: 13px;
   b {
     color: #e9cb92;
   }
@@ -121,7 +121,7 @@
 }
 .ord-meta {
   margin: 2px 0 0;
-  font-size: 12px;
+  font-size: 13px;
   color: #6e5f61;
 }
 .tracker {
@@ -169,7 +169,7 @@
   border-color: #8e1330;
 }
 .tlab {
-  font-size: 11px;
+  font-size: 12px;
   color: #6e5f61;
   text-align: center;
 }
@@ -193,7 +193,7 @@
 }
 .w-sub {
   margin: 4px 0 8px;
-  font-size: 13px;
+  font-size: 14px;
 }
 .w-row {
   display: flex;
@@ -218,7 +218,7 @@
 .w-name {
   flex: 1;
   min-width: 0;
-  font-size: 14px;
+  font-size: 15px;
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -259,11 +259,11 @@
   gap: 10px;
 }
 .past-num {
-  font-size: 12px;
+  font-size: 13px;
   color: #6e5f61;
 }
 .pill {
-  font-size: 11px;
+  font-size: 12px;
   padding: 4px 9px;
   border-radius: 999px;
   background: #f3e3de;
@@ -309,18 +309,18 @@
     min-height: 34px;
     display: inline-flex;
     align-items: center;
-    font-size: 13px;
+    font-size: 14px;
     color: #8e1330;
   }
 }
 .past-total {
   margin: 6px 0 0;
-  font-size: 13px;
+  font-size: 14px;
   color: #6e5f61;
 }
 .redeem-note {
   margin: 14px 0 0;
-  font-size: 12px;
+  font-size: 13px;
   color: #6e5f61;
   display: flex;
   align-items: center;
@@ -362,7 +362,7 @@
     border: 1px solid #d6c6bc;
     background: #fffdf9;
     font-family: inherit;
-    font-size: 13px;
+    font-size: 14px;
     cursor: pointer;
     &.on {
       background: #8e1330;
@@ -379,14 +379,14 @@
   border: 1px solid #d6c6bc;
   background: transparent;
   font-family: inherit;
-  font-size: 14px;
+  font-size: 15px;
   color: #2b1e21;
   cursor: pointer;
 }
 .who {
   margin: 8px 0 0;
   text-align: center;
-  font-size: 12px;
+  font-size: 13px;
   color: #9c8e90;
 }
 

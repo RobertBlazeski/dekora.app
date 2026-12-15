@@ -8,8 +8,13 @@
         }
       </div>
       <div class="hero-fade"></div>
-      <svg class="hm-draw hero-ribbon" viewBox="0 0 362 120" fill="none" preserveAspectRatio="none" aria-hidden="true">
-        <path d="M-10 90 C60 20 110 110 170 60 C195 38 205 20 222 40 C236 58 212 72 200 58 C188 42 226 22 262 46 C300 70 340 50 372 40" stroke="#F7F1EA" stroke-width="2.2" stroke-linecap="round" opacity=".85" vector-effect="non-scaling-stroke" />
+      <!-- pathLength=900 makes the 900-unit draw-in cover the whole path at any width. -->
+      <svg class="hm-draw hero-ribbon hero-ribbon--phone" viewBox="0 0 362 120" fill="none" aria-hidden="true">
+        <path pathLength="900" d="M-10 90 C60 20 110 110 170 60 C195 38 205 20 222 40 C236 58 212 72 200 58 C188 42 226 22 262 46 C300 70 340 50 372 40" stroke="#F7F1EA" stroke-width="2.4" stroke-linecap="round" opacity=".9" />
+      </svg>
+      <svg class="hm-draw hero-ribbon hero-ribbon--desk" viewBox="0 0 1240 300" fill="none" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
+        <path pathLength="900" class="ribbon-soft" d="M-40 238 C170 70 330 290 560 168 C650 120 690 62 748 104 C800 142 742 186 708 152 C668 112 780 52 892 112 C1020 180 1140 132 1290 64" stroke="#F7F1EA" stroke-width="9" stroke-linecap="round" opacity=".16" />
+        <path pathLength="900" d="M-40 238 C170 70 330 290 560 168 C650 120 690 62 748 104 C800 142 742 186 708 152 C668 112 780 52 892 112 C1020 180 1140 132 1290 64" stroke="#F7F1EA" stroke-width="3.2" stroke-linecap="round" opacity=".92" />
       </svg>
       <div class="hero-copy hm-rise">
         <p class="hero-eyebrow">{{ 'ui.home.heroEyebrow' | translate }}</p>

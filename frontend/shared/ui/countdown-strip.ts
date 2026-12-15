@@ -41,7 +41,7 @@ import { injectCountdown } from './countdown';
     .strip {
       background: #8E1330; color: #F7F1EA; padding: 9px 14px;
       display: flex; align-items: center; justify-content: center; gap: 10px;
-      font-size: 12px; text-decoration: none; min-height: 40px; text-align: center;
+      font-size: 13px; text-decoration: none; min-height: 40px; text-align: center;
     }
     a.strip:hover { color: #F7F1EA; background: #7d102a; }
     .msg { min-width: 0; }

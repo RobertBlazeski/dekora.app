@@ -67,7 +67,7 @@
   border-radius: 9px;
   background: #8e1330;
   color: #f7f1ea;
-  font-size: 11px;
+  font-size: 12px;
   font-weight: 600;
   line-height: 18px;
   text-align: center;
@@ -126,7 +126,7 @@
 }
 .group {
   margin: 18px 0 6px;
-  font-size: 11px;
+  font-size: 12px;
   letter-spacing: 0.14em;
   text-transform: uppercase;
   color: #6e5f61;
@@ -175,7 +175,7 @@
   height: 42px;
   border-radius: 12px;
   font-family: inherit;
-  font-size: 14px;
+  font-size: 15px;
   cursor: pointer;
   background: #fffdf9;
   color: #2b1e21;
@@ -212,7 +212,7 @@
 .where {
   margin: 10px 0 0;
   text-align: center;
-  font-size: 12px;
+  font-size: 13px;
   color: #6e5f61;
 }
 
@@ -258,7 +258,7 @@
   border: 0;
   background: transparent;
   font-family: inherit;
-  font-size: 14px;
+  font-size: 15px;
   color: #8e1330;
   cursor: pointer;
 }
@@ -279,7 +279,7 @@
   background: #efe5db;
   color: #2b1e21;
   text-decoration: none;
-  font-size: 14px;
+  font-size: 15px;
   &:hover {
     color: #8e1330;
   }
@@ -326,14 +326,187 @@
   text-overflow: ellipsis;
 }
 .res-price {
-  font-size: 13px;
+  font-size: 14px;
   color: #6e5f61;
 }
 .none {
   padding: 14px 4px;
-  font-size: 14px;
+  font-size: 15px;
   color: #6e5f61;
 }
 .all {
   display: flex;
+}
+
+// ---------- Computer header (≥ 1024px): real navigation, no hamburger ----------
+.d-only {
+  display: none !important;
+}
+@media (min-width: 1024px) {
+  .m-only {
+    display: none !important;
+  }
+  .d-only {
+    display: flex !important;
+  }
+  .bar,
+  .sticky:not(.sticky--home) .bar {
+    padding: 14px 32px;
+    gap: 6px;
+    min-height: 76px;
+  }
+  .logo {
+    flex: none;
+    justify-content: flex-start;
+    margin-right: 22px;
+    img {
+      height: 34px;
+    }
+  }
+  .dnav {
+    flex: 1;
+    align-items: center;
+    gap: 2px;
+    min-width: 0;
+  }
+  .dlink {
+    position: relative;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    height: 44px;
+    padding: 0 14px;
+    border-radius: 999px;
+    font-size: 15px;
+    color: #2b1e21;
+    text-decoration: none;
+    white-space: nowrap;
+    transition: color 0.2s, background 0.2s;
+    &::after {
+      content: '';
+      position: absolute;
+      left: 14px;
+      right: 14px;
+      bottom: 8px;
+      height: 1.5px;
+      background: #8e1330;
+      transform: scaleX(0);
+      transform-origin: left;
+      transition: transform 0.35s cubic-bezier(0.2, 0.8, 0.2, 1);
+    }
+    &:hover {
+      color: #8e1330;
+    }
+    &:hover::after,
+    &.dlink--on::after {
+      transform: scaleX(1);
+    }
+  }
+  .dlink--on {
+    color: #8e1330;
+  }
+  .dlink--feature {
+    background: #8e1330;
+    color: #f7f1ea;
+    margin-right: 4px;
+    &::after {
+      display: none;
+    }
+    &:hover {
+      color: #f7f1ea;
+      background: #6b0e24;
+    }
+  }
+  .dlink--btn {
+    border: 0;
+    background: transparent;
+    font-family: inherit;
+    cursor: pointer;
+  }
+  .more {
+    position: relative;
+  }
+  .more-menu {
+    position: absolute;
+    top: 100%;
+    left: 0;
+    min-width: 220px;
+    padding: 8px;
+    border-radius: 18px;
+    background: #fffdf9;
+    border: 1px solid #e8dcd2;
+    box-shadow: 0 12px 26px rgba(43, 30, 33, 0.1);
+    display: flex;
+    flex-direction: column;
+    z-index: 40;
+    a {
+      padding: 10px 12px;
+      border-radius: 12px;
+      font-size: 15px;
+      color: #2b1e21;
+      text-decoration: none;
+      &:hover {
+        background: #f3e3de;
+        color: #8e1330;
+      }
+    }
+  }
+  .dsearch {
+    align-items: center;
+    gap: 8px;
+    height: 44px;
+    min-width: 200px;
+    padding: 0 16px;
+    margin-right: 8px;
+    border-radius: 999px;
+    border: 1px solid #d6c6bc;
+    background: #fffdf9;
+    color: #6e5f61;
+    font-family: inherit;
+    font-size: 15px;
+    cursor: pointer;
+    transition: border-color 0.2s, box-shadow 0.2s;
+    &:hover {
+      border-color: #8e1330;
+      box-shadow: 0 0 0 3px rgba(142, 19, 48, 0.08);
+    }
+  }
+  // Pills duplicate the nav on computers.
+  .pills {
+    display: none;
+  }
+  .sticky--home {
+    border-bottom: 1px solid #e4d7cd;
+  }
+}
+@media (min-width: 1024px) and (max-width: 1240px) {
+  .dsearch span {
+    display: none;
+  }
+  .dsearch {
+    min-width: 0;
+  }
+  .dlink {
+    padding: 0 10px;
+    font-size: 15px;
+  }
+}
+
+@media (min-width: 1024px) {
+  .dnav {
+    overflow: visible;
+  }
+  .more-sep {
+    height: 1px;
+    margin: 6px 8px;
+    background: #e8dcd2;
+  }
+}
+@media (min-width: 1024px) and (max-width: 1380px) {
+  .dsearch span {
+    display: none;
+  }
+  .dsearch {
+    min-width: 0;
+  }
 }
