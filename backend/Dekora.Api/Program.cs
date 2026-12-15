@@ -107,6 +107,7 @@ builder.Services.AddScoped<IJwtTokenService, JwtTokenService>();
 builder.Services.AddSingleton<IEmailSender, SmtpEmailSender>();
 builder.Services.AddHttpClient<ITelegramSender, TelegramSender>();
 builder.Services.AddHttpClient<Dekora.Api.Controllers.TranslationController>();
+builder.Services.AddHttpClient<ITextTranslator, TextTranslator>();
 builder.Services.AddScoped<INotificationSender, CompositeNotificationSender>();
 
 // Auth endpoints get a stricter rate limit than the rest of the API — they're the ones

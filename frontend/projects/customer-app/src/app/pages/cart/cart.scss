@@ -202,3 +202,38 @@
     border-radius: 26px;
   }
 }
+
+// Sold-out lines (re-checked against current stock)
+.out-banner {
+  margin-top: 14px;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+  padding: 14px;
+  border-radius: 16px;
+  background: #f3e3de;
+  color: #5a1a2a;
+  font-size: 14px;
+  span {
+    flex: 1 1 220px;
+  }
+}
+.line--out {
+  .ph img {
+    opacity: 0.45;
+    filter: saturate(0.6);
+  }
+  .name {
+    color: #6e5f61;
+  }
+}
+.out-tag {
+  display: inline-block;
+  margin: 4px 0 0;
+  padding: 3px 9px;
+  border-radius: 999px;
+  background: #2b1e21;
+  color: #f7f1ea;
+  font-size: 12px;
+}
