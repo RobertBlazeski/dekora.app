@@ -1,4 +1,5 @@
-import { Component, computed, inject, signal } from '@angular/core';
+import { Component, computed, effect, inject, signal } from '@angular/core';
+import { SeoService } from '../../core/seo.service';
 import { RouterLink } from '@angular/router';
 import { ContactInfo, FaqEntry, resolveLocalizedText } from '@dekora/shared';
 import { EmText } from '@dekora/ui';
@@ -30,6 +31,27 @@ export class Faq {
   constructor() {
     inject(FaqApi).getAll().subscribe({ next: (e) => this.entries.set(e), error: () => {} });
     inject(ContactInfoApi).get().subscribe({ next: (c) => this.contact.set(c), error: () => {} });
+    // FAQPage structured data lets Google show the questions right in the results.
+    const seo = inject(SeoService);
+    effect(() => {
+      const list = this.sorted();
+      seo.set({
+        title: this.translation.translate('ui.seo.faqTitle'),
+        description: this.translation.translate('ui.seo.faqDesc'),
+        path: 'faq',
+        jsonLd: list.length
+          ? {
+              '@context': 'https://schema.org',
+              '@type': 'FAQPage',
+              mainEntity: list.map((e) => ({
+                '@type': 'Question',
+                name: this.q(e),
+                acceptedAnswer: { '@type': 'Answer', text: this.a(e) },
+              })),
+            }
+          : undefined,
+      });
+    });
   }
 
   protected q(e: FaqEntry): string {

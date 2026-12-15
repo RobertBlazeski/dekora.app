@@ -60,6 +60,8 @@ export interface ProductListItem {
   isFeatured: boolean;
   primaryImageUrl: string | null;
   trendingOrder?: number | null;
+  /** Readable web address part, e.g. "buket-blagodaram". */
+  slug?: string | null;
 }
 
 export interface ProductDetail {
@@ -96,6 +98,7 @@ export interface ProductDetail {
   /** 'ribbon' | 'balloon' | 'none'; null = decided from the product's type. */
   letteringType: LetteringType | null;
   cardEnabled: boolean;
+  slug?: string | null;
 }
 
 export interface UpsertProductImageRequest {

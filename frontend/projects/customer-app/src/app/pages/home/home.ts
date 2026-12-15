@@ -1,4 +1,4 @@
-import { Component, computed, inject, signal } from '@angular/core';
+import { Component, computed, effect, inject, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import {
   Category,
@@ -13,6 +13,9 @@ import { BalloonPreview, Coin, EmText, Marquee, ProductCard, RibbonPreview, inje
 import { environment } from '../../../environments/environment';
 import { BusinessRulesApi } from '../../core/api/business-rules.api';
 import { ShopSettingsStore } from '../../core/shop-settings.store';
+import { SeoService } from '../../core/seo.service';
+import { ContactInfoApi } from '../../core/api/faq.api';
+import { ContactInfo } from '@dekora/shared';
 import { CategoriesApi } from '../../core/api/categories.api';
 import { HomepageContentApi } from '../../core/api/homepage-content.api';
 import { ProductsApi } from '../../core/api/products.api';
@@ -27,6 +30,19 @@ import { TranslationService } from '../../i18n/translation.service';
 /** Valentine's 2027: Friday 12 February is the last home-delivery day (14 Feb is a Sunday). */
 const VALENTINE_LAST_DELIVERY = '2027-02-12T00:00:00';
 const VALENTINE_BLOCK_FROM = '2026-12-01T00:00:00';
+
+type OccKind = 'love' | 'birthday' | 'anniversary' | 'thanks' | 'surprise' | 'mother' | 'graduation' | 'baby' | 'wedding' | 'flower';
+const OCC_MATCH: [OccKind, RegExp][] = [
+  ['love', /вљуб|valentin|love|dashuri/],
+  ['birthday', /роден|birthday|ditëlindj|ditelindj/],
+  ['anniversary', /годишнин|anniversar|përvjetor|pervjetor/],
+  ['wedding', /свадб|венчав|wedding|dasm/],
+  ['thanks', /благодар|thank|falemnder|faleminder/],
+  ['surprise', /без повод|just because|pa arsye|изненад|surprise/],
+  ['mother', /мајк|мама|mother|mom|nën|8 март|march/],
+  ['graduation', /матур|дипл|gradua|diplom/],
+  ['baby', /бебе|бебинa|baby|bebe|foshnj/],
+];
 
 const TINTS = ['#D9C3B8', '#E6D6CC', '#CFB5AA', '#EADDD3', '#D3BCB1', '#E2CFC6', '#CDB3A8', '#E9DCD3'];
 
@@ -85,6 +101,7 @@ export class Home {
       const full = this.allProducts().find((p) => p.id === f.id);
       return {
         id: f.id,
+        slug: full?.slug ?? null,
         name: resolveProductName(this.locale(), f),
         image: this.img(f.primaryImageUrl),
         price: f.lowestPrice,
@@ -93,13 +110,25 @@ export class Home {
     }
     const p = this.picks()[0];
     return p
-      ? { id: p.id, name: this.name(p), image: this.img(p.primaryImageUrl), price: p.lowestPrice, discount: p.isDiscounted ? p.discountPercent : null }
+      ? { id: p.id, slug: p.slug ?? null, name: this.name(p), image: this.img(p.primaryImageUrl), price: p.lowestPrice, discount: p.isDiscounted ? p.discountPercent : null }
       : null;
   });
 
   // ---------- Categories ----------
   protected readonly types = computed(() => this.categories().filter((c) => c.isProductType));
   protected readonly occasions = computed(() => this.categories().filter((c) => !c.isProductType));
+
+  /** Which drawing an occasion gets (matched on its MK/EN/AL name, so new ones still fit). */
+  protected occKind(c: Category): OccKind {
+    const hay = `${c.name} ${c.nameEn ?? ''} ${c.nameSq ?? ''}`.toLowerCase();
+    for (const [kind, re] of OCC_MATCH) if (re.test(hay)) return kind;
+    return 'flower';
+  }
+  protected readonly occCounts = computed(() => {
+    const m = new Map<string, number>();
+    for (const p of this.allProducts()) for (const c of p.categories) m.set(c, (m.get(c) ?? 0) + 1);
+    return m;
+  });
   /** First three types are the illustrated tiles; any others become burgundy tiles. */
   protected readonly typeTiles = computed(() => this.types().slice(0, 3));
   protected readonly typeExtra = computed(() => this.types().slice(3));
@@ -145,10 +174,26 @@ export class Home {
     const withPhoto = this.allProducts().filter((p) => p.primaryImageUrl);
     // Full rows only (3 per row on phones, 6 on computers) so the grid never looks broken.
     const n = withPhoto.length >= 6 ? 6 : withPhoto.length >= 3 ? 3 : 0;
-    return withPhoto.slice(0, n).map((p) => ({ id: p.id, src: this.img(p.primaryImageUrl), alt: this.name(p) }));
+    return withPhoto.slice(0, n).map((p) => ({ id: p.slug || p.id, src: this.img(p.primaryImageUrl), alt: this.name(p) }));
   });
 
+  private readonly contactInfo = signal<ContactInfo | null>(null);
+
   constructor() {
+    inject(ContactInfoApi).get().subscribe({ next: (c) => this.contactInfo.set(c), error: () => {} });
+    const seo = inject(SeoService);
+    effect(() => {
+      this.locale();
+      const c = this.contactInfo();
+      seo.set({
+        title: this.t('ui.seo.homeTitle'),
+        fullTitle: true,
+        description: this.t('ui.seo.homeDesc'),
+        path: '',
+        image: this.content()?.bannerImageUrl ? this.heroImage() : null,
+        jsonLd: [seo.storeLd(c?.phoneNumbers ?? [], c?.email ?? '', c?.instagramHandle ?? 'dekora.mk'), seo.websiteLd()],
+      });
+    });
     inject(HomepageContentApi).get().subscribe({ next: (c) => this.content.set(c), error: () => {} });
     this.productsApi.getTrending(12).subscribe({ next: (p) => this.picks.set(p), error: () => {} });
     this.productsApi.getAll().subscribe({ next: (p) => this.allProducts.set(p), error: () => {} });

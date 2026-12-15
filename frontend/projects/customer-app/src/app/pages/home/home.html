@@ -38,7 +38,7 @@
     <section class="sec sec--pad" appRevealOnScroll>
       <p class="dk-eyebrow eyebrow-in">{{ 'ui.home.oneEveryone' | translate }}</p>
       <div class="hp">
-        <a class="hp-photo" [routerLink]="link('product', hp.id)" [attr.aria-label]="hp.name">
+        <a class="hp-photo" [routerLink]="link('product', hp.slug || hp.id)" [attr.aria-label]="hp.name">
           @if (hp.image) {
             <img [src]="hp.image" [alt]="hp.name" loading="lazy" />
           }
@@ -57,7 +57,7 @@
             <span class="dk-tag">{{ 'ui.home.chipBalloon' | translate }}</span>
             <span class="dk-tag">{{ 'ui.home.chipCard' | translate }}</span>
           </div>
-          <a class="dk-btn dk-btn--block dk-btn--split hp-cta" [routerLink]="link('product', hp.id)">{{ 'ui.home.makeItTheirs' | translate }} <span aria-hidden="true">→</span></a>
+          <a class="dk-btn dk-btn--block dk-btn--split hp-cta" [routerLink]="link('product', hp.slug || hp.id)">{{ 'ui.home.makeItTheirs' | translate }} <span aria-hidden="true">→</span></a>
         </div>
       </div>
     </section>
@@ -75,7 +75,7 @@
           <dk-product-card
             variant="rail"
             [name]="name(p)"
-            [link]="link('product', p.id)"
+            [link]="link('product', p.slug || p.id)"
             [price]="price(p.lowestPrice)"
             [oldPrice]="oldPrice(p)"
             [imageUrl]="img(p.primaryImageUrl)"
@@ -155,13 +155,75 @@
       <h2 class="sec-title sec-title--in"><dk-em [text]="'ui.home.everyOccasion' | translate" /></h2>
       <div class="arches no-scrollbar">
         @for (o of occasions(); track o.id; let i = $index) {
-          <a class="arch" [routerLink]="link('shop')" [queryParams]="catQuery(o)">
-            <span class="arch-shape" [style.background]="tints[i % tints.length]">
-              @if (img(o.sampleImageUrl); as src) {
-                <img [src]="src" alt="" loading="lazy" />
+          @let kind = occKind(o);
+          <a class="arch arch--{{ kind }}" [routerLink]="link('shop')" [queryParams]="catQuery(o)" [style.--d]="i * 90 + 'ms'">
+            <span class="arch-shape">
+              <span class="arch-glow" aria-hidden="true"></span>
+              <svg class="occ-art" viewBox="0 0 120 120" fill="none" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                @switch (kind) {
+                  @case ('love') {
+                    <path class="ln" d="M60 92C40 78 24 64 24 47c0-10 8-18 18-18 8 0 14 5 18 12 4-7 10-12 18-12 10 0 18 8 18 18 0 17-16 31-36 45z" />
+                    <path class="ln ln--gold" d="M88 22c0 6-5 9-5 9s-5-3-5-9a5 5 0 0 1 10 0z" />
+                    <path class="ln ln--soft" d="M44 48c0-5 3-8 7-9" />
+                  }
+                  @case ('birthday') {
+                    <path class="ln" d="M28 92h64M32 92V66h56v26M32 74c6 5 12 5 18 0s12-5 18 0 14 5 20 0" />
+                    <path class="ln" d="M40 66V54h40v12" />
+                    <path class="ln ln--gold" d="M60 54V42M60 30c3 3 4 6 0 9-4-3-3-6 0-9z" />
+                    <path class="ln ln--soft" d="M24 40l3 3M96 38l-3 3M30 26l1 4M90 24l-1 4" />
+                  }
+                  @case ('anniversary') {
+                    <circle class="ln" cx="48" cy="68" r="20" />
+                    <circle class="ln ln--gold" cx="72" cy="68" r="20" />
+                    <path class="ln" d="M54 34l6-8 6 8-6 6z" />
+                    <path class="ln ln--soft" d="M60 40v6" />
+                  }
+                  @case ('wedding') {
+                    <circle class="ln" cx="48" cy="70" r="18" />
+                    <circle class="ln ln--gold" cx="72" cy="70" r="18" />
+                    <path class="ln" d="M60 26c-6 0-10 5-10 10 0 7 10 12 10 12s10-5 10-12c0-5-4-10-10-10z" />
+                  }
+                  @case ('thanks') {
+                    <rect class="ln" x="22" y="40" width="76" height="52" rx="6" />
+                    <path class="ln" d="M22 46l38 26 38-26" />
+                    <path class="ln ln--gold" d="M60 30c-3-6-12-5-12 2 0 6 12 12 12 12s12-6 12-12c0-7-9-8-12-2z" />
+                  }
+                  @case ('surprise') {
+                    <rect class="ln" x="28" y="54" width="64" height="40" rx="4" />
+                    <path class="ln" d="M24 44h72v10H24zM60 44v50" />
+                    <path class="ln ln--gold" d="M60 44c-8-14-24-12-20-2 3 6 20 2 20 2zM60 44c8-14 24-12 20-2-3 6-20 2-20 2z" />
+                    <path class="ln ln--soft" d="M22 26l4 4M98 24l-4 4M60 18v6" />
+                  }
+                  @case ('mother') {
+                    <path class="ln" d="M60 94V56" />
+                    <path class="ln" d="M60 56c-12 0-20-10-18-24 8 2 14 6 18 12 4-6 10-10 18-12 2 14-6 24-18 24z" />
+                    <path class="ln ln--gold" d="M60 76c-8-2-14-8-14-14M60 82c8-2 14-8 14-14" />
+                  }
+                  @case ('graduation') {
+                    <path class="ln" d="M16 48l44-18 44 18-44 18z" />
+                    <path class="ln" d="M34 56v18c8 8 44 8 52 0V56" />
+                    <path class="ln ln--gold" d="M96 52v22l-4 8h8l-4-8" />
+                  }
+                  @case ('baby') {
+                    <ellipse class="ln" cx="60" cy="48" rx="20" ry="24" />
+                    <path class="ln" d="M56 72l4 4 4-4" />
+                    <path class="ln ln--gold" d="M60 76c-6 8 6 12 0 20" />
+                    <path class="ln ln--soft" d="M52 38c2-4 5-6 8-6" />
+                  }
+                  @default {
+                    <path class="ln" d="M60 96V58" />
+                    <circle class="ln" cx="60" cy="44" r="10" />
+                    <path class="ln" d="M60 34c0-10 12-12 12-2M60 34c0-10-12-12-12-2M70 44c10 0 12 12 2 12M50 44c-10 0-12 12-2 12" />
+                    <path class="ln ln--gold" d="M60 80c-10 0-16-6-18-12 8 0 14 4 18 12z" />
+                  }
+                }
+              </svg>
+              @if (occCounts().get(o.name); as n) {
+                <span class="arch-count">{{ 'ui.home.occCount' | translate: { n: n } }}</span>
               }
             </span>
             <span class="arch-name">{{ catName(o) }}</span>
+            <span class="arch-line">{{ 'ui.occ.' + kind | translate }}</span>
           </a>
         }
       </div>

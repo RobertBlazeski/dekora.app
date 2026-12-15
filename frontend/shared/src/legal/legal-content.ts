@@ -1,4 +1,4 @@
-import { Locale } from '../../i18n/locale';
+type Locale = 'mk' | 'en' | 'sq';
 
 export interface LegalSection {
   heading: string;
@@ -517,3 +517,29 @@ export const REFUND_CONTENT: Record<Locale, LegalDoc> = {
     ],
   },
 };
+
+/**
+ * Owner-edited legal text format (Settings › Legal pages): first paragraph = intro, a line
+ * starting with "## " starts a section, blank lines separate paragraphs.
+ */
+export function legalToText(doc: LegalDoc): string {
+  const parts = [doc.intro];
+  for (const s of doc.sections) parts.push(`## ${s.heading}`, ...s.paragraphs);
+  return parts.join('\n\n');
+}
+
+export function parseLegalText(title: string, text: string): LegalDoc {
+  const blocks = text.replace(/\r/g, '').split(/\n\s*\n/).map((b) => b.trim()).filter(Boolean);
+  const doc: LegalDoc = { title, intro: '', sections: [] };
+  for (const b of blocks) {
+    if (b.startsWith('## ')) {
+      const [head, ...rest] = b.split('\n');
+      doc.sections.push({ heading: head.slice(3).trim(), paragraphs: rest.length ? [rest.join(' ').trim()] : [] });
+    } else if (doc.sections.length) {
+      doc.sections[doc.sections.length - 1].paragraphs.push(b.replace(/\n/g, ' '));
+    } else {
+      doc.intro = doc.intro ? `${doc.intro} ${b}` : b;
+    }
+  }
+  return doc;
+}

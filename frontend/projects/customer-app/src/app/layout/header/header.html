@@ -52,6 +52,23 @@
       <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="6.5" /><path d="M16 16l4 4" /></svg>
       <span>{{ 'ui.header.searchShort' | translate }}</span>
     </button>
+    <div class="dlang d-only" (mouseleave)="langOpen.set(false)">
+      <button type="button" class="dlang-btn" [attr.aria-expanded]="langOpen()" [attr.aria-label]="'ui.header.language' | translate" (click)="langOpen.set(!langOpen())">
+        <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><circle cx="12" cy="12" r="8.5" /><path d="M3.5 12h17M12 3.5c2.6 2.6 3.6 5.5 3.6 8.5s-1 5.9-3.6 8.5c-2.6-2.6-3.6-5.5-3.6-8.5s1-5.9 3.6-8.5z" /></svg>
+        {{ localeLabel[translation.currentLocale()] }}
+        <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" aria-hidden="true"><path d="M6 9l6 6 6-6" /></svg>
+      </button>
+      @if (langOpen()) {
+        <div class="dlang-menu cu-a">
+          @for (l of locales; track l) {
+            <button type="button" [class.on]="translation.currentLocale() === l" (click)="langOpen.set(false); switchLanguage(l)">
+              <b>{{ localeLabel[l] }}</b> {{ localeName[l] }}
+              @if (translation.currentLocale() === l) {<span aria-hidden="true">✓</span>}
+            </button>
+          }
+        </div>
+      }
+    </div>
     <a class="ib d-only" [routerLink]="link(auth.isLoggedIn() ? 'profile' : 'login')" [attr.aria-label]="(auth.isLoggedIn() ? 'ui.nav.account' : 'ui.nav.signIn') | translate">
       <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#2B1E21" stroke-width="1.5" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="8.5" r="3.8" /><path d="M4.5 20c1.3-3.6 4.2-5.4 7.5-5.4s6.2 1.8 7.5 5.4" /></svg>
     </a>
@@ -141,7 +158,7 @@
     }
     <div class="results">
       @for (p of q().trim() ? results() : popularProducts(); track p.id) {
-        <a class="res" [routerLink]="link('product', p.id)">
+        <a class="res" [routerLink]="link('product', p.slug || p.id)">
           <span class="res-ph">
             @if (img(p.primaryImageUrl); as src) {
               <img [src]="src" alt="" loading="lazy" />

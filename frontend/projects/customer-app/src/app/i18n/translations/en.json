@@ -286,7 +286,8 @@
       "more": "More",
       "searchShort": "Search gifts…",
       "byType": "By type",
-      "byOccasion": "By occasion"
+      "byOccasion": "By occasion",
+      "language": "Language"
     },
     "nav": {
       "shop": "Shop",
@@ -376,7 +377,8 @@
       "preferDm": "Prefer to order in DM? Message us",
       "ribbonDefault": "Happy Valentine's, Ana",
       "demoName": "Ana",
-      "freeNow": "Free until {{date}}"
+      "freeNow": "Free until {{date}}",
+      "occCount": "{{n}} gifts"
     },
     "shop": {
       "eyebrow": "Shop · {{n}} pieces",
@@ -726,6 +728,39 @@
       "sCancelled": "Cancelled",
       "redeemNote": "Spend coins at checkout from {{min}} coins · 1 coin = {{v}} ден",
       "signOut": "Sign out"
+    },
+    "seo": {
+      "homeTitle": "Dekora · Handmade bouquets & gift boxes from Tetovo",
+      "homeDesc": "Satin rose bouquets, gift boxes and eternal roses, handmade in Tetovo. Personalised with a name on the ribbon. Delivery across North Macedonia, cash on delivery.",
+      "shopTitle": "All gifts",
+      "shopDesc": "Browse handmade bouquets, gift boxes, sweet gifts and eternal roses from Tetovo. Delivery across North Macedonia with ELS Kargo.",
+      "categoryDesc": "{{cat}}, handmade in Tetovo by Dekora. Personalise it with a name on the ribbon. Delivery across North Macedonia, cash on delivery.",
+      "productDesc": "{{name}}, handmade in Tetovo by Dekora. Delivery across North Macedonia.",
+      "faqTitle": "Help & contact",
+      "faqDesc": "Delivery, payment, personalisation and pickup in Tetovo: answers to common questions, plus how to reach Dekora.",
+      "trackTitle": "Track your order",
+      "trackDesc": "Check where your Dekora order is with your order number and phone.",
+      "bag": "Your bag",
+      "checkout": "Checkout",
+      "thanks": "Order placed",
+      "signIn": "Sign in",
+      "signUp": "Create an account",
+      "reset": "Reset password",
+      "account": "Your account",
+      "saved": "Saved gifts",
+      "notFound": "Page not found"
+    },
+    "occ": {
+      "love": "For the one you love",
+      "birthday": "Make their day",
+      "anniversary": "Years together",
+      "wedding": "For the big day",
+      "thanks": "Say it with flowers",
+      "surprise": "No reason needed",
+      "mother": "For mum",
+      "graduation": "They did it!",
+      "baby": "Hello, little one",
+      "flower": "Something lovely"
     }
   }
 }
