@@ -36,6 +36,7 @@ public record ShopSettingsDto(
     string? DmGreetingSq = null,
     string? MetaPixelId = null,
     string? GoogleAnalyticsId = null,
-    string? GoogleSiteVerification = null);
+    string? GoogleSiteVerification = null,
+    int SignupBonusCoins = 20);
 
 public record CreateDmLeadRequest(Guid ProductId);

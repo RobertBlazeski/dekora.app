@@ -46,6 +46,18 @@ export class ShopSettingsStore {
   readonly freeUntilLong = computed(() => this.formatDate(this.personal().freeUntil, 'long'));
 
   readonly reviewCoins = computed(() => this.settings()?.coinsForReview ?? REVIEW_COINS);
+  /** Coin rules for the copy: 1 coin per `per` ден, 1 coin = `value` ден, spend from `min`. */
+  readonly coinRules = computed(() => {
+    const s = this.settings();
+    const per100 = s?.coinsPer100Den ?? 10;
+    return {
+      per: per100 > 0 ? Math.round(100 / per100) : 10,
+      value: s?.coinValueDen ?? 1,
+      min: s?.coinsMinimumToSpend ?? 300,
+      signup: s?.signupBonusCoins ?? 20,
+      review: s?.coinsForReview ?? REVIEW_COINS,
+    };
+  });
   readonly deliveryFee = computed(() => this.settings()?.deliveryFee ?? 170);
   readonly freeDeliveryOver = computed(() => this.settings()?.freeDeliveryOver ?? null);
   readonly promoAvailable = computed(() => !!this.settings()?.promoActiveNow);

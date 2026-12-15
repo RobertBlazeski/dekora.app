@@ -56,6 +56,7 @@ public class ShopSettingsController(DekoraDbContext db, ShopSettingsService shop
         s.CoinValueDen = r.CoinValueDen;
         s.CoinsForReview = Math.Max(0, r.CoinsForReview);
         s.CoinsMinimumToSpend = Math.Max(0, r.CoinsMinimumToSpend);
+        s.SignupBonusCoins = Math.Max(0, r.SignupBonusCoins);
         s.PersonalisationFreeUntil = r.PersonalisationFreeUntil;
         s.PersonalisationPrice = r.PersonalisationPrice;
         s.RibbonMaxLetters = r.RibbonMaxLetters;
@@ -112,7 +113,7 @@ public class ShopSettingsController(DekoraDbContext db, ShopSettingsService shop
         s.PromoEnabled, s.PromoCode, s.PromoPercent,
         ActiveSale.From(s) is not null,
         s.PromoEnabled && !string.IsNullOrWhiteSpace(s.PromoCode) && s.PromoPercent > 0,
-        s.DmGreeting, s.DmGreetingEn, s.DmGreetingSq, s.MetaPixelId, s.GoogleAnalyticsId, s.GoogleSiteVerification);
+        s.DmGreeting, s.DmGreetingEn, s.DmGreetingSq, s.MetaPixelId, s.GoogleAnalyticsId, s.GoogleSiteVerification, s.SignupBonusCoins);
 
     private static string? Clean(string? v) => string.IsNullOrWhiteSpace(v) ? null : v.Trim();
 }

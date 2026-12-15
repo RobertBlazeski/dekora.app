@@ -12,6 +12,8 @@ export interface ShopSettings {
   coinValueDen: number;
   coinsForReview: number;
   coinsMinimumToSpend: number;
+  /** Welcome coins for creating an account. */
+  signupBonusCoins?: number;
   personalisationFreeUntil: string | null; // yyyy-MM-dd, free up to and including this day
   personalisationPrice: number;
   ribbonMaxLetters: number;

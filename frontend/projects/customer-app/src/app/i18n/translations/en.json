@@ -308,7 +308,12 @@
       "account": "My account & coins",
       "signIn": "Sign in",
       "help": "Help & contact",
-      "messageUs": "Message us on Instagram"
+      "messageUs": "Message us on Instagram",
+      "featSub": "Our Valentine's gifts",
+      "savedShort": "Saved",
+      "trackShort": "Track",
+      "accountShort": "Account",
+      "helpShort": "Help"
     },
     "search": {
       "label": "Search gifts",
@@ -335,7 +340,16 @@
       "motto1": "Every gift",
       "motto2": "tells a story.",
       "shipping": "Shipping across North Macedonia with ELS Kargo, 3–7 days. In Tetovo, we arrange a pickup with you by phone.",
-      "language": "Language"
+      "language": "Language",
+      "igCta": "Message us on Instagram",
+      "giftsHead": "Gifts",
+      "helpHead": "Help",
+      "contactHead": "Contact",
+      "badgeHandmade": "Handmade in Tetovo",
+      "badgeEls": "ELS Kargo across North Macedonia",
+      "badgeCash": "Cash on delivery",
+      "madeWith1": "Made with",
+      "madeWith2": "in Tetovo"
     },
     "home": {
       "heroEyebrow": "Handmade in Tetovo",
@@ -369,7 +383,7 @@
       "shopValentines": "Shop Valentine's",
       "kindWords": "Kind *words*",
       "coinsTitle": "Collect *Dekora coins*",
-      "coinsSub": "Every order and review earns coins. Spend them on your next gift.",
+      "coinsSub": "Every order and review earns coins. Spend them like money on your next gift.",
       "coinsBalance": "You have {{n}} coins. Every order and review earns more.",
       "coinsJoin": "Join",
       "coinsSee": "My coins",
@@ -761,6 +775,18 @@
       "graduation": "They did it!",
       "baby": "Hello, little one",
       "flower": "Something lovely"
+    },
+    "coins": {
+      "perLine": "coin for every {{per}} ден you spend",
+      "valueLine": "off your next gift, from {{min}} coins",
+      "signupLine": "for a new account",
+      "reviewLine": "for a review",
+      "welcome": "+{{n}} coins as a welcome gift"
+    },
+    "fd": {
+      "left": "Add {{n}} ден more for free delivery",
+      "done": "Free delivery on this order",
+      "over": "Free delivery over {{n}} ден."
     }
   }
 }

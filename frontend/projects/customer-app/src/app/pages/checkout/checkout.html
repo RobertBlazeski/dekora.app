@@ -187,6 +187,9 @@
           }
         }
         <div class="srow"><span>{{ deliveryLabel() }}</span><span>{{ deliveryFee() ? den(deliveryFee()) + ' ден' : ('ui.co.free' | translate) }}</span></div>
+        @if (!tetovo()) {
+          <dk-free-delivery [over]="shop.freeDeliveryOver()" [total]="productsTotal()" [leftTemplate]="'ui.fd.left' | translate" [doneText]="'ui.fd.done' | translate" />
+        }
         @if (coinsSpent() > 0) {
           @for (k of [flash()]; track k) {
             <div class="srow coins-line ck-flash">
