@@ -259,7 +259,7 @@
       <h2 class="rail-title"><dk-em [text]="'ui.pd.trending' | translate" /></h2>
       <dk-marquee [items]="trending()" variant="product" [inset]="12">
         <ng-template let-t>
-          <dk-product-card variant="rail" [name]="listName(t)" [link]="link('product', t.id)" [price]="den(t.lowestPrice) + ' ден'" [imageUrl]="img(t.primaryImageUrl)" [showHeart]="false" />
+          <dk-product-card variant="rail" [name]="listName(t)" [link]="link('product', t.slug || t.id)" [price]="den(t.lowestPrice) + ' ден'" [imageUrl]="img(t.primaryImageUrl)" [showHeart]="false" />
         </ng-template>
       </dk-marquee>
     </section>
@@ -271,7 +271,7 @@
       <h2 class="rail-title rail-title--in"><dk-em [text]="'ui.pd.alsoOrdering' | translate" /></h2>
       <div class="also-grid">
         @for (a of alsoOrdered(); track a.id) {
-          <dk-product-card [name]="listName(a)" [link]="link('product', a.id)" [price]="den(a.lowestPrice) + ' ден'" [imageUrl]="img(a.primaryImageUrl)" [saved]="wishlist.has(a.id)" (savedChange)="wishlist.toggle(a.id)" />
+          <dk-product-card [name]="listName(a)" [link]="link('product', a.slug || a.id)" [price]="den(a.lowestPrice) + ' ден'" [imageUrl]="img(a.primaryImageUrl)" [saved]="wishlist.has(a.id)" (savedChange)="wishlist.toggle(a.id)" />
         }
       </div>
     </section>

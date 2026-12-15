@@ -9,6 +9,7 @@ import { ProductsApi } from '../../core/api/products.api';
 import { INSTAGRAM_DM_URL } from '../../core/brand';
 import { WishlistService } from '../../core/wishlist/wishlist.service';
 import { TranslatePipe } from '../../i18n/translate.pipe';
+import { SeoService } from '../../core/seo.service';
 import { TranslationService } from '../../i18n/translation.service';
 import { formatDen } from '../home/home';
 
@@ -73,8 +74,27 @@ export class Shop {
   });
 
   private searchTimer: ReturnType<typeof setTimeout> | undefined;
+  private readonly seo = inject(SeoService);
 
   constructor() {
+    // Each category is its own page for Google ("Букети | Dekora"); search results aren't indexed.
+    effect(() => {
+      const c = this.current();
+      const name = c ? resolveProductName(this.translation.currentLocale(), c) : null;
+      const t = (k: string, p?: Record<string, string>) => this.translation.translate(k, p);
+      this.seo.set({
+        title: name ?? t('ui.seo.shopTitle'),
+        description: name ? t('ui.seo.categoryDesc', { cat: name }) : t('ui.seo.shopDesc'),
+        path: 'shop',
+        query: c ? `?category=${encodeURIComponent(c.name)}` : '',
+        noindex: !!this.q(),
+        jsonLd: this.seo.breadcrumbLd([
+          { name: 'Dekora', path: '' },
+          { name: t('ui.seo.shopTitle'), path: 'shop' },
+          ...(c && name ? [{ name, path: `shop?category=${encodeURIComponent(c.name)}` }] : []),
+        ]),
+      });
+    });
     inject(CategoriesApi)
       .getAll()
       .subscribe({ next: (c) => this.categories.set([...c].sort((a, b) => a.sortOrder - b.sortOrder)), error: () => {} });
@@ -131,7 +151,7 @@ export class Shop {
     return resolveAssetUrl(environment.apiUrl, url);
   }
   protected link(p: ProductListItem): (string | number)[] {
-    return ['/', this.translation.currentLocale(), 'product', p.id];
+    return ['/', this.translation.currentLocale(), 'product', p.slug || p.id];
   }
   protected price(p: ProductListItem): string {
     return this.translation.translate('ui.common.fromPrice', { price: formatDen(p.lowestPrice) });

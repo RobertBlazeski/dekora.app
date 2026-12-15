@@ -28,6 +28,12 @@ export interface ShopSettings {
   promoEnabled: boolean;
   promoCode: string | null;
   promoPercent: number;
+  dmGreeting?: string | null;
+  dmGreetingEn?: string | null;
+  dmGreetingSq?: string | null;
+  metaPixelId?: string | null;
+  googleAnalyticsId?: string | null;
+  googleSiteVerification?: string | null;
   saleActiveNow?: boolean;
   promoActiveNow?: boolean;
 }

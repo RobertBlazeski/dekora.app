@@ -61,6 +61,8 @@ export class Header {
 
   protected readonly locales = SUPPORTED_LOCALES;
   protected readonly localeLabel: Record<Locale, string> = { mk: 'MK', en: 'EN', sq: 'AL' };
+  protected readonly localeName: Record<Locale, string> = { mk: 'Македонски', en: 'English', sq: 'Shqip' };
+  protected readonly langOpen = signal(false);
   protected readonly dmUrl = INSTAGRAM_DM_URL;
 
   private readonly bagRef = viewChild<ElementRef<HTMLElement>>('bagLink');

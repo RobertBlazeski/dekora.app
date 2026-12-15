@@ -1,4 +1,5 @@
 import { Component, computed, inject, signal } from '@angular/core';
+import { SeoService } from '../../core/seo.service';
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import { OrderStatus, TrackedOrder, resolveAssetUrl } from '@dekora/shared';
 import { EmText } from '@dekora/ui';
@@ -25,6 +26,12 @@ const STEP: Record<OrderStatus, number> = {
   styleUrl: './track.scss',
 })
 export class Track {
+  private readonly seoInit = (() => {
+    const tr = inject(TranslationService);
+    inject(SeoService).set({ title: tr.translate('ui.seo.trackTitle'), description: tr.translate('ui.seo.trackDesc'), path: 'track' });
+    return true;
+  })();
+
   private readonly api = inject(OrdersApi);
   protected readonly translation = inject(TranslationService);
   protected readonly number = signal(inject(ActivatedRoute).snapshot.queryParamMap.get('number') ?? '');

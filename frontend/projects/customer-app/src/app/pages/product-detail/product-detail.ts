@@ -1,5 +1,5 @@
 import { DOCUMENT, isPlatformBrowser } from '@angular/common';
-import { Component, ElementRef, PLATFORM_ID, computed, inject, signal, viewChild } from '@angular/core';
+import { Component, ElementRef, PLATFORM_ID, computed, effect, inject, signal, viewChild } from '@angular/core';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import {
   Category,
@@ -17,6 +17,7 @@ import { BottomSheet, Coin, EmText, Marquee, ProductCard, SaveHeart } from '@dek
 import { environment } from '../../../environments/environment';
 import { BusinessRulesApi } from '../../core/api/business-rules.api';
 import { ShopSettingsStore } from '../../core/shop-settings.store';
+import { SITE_URL, SeoService } from '../../core/seo.service';
 import { CategoriesApi } from '../../core/api/categories.api';
 import { ProductsApi } from '../../core/api/products.api';
 import { ReviewsApi } from '../../core/api/reviews.api';
@@ -249,9 +250,84 @@ export class ProductDetail {
     inject(CategoriesApi).getAll().subscribe({ next: (c) => this.categories.set(c), error: () => {} });
     this.productsApi.getTrending(12).subscribe({ next: (p) => this.trending.set(p), error: () => {} });
     // Same route, new :id (rails link to other products) — reload rather than reuse stale state.
+    this.seoEffect();
     this.route.paramMap.subscribe((params) => {
       const id = params.get('id');
       if (id) this.load(id);
+    });
+  }
+
+  /** Title, description, photo and schema.org Product data (price, stock, rating) for Google. */
+  private seoEffect(): void {
+    const seo = inject(SeoService);
+    effect(() => {
+      const p = this.product();
+      if (!p) return;
+      const name = this.name();
+      const slug = p.slug || p.id;
+      const prices = p.sizesEnabled && p.sizes.length ? p.sizes.map((s) => s.discountedPrice ?? s.price) : [p.discountedPrice ?? p.basePrice];
+      const low = Math.min(...prices);
+      const high = Math.max(...prices);
+      const images = p.images.map((i) => this.img(i.url)).filter((u): u is string => !!u);
+      const reviews = this.reviews();
+      const cat = this.categoryLabel();
+      const catRaw = p.categories[0];
+      const url = `${SITE_URL}/${this.locale()}/product/${slug}`;
+      const desc = this.description() || this.translation.translate('ui.seo.productDesc', { name });
+      seo.set({
+        title: cat ? `${name} · ${cat}` : name,
+        description: desc,
+        path: `product/${slug}`,
+        image: images[0] ?? null,
+        type: 'product',
+        jsonLd: [
+          {
+            '@context': 'https://schema.org',
+            '@type': 'Product',
+            name,
+            description: desc,
+            image: images,
+            sku: p.id,
+            category: cat || undefined,
+            brand: { '@type': 'Brand', name: 'Dekora' },
+            offers: {
+              '@type': prices.length > 1 ? 'AggregateOffer' : 'Offer',
+              priceCurrency: 'MKD',
+              ...(prices.length > 1 ? { lowPrice: low, highPrice: high, offerCount: prices.length } : { price: low }),
+              availability: p.soldOut ? 'https://schema.org/OutOfStock' : 'https://schema.org/InStock',
+              url,
+              seller: { '@type': 'Organization', name: 'Dekora' },
+              shippingDetails: {
+                '@type': 'OfferShippingDetails',
+                shippingRate: { '@type': 'MonetaryAmount', value: this.shop.deliveryFee(), currency: 'MKD' },
+                shippingDestination: { '@type': 'DefinedRegion', addressCountry: 'MK' },
+                deliveryTime: {
+                  '@type': 'ShippingDeliveryTime',
+                  handlingTime: { '@type': 'QuantitativeValue', minValue: 1, maxValue: 3, unitCode: 'DAY' },
+                  transitTime: { '@type': 'QuantitativeValue', minValue: 1, maxValue: 4, unitCode: 'DAY' },
+                },
+              },
+            },
+            ...(reviews.length
+              ? {
+                  aggregateRating: { '@type': 'AggregateRating', ratingValue: this.averageRating(), reviewCount: reviews.length },
+                  review: reviews.slice(0, 5).map((r) => ({
+                    '@type': 'Review',
+                    author: { '@type': 'Person', name: r.reviewerName },
+                    datePublished: r.createdAt.slice(0, 10),
+                    reviewRating: { '@type': 'Rating', ratingValue: r.rating, bestRating: 5 },
+                    reviewBody: r.text || undefined,
+                  })),
+                }
+              : {}),
+          },
+          seo.breadcrumbLd([
+            { name: 'Dekora', path: '' },
+            ...(catRaw && cat ? [{ name: cat, path: `shop?category=${encodeURIComponent(catRaw)}` }] : []),
+            { name, path: `product/${slug}` },
+          ]),
+        ],
+      });
     });
   }
 
@@ -272,9 +348,13 @@ export class ProductDetail {
     this.bagSheet.set(false);
     this.wrappedAddons.set(new Set());
 
+    this.reviews.set([]);
     this.productsApi.getById(id).subscribe({
       next: (p) => {
         this.product.set(p);
+        // By the real id: the address may be the readable slug.
+        this.reviewsApi.getForProduct(p.id).subscribe({ next: (r) => this.reviews.set(r), error: () => {} });
+        this.productsApi.getAlsoOrdered(p.id, 4).subscribe({ next: (a) => this.alsoOrdered.set(a), error: () => {} });
         if (p.sizesEnabled && p.sizes.length) {
           this.sizeMode.set('fixed');
           // Pre-select the cheapest size (old behaviour), so the price shown is the "from" price.
@@ -301,8 +381,6 @@ export class ProductDetail {
       },
       error: () => this.router.navigate(['/', this.locale(), 'not-found'], { skipLocationChange: true }),
     });
-    this.reviewsApi.getForProduct(id).subscribe({ next: (r) => this.reviews.set(r), error: () => {} });
-    this.productsApi.getAlsoOrdered(id, 4).subscribe({ next: (p) => this.alsoOrdered.set(p), error: () => {} });
   }
 
   /** `?size=…&c.Group=…&text=…&card=1&qty=…` pre-selects options (DM deep links). */
