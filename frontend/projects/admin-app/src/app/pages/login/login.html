@@ -1,20 +1,20 @@
-<div class="admin-login">
-  <div class="login-card">
-    <h1>Dekora Admin</h1>
-    <p>Owner access only</p>
-
-    <form [formGroup]="form" (ngSubmit)="submit()">
-      <label for="email">Email</label>
-      <input id="email" type="email" formControlName="email" />
-
-      <label for="password">Password</label>
-      <input id="password" type="password" formControlName="password" />
-
+<div class="li">
+  <div class="card">
+    <img class="emblem li-a" src="brand/dekora_emblem.svg" alt="Dekora" width="64" height="64" />
+    <svg class="ribbon" viewBox="0 0 300 60" fill="none" aria-hidden="true"><path class="li-d" pathLength="400" d="M4 44 C50 6 86 58 128 30 C144 20 152 10 164 22 C176 34 158 42 150 34 C142 24 170 10 196 26 C222 42 258 34 296 16" stroke="#C9A9A6" stroke-width="2" stroke-linecap="round" /></svg>
+    <h1 class="title li-a">Welcome <i>back</i></h1>
+    <p class="sub li-a">Sign in to run the shop.</p>
+    <form class="li-a" [formGroup]="form" (ngSubmit)="submit()" novalidate>
+      <label class="ad-lab" for="email">Email</label>
+      <input id="email" class="ad-in" type="email" formControlName="email" autocomplete="username" />
+      <label class="ad-lab" for="password">Password</label>
+      <input id="password" class="ad-in" type="password" formControlName="password" autocomplete="current-password" />
+      <label class="keep"><input type="checkbox" checked /> Keep me signed in on this device</label>
       @if (errorMessage()) {
-        <p class="error">{{ errorMessage() }}</p>
+        <p class="err" role="alert">{{ errorMessage() }}</p>
       }
-
-      <button type="submit" [disabled]="submitting()">Sign in</button>
+      <button type="submit" class="ad-b ad-b--primary ad-b--block go" [disabled]="submitting()">{{ submitting() ? 'Signing in…' : 'Sign in' }}</button>
     </form>
+    <p class="forgot">Forgot your password? Ask the owner to reset it from Settings › Team.</p>
   </div>
 </div>

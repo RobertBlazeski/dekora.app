@@ -95,6 +95,7 @@ export interface Order {
   deliveryMethod?: DeliveryMethod;
   preferredDate?: string | null;
   isTetovo?: boolean;
+  makeChecklist?: Record<string, boolean> | null;
 }
 
 export interface OrderSummary {
@@ -109,6 +110,13 @@ export interface OrderSummary {
   isManualEntry: boolean;
   isViewed: boolean;
   createdAt: string;
+  deliveryCity?: string;
+  deliveryMethod?: DeliveryMethod;
+  preferredDate?: string | null;
+  isTetovo?: boolean;
+  firstItemName?: string;
+  itemCount?: number;
+  phone?: string;
 }
 
 // Public "Where's my gift?" lookup (GET /api/orders/track).

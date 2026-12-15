@@ -28,6 +28,10 @@ public class Order
     public DateOnly? PreferredDate { get; set; }
     public bool IsTetovo { get; set; }
 
+    // Owner "To make" tick-off state per item line ("{itemId}:lettering", ":card", ":extras",
+    // ":item"), saved so a helper can carry on where someone else stopped. JSON object text.
+    public string MakeChecklistJson { get; set; } = "{}";
+
     public decimal Subtotal { get; set; }
     public decimal DeliveryFee { get; set; }
     public decimal PointsDiscount { get; set; }

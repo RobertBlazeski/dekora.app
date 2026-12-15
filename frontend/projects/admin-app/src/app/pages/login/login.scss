@@ -1,71 +1,75 @@
-.admin-login {
-  min-height: 100vh;
+:host {
+  display: block;
+}
+.li {
+  min-height: 100dvh;
   display: flex;
   align-items: center;
   justify-content: center;
-  background: var(--color-bg);
-  padding: 1rem;
+  padding: 24px 16px;
+  background: #f7f1ea;
 }
-
-.login-card {
-  width: min(24rem, 100%);
-  padding: 2.5rem 2rem;
-  background: var(--color-card);
-  border-radius: var(--radius-xl);
-  box-shadow: var(--shadow-modal);
+.card {
+  width: 100%;
+  max-width: 400px;
   text-align: center;
-
-  h1 {
-    color: var(--color-coral);
-    margin-bottom: 0.25rem;
-  }
-
-  p {
-    color: var(--color-ink-soft);
-    font-size: 0.9rem;
-    margin-bottom: 2rem;
-  }
-
-  form {
-    display: flex;
-    flex-direction: column;
-    gap: 0.4rem;
-    text-align: left;
-  }
-
-  label {
-    font-size: 0.85rem;
-    font-weight: 600;
-    margin-top: 0.5rem;
-  }
-
+}
+.emblem {
+  display: block;
+  margin: 0 auto;
+}
+.ribbon {
+  display: block;
+  width: 240px;
+  margin: 8px auto 0;
+}
+.title {
+  margin: 10px 0 0;
+  font-family: var(--font-display);
+  font-weight: 400;
+  font-size: 38px;
+  animation-delay: 0.15s;
+}
+.sub {
+  margin: 6px 0 10px;
+  font-size: 14px;
+  color: #6e5f61;
+  animation-delay: 0.2s;
+}
+form {
+  text-align: left;
+  animation-delay: 0.3s;
+}
+.keep {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-top: 14px;
+  min-height: 40px;
+  font-size: 14px;
+  color: #4e4042;
   input {
-    padding: 0.65rem 0.9rem;
-    border-radius: var(--radius-md);
-    border: 1px solid var(--color-line);
-    font: inherit;
+    width: 18px;
+    height: 18px;
+    accent-color: #8e1330;
   }
-
-  .error {
-    color: var(--color-coral);
-    font-weight: 600;
-    font-size: 0.85rem;
-  }
-
-  button {
-    margin-top: 1rem;
-    padding: 0.8rem;
-    border: none;
-    border-radius: var(--radius-pill);
-    background: var(--color-ink);
-    color: white;
-    font: inherit;
-    font-weight: 600;
-    cursor: pointer;
-
-    &:disabled {
-      opacity: 0.6;
-      cursor: not-allowed;
-    }
-  }
+}
+.err {
+  margin: 10px 0 0;
+  padding: 10px 12px;
+  border-radius: 12px;
+  background: #f3e3de;
+  color: #8e1330;
+  font-size: 13px;
+}
+.go {
+  margin-top: 14px;
+  height: 52px;
+  border-radius: 14px;
+  font-size: 15px;
+}
+.forgot {
+  margin: 16px 0 0;
+  font-size: 13px;
+  color: #6e5f61;
 }

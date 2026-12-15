@@ -1,3 +1,4 @@
+import { PeopleTabs } from '../../components/people-tabs/people-tabs';
 import { DatePipe } from '@angular/common';
 import { Component, computed, inject, signal } from '@angular/core';
 import { ReviewAdmin, ReviewStats } from '@dekora/shared';
@@ -5,7 +6,7 @@ import { ReviewsApi } from '../../core/api/reviews.api';
 
 @Component({
   selector: 'app-reviews',
-  imports: [DatePipe],
+  imports: [PeopleTabs, DatePipe],
   templateUrl: './reviews.html',
   styleUrl: './reviews.scss',
 })
