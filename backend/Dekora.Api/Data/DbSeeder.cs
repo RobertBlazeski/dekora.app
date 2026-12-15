@@ -83,8 +83,9 @@ public static class DbSeeder
             db.ContactInfo.Add(new ContactInfo
             {
                 InstagramHandle = "@dekora.mk",
-                Email = "hello@dekora.mk",
-                Location = "Tetovo, North Macedonia",
+                Email = "dekora.mk.official@gmail.com",
+                Location = "Tetovo · online only",
+                PhoneNumbers = ["078 296 443", "077 705 850"],
             });
             await db.SaveChangesAsync();
         }

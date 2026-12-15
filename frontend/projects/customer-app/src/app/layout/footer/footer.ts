@@ -1,4 +1,5 @@
-import { Component, inject } from '@angular/core';
+import { Component, inject, signal } from '@angular/core';
+import { ContactInfoApi } from '../../core/api/faq.api';
 import { Router, RouterLink } from '@angular/router';
 import { AuthService } from '../../core/auth/auth.service';
 import { INSTAGRAM_HANDLE, INSTAGRAM_URL } from '../../core/brand';
@@ -21,6 +22,20 @@ export class Footer {
   protected readonly localeLabel: Record<Locale, string> = { mk: 'MK', en: 'EN', sq: 'AL' };
   protected readonly igHandle = INSTAGRAM_HANDLE;
   protected readonly igUrl = INSTAGRAM_URL;
+
+  /** Phones + email from Settings › Contact (owner-editable). */
+  protected readonly phones = signal<string[]>([]);
+  protected readonly email = signal('');
+
+  constructor() {
+    inject(ContactInfoApi).get().subscribe({
+      next: (c) => {
+        this.phones.set(c.phoneNumbers ?? []);
+        this.email.set(c.email ?? '');
+      },
+      error: () => {},
+    });
+  }
 
   protected link(...parts: string[]): string[] {
     return ['/', this.translation.currentLocale(), ...parts];
