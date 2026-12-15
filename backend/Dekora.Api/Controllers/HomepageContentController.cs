@@ -13,7 +13,7 @@ namespace Dekora.Api.Controllers;
 // is admin-only.
 [ApiController]
 [Route("api/homepage-content")]
-public class HomepageContentController(DekoraDbContext db) : ControllerBase
+public class HomepageContentController(DekoraDbContext db, ShopSettingsService shopSettings, ITextTranslator translator) : ControllerBase
 {
     private static readonly TimeSpan DefaultPromoCycleLength = TimeSpan.FromDays(1);
 
@@ -32,7 +32,7 @@ public class HomepageContentController(DekoraDbContext db) : ControllerBase
         var effectiveEndsAt = ResolvePromoBannerCycle(content, DateTimeOffset.UtcNow, out var cycleChanged);
         if (isNew || cycleChanged) await db.SaveChangesAsync();
 
-        return Ok(ToDto(content, effectiveEndsAt));
+        return Ok(ToDto(content, effectiveEndsAt, ActiveSale.From(await shopSettings.GetAsync())));
     }
 
     // Always keeps the promo banner counting down to something: the owner's own end time while
@@ -55,8 +55,22 @@ public class HomepageContentController(DekoraDbContext db) : ControllerBase
 
     [HttpPut]
     [Authorize(Roles = Roles.Admin)]
-    public async Task<ActionResult<HomepageContentDto>> Update(UpdateHomepageContentRequest request)
+    public async Task<ActionResult<HomepageContentDto>> Update(UpdateHomepageContentRequest request, CancellationToken ct)
     {
+        // Owner writes in Macedonian; empty English/Albanian versions are translated on save.
+        var title = AutoTranslate.FillAsync(translator, request.BannerTitle, request.BannerTitleEn, request.BannerTitleSq, ct);
+        var sub = AutoTranslate.FillAsync(translator, request.BannerSubtitle, request.BannerSubtitleEn, request.BannerSubtitleSq, ct);
+        var cta = AutoTranslate.FillAsync(translator, request.BannerCtaLabel, request.BannerCtaLabelEn, request.BannerCtaLabelSq, ct);
+        var promo = AutoTranslate.FillAsync(translator, request.PromoBannerText, request.PromoBannerTextEn, request.PromoBannerTextSq, ct);
+        await Task.WhenAll(title, sub, cta, promo);
+        request = request with
+        {
+            BannerTitleEn = title.Result.En, BannerTitleSq = title.Result.Sq,
+            BannerSubtitleEn = sub.Result.En, BannerSubtitleSq = sub.Result.Sq,
+            BannerCtaLabelEn = cta.Result.En, BannerCtaLabelSq = cta.Result.Sq,
+            PromoBannerTextEn = promo.Result.En, PromoBannerTextSq = promo.Result.Sq,
+        };
+
         var content = await db.HomepageContent.FirstOrDefaultAsync();
         if (content is null)
         {
@@ -98,15 +112,15 @@ public class HomepageContentController(DekoraDbContext db) : ControllerBase
             .Include(c => c.FeaturedProduct).ThenInclude(p => p!.Images)
             .FirstAsync(c => c.Id == content.Id);
 
-        return Ok(ToDto(reloaded, effectiveEndsAt));
+        return Ok(ToDto(reloaded, effectiveEndsAt, null));
     }
 
-    private static HomepageContentDto ToDto(Entities.HomepageContent c, DateTimeOffset effectivePromoBannerEndsAt)
+    private static HomepageContentDto ToDto(Entities.HomepageContent c, DateTimeOffset effectivePromoBannerEndsAt, ActiveSale? sale)
     {
         FeaturedProductDto? featured = null;
         if (c.FeaturedProduct is not null)
         {
-            var pricing = ProductPricing.Summarize(c.FeaturedProduct);
+            var pricing = ProductPricing.Summarize(c.FeaturedProduct, sale);
             featured = new FeaturedProductDto(
                 c.FeaturedProduct.Id, c.FeaturedProduct.Name, c.FeaturedProduct.NameEn, c.FeaturedProduct.NameSq,
                 c.FeaturedProduct.Images.OrderBy(i => i.SortOrder).Select(i => i.Url).FirstOrDefault(), pricing.LowestPrice);

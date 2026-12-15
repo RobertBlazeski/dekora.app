@@ -1,3 +1,4 @@
+using Dekora.Api.Entities;
 using Dekora.Api.Enums;
 
 namespace Dekora.Api.Services;
@@ -23,7 +24,7 @@ public static class DeliveryRules
     /// customer, or null when valid.
     /// </summary>
     public static (DeliveryMethod Method, DateOnly? Date, string? Error) Resolve(
-        bool isTetovo, DeliveryMethod? requested, DateOnly? preferredDate, DateTimeOffset? now = null)
+        bool isTetovo, DeliveryMethod? requested, DateOnly? preferredDate, ShopSettings? settings = null, DateTimeOffset? now = null)
     {
         if (isTetovo) return (DeliveryMethod.TetovoPickup, null, null);
 
@@ -38,9 +39,26 @@ public static class DeliveryRules
         if (date > TodayInSkopje(now).AddDays(LatestDaysAhead))
             return (DeliveryMethod.ElsAsap, null, "Please pick a date within the next three months.");
 
-        // Saturday: only pickup at the customer's nearest ELS Kargo office, never home delivery.
-        var method = date.DayOfWeek == DayOfWeek.Saturday ? DeliveryMethod.ElsOfficePickup : DeliveryMethod.ElsPreferredDate;
+        if (settings is not null && settings.ClosedDates.Contains(date))
+            return (DeliveryMethod.ElsAsap, null, "We're closed that day. Please pick another day.");
+
+        // Owner's weekday plan (Settings › Delivery): home delivery, ELS office pickup only, or
+        // nothing. Default: Monday–Friday home, Saturday office pickup.
+        var kind = DayKind(date.DayOfWeek, settings);
+        if (kind == "none")
+            return (DeliveryMethod.ElsAsap, null, "There are no deliveries on that day. Please pick another day.");
+        var method = kind == "office" ? DeliveryMethod.ElsOfficePickup : DeliveryMethod.ElsPreferredDate;
         return (method, date, null);
+    }
+
+    /// <summary>"home", "office" or "none" for a weekday under the owner's settings.</summary>
+    public static string DayKind(DayOfWeek day, ShopSettings? settings)
+    {
+        if (day == DayOfWeek.Sunday) return "none";
+        var index = ((int)day + 6) % 7; // Monday = 0 … Saturday = 5
+        var plan = settings?.Weekdays;
+        if (plan is { Count: 6 } && plan[index] is "home" or "office" or "none") return plan[index];
+        return day == DayOfWeek.Saturday ? "office" : "home";
     }
 
     private static TimeZoneInfo FindSkopje()

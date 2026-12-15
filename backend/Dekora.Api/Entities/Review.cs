@@ -1,3 +1,5 @@
+using Dekora.Api.Enums;
+
 namespace Dekora.Api.Entities;
 
 // Open review system, per the approved product-page spec — not gated on being logged in or on
@@ -24,4 +26,11 @@ public class Review
     public string Text { get; set; } = string.Empty;
 
     public DateTimeOffset CreatedAt { get; set; } = DateTimeOffset.UtcNow;
+
+    // New reviews wait for the owner's approval (unless ShopSettings.AutoApproveReviews); only
+    // Approved ones are shown in the shop. Coins for the review go to the customer's account once,
+    // on first approval.
+    public ReviewStatus Status { get; set; } = ReviewStatus.Waiting;
+    public DateTimeOffset? ApprovedAt { get; set; }
+    public bool CoinsAwarded { get; set; }
 }

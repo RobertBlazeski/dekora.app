@@ -22,7 +22,11 @@ public record CreateOrderItemRequest(
     // The photo the customer had selected on the product page — must match one of that
     // product's own image URLs exactly or it's discarded (see BuildOrderItemsAsync), so this
     // can't be used to sneak an arbitrary URL into what renders as an <img> in the admin panel.
-    string? ImageUrl);
+    string? ImageUrl,
+    // Personalisation, so the server can charge for it once it's no longer free. The texts
+    // themselves travel in CustomText for the owner.
+    string? Lettering = null,
+    bool HasCard = false);
 
 public record CreateOrderRequest(
     string CustomerName,
@@ -40,7 +44,8 @@ public record CreateOrderRequest(
     // Redesign checkout. Optional so older clients keep working (they get ELS ASAP).
     bool IsTetovo = false,
     DeliveryMethod? DeliveryMethod = null,
-    DateOnly? PreferredDate = null);
+    DateOnly? PreferredDate = null,
+    string? PromoCode = null);
 
 // For orders the owner enters themselves (phone/in-person sales) — contact details are all
 // optional since a walk-in customer may only give a name, and the owner picks the starting
@@ -99,7 +104,10 @@ public record OrderDto(
     DeliveryMethod DeliveryMethod = DeliveryMethod.ElsAsap,
     DateOnly? PreferredDate = null,
     bool IsTetovo = false,
-    Dictionary<string, bool>? MakeChecklist = null);
+    Dictionary<string, bool>? MakeChecklist = null,
+    string? PromoCode = null,
+    decimal PromoDiscount = 0,
+    decimal PersonalisationFee = 0);
 
 public record OrderSummaryDto(
     Guid Id,
@@ -142,3 +150,6 @@ public record TrackOrderDto(
     string FirstItemName,
     string? FirstItemImageUrl,
     int ItemCount);
+
+public record ValidatePromoRequest(string Code);
+public record PromoResultDto(bool Valid, string? Code, int Percent);
