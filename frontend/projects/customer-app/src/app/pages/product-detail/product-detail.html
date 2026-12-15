@@ -137,18 +137,17 @@
           <input id="rb" class="pin" type="text" [attr.maxlength]="letterMax()" [value]="lettering()" (input)="onLettering($event)" [placeholder]="(letteringType() === 'balloon' ? 'ui.pd.balloonPh' : 'ui.pd.ribbonPh') | translate" autocomplete="off" />
           @if (letteringType() === 'balloon') {
             <div class="balloon-stage">
-              <div class="balloon hm-bob"><span>{{ lettering().trim() || ('ui.pd.balloonPh' | translate) }}</span></div>
-              <svg class="balloon-string" width="20" height="40" viewBox="0 0 20 40" fill="none" aria-hidden="true"><path d="M10 0 C4 12 16 22 10 40" stroke="#6E3A45" stroke-width="1.4" /></svg>
+              <dk-balloon-preview [text]="lettering().trim() || ('ui.pd.balloonPh' | translate)" [width]="128" />
             </div>
           } @else {
             <div class="ribbon-stage">
-              <div class="ribbon"><span [style.font-size.px]="(lettering().trim() || ('ui.pd.ribbonPh' | translate)).length > 20 ? 15 : 18">{{ lettering().trim() || ('ui.pd.ribbonPh' | translate) }}</span></div>
+              <dk-ribbon-preview [text]="lettering().trim() || ('ui.pd.ribbonPh' | translate)" [height]="48" />
             </div>
           }
           }
           @if (cardEnabled()) {
           <button type="button" class="card-toggle" [attr.aria-expanded]="cardOpen()" (click)="cardOpen.set(!cardOpen())">
-            {{ 'ui.pd.card' | translate }} <span class="card-free">· {{ personalFree() ? ('ui.pd.free' | translate) : ('ui.pd.plus100' | translate: { n: personal().price }) }}</span>
+            <span class="card-l">{{ 'ui.pd.card' | translate }} <span class="card-free">· {{ personalFree() ? ('ui.pd.free' | translate) : ('ui.pd.plus100' | translate: { n: personal().price }) }}</span></span>
             <span class="acc" [class.acc--open]="cardOpen()" aria-hidden="true">+</span>
           </button>
           @if (cardOpen()) {
@@ -333,6 +332,8 @@
       </div>
     }
     <div class="bag-line"><span>{{ 'ui.pd.bagItems' | translate: { n: cartSvc.itemCount() } }}</span><b>{{ den(cartSvc.subtotal()) }} ден</b></div>
+    <app-coin-progress [compact]="true" />
+    <dk-free-delivery [over]="shop.freeDeliveryOver()" [total]="cartSvc.subtotal()" [leftTemplate]="'ui.fd.left' | translate" [doneText]="'ui.fd.done' | translate" />
     <p class="bag-note">{{ 'ui.pd.bagNote' | translate }}</p>
     <button type="button" class="dk-btn dk-btn--block dk-btn--split dk-btn--lg" (click)="goCheckout()">{{ 'ui.pd.checkout' | translate }} <span aria-hidden="true">→</span></button>
     <div class="sheet-links">

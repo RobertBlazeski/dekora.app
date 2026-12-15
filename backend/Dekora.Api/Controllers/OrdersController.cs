@@ -136,7 +136,9 @@ public class OrdersController(
         db.Orders.Add(order);
 
         if (customer is not null)
-            customer.Points = customer.Points - pointsSpent + pointsEarned;
+            // Coins spent are taken now; coins earned arrive when the order is delivered
+            // (see ApplyCoinsForStatusChange), so the balance never shows coins twice.
+            customer.Points -= pointsSpent;
 
         await db.SaveChangesAsync();
         await notificationSender.NotifyNewOrderAsync(order);
@@ -326,7 +328,12 @@ public class OrdersController(
         {
             var customer = await db.Users.FindAsync(order.CustomerId.Value);
             if (customer is not null)
-                customer.Points = customer.Points - order.PointsEarned + order.PointsSpent;
+            {
+                // Undo exactly what this order did to the balance.
+                if (order.Status == OrderStatus.Delivered) customer.Points -= order.PointsEarned;
+                if (order.Status != OrderStatus.Cancelled) customer.Points += order.PointsSpent;
+                customer.Points = Math.Max(0, customer.Points);
+            }
         }
 
         db.Orders.Remove(order);
@@ -355,6 +362,7 @@ public class OrdersController(
         if (order is null) return NotFound();
 
         var wasDelivered = order.Status == OrderStatus.Delivered;
+        await ApplyCoinsForStatusChange(order, order.Status, request.Status);
         order.Status = request.Status;
         order.StatusUpdatedAt = DateTimeOffset.UtcNow;
         await db.SaveChangesAsync();
@@ -384,6 +392,21 @@ public class OrdersController(
         }
 
         return NoContent();
+    }
+
+    // Dekora coins follow the order: earned coins are added when it's delivered (and taken back
+    // if it's moved out of Delivered); coins spent on it come back if it's cancelled (and are
+    // taken again if it's restored).
+    private async Task ApplyCoinsForStatusChange(Order order, OrderStatus from, OrderStatus to)
+    {
+        if (order.CustomerId is null || from == to) return;
+        var customer = await db.Users.FirstOrDefaultAsync(u => u.Id == order.CustomerId);
+        if (customer is null) return;
+        if (to == OrderStatus.Delivered) customer.Points += order.PointsEarned;
+        if (from == OrderStatus.Delivered) customer.Points -= order.PointsEarned;
+        if (to == OrderStatus.Cancelled) customer.Points += order.PointsSpent;
+        if (from == OrderStatus.Cancelled) customer.Points -= order.PointsSpent;
+        customer.Points = Math.Max(0, customer.Points);
     }
 
     // A Postgres sequence, not "count existing orders + 1" — the old count-based approach reads

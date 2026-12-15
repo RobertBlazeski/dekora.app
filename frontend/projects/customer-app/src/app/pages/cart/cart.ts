@@ -1,4 +1,9 @@
 import { Component, computed, inject, signal } from '@angular/core';
+import { ProductListItem, resolveProductName } from '@dekora/shared';
+import { CoinProgress } from '../../components/coin-progress/coin-progress';
+import { CoinGoalService } from '../../core/coin-goal.service';
+import { QuickAddService } from '../../core/cart/quick-add.service';
+import { ProductsApi } from '../../core/api/products.api';
 import { RouterLink } from '@angular/router';
 import { resolveAssetUrl } from '@dekora/shared';
 import { Coin, EmText, FreeDelivery, QtyStepper } from '@dekora/ui';
@@ -16,7 +21,7 @@ import { formatDen } from '../home/home';
 /** Bag (prototype Cart.dc.html). */
 @Component({
   selector: 'app-cart',
-  imports: [TranslatePipe, RouterLink, Coin, EmText, QtyStepper, FreeDelivery],
+  imports: [TranslatePipe, RouterLink, Coin, EmText, QtyStepper, FreeDelivery, CoinProgress],
   templateUrl: './cart.html',
   styleUrl: './cart.scss',
 })
@@ -31,8 +36,37 @@ export class Cart {
   protected readonly leaving = signal<Set<string>>(new Set());
 
   protected readonly stock = inject(CartStockService);
+  protected readonly g = inject(CoinGoalService);
+  private readonly quickAdd = inject(QuickAddService);
+
+  // "Add something small": in-stock gifts not in the bag yet, cheapest first; each card says
+  // what it would unlock (free delivery / the 300 coins).
+  private readonly all = signal<ProductListItem[]>([]);
+  protected readonly smallAdds = computed(() => {
+    const inBag = new Set(this.cart.cartItems().map((i) => i.productId));
+    return this.all()
+      .filter((p) => !p.soldOut && !inBag.has(p.id) && p.primaryImageUrl)
+      .sort((a, b) => {
+        // Products that unlock something come first, then the cheapest.
+        const ua = this.g.unlocks(a.lowestPrice) ? 0 : 1;
+        const ub = this.g.unlocks(b.lowestPrice) ? 0 : 1;
+        return ua - ub || a.lowestPrice - b.lowestPrice;
+      })
+      .slice(0, 8);
+  });
+  protected readonly adding = signal<string | null>(null);
+
+  protected name(p: ProductListItem): string {
+    return resolveProductName(this.translation.currentLocale(), p);
+  }
+  protected addSmall(p: ProductListItem): void {
+    if (this.adding()) return;
+    this.adding.set(p.id);
+    this.quickAdd.add(p.id).subscribe({ next: () => this.adding.set(null), error: () => this.adding.set(null) });
+  }
 
   constructor() {
+    inject(ProductsApi).getAll().subscribe({ next: (p) => this.all.set(p), error: () => {} });
     this.stock.refresh();
     inject(BusinessRulesApi).get().subscribe({ next: (r) => this.coinRate.set(r.pointsEarnRate), error: () => {} });
   }

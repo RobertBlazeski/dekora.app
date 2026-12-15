@@ -392,7 +392,9 @@
       "ribbonDefault": "Të dua, Ana",
       "demoName": "Ana",
       "freeNow": "Falas deri më {{date}}",
-      "occCount": "{{n}} dhurata"
+      "occCount": "{{n}} dhurata",
+      "preferDmQ": "Preferoni të porositni me mesazh?",
+      "preferDmCta": "Na shkruani në Instagram"
     },
     "shop": {
       "eyebrow": "Dyqani · {{n}} artikuj",
@@ -787,6 +789,25 @@
       "left": "Edhe {{n}} ден deri te dërgesa falas",
       "done": "Dërgesë falas për këtë porosi",
       "over": "Dërgesë falas mbi {{n}} ден."
+    },
+    "cg": {
+      "afterDelivery": "monedha pas dorëzimit",
+      "canUse": "Keni {{n}} monedha: përdorini për {{d}} ден zbritje në pagesë.",
+      "missing": "Edhe {{coins}} monedha deri në {{min}} ({{worth}} ден zbritje). Kjo është edhe {{den}} ден në shportë.",
+      "reached": "Me këtë porosi arrini {{min}} monedha: {{worth}} ден zbritje për dhuratën e radhës.",
+      "thisOrder": "+{{n}} monedha nga kjo porosi, pas dorëzimit",
+      "guestTitle": "Fitoni {{n}} monedha Dekora",
+      "guestSub": "+{{welcome}} për llogari të re dhe +{{n}} nga kjo porosi. Hyni ose hapni llogari.",
+      "smallTitle": "Shtoni diçka të vogël",
+      "smallSub": "Një surprizë e vogël më shumë, që mund t'ju sjellë dërgesë falas ose monedha.",
+      "unlockDelivery": "+ dërgesë falas",
+      "unlockCoins": "arrini {{n}} monedha",
+      "add": "+ Shto",
+      "cashOnly": "Pagesë vetëm me para në dorë, në dorëzim.",
+      "celCoinsT": "{{n}} monedha!",
+      "celCoinsS": "Pas dorëzimit do të keni {{n}} monedha, që janë {{d}} ден zbritje për dhuratën e radhës.",
+      "celDeliveryT": "Dërgesë falas!",
+      "celDeliveryS": "Porosia është mbi {{n}} ден, dërgesa është nga ne."
     }
   }
 }
