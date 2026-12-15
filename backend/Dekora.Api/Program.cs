@@ -143,11 +143,16 @@ builder.Services.AddRateLimiter(options =>
 // Read from config (Cors:AllowedOrigins) rather than hardcoding, since production origins
 // (the real domains) are different from the localhost ones used in dev.
 var allowedOrigins = builder.Configuration.GetSection("Cors:AllowedOrigins").Get<string[]>() ?? [];
+var isDevelopment = builder.Environment.IsDevelopment();
 builder.Services.AddCors(options =>
 {
     options.AddPolicy(AngularAppsCorsPolicy, policy =>
     {
-        policy.WithOrigins(allowedOrigins)
+        // In development, also accept the dev servers (ports 4200/4201) on any private-network
+        // address, so testing from a phone keeps working when the PC's Wi-Fi/hotspot IP changes.
+        policy.SetIsOriginAllowed(origin =>
+                allowedOrigins.Contains(origin, StringComparer.OrdinalIgnoreCase)
+                || (isDevelopment && IsPrivateDevOrigin(origin)))
             .AllowAnyHeader()
             .AllowAnyMethod();
     });
@@ -234,3 +239,15 @@ app.UseAuthorization();
 app.MapControllers();
 
 app.Run();
+
+static bool IsPrivateDevOrigin(string origin)
+{
+    if (!Uri.TryCreate(origin, UriKind.Absolute, out var uri) || uri.Scheme != "http") return false;
+    if (uri.Port is not (4200 or 4201)) return false;
+    if (uri.IsLoopback) return true;
+    if (!System.Net.IPAddress.TryParse(uri.Host, out var ip)) return false;
+    var b = ip.GetAddressBytes();
+    return b.Length == 4 && (b[0] == 10
+        || (b[0] == 172 && b[1] >= 16 && b[1] <= 31)
+        || (b[0] == 192 && b[1] == 168));
+}
