@@ -1,14 +1,15 @@
 import { DatePipe } from '@angular/common';
 import { Component, computed, effect, inject, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
-import { CustomerListItem } from '@dekora/shared';
+import { CustomerDetail, CustomerListItem } from '@dekora/shared';
+import { FormsModule } from '@angular/forms';
 import { PeopleTabs } from '../../components/people-tabs/people-tabs';
 import { CustomersApi } from '../../core/api/customers.api';
 
 /** Customers (prototype AdminPeople.dc.html › Customers): readable rows, tap for details. */
 @Component({
   selector: 'app-customers',
-  imports: [PeopleTabs, DatePipe, RouterLink],
+  imports: [PeopleTabs, DatePipe, RouterLink, FormsModule],
   templateUrl: './customers.html',
   styleUrl: './customers.scss',
 })
@@ -57,8 +58,53 @@ export class Customers {
   protected tel(p: string): string {
     return 'tel:' + p.replace(/[^\d+]/g, '');
   }
+  // ---------- details: orders + coins ----------
+  protected readonly detail = signal<CustomerDetail | null>(null);
+  protected readonly coinSign = signal<1 | -1>(1);
+  protected readonly coinAmount = signal<number | null>(null);
+  protected readonly coinReason = signal('');
+  protected readonly coinBusy = signal(false);
+  protected readonly coinMsg = signal<string | null>(null);
+  protected readonly quick = [20, 50, 100, 300];
+  protected readonly statusLabel: Record<string, string> = {
+    PendingConfirmation: 'New',
+    Confirmed: 'Confirmed',
+    Preparing: 'In the making',
+    Shipped: 'Sent',
+    Delivered: 'Delivered',
+    Cancelled: 'Cancelled',
+  };
+
   protected toggle(id: string): void {
-    this.open.set(this.open() === id ? null : id);
+    const next = this.open() === id ? null : id;
+    this.open.set(next);
+    this.detail.set(null);
+    this.coinAmount.set(null);
+    this.coinReason.set('');
+    this.coinMsg.set(null);
+    if (next) this.api.getById(next).subscribe({ next: (d) => this.detail.set(d), error: () => {} });
+  }
+
+  protected applyCoins(c: CustomerListItem): void {
+    const n = this.coinAmount();
+    const reason = this.coinReason().trim();
+    if (!n || n <= 0) return this.coinMsg.set('Choose how many coins.');
+    if (reason.length < 3) return this.coinMsg.set('Write a short reason, e.g. “Sorry for the late delivery”.');
+    this.coinBusy.set(true);
+    this.api.adjustCoins(c.id, n * this.coinSign(), reason).subscribe({
+      next: (d) => {
+        this.coinBusy.set(false);
+        this.detail.set(d);
+        this.customers.update((l) => l.map((x) => (x.id === d.id ? { ...x, points: d.points } : x)));
+        this.coinMsg.set(`Done. ${c.fullName.split(' ')[0]} now has ${d.points} coins.`);
+        this.coinAmount.set(null);
+        this.coinReason.set('');
+      },
+      error: (e) => {
+        this.coinBusy.set(false);
+        this.coinMsg.set(e?.error?.detail ?? 'Could not change the coins. Try again.');
+      },
+    });
   }
   protected exportCsv(): void {
     const esc = (v: string | number) => `"${String(v).replace(/"/g, '""')}"`;
