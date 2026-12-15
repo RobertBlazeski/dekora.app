@@ -11,8 +11,13 @@ namespace Dekora.Api.Controllers;
 
 [ApiController]
 [Route("api/products")]
-public class ProductsController(DekoraDbContext db, IWebHostEnvironment env, ILogger<ProductsController> logger, ITextTranslator translator) : ControllerBase
+public class ProductsController(DekoraDbContext db, IWebHostEnvironment env, ILogger<ProductsController> logger, ITextTranslator translator, ShopSettingsService shopSettings) : ControllerBase
 {
+    // Customers see the shop-wide sale folded into the prices; the owner's own views (signed in
+    // as admin) see the product's real prices so editing never saves a sale price by accident.
+    private async Task<ActiveSale?> CustomerSaleAsync() =>
+        User.IsInRole(Roles.Admin) ? null : ActiveSale.From(await shopSettings.GetAsync());
+
     [HttpGet]
     public async Task<ActionResult<IReadOnlyList<ProductListItemDto>>> GetAll(
         [FromQuery] string? search, [FromQuery] string? category, [FromQuery] string? tag)
@@ -34,7 +39,8 @@ public class ProductsController(DekoraDbContext db, IWebHostEnvironment env, ILo
             query = query.Where(p => p.Tags.Contains(tag));
 
         var products = await query.OrderByDescending(p => p.CreatedAt).ToListAsync();
-        return Ok(products.Select(ToListItemDto).ToList());
+        var sale = await CustomerSaleAsync();
+        return Ok(products.Select(p => ToListItemDto(p, sale)).ToList());
     }
 
     // Owner-curated picks (see Product.IsTrending) for the homepage and product-page rails.
@@ -51,7 +57,8 @@ public class ProductsController(DekoraDbContext db, IWebHostEnvironment env, ILo
             .Take(take)
             .ToListAsync();
 
-        return Ok(products.Select(ToListItemDto).ToList());
+        var sale = await CustomerSaleAsync();
+        return Ok(products.Select(p => ToListItemDto(p, sale)).ToList());
     }
 
     // "Customers are also ordering" — primarily matches on shared category/tags (ranked by how
@@ -98,7 +105,8 @@ public class ProductsController(DekoraDbContext db, IWebHostEnvironment env, ILo
             filler = others.Where(p => !matchedIds.Contains(p.Id)).Take(take - matched.Count).ToList();
         }
 
-        var result = matched.Concat(filler).Select(ToListItemDto).ToList();
+        var sale = await CustomerSaleAsync();
+        var result = matched.Concat(filler).Select(p => ToListItemDto(p, sale)).ToList();
         return Ok(result);
     }
 
@@ -115,7 +123,7 @@ public class ProductsController(DekoraDbContext db, IWebHostEnvironment env, ILo
 
         if (product is null) return NotFound();
 
-        return Ok(ToDetailDto(product));
+        return Ok(ToDetailDto(product, await CustomerSaleAsync()));
     }
 
     // Owner writes in Macedonian; empty English/Albanian fields are translated on save
@@ -149,7 +157,7 @@ public class ProductsController(DekoraDbContext db, IWebHostEnvironment env, ILo
         db.Products.Add(product);
         await db.SaveChangesAsync();
 
-        return CreatedAtAction(nameof(GetById), new { id = product.Id }, ToDetailDto(product));
+        return CreatedAtAction(nameof(GetById), new { id = product.Id }, ToDetailDto(product, null));
     }
 
     [HttpPut("{id:guid}")]
@@ -180,7 +188,7 @@ public class ProductsController(DekoraDbContext db, IWebHostEnvironment env, ILo
         await ClearOtherShowcaseHoldersAsync(product.ShowcaseCategories, excludeProductId: product.Id);
         await db.SaveChangesAsync();
 
-        return Ok(ToDetailDto(product));
+        return Ok(ToDetailDto(product, null));
     }
 
     // Hard delete — safe because orders never depend on a live product: OrderItem stores its
@@ -309,6 +317,8 @@ public class ProductsController(DekoraDbContext db, IWebHostEnvironment env, ILo
         product.CustomSizeBaseFee = request.CustomSizeBaseFee;
         product.ExtrasEnabled = request.ExtrasEnabled;
         product.CustomTextEnabled = request.CustomTextEnabled;
+        product.LetteringType = request.LetteringType is "ribbon" or "balloon" or "none" ? request.LetteringType : null;
+        product.CardEnabled = request.CardEnabled;
 
         // SortOrder comes straight from the request array's own order — the admin form already
         // sends photos in exactly the order the owner arranged them in (see the reorder buttons).
@@ -338,16 +348,17 @@ public class ProductsController(DekoraDbContext db, IWebHostEnvironment env, ILo
         }).ToList();
     }
 
-    private static ProductListItemDto ToListItemDto(Product p)
+    private static ProductListItemDto ToListItemDto(Product p, ActiveSale? sale)
     {
-        var pricing = ProductPricing.Summarize(p);
+        var pricing = ProductPricing.Summarize(p, sale);
         return new ProductListItemDto(
             p.Id, p.Name, p.NameEn, p.NameSq, p.BasePrice, pricing.LowestPrice, pricing.IsDiscounted, pricing.DiscountPercent,
             p.Categories, p.SoldOut, p.IsTrending, p.IsFeatured, p.Images.OrderBy(i => i.SortOrder).Select(i => i.Url).FirstOrDefault());
     }
 
-    private static ProductDetailDto ToDetailDto(Product p) => new(
-        p.Id, p.Name, p.NameEn, p.NameSq, p.Description, p.DescriptionEn, p.DescriptionSq, p.BasePrice, p.DiscountedPrice, p.Categories, p.Tags, p.ShowcaseCategories,
+    private static ProductDetailDto ToDetailDto(Product p, ActiveSale? sale) => new(
+        p.Id, p.Name, p.NameEn, p.NameSq, p.Description, p.DescriptionEn, p.DescriptionSq, p.BasePrice,
+        ActiveSale.EffectiveDiscount(p.BasePrice, p.DiscountedPrice, p, sale), p.Categories, p.Tags, p.ShowcaseCategories,
         p.SoldOut, p.IsTrending, p.IsFeatured,
         p.SizesEnabled, p.CustomSizeEnabled, p.CustomSizeUnitPrice, p.CustomSizeUnitLabel, p.CustomSizeBaseFee, p.ExtrasEnabled, p.CustomTextEnabled,
         p.Images.OrderBy(i => i.SortOrder).Select(i => new ProductImageDto(i.Id, i.Url, i.ColorTag)).ToList(),
@@ -356,8 +367,8 @@ public class ProductsController(DekoraDbContext db, IWebHostEnvironment env, ILo
         // guaranteed order from the database, and "cheapest first" is what customers expect
         // regardless of entry order.
         p.Sizes
+            .Select(s => new ProductSizeDto(s.Id, s.Name, s.Description, s.Price, ActiveSale.EffectiveDiscount(s.Price, s.DiscountedPrice, p, sale)))
             .OrderBy(s => s.DiscountedPrice ?? s.Price)
-            .Select(s => new ProductSizeDto(s.Id, s.Name, s.Description, s.Price, s.DiscountedPrice))
             .ToList(),
         p.ColorGroups
             .OrderBy(g => g.SortOrder)
@@ -365,5 +376,7 @@ public class ProductsController(DekoraDbContext db, IWebHostEnvironment env, ILo
                 g.Id, g.Name, g.SortOrder,
                 g.Colors.Select(c => new ProductColorDto(c.Id, c.Name, c.HexValue, c.SoldOut)).ToList()))
             .ToList(),
-        p.Extras.Select(x => new ProductExtraDto(x.Id, x.Name, x.NameEn, x.NameSq, x.Price, x.CustomTextEnabled)).ToList());
+        p.Extras.Select(x => new ProductExtraDto(x.Id, x.Name, x.NameEn, x.NameSq, x.Price, x.CustomTextEnabled)).ToList(),
+        p.LetteringType,
+        p.CardEnabled);
 }

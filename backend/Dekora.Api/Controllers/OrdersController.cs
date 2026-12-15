@@ -17,12 +17,28 @@ namespace Dekora.Api.Controllers;
 [Route("api/orders")]
 public class OrdersController(
     DekoraDbContext db,
-    IOptions<BusinessRulesOptions> businessRulesOptions,
     INotificationSender notificationSender,
     IEmailSender emailSender,
-    IOptions<FrontendOptions> frontendOptions) : ControllerBase
+    IOptions<FrontendOptions> frontendOptions,
+    ShopSettingsService shopSettings) : ControllerBase
 {
-    private readonly BusinessRulesOptions _rules = businessRulesOptions.Value;
+    // Checkout's "Have a code?" box. Case-insensitive; only while the owner has it switched on.
+    [HttpPost("/api/promo/validate")]
+    [AllowAnonymous]
+    [EnableRateLimiting("public-write")]
+    public async Task<ActionResult<PromoResultDto>> ValidatePromo(ValidatePromoRequest request)
+    {
+        var s = await shopSettings.GetAsync();
+        return Ok(MatchPromo(s, request.Code) is { } pct
+            ? new PromoResultDto(true, s.PromoCode, pct)
+            : new PromoResultDto(false, null, 0));
+    }
+
+    private static int? MatchPromo(ShopSettings s, string? code) =>
+        s.PromoEnabled && s.PromoPercent is > 0 and < 100 && !string.IsNullOrWhiteSpace(s.PromoCode)
+        && string.Equals(code?.Trim(), s.PromoCode.Trim(), StringComparison.OrdinalIgnoreCase)
+            ? s.PromoPercent
+            : null;
 
     [HttpPost]
     [AllowAnonymous]
@@ -34,13 +50,24 @@ public class OrdersController(
 
         // Tetovo = pickup arranged by phone (no courier, no fee, no address needed); elsewhere ELS
         // Kargo with an optional preferred date (never a Sunday; Saturday = ELS office pickup).
-        var delivery = DeliveryRules.Resolve(request.IsTetovo, request.DeliveryMethod, request.PreferredDate);
+        var settings = await shopSettings.GetAsync();
+        var delivery = DeliveryRules.Resolve(request.IsTetovo, request.DeliveryMethod, request.PreferredDate, settings);
         if (delivery.Error is not null) return Problem(delivery.Error, statusCode: 400);
         if (!request.IsTetovo && (string.IsNullOrWhiteSpace(request.DeliveryCity) || string.IsNullOrWhiteSpace(request.DeliveryAddress)))
             return Problem("Please add your city and address.", statusCode: 400);
 
-        var built = await BuildOrderItemsAsync(request.Items);
+        var built = await BuildOrderItemsAsync(request.Items, settings);
         if (built.Error is not null) return Problem(built.Error, statusCode: built.ErrorStatus);
+
+        string? promoCode = null;
+        decimal promoDiscount = 0;
+        if (!string.IsNullOrWhiteSpace(request.PromoCode))
+        {
+            if (MatchPromo(settings, request.PromoCode) is not { } promoPercent)
+                return Problem("That code isn't valid any more. Remove it to continue.", statusCode: 400);
+            promoCode = settings.PromoCode;
+            promoDiscount = Math.Round(built.Subtotal * promoPercent / 100m, MidpointRounding.AwayFromZero);
+        }
 
         var customerId = User.GetUserId();
         ApplicationUser? customer = customerId is null
@@ -53,18 +80,21 @@ public class OrdersController(
         {
             if (customer is null)
                 return Problem("Points can only be redeemed by a logged-in customer.", statusCode: 400);
-            if (request.PointsToRedeem < _rules.PointsRedemptionMinimum)
-                return Problem($"A minimum of {_rules.PointsRedemptionMinimum} points is required to redeem.", statusCode: 400);
+            if (request.PointsToRedeem < settings.CoinsMinimumToSpend)
+                return Problem($"A minimum of {settings.CoinsMinimumToSpend} points is required to redeem.", statusCode: 400);
             if (request.PointsToRedeem > customer.Points)
                 return Problem("Not enough points.", statusCode: 400);
 
             pointsSpent = request.PointsToRedeem;
-            pointsDiscount = pointsSpent * _rules.PointsRedemptionValue;
+            pointsDiscount = pointsSpent * settings.CoinValueDen;
         }
 
-        // One delivery fee for every city; Tetovo pickups are free.
-        var deliveryFee = request.IsTetovo ? 0m : _rules.DeliveryFee;
-        var total = Math.Max(0, built.Subtotal + deliveryFee - pointsDiscount);
+        // One delivery fee for every city; Tetovo pickups are free; optionally free over an amount.
+        var productsTotal = built.Subtotal - promoDiscount;
+        var deliveryFee = request.IsTetovo || (settings.FreeDeliveryOver is { } freeOver && productsTotal >= freeOver)
+            ? 0m
+            : settings.DeliveryFee;
+        var total = Math.Max(0, productsTotal + deliveryFee - pointsDiscount);
 
         // Redeeming points tends to land on an odd, hard-to-make-change-for total (e.g. 997.40
         // ден) — since payment is cash-on-delivery, round it to the nearest 100 ден instead so
@@ -73,7 +103,7 @@ public class OrdersController(
             total = Math.Round(total / 100m, MidpointRounding.AwayFromZero) * 100m;
 
         var pointsEarned = customer is not null
-            ? (int)Math.Round(built.Subtotal * _rules.PointsEarnRate, MidpointRounding.AwayFromZero)
+            ? (int)Math.Round(productsTotal * settings.CoinsPer100Den / 100m, MidpointRounding.AwayFromZero)
             : 0;
 
         var order = new Order
@@ -94,6 +124,9 @@ public class OrdersController(
             Total = total,
             PointsEarned = pointsEarned,
             PointsSpent = pointsSpent,
+            PromoCode = promoCode,
+            PromoDiscount = promoDiscount,
+            PersonalisationFee = built.PersonalisationFee,
             PaymentMethod = request.PaymentMethod,
             Status = OrderStatus.PendingConfirmation,
             Note = request.Note,
@@ -152,7 +185,7 @@ public class OrdersController(
         if (request.Items.Count == 0)
             return Problem("An order must contain at least one item.", statusCode: 400);
 
-        var built = await BuildOrderItemsAsync(request.Items);
+        var built = await BuildOrderItemsAsync(request.Items, await shopSettings.GetAsync());
         if (built.Error is not null) return Problem(built.Error, statusCode: built.ErrorStatus);
 
         // Manual orders (phone/in-person sales) almost always go out via an external courier
@@ -364,15 +397,18 @@ public class OrdersController(
         return $"DK-{next}";
     }
 
-    private readonly record struct ItemBuildResult(List<OrderItem> Items, decimal Subtotal, string? Error, int ErrorStatus);
+    private readonly record struct ItemBuildResult(List<OrderItem> Items, decimal Subtotal, string? Error, int ErrorStatus, decimal PersonalisationFee = 0);
 
     // Shared by both Create and CreateManual — validates every line against the live product
     // (stock, price, sizes, colors, extras) and computes the priced OrderItem rows, so a manual
     // entry can never silently drift from the same pricing rules real checkout enforces.
-    private async Task<ItemBuildResult> BuildOrderItemsAsync(List<CreateOrderItemRequest> itemRequests)
+    private async Task<ItemBuildResult> BuildOrderItemsAsync(List<CreateOrderItemRequest> itemRequests, ShopSettings settings)
     {
         var items = new List<OrderItem>();
         decimal subtotal = 0;
+        decimal personalisationTotal = 0;
+        var sale = ActiveSale.From(settings);
+        var personalisationFree = settings.PersonalisationFreeUntil is { } freeUntil && DeliveryRules.TodayInSkopje() <= freeUntil;
 
         foreach (var itemRequest in itemRequests)
         {
@@ -421,13 +457,14 @@ public class OrdersController(
             }
             else
             {
-                unitPrice = product.DiscountedPrice ?? product.BasePrice;
+                // The better of the product's own sale and the shop-wide sale, never both.
+                unitPrice = ActiveSale.EffectiveDiscount(product.BasePrice, product.DiscountedPrice, product, sale) ?? product.BasePrice;
                 if (product.SizesEnabled && !string.IsNullOrWhiteSpace(itemRequest.SelectedSize))
                 {
                     var size = product.Sizes.FirstOrDefault(s => s.Name == itemRequest.SelectedSize);
                     if (size is null)
                         return new ItemBuildResult([], 0, $"'{itemRequest.SelectedSize}' is not a valid size for '{product.Name}'.", 400);
-                    unitPrice = size.DiscountedPrice ?? size.Price;
+                    unitPrice = ActiveSale.EffectiveDiscount(size.Price, size.DiscountedPrice, product, sale) ?? size.Price;
                 }
             }
 
@@ -442,6 +479,16 @@ public class OrdersController(
                     unitPrice += extra.Price;
                     selectedExtras.Add(extraName);
                 }
+            }
+
+            // Lettering and the handwritten card each cost PersonalisationPrice once the free
+            // period is over (charged per piece, like extras).
+            if (!personalisationFree)
+            {
+                var pieces = (string.IsNullOrWhiteSpace(itemRequest.Lettering) ? 0 : 1) + (itemRequest.HasCard ? 1 : 0);
+                var fee = pieces * settings.PersonalisationPrice;
+                unitPrice += fee;
+                personalisationTotal += fee * itemRequest.Quantity;
             }
 
             var lineTotal = unitPrice * itemRequest.Quantity;
@@ -470,7 +517,7 @@ public class OrdersController(
             });
         }
 
-        return new ItemBuildResult(items, subtotal, null, 0);
+        return new ItemBuildResult(items, subtotal, null, 0, personalisationTotal);
     }
 
     // The order-details view (admin and customer profile alike) shows each item's product photo
@@ -497,7 +544,8 @@ public class OrdersController(
         o.Items.Select(i => new OrderItemDto(
             i.Id, i.ProductId, i.ProductNameSnapshot, i.SelectedImageUrl ?? images.GetValueOrDefault(i.ProductId), i.Quantity, i.SelectedSize,
             i.SelectedColors, i.CustomText, i.SelectedExtras, i.ExtraCustomTexts, i.UnitPrice, i.LineTotal)).ToList(),
-        o.DeliveryMethod, o.PreferredDate, o.IsTetovo, ReadChecklist(o.MakeChecklistJson));
+        o.DeliveryMethod, o.PreferredDate, o.IsTetovo, ReadChecklist(o.MakeChecklistJson),
+        o.PromoCode, o.PromoDiscount, o.PersonalisationFee);
 
     private static Dictionary<string, bool> ReadChecklist(string? json)
     {

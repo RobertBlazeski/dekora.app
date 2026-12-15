@@ -40,6 +40,13 @@ public class Order
     public int PointsEarned { get; set; }
     public int PointsSpent { get; set; }
 
+    // Promo code used at checkout and what it took off the products (on top of any sale).
+    public string? PromoCode { get; set; }
+    public decimal PromoDiscount { get; set; }
+
+    // Lettering / card charges included in Subtotal (0 while personalisation is free).
+    public decimal PersonalisationFee { get; set; }
+
     public PaymentMethod PaymentMethod { get; set; }
     public OrderStatus Status { get; set; } = OrderStatus.PendingConfirmation;
 
