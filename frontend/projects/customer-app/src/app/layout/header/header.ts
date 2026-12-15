@@ -107,7 +107,7 @@ export class Header {
     const sale = this.shop.sale();
     if (sale) {
       return {
-        text: `${sale.name} · −${sale.percent}%`,
+        text: `${sale.name} · -${sale.percent}%`,
         endsAt: sale.endsAt ?? c?.effectivePromoBannerEndsAt ?? null,
         link: `/${locale}/shop`,
       };

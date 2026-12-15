@@ -17,6 +17,8 @@
         <h1 class="h2-title"><dk-em [text]="heroTitle()" /></h1>
         @if (heroSub()) {
           <p class="h2-sub">{{ heroSub() }}</p>
+        } @else {
+          <p class="h2-sub h2-sub--wide">{{ 'ui.home.heroSubDefault' | translate }}</p>
         }
         <div class="h2-actions">
           @if (isExternal(heroCtaLink())) {
@@ -29,7 +31,28 @@
             <span class="h2-dm-l">{{ 'ui.home.dmUs' | translate }}</span>
           </a>
         </div>
+        <!-- Computer only: what makes Dekora easy to trust -->
+        <ul class="h2-trust">
+          <li><span aria-hidden="true">✿</span>{{ 'ui.footer.badgeHandmade' | translate }}</li>
+          <li><span aria-hidden="true">➝</span>{{ 'ui.footer.badgeEls' | translate }}</li>
+          <li><span aria-hidden="true">✓</span>{{ 'ui.footer.badgeCash' | translate }}</li>
+        </ul>
       </div>
+      <!-- Computer only: floating details over the photo -->
+      @if (heroProduct(); as hp) {
+        <a class="h2-float" [routerLink]="link('product', hp.slug || hp.id)">
+          <span class="h2f-ph">@if (hp.image) {<img [src]="hp.image" alt="" />}</span>
+          <span class="h2f-t">
+            <small>{{ 'ui.home.mostOrdered' | translate }}</small>
+            <b>{{ hp.name }}</b>
+            <span>{{ price(hp.price) }}</span>
+          </span>
+          <span class="h2f-go" aria-hidden="true">→</span>
+        </a>
+      }
+      @if (shop.personalFree()) {
+        <span class="h2-badge"><span aria-hidden="true">✦</span> {{ 'ui.home.heroFreeLettering' | translate: { date: shop.freeUntilShort() } }}</span>
+      }
     </div>
   </section>
 
