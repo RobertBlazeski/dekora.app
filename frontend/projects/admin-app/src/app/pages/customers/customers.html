@@ -1,54 +1,69 @@
-<app-people-tabs active="customers" />
-<div class="page-header">
-</div>
+<div class="ad-page">
+  <app-people-tabs active="customers" />
 
-<input type="search" class="search-input" placeholder="Search by name or email" (input)="onSearchInput($any($event.target).value)" />
+  <div class="sumline">
+    <span><b>{{ totals().count }}</b> customers with an account</span>
+    <span><b>{{ den(totals().spent) }} ден</b> spent in total</span>
+    <span><b>{{ den(totals().coins) }}</b> Dekora coins held</span>
+  </div>
 
-<table class="customers-table">
-  <thead>
-    <tr>
-      <th>Name</th>
-      <th>Contact</th>
-      <th>Points</th>
-      <th>Orders</th>
-      <th>Total spent</th>
-    </tr>
-  </thead>
-  <tbody>
-    @for (customer of customers(); track customer.id) {
-      <tr>
-        <td>
-          <p class="customer-name">{{ customer.fullName }}</p>
-          <p class="join-date">Joined {{ customer.createdAt | date: 'mediumDate' }}</p>
-        </td>
-        <td>
-          <p>{{ customer.email }}</p>
-          @if (customer.phone) {
-            <p class="phone">{{ customer.phone }}</p>
-          }
-        </td>
-        <td><span class="points">✨ {{ customer.points }}</span></td>
-        <td>{{ customer.orderCount }}</td>
-        <td>{{ customer.totalSpent }} ден</td>
-      </tr>
-    }
-  </tbody>
-</table>
-
-<div class="customer-cards">
-  @for (customer of customers(); track customer.id) {
-    <div class="customer-card">
-      <p class="customer-name">{{ customer.fullName }}</p>
-      <p class="join-date">Joined {{ customer.createdAt | date: 'mediumDate' }}</p>
-      <p>{{ customer.email }}</p>
-      @if (customer.phone) {
-        <p class="phone">{{ customer.phone }}</p>
-      }
-      <div class="card-stats">
-        <span class="points">✨ {{ customer.points }}</span>
-        <span>{{ customer.orderCount }} orders</span>
-        <span>{{ customer.totalSpent }} ден</span>
-      </div>
+  <div class="tools">
+    <div class="search">
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#6E5F61" stroke-width="1.6" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="6.5" /><path d="M16 16l4 4" /></svg>
+      <input type="search" placeholder="Search by name, email or phone" (input)="onSearch($any($event.target).value)" aria-label="Search customers" />
     </div>
-  }
+    <div class="ad-chips">
+      <button type="button" class="ad-chip" [class.ad-chip--on]="sort() === 'spent'" (click)="sort.set('spent')">Top spenders</button>
+      <button type="button" class="ad-chip" [class.ad-chip--on]="sort() === 'orders'" (click)="sort.set('orders')">Most orders</button>
+      <button type="button" class="ad-chip" [class.ad-chip--on]="sort() === 'recent'" (click)="sort.set('recent')">Newest</button>
+    </div>
+    <button type="button" class="ad-b ad-btn" (click)="exportCsv()">Export list (CSV)</button>
+  </div>
+
+  <div class="list ad-card">
+    <div class="lhead ad-hide-s">
+      <span>Customer</span><span>Contact</span><span class="r">Orders</span><span class="r">Spent</span><span class="r">Coins</span><span></span>
+    </div>
+    @for (c of sorted(); track c.id; let i = $index) {
+      <div class="item ad-in-anim" [class.item--open]="open() === c.id" [style.animation-delay]="(i % 12) * 35 + 'ms'">
+        <button type="button" class="row" (click)="toggle(c.id)" [attr.aria-expanded]="open() === c.id">
+          <span class="who">
+            <span class="avatar">{{ initial(c.fullName) }}</span>
+            <span class="who-t">
+              <b>{{ c.fullName }}</b>
+              <small>Customer since {{ c.createdAt | date: 'MMM y' }}</small>
+            </span>
+          </span>
+          <span class="contact ad-hide-s">
+            <span>{{ c.email }}</span>
+            @if (c.phone) {
+              <small>{{ c.phone }}</small>
+            }
+          </span>
+          <span class="num r"><b>{{ c.orderCount }}</b><small class="s-lab">orders</small></span>
+          <span class="num r"><b>{{ den(c.totalSpent) }}</b><small class="s-lab">ден spent</small><small class="d-lab">ден</small></span>
+          <span class="num r coins"><img src="brand/dekora-coin.svg" alt="" width="18" height="18" /><b>{{ c.points }}</b></span>
+          <span class="chev" aria-hidden="true">{{ open() === c.id ? '−' : '+' }}</span>
+        </button>
+        @if (open() === c.id) {
+          <div class="detail cu-a">
+            <div class="d-info">
+              <p><span>Email</span><a [href]="'mailto:' + c.email">{{ c.email }}</a></p>
+              <p><span>Phone</span>{{ c.phone || '—' }}</p>
+              <p><span>Average order</span>{{ c.orderCount ? den(c.totalSpent / c.orderCount) + ' ден' : '—' }}</p>
+            </div>
+            <div class="d-acts">
+              @if (c.phone) {
+                <a class="ad-b ad-b--outline ad-b--sm" [href]="tel(c.phone)">Call</a>
+              }
+              <a class="ad-b ad-b--sm" [href]="'mailto:' + c.email">Email</a>
+              <a class="ad-b ad-b--primary ad-b--sm" routerLink="/orders" [queryParams]="{ new: 1 }">New order for them</a>
+            </div>
+          </div>
+        }
+      </div>
+    } @empty {
+      <p class="none">No customers found.</p>
+    }
+  </div>
 </div>

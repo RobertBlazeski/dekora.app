@@ -1,49 +1,58 @@
-<app-people-tabs active="reviews" />
-<div class="page-header">
-</div>
+<div class="ad-page">
+  <app-people-tabs active="reviews" />
 
-@if (stats(); as s) {
-  <div class="stats-card">
-    <div class="stats-summary">
-      <strong class="avg">{{ s.averageRating || '—' }}</strong>
-      <div>
-        <span class="stars">{{ '★'.repeat(roundedAverage()) }}{{ '☆'.repeat(5 - roundedAverage()) }}</span>
-        <p class="total">{{ s.totalReviews }} review{{ s.totalReviews === 1 ? '' : 's' }}</p>
+  @if (stats(); as s) {
+    <div class="ad-card summary">
+      <div class="avg">
+        <span class="avg-n">{{ s.averageRating ? (s.averageRating | number: '1.1-1') : '—' }}</span>
+        <span>
+          <span class="stars">{{ starString(roundedAverage()) }}</span>
+          <small>{{ s.totalReviews }} review{{ s.totalReviews === 1 ? '' : 's' }}</small>
+        </span>
+      </div>
+      <div class="bars">
+        @for (row of s.breakdown; track row.rating) {
+          <button type="button" class="bar-row" [class.bar-row--on]="minRating() === row.rating" (click)="setMinRating(minRating() === row.rating ? 0 : row.rating)" [attr.aria-pressed]="minRating() === row.rating">
+            <span class="bar-l">{{ row.rating }} ★</span>
+            <span class="bar-track"><span class="bar-fill ck-fill" [style.width.%]="(row.count / maxBreakdownCount()) * 100"></span></span>
+            <span class="bar-n">{{ row.count }}</span>
+          </button>
+        }
+        @if (minRating() > 0) {
+          <button type="button" class="clear" (click)="setMinRating(0)">Showing {{ minRating() }} ★ only · show all</button>
+        }
       </div>
     </div>
-    <div class="breakdown">
-      @for (row of s.breakdown; track row.rating) {
-        <button type="button" class="breakdown-row" [class.active]="minRating() === row.rating" (click)="setMinRating(minRating() === row.rating ? 0 : row.rating)">
-          <span class="breakdown-label">{{ row.rating }}★</span>
-          <span class="breakdown-bar-track">
-            <span class="breakdown-bar" [style.width.%]="(row.count / maxBreakdownCount()) * 100"></span>
-          </span>
-          <span class="breakdown-count">{{ row.count }}</span>
-        </button>
-      }
-    </div>
-  </div>
-}
-
-<div class="review-list">
-  @if (filteredReviews().length === 0) {
-    <p class="no-reviews">No reviews {{ minRating() > 0 ? 'at this rating' : 'yet' }}.</p>
   }
-  @for (review of filteredReviews(); track review.id) {
-    <div class="review-card">
-      <div class="review-top">
-        <div>
-          <span class="stars">{{ '★'.repeat(review.rating) }}{{ '☆'.repeat(5 - review.rating) }}</span>
-          <span class="product-name">{{ review.productName }}</span>
+
+  <div class="cards">
+    @for (r of filteredReviews(); track r.id; let i = $index) {
+      <article class="ad-card rv ad-in-anim" [style.animation-delay]="(i % 10) * 40 + 'ms'">
+        <div class="rv-top">
+          <span class="stars big">{{ starString(r.rating) }}</span>
+          <span class="date">{{ r.createdAt | date: 'd MMM y' }}</span>
         </div>
-        <button type="button" class="delete-btn" [disabled]="deletingId() === review.id" (click)="delete(review)">
-          {{ deletingId() === review.id ? 'Deleting…' : 'Delete' }}
-        </button>
-      </div>
-      @if (review.text) {
-        <p class="review-text">"{{ review.text }}"</p>
-      }
-      <p class="review-meta">{{ review.reviewerName }} · {{ review.createdAt | date: 'mediumDate' }}</p>
-    </div>
-  }
+        @if (r.text) {
+          <p class="text">“{{ r.text }}”</p>
+        } @else {
+          <p class="text text--none">No text, just stars.</p>
+        }
+        <p class="by"><b>{{ r.reviewerName }}</b> · {{ r.productName }}</p>
+        @if (confirmId() === r.id) {
+          <div class="confirm cu-a">
+            <span>Delete this review by {{ r.reviewerName }}? It disappears from the shop.</span>
+            <button type="button" class="ad-b ad-b--primary ad-b--sm" [disabled]="deletingId() === r.id" (click)="delete(r)">{{ deletingId() === r.id ? 'Deleting…' : 'Delete' }}</button>
+            <button type="button" class="ad-b ad-b--sm" (click)="confirmId.set(null)">Keep</button>
+          </div>
+        } @else {
+          <div class="acts">
+            <span class="live">● Live in the shop</span>
+            <button type="button" class="ad-b ad-b--sm ad-b--danger" (click)="confirmId.set(r.id)">Delete</button>
+          </div>
+        }
+      </article>
+    } @empty {
+      <p class="none">No reviews {{ minRating() > 0 ? 'at this rating' : 'yet' }}.</p>
+    }
+  </div>
 </div>

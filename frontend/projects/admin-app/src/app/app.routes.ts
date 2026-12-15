@@ -14,6 +14,8 @@ export const routes: Routes = [
       { path: 'analytics', loadComponent: () => import('./pages/analytics/analytics').then((m) => m.Analytics) },
       { path: 'orders', loadComponent: () => import('./pages/orders/orders').then((m) => m.Orders) },
       { path: 'products', loadComponent: () => import('./pages/products/products').then((m) => m.Products) },
+      { path: 'products/new', loadComponent: () => import('./pages/product-editor/product-editor').then((m) => m.ProductEditor) },
+      { path: 'products/:id', loadComponent: () => import('./pages/product-editor/product-editor').then((m) => m.ProductEditor) },
       { path: 'homepage', loadComponent: () => import('./pages/homepage/homepage').then((m) => m.Homepage) },
       { path: 'customers', loadComponent: () => import('./pages/customers/customers').then((m) => m.Customers) },
       { path: 'reviews', loadComponent: () => import('./pages/reviews/reviews').then((m) => m.Reviews) },
