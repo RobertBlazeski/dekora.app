@@ -1,4 +1,6 @@
-import { Component, inject, signal } from '@angular/core';
+import { Component, computed, inject, signal } from '@angular/core';
+import { Category, resolveProductName } from '@dekora/shared';
+import { CategoriesApi } from '../../core/api/categories.api';
 import { ContactInfoApi } from '../../core/api/faq.api';
 import { Router, RouterLink } from '@angular/router';
 import { AuthService } from '../../core/auth/auth.service';
@@ -27,7 +29,20 @@ export class Footer {
   protected readonly phones = signal<string[]>([]);
   protected readonly email = signal('');
 
+  /** Product types as footer links (also good internal links for Google). */
+  private readonly categories = signal<Category[]>([]);
+  protected readonly types = computed(() => this.categories().filter((c) => c.isProductType).slice(0, 5));
+  protected readonly year = new Date().getFullYear();
+
+  protected catName(c: Category): string {
+    return resolveProductName(this.translation.currentLocale(), c);
+  }
+  protected tel(p: string): string {
+    return 'tel:+389' + p.replace(/\D/g, '').replace(/^0/, '');
+  }
+
   constructor() {
+    inject(CategoriesApi).getAll().subscribe({ next: (c) => this.categories.set([...c].sort((a, b) => a.sortOrder - b.sortOrder)), error: () => {} });
     inject(ContactInfoApi).get().subscribe({
       next: (c) => {
         this.phones.set(c.phoneNumbers ?? []);

@@ -1,8 +1,9 @@
 import { Component, computed, inject, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { resolveAssetUrl } from '@dekora/shared';
-import { Coin, EmText, QtyStepper } from '@dekora/ui';
+import { Coin, EmText, FreeDelivery, QtyStepper } from '@dekora/ui';
 import { environment } from '../../../environments/environment';
+import { ShopSettingsStore } from '../../core/shop-settings.store';
 import { BusinessRulesApi } from '../../core/api/business-rules.api';
 import { AuthService } from '../../core/auth/auth.service';
 import { CartItem } from '../../core/cart/cart.model';
@@ -15,7 +16,7 @@ import { formatDen } from '../home/home';
 /** Bag (prototype Cart.dc.html). */
 @Component({
   selector: 'app-cart',
-  imports: [TranslatePipe, RouterLink, Coin, EmText, QtyStepper],
+  imports: [TranslatePipe, RouterLink, Coin, EmText, QtyStepper, FreeDelivery],
   templateUrl: './cart.html',
   styleUrl: './cart.scss',
 })
@@ -23,7 +24,8 @@ export class Cart {
   protected readonly cart = inject(CartService);
   protected readonly auth = inject(AuthService);
   protected readonly translation = inject(TranslationService);
-  protected readonly coinRate = signal(0.05);
+  protected readonly shop = inject(ShopSettingsStore);
+  protected readonly coinRate = signal(0.1);
   protected readonly coins = computed(() => Math.round(this.cart.subtotal() * this.coinRate()));
   /** Line ids being removed — they fade before leaving. */
   protected readonly leaving = signal<Set<string>>(new Set());

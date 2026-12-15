@@ -996,6 +996,9 @@ namespace Dekora.Api.Data.Migrations
                     b.Property<DateTimeOffset?>("SaleStartsAt")
                         .HasColumnType("timestamp with time zone");
 
+                    b.Property<int>("SignupBonusCoins")
+                        .HasColumnType("integer");
+
                     b.Property<string>("UsualDeliveryText")
                         .IsRequired()
                         .HasColumnType("text");

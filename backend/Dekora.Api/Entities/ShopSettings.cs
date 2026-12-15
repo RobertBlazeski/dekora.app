@@ -9,7 +9,7 @@ public class ShopSettings
 
     // Delivery · ELS Kargo
     public decimal DeliveryFee { get; set; } = 170m;
-    public decimal? FreeDeliveryOver { get; set; }
+    public decimal? FreeDeliveryOver { get; set; } = 3000m;
     public string UsualDeliveryText { get; set; } = "3–7";
 
     // Monday..Saturday (6 entries): "home" (home delivery), "office" (ELS office pickup only) or
@@ -18,10 +18,13 @@ public class ShopSettings
     public List<DateOnly> ClosedDates { get; set; } = new();
 
     // Coins
-    public int CoinsPer100Den { get; set; } = 5;
-    public decimal CoinValueDen { get; set; } = 0.6m;
-    public int CoinsForReview { get; set; } = 20;
+    // Owner's rules (Dec 2026): 1 coin per 10 ден spent, 1 coin = 1 ден, usable from 300 coins,
+    // +20 for creating an account, +30 for an approved review.
+    public int CoinsPer100Den { get; set; } = 10;
+    public decimal CoinValueDen { get; set; } = 1m;
+    public int CoinsForReview { get; set; } = 30;
     public int CoinsMinimumToSpend { get; set; } = 300;
+    public int SignupBonusCoins { get; set; } = 20;
 
     // Personalisation (lettering on the ribbon/balloon and the handwritten card)
     // Free up to and including this day (Skopje time); null = always charged.

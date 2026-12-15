@@ -5,6 +5,7 @@ import { AuthApi } from '../../core/auth/auth.api';
 import { describeAuthError } from '../../core/auth/auth-error.util';
 import { AuthService } from '../../core/auth/auth.service';
 import { passwordRuleStatus } from '../../core/auth/password-policy.validator';
+import { ShopSettingsStore } from '../../core/shop-settings.store';
 import { TranslatePipe } from '../../i18n/translate.pipe';
 import { TranslationService } from '../../i18n/translation.service';
 
@@ -21,6 +22,7 @@ type Mode = 'in' | 'new' | 'reset';
   styleUrl: './sign-in.scss',
 })
 export class SignIn {
+  protected readonly shop = inject(ShopSettingsStore);
   private readonly auth = inject(AuthService);
   private readonly authApi = inject(AuthApi);
   private readonly router = inject(Router);

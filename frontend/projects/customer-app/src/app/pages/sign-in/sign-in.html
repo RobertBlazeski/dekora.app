@@ -7,6 +7,9 @@
   @for (m of [mode()]; track m) {
     <h1 class="title cu-a"><dk-em [text]="titleKey() | translate" /></h1>
     <p class="sub cu-a">{{ subKey() | translate }}</p>
+    @if (mode() === 'new') {
+      <p class="bonus cu-a"><img src="brand/dekora-coin.svg" alt="" width="22" height="22" /> {{ 'ui.coins.welcome' | translate: { n: shop.coinRules().signup } }}</p>
+    }
 
     <form class="cu-a" (submit)="$event.preventDefault(); submit()" novalidate>
       @if (m === 'new') {

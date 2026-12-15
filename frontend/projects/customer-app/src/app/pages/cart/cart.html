@@ -54,6 +54,7 @@
       <aside class="summary">
         <div class="sum-row"><span>{{ 'ui.bag.products' | translate }}</span><span>{{ den(cart.subtotal()) }} ден</span></div>
         <div class="sum-row"><span>{{ 'ui.bag.delivery' | translate }}</span><span class="muted">{{ 'ui.bag.setAtCheckout' | translate }}</span></div>
+        <dk-free-delivery [over]="shop.freeDeliveryOver()" [total]="cart.subtotal()" [leftTemplate]="'ui.fd.left' | translate" [doneText]="'ui.fd.done' | translate" />
         <p class="sum-coins"><dk-coin [size]="18" /> {{ 'ui.bag.earn' | translate: { n: coins() } }}</p>
         <a class="dk-btn dk-btn--block dk-btn--split dk-btn--lg go" [routerLink]="link('checkout')">{{ 'ui.bag.goCheckout' | translate }} <span aria-hidden="true">→</span></a>
         <a class="keep" [routerLink]="link('shop')">{{ 'ui.pd.keepShopping' | translate }}</a>

@@ -20,7 +20,8 @@ public class AuthController(
     IJwtTokenService jwtTokenService,
     IEmailSender emailSender,
     IOptions<FrontendOptions> frontendOptions,
-    ILogger<AuthController> logger) : ControllerBase
+    ILogger<AuthController> logger,
+    ShopSettingsService shopSettings) : ControllerBase
 {
     [HttpPost("register")]
     public async Task<ActionResult<AuthResponse>> Register(RegisterRequest request)
@@ -33,7 +34,9 @@ public class AuthController(
             UserName = request.Email,
             Email = request.Email,
             FullName = request.FullName,
-            PhoneNumber = request.Phone
+            PhoneNumber = request.Phone,
+            // Welcome coins for creating an account (Settings › Coins).
+            Points = (await shopSettings.GetAsync()).SignupBonusCoins,
         };
 
         var result = await userManager.CreateAsync(user, request.Password);

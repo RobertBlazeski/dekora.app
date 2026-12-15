@@ -76,10 +76,15 @@
                   <label class="ad-lab" for="crev">Coins for a review</label>
                   <input id="crev" class="ad-in" type="number" min="0" [ngModel]="s.coinsForReview" (ngModelChange)="patch({ coinsForReview: num($event) })" />
                 </div>
+                <div>
+                  <label class="ad-lab" for="csign">Welcome coins for a new account</label>
+                  <input id="csign" class="ad-in" type="number" min="0" [ngModel]="s.signupBonusCoins ?? 20" (ngModelChange)="patch({ signupBonusCoins: num($event) })" />
+                </div>
               </div>
               <p class="preview">
-                A 2 000 ден order earns <b>{{ (2000 * s.coinsPer100Den) / 100 }}</b> coins · {{ s.coinsMinimumToSpend }} coins =
-                <b>{{ s.coinsMinimumToSpend * s.coinValueDen }} ден</b> off · a review gives <b>+{{ s.coinsForReview }}</b> once you approve it.
+                A 2 000 ден order earns <b>{{ (2000 * s.coinsPer100Den) / 100 }} coins</b>, worth <b>{{ ((2000 * s.coinsPer100Den) / 100) * s.coinValueDen }} ден</b>.
+                Coins can be used from <b>{{ s.coinsMinimumToSpend }}</b> ({{ s.coinsMinimumToSpend * s.coinValueDen }} ден off).
+                New account <b>+{{ s.signupBonusCoins ?? 20 }}</b> · review <b>+{{ s.coinsForReview }}</b> once you approve it.
               </p>
             </section>
 
