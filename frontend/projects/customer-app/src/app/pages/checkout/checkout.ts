@@ -8,6 +8,7 @@ import { DeliveryCitiesApi } from '../../core/api/delivery-cities.api';
 import { OrdersApi } from '../../core/api/orders.api';
 import { AuthService } from '../../core/auth/auth.service';
 import { CartService } from '../../core/cart/cart.service';
+import { CartStockService } from '../../core/cart/cart-stock.service';
 import { LastOrderService } from '../../core/cart/last-order.service';
 import { REVIEW_COINS, buildPersonalNote } from '../../core/personalisation';
 import { TranslatePipe } from '../../i18n/translate.pipe';
@@ -155,7 +156,10 @@ export class Checkout {
   });
   protected readonly whereMissing = computed(() => this.tetovo() === null);
 
+  protected readonly stock = inject(CartStockService);
+
   constructor() {
+    this.stock.refresh();
     inject(BusinessRulesApi).get().subscribe({
       next: (r) => {
         this.fee.set(r.deliveryFee);
@@ -245,6 +249,10 @@ export class Checkout {
   }
 
   protected submit(): void {
+    if (this.stock.hasUnavailable()) {
+      if (this.isBrowser) this.doc.querySelector('.out-banner')?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      return;
+    }
     this.touched.set(new Set<Field>(['name', 'phone', 'email', 'city', 'address', 'date']));
     if (this.whereMissing() || Object.keys(this.errors()).length || !this.cart.cartItems().length) {
       this.showMissing.set(true);

@@ -506,7 +506,10 @@
       "delivery": "Dërgesa",
       "setAtCheckout": "zgjidhet gjatë pagesës",
       "earn": "Do të fitoni {{n}} monedha Dekora. Pagesa vetëm me para në dorë.",
-      "goCheckout": "Vazhdo me pagesën"
+      "goCheckout": "Vazhdo me pagesën",
+      "soldOutBanner": "Diçka në shportë sapo u shit. Hiqeni për të vazhduar — të tjerat mbeten.",
+      "removeSoldOut": "Hiq artikujt e shitur",
+      "soldOutLine": "E shitur — nuk mund të porositet tani"
     },
     "co": {
       "title": "Pagesa",

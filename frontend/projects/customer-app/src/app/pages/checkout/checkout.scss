@@ -429,3 +429,32 @@
     border-radius: 28px;
   }
 }
+
+.out-banner {
+  margin-bottom: 12px;
+  padding: 14px;
+  border-radius: 16px;
+  background: #fffdf9;
+  border: 1px solid #c9a9a6;
+  color: #5a1a2a;
+  font-size: 14px;
+  span {
+    display: block;
+    margin-bottom: 10px;
+  }
+}
+.srow--out {
+  color: #9c8e90;
+  text-decoration: line-through;
+}
+.out-tag {
+  display: inline-block;
+  margin-left: 6px;
+  padding: 1px 8px;
+  border-radius: 999px;
+  background: #2b1e21;
+  color: #f7f1ea;
+  font-size: 11px;
+  font-weight: 600;
+  text-decoration: none;
+}

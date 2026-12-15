@@ -75,6 +75,8 @@ export class ProductDetail {
   protected readonly alsoOrdered = signal<ProductListItem[]>([]);
   protected readonly trending = signal<ProductListItem[]>([]);
   protected readonly coinRate = signal(0.05);
+  /** "Make it a set": only gifts that can actually be ordered. */
+  protected readonly setAddons = computed(() => this.alsoOrdered().filter((p) => !p.soldOut).slice(0, 6));
 
   // ---------- selection ----------
   protected readonly photoIndex = signal(0);
