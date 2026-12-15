@@ -24,14 +24,6 @@ public class ProductsController(DekoraDbContext db, IWebHostEnvironment env, ILo
     {
         var query = db.Products.AsNoTracking().Include(p => p.Sizes).Include(p => p.Images).AsQueryable();
 
-        if (!string.IsNullOrWhiteSpace(search))
-            query = query.Where(p =>
-                p.Name.Contains(search) ||
-                (p.NameEn != null && p.NameEn.Contains(search)) ||
-                (p.NameSq != null && p.NameSq.Contains(search)) ||
-                p.Description.Contains(search) ||
-                p.Tags.Any(t => t.Contains(search)));
-
         if (!string.IsNullOrWhiteSpace(category))
             query = query.Where(p => p.Categories.Contains(category));
 
@@ -39,6 +31,21 @@ public class ProductsController(DekoraDbContext db, IWebHostEnvironment env, ILo
             query = query.Where(p => p.Tags.Contains(tag));
 
         var products = await query.OrderByDescending(p => p.CreatedAt).ToListAsync();
+
+        // Search runs in memory (small catalogue) so it can match Cyrillic/Latin and all three
+        // languages, including category translations; best matches first.
+        if (!string.IsNullOrWhiteSpace(search))
+        {
+            var q = SearchMatcher.Parse(search);
+            var cats = (await db.Categories.AsNoTracking().ToListAsync()).GroupBy(c => c.Name).ToDictionary(g => g.Key, g => g.First());
+            products = products
+                .Select(p => (Product: p, Score: SearchMatcher.Score(q, p, cats)))
+                .Where(x => x.Score > 0)
+                .OrderByDescending(x => x.Score)
+                .Select(x => x.Product)
+                .ToList();
+        }
+
         var sale = await CustomerSaleAsync();
         return Ok(products.Select(p => ToListItemDto(p, sale)).ToList());
     }
@@ -110,6 +117,14 @@ public class ProductsController(DekoraDbContext db, IWebHostEnvironment env, ILo
         return Ok(result);
     }
 
+    // Product pages use readable addresses (/mk/product/buket-srce-od-satenski-rozi).
+    [HttpGet("by-slug/{slug}")]
+    public async Task<ActionResult<ProductDetailDto>> GetBySlug(string slug)
+    {
+        var id = await db.Products.Where(p => p.Slug == slug).Select(p => (Guid?)p.Id).FirstOrDefaultAsync();
+        return id is null ? NotFound() : await GetById(id.Value);
+    }
+
     [HttpGet("{id:guid}")]
     public async Task<ActionResult<ProductDetailDto>> GetById(Guid id)
     {
@@ -155,6 +170,7 @@ public class ProductsController(DekoraDbContext db, IWebHostEnvironment env, ILo
         Apply(product, request);
         await ClearOtherShowcaseHoldersAsync(product.ShowcaseCategories, excludeProductId: null);
         db.Products.Add(product);
+        await SlugAssigner.EnsureAsync(db, product);
         await db.SaveChangesAsync();
 
         return CreatedAtAction(nameof(GetById), new { id = product.Id }, ToDetailDto(product, null));
@@ -185,6 +201,7 @@ public class ProductsController(DekoraDbContext db, IWebHostEnvironment env, ILo
         db.ProductExtras.RemoveRange(product.Extras);
 
         Apply(product, request);
+        await SlugAssigner.EnsureAsync(db, product);
         await ClearOtherShowcaseHoldersAsync(product.ShowcaseCategories, excludeProductId: product.Id);
         await db.SaveChangesAsync();
 
@@ -354,7 +371,7 @@ public class ProductsController(DekoraDbContext db, IWebHostEnvironment env, ILo
         return new ProductListItemDto(
             p.Id, p.Name, p.NameEn, p.NameSq, p.BasePrice, pricing.LowestPrice, pricing.IsDiscounted, pricing.DiscountPercent,
             p.Categories, p.SoldOut, p.IsTrending, p.IsFeatured, p.Images.OrderBy(i => i.SortOrder).Select(i => i.Url).FirstOrDefault(),
-            p.TrendingOrder);
+            p.TrendingOrder, p.Slug);
     }
 
     private static ProductDetailDto ToDetailDto(Product p, ActiveSale? sale) => new(
@@ -379,5 +396,6 @@ public class ProductsController(DekoraDbContext db, IWebHostEnvironment env, ILo
             .ToList(),
         p.Extras.Select(x => new ProductExtraDto(x.Id, x.Name, x.NameEn, x.NameSq, x.Price, x.CustomTextEnabled)).ToList(),
         p.LetteringType,
-        p.CardEnabled);
+        p.CardEnabled,
+        p.Slug);
 }

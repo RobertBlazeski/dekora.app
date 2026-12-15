@@ -35,6 +35,9 @@ namespace Dekora.Api.Data.Migrations
                     b.Property<int>("AccessFailedCount")
                         .HasColumnType("integer");
 
+                    b.Property<string>("AdminAccess")
+                        .HasColumnType("text");
+
                     b.Property<string>("ConcurrencyStamp")
                         .IsConcurrencyToken()
                         .HasColumnType("text");
@@ -360,6 +363,37 @@ namespace Dekora.Api.Data.Migrations
                     b.ToTable("HomepageContent");
                 });
 
+            modelBuilder.Entity("Dekora.Api.Entities.LegalPage", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("Body")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.Property<string>("BodyEn")
+                        .HasColumnType("text");
+
+                    b.Property<string>("BodySq")
+                        .HasColumnType("text");
+
+                    b.Property<string>("Key")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.Property<DateTimeOffset>("UpdatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("Key")
+                        .IsUnique();
+
+                    b.ToTable("LegalPages");
+                });
+
             modelBuilder.Entity("Dekora.Api.Entities.NotificationSettings", b =>
                 {
                     b.Property<Guid>("Id")
@@ -639,6 +673,9 @@ namespace Dekora.Api.Data.Migrations
                     b.Property<bool>("SizesEnabled")
                         .HasColumnType("boolean");
 
+                    b.Property<string>("Slug")
+                        .HasColumnType("text");
+
                     b.Property<bool>("SoldOut")
                         .HasColumnType("boolean");
 
@@ -650,6 +687,9 @@ namespace Dekora.Api.Data.Migrations
                         .HasColumnType("integer");
 
                     b.HasKey("Id");
+
+                    b.HasIndex("Slug")
+                        .IsUnique();
 
                     b.ToTable("Products");
                 });
@@ -891,8 +931,26 @@ namespace Dekora.Api.Data.Migrations
                     b.Property<decimal>("DeliveryFee")
                         .HasColumnType("numeric");
 
+                    b.Property<string>("DmGreeting")
+                        .HasColumnType("text");
+
+                    b.Property<string>("DmGreetingEn")
+                        .HasColumnType("text");
+
+                    b.Property<string>("DmGreetingSq")
+                        .HasColumnType("text");
+
                     b.Property<decimal?>("FreeDeliveryOver")
                         .HasColumnType("numeric");
+
+                    b.Property<string>("GoogleAnalyticsId")
+                        .HasColumnType("text");
+
+                    b.Property<string>("GoogleSiteVerification")
+                        .HasColumnType("text");
+
+                    b.Property<string>("MetaPixelId")
+                        .HasColumnType("text");
 
                     b.Property<DateOnly?>("PersonalisationFreeUntil")
                         .HasColumnType("date");
