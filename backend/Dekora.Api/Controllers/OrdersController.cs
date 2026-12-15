@@ -227,7 +227,8 @@ public class OrdersController(
         var orders = await query
             .OrderByDescending(o => o.CreatedAt)
             .Select(o => new OrderSummaryDto(
-                o.Id, o.OrderNumber, o.CustomerName, o.Subtotal, o.Total, o.Status, o.IsManualEntry, o.ViewedByAdminAt != null, o.CreatedAt))
+                o.Id, o.OrderNumber, o.CustomerName, o.Subtotal, o.Total, o.Status, o.IsManualEntry, o.ViewedByAdminAt != null, o.CreatedAt,
+                o.DeliveryCity, o.DeliveryMethod, o.PreferredDate, o.IsTetovo, o.Items.OrderBy(i => i.Id).Select(i => i.ProductNameSnapshot).FirstOrDefault() ?? "", o.Items.Sum(i => i.Quantity), o.Phone))
             .ToListAsync();
 
         return Ok(orders);
@@ -245,7 +246,8 @@ public class OrdersController(
             .Where(o => o.ViewedByAdminAt == null && !o.IsManualEntry)
             .OrderByDescending(o => o.CreatedAt)
             .Select(o => new OrderSummaryDto(
-                o.Id, o.OrderNumber, o.CustomerName, o.Subtotal, o.Total, o.Status, o.IsManualEntry, false, o.CreatedAt))
+                o.Id, o.OrderNumber, o.CustomerName, o.Subtotal, o.Total, o.Status, o.IsManualEntry, false, o.CreatedAt,
+                o.DeliveryCity, o.DeliveryMethod, o.PreferredDate, o.IsTetovo, o.Items.OrderBy(i => i.Id).Select(i => i.ProductNameSnapshot).FirstOrDefault() ?? "", o.Items.Sum(i => i.Quantity), o.Phone))
             .ToListAsync();
 
         return Ok(orders);
@@ -295,6 +297,19 @@ public class OrdersController(
         }
 
         db.Orders.Remove(order);
+        await db.SaveChangesAsync();
+        return NoContent();
+    }
+
+    // Owner "To make" tick-off list, saved per order so helpers can continue each other's work.
+    [HttpPatch("{id:guid}/checklist")]
+    [Authorize(Roles = Roles.Admin)]
+    public async Task<IActionResult> UpdateChecklist(Guid id, UpdateChecklistRequest request)
+    {
+        var order = await db.Orders.FirstOrDefaultAsync(o => o.Id == id);
+        if (order is null) return NotFound();
+        var clean = (request.Checklist ?? new()).Where(kv => kv.Key.Length <= 80).Take(200).ToDictionary(kv => kv.Key, kv => kv.Value);
+        order.MakeChecklistJson = System.Text.Json.JsonSerializer.Serialize(clean);
         await db.SaveChangesAsync();
         return NoContent();
     }
@@ -482,5 +497,11 @@ public class OrdersController(
         o.Items.Select(i => new OrderItemDto(
             i.Id, i.ProductId, i.ProductNameSnapshot, i.SelectedImageUrl ?? images.GetValueOrDefault(i.ProductId), i.Quantity, i.SelectedSize,
             i.SelectedColors, i.CustomText, i.SelectedExtras, i.ExtraCustomTexts, i.UnitPrice, i.LineTotal)).ToList(),
-        o.DeliveryMethod, o.PreferredDate, o.IsTetovo);
+        o.DeliveryMethod, o.PreferredDate, o.IsTetovo, ReadChecklist(o.MakeChecklistJson));
+
+    private static Dictionary<string, bool> ReadChecklist(string? json)
+    {
+        try { return System.Text.Json.JsonSerializer.Deserialize<Dictionary<string, bool>>(json ?? "{}") ?? new(); }
+        catch { return new(); }
+    }
 }

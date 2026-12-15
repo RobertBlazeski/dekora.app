@@ -1,3 +1,4 @@
+import { PeopleTabs } from '../../components/people-tabs/people-tabs';
 import { DatePipe } from '@angular/common';
 import { Component, effect, inject, signal } from '@angular/core';
 import { CustomerListItem } from '@dekora/shared';
@@ -5,7 +6,7 @@ import { CustomersApi } from '../../core/api/customers.api';
 
 @Component({
   selector: 'app-customers',
-  imports: [DatePipe],
+  imports: [PeopleTabs, DatePipe],
   templateUrl: './customers.html',
   styleUrl: './customers.scss',
 })

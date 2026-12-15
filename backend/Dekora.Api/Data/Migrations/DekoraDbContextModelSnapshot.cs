@@ -413,6 +413,10 @@ namespace Dekora.Api.Data.Migrations
                     b.Property<bool>("IsTetovo")
                         .HasColumnType("boolean");
 
+                    b.Property<string>("MakeChecklistJson")
+                        .IsRequired()
+                        .HasColumnType("text");
+
                     b.Property<string>("Note")
                         .HasColumnType("text");
 

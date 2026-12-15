@@ -1,23 +1,28 @@
-// Single source of truth for the admin nav — shared by the desktop sidebar and the mobile
-// hamburger menu so the two can never drift out of sync (they did once: the hamburger menu was
-// missing Reviews and FAQ & Contact because it kept its own hand-copied list).
+// Single source of truth for the owner nav (prototype shell): sidebar on computers, bottom tabs
+// on phones. `short` is the bottom-tab label.
 export interface NavLink {
   path: string;
   label: string;
-  icon: string;
+  short: string;
+  icon: 'home' | 'orders' | 'products' | 'shop' | 'people' | 'settings';
+  /** Extra URL prefixes that should light this item (e.g. reviews under People). */
+  also?: string[];
 }
 
 export const NAV_LINKS: NavLink[] = [
-  { path: '/overview', label: 'Overview', icon: 'grid' },
-  { path: '/analytics', label: 'Analytics', icon: 'chart' },
-  { path: '/orders', label: 'Orders', icon: 'box' },
-  { path: '/products', label: 'Products', icon: 'tag' },
-  { path: '/homepage', label: 'Homepage', icon: 'home' },
-  { path: '/customers', label: 'Customers', icon: 'users' },
-  { path: '/reviews', label: 'Reviews', icon: 'star' },
-  { path: '/faq', label: 'FAQ & Contact', icon: 'help' },
-  // Covers both order-notification channels and adding other staff accounts — labeled to
-  // reflect both, since a sidebar entry called just "Notifications" gave no hint that account
-  // management for the whole dashboard lived there too.
-  { path: '/notifications', label: 'Notifications & Team', icon: 'bell' },
+  { path: '/overview', label: 'Overview', short: 'Home', icon: 'home', also: ['/analytics'] },
+  { path: '/orders', label: 'Orders', short: 'Orders', icon: 'orders' },
+  { path: '/products', label: 'Products', short: 'Products', icon: 'products' },
+  { path: '/homepage', label: 'Storefront', short: 'Shop', icon: 'shop' },
+  { path: '/customers', label: 'Customers & reviews', short: 'People', icon: 'people', also: ['/reviews'] },
+  { path: '/settings', label: 'Settings', short: 'Settings', icon: 'settings', also: ['/notifications', '/faq'] },
 ];
+
+export const NAV_ICON_PATHS: Record<NavLink['icon'], string> = {
+  home: 'M3 12l9-8 9 8M5 10v10h14V10',
+  orders: 'M4 6h16l-1.5 12h-13zM9 6V4h6v2',
+  products: 'M4 7l8-4 8 4-8 4zM4 7v10l8 4 8-4V7',
+  shop: 'M3 9l2-5h14l2 5M4 9v11h16V9M9 20v-6h6v6',
+  people: 'M9 11a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7zM2.5 20c.8-3.4 3.4-5.2 6.5-5.2s5.7 1.8 6.5 5.2M16.5 11.5a3 3 0 1 0-.9-5.9M18 14.8c2 .5 3.2 2.2 3.6 5.2',
+  settings: 'M12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6zM19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 0 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 0 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 0 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 0 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z',
+};

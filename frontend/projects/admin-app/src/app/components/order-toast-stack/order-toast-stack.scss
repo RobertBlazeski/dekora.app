@@ -1,82 +1,66 @@
+// New-order toast (prototype AdminDash): burgundy card, pulsing dot, tap → order, × dismiss.
 .toast-stack {
   position: fixed;
-  right: 1.25rem;
-  // Clears the home-indicator bar on notched phones instead of sitting under it.
-  bottom: calc(1.25rem + env(safe-area-inset-bottom, 0px));
+  bottom: 20px;
+  right: 16px;
   z-index: 90;
-  display: flex;
-  flex-direction: column-reverse;
-  gap: 0.6rem;
-  max-width: min(22rem, calc(100vw - 2.5rem));
-}
-
-.toast-card {
-  display: flex;
-  align-items: center;
-  gap: 0.75rem;
-  padding: 0.9rem 1rem;
-  background: var(--color-card);
-  border: 1px solid var(--color-line);
-  border-radius: var(--radius-lg);
-  box-shadow: var(--shadow-modal);
-  cursor: pointer;
-  text-align: left;
-  font: inherit;
-  animation: toast-in 0.35s cubic-bezier(0.2, 0.9, 0.3, 1.2) backwards;
-  animation-delay: calc(var(--stack-index) * 0.06s);
-  transition: transform 0.15s ease;
-
-  &:hover {
-    transform: translateY(-2px);
-  }
-}
-
-.toast-icon {
-  font-size: 1.4rem;
-  flex-shrink: 0;
-}
-
-.toast-body {
-  flex: 1;
+  width: min(380px, calc(100vw - 32px));
   display: flex;
   flex-direction: column;
-  gap: 0.1rem;
-  min-width: 0;
-
-  strong {
-    font-size: 0.9rem;
-  }
-
-  span {
-    color: var(--color-ink-soft);
-    font-size: 0.8rem;
-    white-space: nowrap;
-    overflow: hidden;
-    text-overflow: ellipsis;
-  }
+  gap: 8px;
 }
-
-.toast-dismiss {
-  flex-shrink: 0;
-  border: none;
-  background: none;
-  color: var(--color-ink-soft);
+.toast {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 14px 8px 14px 16px;
+  border-radius: 18px;
+  background: #8e1330;
+  color: #f7f1ea;
+  box-shadow: 0 10px 26px rgba(142, 19, 48, 0.25);
   cursor: pointer;
-  font-size: 0.85rem;
-  padding: 0.2rem;
-
-  &:hover {
-    color: var(--color-coral);
+  font-size: 14px;
+}
+.dot {
+  width: 12px;
+  height: 12px;
+  border-radius: 6px;
+  background: #f7f1ea;
+  flex: none;
+}
+.body {
+  flex: 1;
+  min-width: 0;
+  small {
+    display: block;
+    font-size: 12px;
+    color: #f3dcd5;
   }
 }
-
-@keyframes toast-in {
-  from {
-    opacity: 0;
-    transform: translateX(2rem) scale(0.9);
+.x {
+  width: 40px;
+  height: 40px;
+  border: 0;
+  background: transparent;
+  color: #f7f1ea;
+  font-size: 20px;
+  cursor: pointer;
+  border-radius: 10px;
+  &:hover {
+    background: rgba(247, 241, 234, 0.12);
   }
-  to {
-    opacity: 1;
-    transform: translateX(0) scale(1);
+}
+.more {
+  margin: 0;
+  text-align: right;
+  font-size: 12px;
+  color: #6e5f61;
+}
+@media (max-width: 760px) {
+  .toast-stack {
+    bottom: calc(80px + env(safe-area-inset-bottom));
+    right: 10px;
+    left: 10px;
+    width: auto;
   }
 }

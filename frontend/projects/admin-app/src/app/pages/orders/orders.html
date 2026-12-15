@@ -1,279 +1,343 @@
-<div class="page-header">
-  <h1>Orders</h1>
-  <button type="button" class="pill-btn" (click)="openManualForm()">+ New order</button>
-</div>
+<div class="ad-page orders" [class.orders--open]="!!selected()">
+  <div class="ad-head">
+    <h1 class="ad-h1">Orders</h1>
+    <button type="button" class="ad-b ad-b--primary ad-btn" (click)="openForm()">+ New order</button>
+  </div>
 
-<div class="filters">
-  <input type="search" placeholder="Search by name or order #" (input)="onSearchInput($any($event.target).value)" />
-  <select (change)="statusFilter.set($any($event.target).value)">
-    <option value="">All statuses</option>
-    @for (status of statuses; track status) {
-      <option [value]="status">{{ status }}</option>
+  <div class="ad-tabs-line">
+    @for (t of tabs; track t.key) {
+      <button type="button" class="ad-tab" [class.ad-tab--on]="tab() === t.key" (click)="setTab(t.key)">{{ t.label }} <span>{{ counts()[t.key] }}</span></button>
     }
-  </select>
-</div>
+  </div>
 
-<table class="orders-table">
-  <thead>
-    <tr>
-      <th>#</th>
-      <th>Customer</th>
-      <th>Total</th>
-      <th>Date</th>
-      <th>Status</th>
-      <th></th>
-    </tr>
-  </thead>
-  <tbody>
-    @for (order of orders(); track order.id) {
-      <tr [class.unread]="!order.isViewed">
-        <td>
-          @if (!order.isViewed) { <span class="unread-dot"></span> }
-          {{ order.orderNumber }}
-        </td>
-        <td>{{ order.customerName }} @if (order.isManualEntry) { <span class="manual-badge">Manual</span> }</td>
-        <td>{{ order.subtotal }} ден</td>
-        <td>{{ order.createdAt | date: 'mediumDate' }}</td>
-        <td><span class="status-badge" [class]="'status-' + order.status">{{ order.status }}</span></td>
-        <td><button type="button" class="details-link" (click)="openDetails(order.id)">Details</button></td>
-      </tr>
-    }
-  </tbody>
-</table>
-
-<div class="orders-cards">
-  @for (order of orders(); track order.id) {
-    <div class="order-card" [class.unread]="!order.isViewed">
-      <div class="order-card-top">
-        <div>
-          <p class="order-number">
-            @if (!order.isViewed) { <span class="unread-dot"></span> }
-            {{ order.orderNumber }}
-          </p>
-          <p class="customer">{{ order.customerName }} @if (order.isManualEntry) { <span class="manual-badge">Manual</span> }</p>
-        </div>
-        <span class="status-badge" [class]="'status-' + order.status">{{ order.status }}</span>
-      </div>
-      <p class="date-total">{{ order.createdAt | date: 'mediumDate' }} · {{ order.subtotal }} ден</p>
-      <button type="button" class="view-details-btn" (click)="openDetails(order.id)">View details ›</button>
+  <div class="tools">
+    <div class="search">
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#6E5F61" stroke-width="1.6" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="6.5" /><path d="M16 16l4 4" /></svg>
+      <input type="search" placeholder="Name, phone or order number" [ngModel]="search()" (ngModelChange)="search.set($event)" aria-label="Search orders" />
     </div>
-  }
-</div>
-
-@if (selectedOrder(); as order) {
-  <div class="modal-backdrop" (click)="closeDetails()">
-    <div class="order-modal" (click)="$event.stopPropagation()">
-      <div class="modal-header">
-        <h2>{{ order.orderNumber }}</h2>
-        <select [value]="order.status" [disabled]="updatingStatus()" (change)="updateStatus($any($event.target).value)">
-          @for (status of statuses; track status) {
-            <option [value]="status">{{ status }}</option>
-          }
-        </select>
-      </div>
-
-      <div class="contact-block">
-        <p><strong>{{ order.customerName }}</strong></p>
-        <p>{{ order.phone }}</p>
-        <p>{{ order.email }}</p>
-        <p>{{ order.deliveryAddress }}@if (order.deliveryCity) {, {{ order.deliveryCity }}}</p>
-        <p>Payment: {{ order.paymentMethod }}</p>
-        @if (order.note) {
-          <p class="note">"{{ order.note }}"</p>
-        }
-      </div>
-
-      <div class="items-list">
-        @for (item of order.items; track item.id) {
-          <div class="item-row">
-            <span class="item-thumb" [style.background-image]="item.imageUrl ? 'url(' + resolveUrl(item.imageUrl) + ')' : null"></span>
-            <div class="item-info">
-              <p class="item-name">{{ item.productNameSnapshot }} × {{ item.quantity }}</p>
-              <p class="item-options">
-                @if (item.selectedSize) {
-                  {{ item.selectedSize }}
-                }
-                @for (color of item.selectedColors; track color) {
-                  · {{ color }}
-                }
-                @for (extra of bareExtras(item); track extra) {
-                  · {{ extra }}
-                }
-                @for (extra of item.extraCustomTexts; track extra) {
-                  · {{ extra }}
-                }
-              </p>
-              @if (item.customText) {
-                <p class="item-custom-text">"{{ item.customText }}"</p>
-              }
-            </div>
-            <span class="item-price">{{ item.lineTotal }} ден</span>
-          </div>
-        }
-      </div>
-
-      <div class="order-totals">
-        <div class="totals-row totals-row-primary">
-          <span>Product total</span>
-          <strong>{{ order.subtotal }} ден</strong>
-        </div>
-        @if (order.deliveryFee > 0) {
-          <div class="totals-row totals-row-muted">
-            <span>Delivery fee</span>
-            <span>+{{ order.deliveryFee }} ден</span>
-          </div>
-        }
-        @if (order.pointsDiscount > 0) {
-          <div class="totals-row totals-row-muted">
-            <span>Points redeemed</span>
-            <span>−{{ order.pointsDiscount }} ден</span>
-          </div>
-        }
-        @if (order.deliveryFee > 0 || order.pointsDiscount > 0) {
-          <div class="totals-row totals-row-charged">
-            <span>Customer charged</span>
-            <span>{{ order.total }} ден</span>
-          </div>
-        }
-      </div>
-
-      <button type="button" class="delete-order-btn" (click)="deleteOrder()">Delete order</button>
+    <div class="ad-chips">
+      @for (f of filters; track f.key) {
+        <button type="button" class="ad-chip" [class.ad-chip--light]="filter() === f.key" (click)="toggleFilter(f.key)">{{ f.label }}</button>
+      }
     </div>
   </div>
-}
 
-@if (manualFormOpen()) {
-  <div class="modal-backdrop" (click)="closeManualForm()">
-    <div class="order-modal manual-modal" (click)="$event.stopPropagation()">
-      <h2>New manual order</h2>
-      <p class="hint">
-        For sales made by phone or in person — only the customer name and at least one item are
-        required. This counts toward income totals but doesn't earn points or notify anyone.
-      </p>
-
-      <label>Customer name</label>
-      <input type="text" [ngModel]="manualForm().customerName" (ngModelChange)="updateManualField('customerName', $event)" />
-
-      <div class="field-grid">
-        <div>
-          <label>Phone (optional)</label>
-          <input type="text" [ngModel]="manualForm().phone" (ngModelChange)="updateManualField('phone', $event)" />
-        </div>
-        <div>
-          <label>Email (optional)</label>
-          <input type="text" [ngModel]="manualForm().email" (ngModelChange)="updateManualField('email', $event)" />
-        </div>
+  <div class="split">
+    <!-- List -->
+    <div class="list ad-card">
+      <div class="lhead ad-hide-s">
+        <span></span><span>Customer</span><span>Delivery</span><span>To collect</span><span>Status</span>
       </div>
+      @for (o of list(); track o.id; let i = $index) {
+        <button type="button" class="ad-row lrow ad-in-anim" [class.lrow--on]="selected()?.id === o.id" [style.animation-delay]="(i % 12) * 40 + 'ms'" (click)="open(o.id)">
+          <span class="unread" [class.unread--on]="!o.isViewed && !o.isManualEntry" [class.ad-pulse]="!o.isViewed && !o.isManualEntry"></span>
+          <span class="who">
+            <b>{{ o.customerName }}</b>
+            <small>{{ o.firstItemName }}@if ((o.itemCount ?? 0) > 1) { <span> +{{ (o.itemCount ?? 1) - 1 }}</span> } · {{ o.orderNumber }}@if (o.isManualEntry) { <span> · added by hand</span> }</small>
+            <small class="s-only">{{ when(o) }} · {{ o.isTetovo ? 'Tetovo' : o.deliveryCity }}</small>
+          </span>
+          <span class="del ad-hide-s">{{ when(o) }}<small>{{ o.isTetovo ? 'Tetovo · arrange by phone' : o.deliveryCity }}</small></span>
+          <span class="amt ad-hide-s">{{ den(o.total) }} ден<small>{{ source(o) }}</small></span>
+          <span class="st"><span class="ad-pill" [class]="'ad-pill ad-pill--' + statusCls(o.status)">{{ statusLabel(o.status, o.isTetovo) }}</span></span>
+        </button>
+      } @empty {
+        <p class="none">No orders here.</p>
+      }
+    </div>
 
-      <label>City (optional)</label>
-      <select [ngModel]="manualForm().deliveryCity" (ngModelChange)="updateManualField('deliveryCity', $event)">
-        <option value="">—</option>
-        @for (city of deliveryCities(); track city.id) {
-          <option [value]="city.name">{{ city.name }}</option>
+    <!-- Detail -->
+    @if (selected(); as o) {
+      <aside class="detail ad-card ad-slide" aria-label="Order details">
+        <button type="button" class="back" (click)="close()">← All orders</button>
+        <div class="d-top">
+          <span class="ad-muted">{{ o.orderNumber }} · {{ o.createdAt | date: 'd MMM, HH:mm' }}</span>
+          <span class="src">{{ source(o) }}</span>
+          <button type="button" class="x ad-hide-s" (click)="close()" aria-label="Close">×</button>
+        </div>
+        <h2 class="d-name">{{ o.customerName }}</h2>
+
+        <div class="dbox" [class.dbox--tet]="o.isTetovo">
+          @if (o.isTetovo) {
+            <b>Tetovo pickup · arrange by phone</b>
+            <p>Call the customer to agree when and where to hand it over.</p>
+          } @else {
+            <b>ELS Kargo · {{ o.preferredDate ? (o.deliveryMethod === 'ElsOfficePickup' ? 'office pickup ' : 'arrive by ') + when(o) : 'as soon as possible (3–7 days)' }}</b>
+            <p>{{ o.deliveryCity }} · {{ o.deliveryAddress }}</p>
+          }
+        </div>
+
+        @if (o.status === 'PendingConfirmation' || o.status === 'Confirmed') {
+          <button type="button" class="call" [class.call--done]="o.status === 'Confirmed'" (click)="toggleConfirmed()" [disabled]="busy()">
+            <span class="call-ic">{{ o.status === 'Confirmed' ? '✓' : '!' }}</span>
+            {{ o.status === 'Confirmed' ? 'Confirmed by phone' : 'Needs a confirmation call' }}
+            <small>{{ o.status === 'Confirmed' ? 'tap to undo' : 'tap when done' }}</small>
+          </button>
         }
-      </select>
-      <div class="add-category-row">
-        <input
-          type="text"
-          placeholder="New city name"
-          [ngModel]="newCityName()"
-          (ngModelChange)="newCityName.set($event)"
-        />
-        <button type="button" class="add-row-btn" [disabled]="!newCityName().trim()" (click)="addCity()">+ Add city</button>
-      </div>
+        @if (o.phone) {
+          <div class="contact">
+            <a class="ad-b ad-b--outline ad-btn" [href]="tel(o.phone)">Call {{ o.phone }}</a>
+            <a class="ad-b ad-btn" [href]="viber(o.phone)">Viber</a>
+          </div>
+        }
 
-      <label>Delivery address (optional)</label>
-      <input type="text" [ngModel]="manualForm().deliveryAddress" (ngModelChange)="updateManualField('deliveryAddress', $event)" />
-
-      <div class="field-grid">
-        <div>
-          <label>Payment method</label>
-          <select [ngModel]="manualForm().paymentMethod" (ngModelChange)="updateManualField('paymentMethod', $event)">
-            <option value="PayAtDelivery">Pay at delivery</option>
-            <option value="Card">Card</option>
-          </select>
-        </div>
-        <div>
-          <label>Starting status</label>
-          <select [ngModel]="manualForm().initialStatus" (ngModelChange)="updateManualField('initialStatus', $event)">
-            @for (status of statuses; track status) {
-              <option [value]="status">{{ status }}</option>
-            }
-          </select>
-        </div>
-      </div>
-
-      <label>Note (optional)</label>
-      <input type="text" [ngModel]="manualForm().note" (ngModelChange)="updateManualField('note', $event)" />
-
-      <label>Items</label>
-      <div class="product-search">
-        <input
-          type="search"
-          placeholder="Search products to add…"
-          [ngModel]="manualProductSearch()"
-          (ngModelChange)="manualProductSearch.set($event)"
-        />
-        @if (productSearchResults().length > 0) {
-          <div class="search-dropdown">
-            @for (product of productSearchResults(); track product.id) {
-              <button type="button" class="search-result" (click)="addProductLine(product)">
-                <span
-                  class="result-thumb"
-                  [style.background-image]="product.primaryImageUrl ? 'url(' + resolveUrl(product.primaryImageUrl) + ')' : null"
-                ></span>
-                {{ product.name }} · {{ product.basePrice }} ден
+        <p class="sec-l">To make · tick each one when done</p>
+        @for (it of o.items; track it.id) {
+          <div class="make">
+            <div class="make-top">
+              <span class="make-ph">
+                @if (img(it.imageUrl); as src) {
+                  <img [src]="src" alt="" />
+                }
+              </span>
+              <div class="make-body">
+                <p class="make-name">{{ it.productNameSnapshot }} <span class="ad-muted">× {{ it.quantity }}</span></p>
+                <div class="opts">
+                  @if (it.selectedSize) {
+                    <span class="opt">Size · {{ it.selectedSize }}</span>
+                  }
+                  @for (c of it.selectedColors; track c) {
+                    <span class="opt">{{ c }}</span>
+                  }
+                </div>
+              </div>
+            </div>
+            @if (parse(it.customText); as t) {
+              <button type="button" class="tickrow" [class.tickrow--on]="checklist()[it.id + ':item']" (click)="tick(it.id + ':item')">
+                <span class="box">{{ checklist()[it.id + ':item'] ? '✓' : '' }}</span>
+                <span class="tick-t">Wrapped &amp; ready</span>
               </button>
+              @if (t.lettering) {
+                <button type="button" class="tickrow" [class.tickrow--on]="checklist()[it.id + ':lettering']" (click)="tick(it.id + ':lettering')">
+                  <span class="box">{{ checklist()[it.id + ':lettering'] ? '✓' : '' }}</span>
+                  <span class="tick-t">Vinyl lettering on the {{ t.letteringOn }} · exactly as typed, {{ t.lettering.length }} letters<em class="big">“{{ t.lettering }}”</em></span>
+                </button>
+              }
+              @if (t.card) {
+                <button type="button" class="tickrow" [class.tickrow--on]="checklist()[it.id + ':card']" (click)="tick(it.id + ':card')">
+                  <span class="box">{{ checklist()[it.id + ':card'] ? '✓' : '' }}</span>
+                  <span class="tick-t">Handwritten card<em class="big">“{{ t.card }}”</em></span>
+                </button>
+              }
+              @if (it.selectedExtras.length || it.extraCustomTexts.length) {
+                <button type="button" class="tickrow" [class.tickrow--on]="checklist()[it.id + ':extras']" (click)="tick(it.id + ':extras')">
+                  <span class="box">{{ checklist()[it.id + ':extras'] ? '✓' : '' }}</span>
+                  <span class="tick-t">Extras · {{ extrasText(it) }}</span>
+                </button>
+              }
+              @if (t.note) {
+                <p class="item-note">“{{ t.note }}”</p>
+              }
             }
           </div>
         }
-      </div>
 
-      <div class="manual-lines">
-        @for (line of manualLines(); track line.productId) {
-          <div class="manual-line">
-            <span
-              class="line-thumb"
-              [style.background-image]="line.imageUrl ? 'url(' + resolveUrl(line.imageUrl) + ')' : null"
-            ></span>
-            <span class="line-name">{{ line.productName }}</span>
-            @if (line.availableSizes.length > 0) {
-              <select [ngModel]="line.selectedSize" (ngModelChange)="updateLineSize(line.productId, $event)">
-                @for (size of line.availableSizes; track size) {
-                  <option [value]="size">{{ size }}</option>
+        @if (o.note) {
+          <p class="sec-l">Customer's note</p>
+          <p class="note">{{ o.note }}</p>
+        }
+
+        <div class="money">
+          <div><span>Products</span><span>{{ den(o.subtotal) }} ден</span></div>
+          <div><span>Delivery fee</span><span>{{ o.deliveryFee ? den(o.deliveryFee) + ' ден' : 'None (pickup)' }}</span></div>
+          @if (o.pointsDiscount) {
+            <div><span>Coins used ({{ o.pointsSpent }})</span><span>−{{ den(o.pointsDiscount) }} ден</span></div>
+          }
+          <div><span>Payment</span><span>Cash</span></div>
+          <div class="money-total"><span>{{ o.isTetovo ? 'Collect at pickup' : 'Courier collects' }}</span><b>{{ den(o.total) }} ден</b></div>
+        </div>
+
+        @if (o.status !== 'Cancelled') {
+          <p class="sec-l">Status · the customer gets an email at each step</p>
+          <div class="steps">
+            @for (s of steps(); track s.status; let i = $index) {
+              <button type="button" class="step" [class.step--now]="i === stepIndex()" [class.step--done]="i < stepIndex()" [disabled]="busy()" (click)="setStatus(s.status)">{{ s.label }}</button>
+            }
+          </div>
+        }
+
+        @if (o.status === 'Delivered') {
+          <div class="review-ask">
+            <p><b>Ask for a review.</b> Ordered by DM? Send them the link yourself.</p>
+            <button type="button" class="ad-b ad-b--outline ad-b--sm" (click)="copy('review')">{{ copied() === 'review' ? 'Copied ✓' : 'Copy review link' }}</button>
+          </div>
+        }
+
+        <div class="acts">
+          <button type="button" class="ad-b ad-b--outline ad-btn" (click)="print()">Print packing slip</button>
+          @if (!o.isTetovo) {
+            <button type="button" class="ad-b ad-btn" (click)="copy('els')">{{ copied() === 'els' ? 'Copied ✓' : 'Copy details for ELS' }}</button>
+          } @else if (o.phone) {
+            <a class="ad-b ad-btn" [href]="tel(o.phone)">Call to arrange pickup</a>
+          }
+          @if (o.status !== 'Cancelled') {
+            @if (!confirmCancel()) {
+              <button type="button" class="ad-b ad-b--danger ad-btn" (click)="confirmCancel.set(true)">Cancel order</button>
+            } @else {
+              <div class="confirm cu-a">
+                <p>Cancel {{ o.orderNumber }} for {{ o.customerName }}? The customer gets an email.</p>
+                <button type="button" class="ad-b ad-b--primary ad-b--sm" (click)="cancelOrder()">Yes, cancel it</button>
+                <button type="button" class="ad-b ad-b--sm" (click)="confirmCancel.set(false)">Keep order</button>
+              </div>
+            }
+          } @else {
+            <button type="button" class="ad-b ad-b--outline ad-btn" (click)="restore()">Restore it</button>
+            @if (!confirmDelete()) {
+              <button type="button" class="ad-b ad-b--danger ad-btn" (click)="confirmDelete.set(true)">Delete for good</button>
+            } @else {
+              <div class="confirm cu-a">
+                <p>Delete {{ o.orderNumber }} permanently? This can't be undone.</p>
+                <button type="button" class="ad-b ad-b--primary ad-b--sm" (click)="deleteForGood()">Delete</button>
+                <button type="button" class="ad-b ad-b--sm" (click)="confirmDelete.set(false)">Keep</button>
+              </div>
+            }
+          }
+        </div>
+
+        <!-- Packing slip (print only) -->
+        <div class="slip">
+          <h3>Dekora · {{ o.orderNumber }}</h3>
+          <p><b>{{ o.customerName }}</b> · {{ o.phone }}</p>
+          <p>{{ o.isTetovo ? 'Tetovo pickup · arrange by phone' : o.deliveryAddress + ', ' + o.deliveryCity + ' · ' + when(o) }}</p>
+          @for (it of o.items; track it.id) {
+            <div class="slip-item">
+              <p><b>{{ it.quantity }} × {{ it.productNameSnapshot }}</b> {{ it.selectedSize }} {{ it.selectedColors.join(', ') }}</p>
+              @if (parse(it.customText).lettering; as l) { <p class="slip-big">Lettering: “{{ l }}”</p> }
+              @if (parse(it.customText).card; as c) { <p class="slip-big">Card: “{{ c }}”</p> }
+            </div>
+          }
+          <p class="slip-total">{{ o.isTetovo ? 'Collect at pickup' : 'Courier collects' }}: {{ den(o.total) }} ден</p>
+        </div>
+      </aside>
+    }
+  </div>
+</div>
+
+<!-- New order -->
+@if (formOpen()) {
+  <div class="ad-scrim" (click)="closeForm()"></div>
+  <div class="ad-modal" role="dialog" aria-label="New order">
+    <div class="m-head">
+      <h2 class="ad-h2">New <i>order</i></h2>
+      <button type="button" class="x" (click)="closeForm()" aria-label="Close">×</button>
+    </div>
+    <p class="ad-muted m-sub">For orders from Instagram DMs, phone or in person.</p>
+
+    <div class="paste">
+      <label class="ad-lab" for="dm">Paste the Dekora link from the DM</label>
+      <div class="paste-row">
+        <input id="dm" class="ad-in" placeholder="https://dekora.mk/mk/product/…" [ngModel]="dmLink()" (ngModelChange)="dmLink.set($event)" />
+        <button type="button" class="ad-b ad-b--outline" (click)="fillFromLink()">Fill in</button>
+      </div>
+      @if (dmResult(); as r) {
+        <p class="paste-ok cu-a">{{ r }}</p>
+      }
+    </div>
+
+    <div class="ad-field-row">
+      <div><label class="ad-lab" for="n">Customer name</label><input id="n" class="ad-in" [ngModel]="form().customerName" (ngModelChange)="setField('customerName', $event)" /></div>
+      <div><label class="ad-lab" for="p">Phone</label><input id="p" class="ad-in" type="tel" [ngModel]="form().phone" (ngModelChange)="setField('phone', $event)" /></div>
+    </div>
+    <label class="ad-lab" for="e">Email <span class="ad-muted">· optional, only then we email them</span></label>
+    <input id="e" class="ad-in" type="email" [ngModel]="form().email" (ngModelChange)="setField('email', $event)" />
+
+    <p class="ad-lab">Products</p>
+    <div class="psearch">
+      <input class="ad-in" placeholder="Search to add a product" [ngModel]="productSearch()" (ngModelChange)="productSearch.set($event)" aria-label="Search products" />
+      @if (productResults().length) {
+        <div class="presults">
+          @for (p of productResults(); track p.id) {
+            <button type="button" (click)="addLine(p)">
+              @if (img(p.primaryImageUrl); as src) {
+                <img [src]="src" alt="" />
+              }
+              {{ p.name }} <span class="ad-muted">from {{ den(p.lowestPrice) }} ден</span>
+            </button>
+          }
+        </div>
+      }
+    </div>
+    @for (l of lines(); track $index; let i = $index) {
+      <div class="mline cu-a">
+        <div class="mline-top">
+          <span class="make-ph">
+            @if (img(l.imageUrl); as src) {
+              <img [src]="src" alt="" />
+            }
+          </span>
+          <b class="mline-name">{{ l.productName }}</b>
+          <button type="button" class="x" (click)="removeLine(i)" aria-label="Remove">×</button>
+        </div>
+        <div class="ad-field-row">
+          <div><label class="ad-lab">Qty</label><input class="ad-in" type="number" min="1" [ngModel]="l.quantity" (ngModelChange)="updateLine(i, { quantity: +$event || 1 })" /></div>
+          @if (l.availableSizes.length) {
+            <div>
+              <label class="ad-lab">Size</label>
+              <select class="ad-in" [ngModel]="l.selectedSize" (ngModelChange)="updateLine(i, { selectedSize: $event })">
+                @for (s of l.availableSizes; track s) {
+                  <option [value]="s">{{ s }}</option>
                 }
               </select>
-            }
-            <input
-              type="number"
-              min="1"
-              class="qty-input"
-              [ngModel]="line.quantity"
-              (ngModelChange)="updateLineQuantity(line.productId, +$event)"
-            />
-            <button type="button" class="remove-btn" (click)="removeLine(line.productId)">✕</button>
-          </div>
-        }
-        @if (manualLines().length === 0) {
-          <p class="hint">No items added yet — search above to add one.</p>
-        }
+            </div>
+          }
+        </div>
+        <div class="ad-field-row">
+          <div><label class="ad-lab">Lettering</label><input class="ad-in" maxlength="28" [ngModel]="l.lettering" (ngModelChange)="updateLine(i, { lettering: $event })" /></div>
+          <div><label class="ad-lab">Card message</label><input class="ad-in" [ngModel]="l.card" (ngModelChange)="updateLine(i, { card: $event })" /></div>
+        </div>
       </div>
+    }
 
-      @if (manualError()) {
-        <p class="manual-error">{{ manualError() }}</p>
+    <p class="ad-lab">Delivery</p>
+    <div class="ad-chips wrap">
+      <button type="button" class="ad-chip" [class.ad-chip--on]="form().delivery === 'asap'" (click)="setField('delivery', 'asap')">ELS · as soon as possible</button>
+      <button type="button" class="ad-chip" [class.ad-chip--on]="form().delivery === 'date'" (click)="setField('delivery', 'date')">ELS · preferred date</button>
+      <button type="button" class="ad-chip" [class.ad-chip--on]="form().delivery === 'tetovo'" (click)="setField('delivery', 'tetovo')">Tetovo pickup</button>
+    </div>
+    @if (form().delivery === 'date') {
+      <input class="ad-in date cu-a" type="date" [ngModel]="form().date" (ngModelChange)="setField('date', $event)" aria-label="Preferred date" />
+    }
+    @if (form().delivery !== 'tetovo') {
+      <div class="ad-field-row">
+        <div>
+          <label class="ad-lab" for="c">City</label>
+          <input id="c" class="ad-in" list="cities" [ngModel]="form().deliveryCity" (ngModelChange)="setField('deliveryCity', $event)" />
+          <datalist id="cities">
+            @for (c of cities(); track c.id) {
+              <option [value]="c.name"></option>
+            }
+          </datalist>
+        </div>
+        <div><label class="ad-lab" for="a">Address</label><input id="a" class="ad-in" [ngModel]="form().deliveryAddress" (ngModelChange)="setField('deliveryAddress', $event)" /></div>
+      </div>
+    }
+
+    <p class="ad-lab">Came from</p>
+    <div class="ad-chips wrap">
+      @for (s of ['Instagram DM', 'Phone', 'In person', 'Other']; track s) {
+        <button type="button" class="ad-chip" [class.ad-chip--on]="form().source === s" (click)="setField('source', s)">{{ s }}</button>
       }
-
-      <div class="modal-actions">
-        <button type="button" class="cancel-btn" (click)="closeManualForm()">Cancel</button>
-        <button
-          type="button"
-          class="save-btn"
-          [disabled]="manualSaving() || !manualForm().customerName.trim() || manualLines().length === 0"
-          (click)="submitManualOrder()"
-        >
-          {{ manualSaving() ? 'Saving…' : 'Save order' }}
-        </button>
+    </div>
+    <div class="ad-field-row">
+      <div>
+        <p class="ad-lab">Payment</p>
+        <div class="ad-chips wrap">
+          <button type="button" class="ad-chip" [class.ad-chip--on]="form().paymentMethod === 'PayAtDelivery'" (click)="setField('paymentMethod', 'PayAtDelivery')">Cash on delivery</button>
+        </div>
+      </div>
+      <div>
+        <p class="ad-lab">Start as</p>
+        <div class="ad-chips wrap">
+          <button type="button" class="ad-chip" [class.ad-chip--on]="form().initialStatus === 'PendingConfirmation'" (click)="setField('initialStatus', 'PendingConfirmation')">New</button>
+          <button type="button" class="ad-chip" [class.ad-chip--on]="form().initialStatus === 'Preparing'" (click)="setField('initialStatus', 'Preparing')">Wrapping</button>
+          <button type="button" class="ad-chip" [class.ad-chip--on]="form().initialStatus === 'Delivered'" (click)="setField('initialStatus', 'Delivered')">Already delivered</button>
+        </div>
       </div>
     </div>
+    <label class="ad-lab" for="nt">Note</label>
+    <textarea id="nt" class="ad-in" rows="2" [ngModel]="form().note" (ngModelChange)="setField('note', $event)"></textarea>
+    @if (formError(); as e) {
+      <p class="err">{{ e }}</p>
+    }
+    <button type="button" class="ad-b ad-b--primary ad-b--block create" (click)="submit()" [disabled]="saving()">{{ saving() ? 'Saving…' : 'Create order' }}</button>
   </div>
 }
