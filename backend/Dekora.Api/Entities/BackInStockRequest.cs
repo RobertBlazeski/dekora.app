@@ -12,4 +12,5 @@ public class BackInStockRequest
     public string? Phone { get; set; }
     public DateTimeOffset CreatedAt { get; set; } = DateTimeOffset.UtcNow;
     public DateTimeOffset? NotifiedAt { get; set; }
+    public string Locale { get; set; } = "mk";
 }

@@ -120,6 +120,10 @@ namespace Dekora.Api.Data.Migrations
                     b.Property<string>("Email")
                         .HasColumnType("text");
 
+                    b.Property<string>("Locale")
+                        .IsRequired()
+                        .HasColumnType("text");
+
                     b.Property<DateTimeOffset?>("NotifiedAt")
                         .HasColumnType("timestamp with time zone");
 
@@ -496,6 +500,10 @@ namespace Dekora.Api.Data.Migrations
 
                     b.Property<bool>("IsTetovo")
                         .HasColumnType("boolean");
+
+                    b.Property<string>("Locale")
+                        .IsRequired()
+                        .HasColumnType("text");
 
                     b.Property<string>("MakeChecklistJson")
                         .IsRequired()

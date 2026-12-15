@@ -11,7 +11,7 @@ namespace Dekora.Api.Controllers;
 
 [ApiController]
 [Route("api/products")]
-public class ProductsController(DekoraDbContext db, IWebHostEnvironment env, ILogger<ProductsController> logger, ITextTranslator translator, ShopSettingsService shopSettings) : ControllerBase
+public class ProductsController(DekoraDbContext db, IWebHostEnvironment env, ILogger<ProductsController> logger, ITextTranslator translator, ShopSettingsService shopSettings, CustomerEmails customerEmails) : ControllerBase
 {
     // Customers see the shop-wide sale folded into the prices; the owner's own views (signed in
     // as admin) see the product's real prices so editing never saves a sale price by accident.
@@ -200,10 +200,12 @@ public class ProductsController(DekoraDbContext db, IWebHostEnvironment env, ILo
         db.ProductColorGroups.RemoveRange(product.ColorGroups);
         db.ProductExtras.RemoveRange(product.Extras);
 
+        var wasSoldOut = product.SoldOut;
         Apply(product, request);
         await SlugAssigner.EnsureAsync(db, product);
         await ClearOtherShowcaseHoldersAsync(product.ShowcaseCategories, excludeProductId: product.Id);
         await db.SaveChangesAsync();
+        if (wasSoldOut && !product.SoldOut) await customerEmails.BackInStockAsync(product);
 
         return Ok(ToDetailDto(product, null));
     }
@@ -250,8 +252,11 @@ public class ProductsController(DekoraDbContext db, IWebHostEnvironment env, ILo
         var product = await db.Products.FindAsync(id);
         if (product is null) return NotFound();
 
+        var wasSoldOut = product.SoldOut;
         product.SoldOut = request.SoldOut;
         await db.SaveChangesAsync();
+        // Back in stock: tell everyone who asked to be told.
+        if (wasSoldOut && !product.SoldOut) await customerEmails.BackInStockAsync(product);
         return NoContent();
     }
 

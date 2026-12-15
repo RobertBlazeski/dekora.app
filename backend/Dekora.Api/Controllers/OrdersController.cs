@@ -20,7 +20,8 @@ public class OrdersController(
     INotificationSender notificationSender,
     IEmailSender emailSender,
     IOptions<FrontendOptions> frontendOptions,
-    ShopSettingsService shopSettings) : ControllerBase
+    ShopSettingsService shopSettings,
+    CustomerEmails customerEmails) : ControllerBase
 {
     // Checkout's "Have a code?" box. Case-insensitive; only while the owner has it switched on.
     [HttpPost("/api/promo/validate")]
@@ -128,6 +129,7 @@ public class OrdersController(
             PromoDiscount = promoDiscount,
             PersonalisationFee = built.PersonalisationFee,
             PaymentMethod = request.PaymentMethod,
+            Locale = request.Locale is "en" or "sq" ? request.Locale : "mk",
             Status = OrderStatus.PendingConfirmation,
             Note = request.Note,
             Items = built.Items
@@ -142,6 +144,7 @@ public class OrdersController(
 
         await db.SaveChangesAsync();
         await notificationSender.NotifyNewOrderAsync(order);
+        await customerEmails.OrderPlacedAsync(order);
 
         var images = await BuildImageLookupAsync(order.Items);
         return CreatedAtAction(nameof(GetById), new { id = order.Id }, ToDto(order, images));
@@ -361,35 +364,16 @@ public class OrdersController(
         var order = await db.Orders.Include(o => o.Items).FirstOrDefaultAsync(o => o.Id == id);
         if (order is null) return NotFound();
 
-        var wasDelivered = order.Status == OrderStatus.Delivered;
+        var wasStatus = order.Status;
         await ApplyCoinsForStatusChange(order, order.Status, request.Status);
         order.Status = request.Status;
         order.StatusUpdatedAt = DateTimeOffset.UtcNow;
         await db.SaveChangesAsync();
 
-        // Fire the "leave a review" nudge exactly once, the moment an order first becomes
-        // Delivered — not on every subsequent save, and not for manual/guest orders that have
-        // no account to review from or no email to reach.
-        if (!wasDelivered && request.Status == OrderStatus.Delivered && !order.IsManualEntry && !string.IsNullOrWhiteSpace(order.Email))
-        {
-            // Reviews don't require being logged in (see ReviewsController), so this links
-            // straight to the product page — where the star row is always clickable — rather
-            // than the profile, which used to be the only place eligible reviewers could reach it.
-            var firstProductId = order.Items.FirstOrDefault()?.ProductId;
-            var reviewLink = firstProductId is null
-                ? $"{frontendOptions.Value.BaseUrl.TrimEnd('/')}/mk/shop"
-                : $"{frontendOptions.Value.BaseUrl.TrimEnd('/')}/mk/product/{firstProductId}";
-            var itemNames = string.Join(", ", order.Items.Select(i => i.ProductNameSnapshot).Distinct());
-            await emailSender.SendAsync(
-                order.Email,
-                $"How was your order, {order.CustomerName}?",
-                $"""
-                <p>Hi {System.Net.WebUtility.HtmlEncode(order.CustomerName)},</p>
-                <p>Your order {System.Net.WebUtility.HtmlEncode(order.OrderNumber)} ({System.Net.WebUtility.HtmlEncode(itemNames)}) has been delivered — we hope you love it!</p>
-                <p>If you have a moment, we'd really appreciate a quick rating:</p>
-                <p><a href="{reviewLink}">{reviewLink}</a></p>
-                """);
-        }
+        // Customer email for each step (in their language): making / sent or ready / delivered
+        // (with the review link) / cancelled. Never repeated for the same status.
+        if (wasStatus != request.Status)
+            await customerEmails.StatusChangedAsync(order, request.Status);
 
         return NoContent();
     }

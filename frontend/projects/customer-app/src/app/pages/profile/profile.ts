@@ -1,5 +1,5 @@
-import { Component, computed, inject, signal } from '@angular/core';
-import { Router, RouterLink } from '@angular/router';
+import { afterNextRender, Component, computed, inject, signal } from '@angular/core';
+import { Router, RouterLink, ActivatedRoute } from '@angular/router';
 import { Order, OrderItem, resolveAssetUrl } from '@dekora/shared';
 import { Coin, EmText } from '@dekora/ui';
 import { environment } from '../../../environments/environment';
@@ -67,6 +67,14 @@ export class Profile {
       return;
     }
     this.auth.refreshCurrentUser();
+    // The page is drawn in the browser after navigation, so land deliberately: on the coins card
+    // for "My coins" links (#coins), otherwise at the top, never wherever the last page was.
+    const fragment = inject(ActivatedRoute).snapshot.fragment;
+    afterNextRender(() => {
+      const el = fragment ? document.getElementById(fragment) : null;
+      if (el) el.scrollIntoView({ block: 'start' });
+      else window.scrollTo({ top: 0 });
+    });
     inject(BusinessRulesApi).get().subscribe({
       next: (r) => {
         this.coinMin.set(r.pointsRedemptionMinimum);

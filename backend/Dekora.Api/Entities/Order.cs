@@ -17,6 +17,9 @@ public class Order
     public string Phone { get; set; } = string.Empty;
     public string Email { get; set; } = string.Empty;
 
+    // Language the customer ordered in (mk / en / sq), for their emails.
+    public string Locale { get; set; } = "mk";
+
     // A plain name picked from the owner-managed DeliveryCity list — stored denormalized (like
     // Product.Categories) so renaming/removing a city later never rewrites past orders.
     public string DeliveryCity { get; set; } = string.Empty;
