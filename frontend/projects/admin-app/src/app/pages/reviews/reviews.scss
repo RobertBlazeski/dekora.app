@@ -135,9 +135,122 @@
 .acts {
   display: flex;
   align-items: center;
-  justify-content: space-between;
-  padding-top: 10px;
+  gap: 8px;
+  padding-top: 12px;
   border-top: 1px solid #f0e6de;
+}
+.live {
+  margin-right: auto;
+}
+.trash {
+  margin-left: auto;
+  width: 40px;
+  height: 40px;
+  border: 1px solid #e8dcd2;
+  border-radius: 12px;
+  background: transparent;
+  color: #6e5f61;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  &:hover {
+    color: #8e1330;
+    border-color: #8e1330;
+  }
+}
+.rv--waiting {
+  border-color: #c9a9a6;
+  background: #fffaf6;
+  box-shadow: inset 4px 0 0 #8e1330;
+}
+.rv--hidden {
+  opacity: 0.7;
+}
+.st {
+  padding: 4px 10px;
+  border-radius: 999px;
+  font-size: 12px;
+  font-weight: 600;
+}
+.st--waiting {
+  background: #8e1330;
+  color: #f7f1ea;
+}
+.st--approved {
+  background: #e7efe3;
+  color: #34502c;
+}
+.st--hidden {
+  background: #efe5db;
+  color: #6e5f61;
+}
+.coins {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin: 0;
+  font-size: 13px;
+  color: #6b4d1f;
+}
+.views {
+  display: flex;
+  gap: 4px;
+  margin: 4px 0 14px;
+  overflow-x: auto;
+  border-bottom: 1px solid #e8dcd2;
+  scrollbar-width: none;
+}
+.vbadge {
+  margin-left: 6px;
+  padding: 1px 7px;
+  border-radius: 999px;
+  background: #8e1330;
+  color: #f7f1ea;
+  font-size: 12px;
+}
+.auto {
+  flex: 1 1 260px;
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 14px 16px;
+  border-radius: 16px;
+  border: 1px solid #f0e6de;
+  background: #fbf4ee;
+  font-family: inherit;
+  text-align: left;
+  color: #2b1e21;
+  cursor: pointer;
+}
+.auto-t {
+  flex: 1;
+  b {
+    display: block;
+    font-size: 15px;
+  }
+  small {
+    font-size: 13px;
+    color: #6e5f61;
+  }
+}
+.rv-toast {
+  position: fixed;
+  left: 50%;
+  bottom: 28px;
+  z-index: 60;
+  transform: translateX(-50%);
+  padding: 12px 18px;
+  border-radius: 14px;
+  background: #2b1e21;
+  color: #f7f1ea;
+  font-size: 14px;
+  max-width: calc(100vw - 32px);
+}
+@media (max-width: 760px) {
+  .rv-toast {
+    bottom: 90px;
+  }
 }
 .live {
   font-size: 13px;

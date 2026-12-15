@@ -114,20 +114,23 @@
       }
 
       <!-- Personalise it -->
-      @if (letteringType() !== 'none') {
+      @if (letteringType() !== 'none' || cardEnabled()) {
         <div class="personal">
           <div class="personal-head">
             <p class="personal-title"><dk-em [text]="'ui.pd.personalise' | translate" /></p>
-            @if (personalFree) {
-              <span class="dk-tag dk-tag--strong">{{ 'ui.common.freeUntil' | translate }}</span>
+            @if (personalFree()) {
+              <span class="dk-tag dk-tag--strong">{{ 'ui.common.freeUntil' | translate: { date: shop.freeUntilShort() } }}</span>
             } @else {
-              <span class="dk-tag dk-tag--strong">+{{ maxLetters.price }} ден</span>
+              <span class="dk-tag dk-tag--strong">+{{ personal().price }} ден</span>
             }
           </div>
+          @if (letteringType() !== 'none') {
           <p class="personal-sub">{{ (letteringType() === 'balloon' ? 'ui.pd.personalSubBalloon' : 'ui.pd.personalSubRibbon') | translate }}</p>
-          @if (personalFree) {
-            <p class="price-note"><s>{{ maxLetters.price }} ден</s> <b>{{ 'ui.home.freeNow' | translate }}</b></p>
           }
+          @if (personalFree()) {
+            <p class="price-note"><s>{{ personal().price }} ден</s> <b>{{ 'ui.home.freeNow' | translate: { date: shop.freeUntilLong() } }}</b></p>
+          }
+          @if (letteringType() !== 'none') {
           <label for="rb" class="small-label">
             {{ (letteringType() === 'balloon' ? 'ui.pd.textOnBalloon' : 'ui.pd.textOnRibbon') | translate }} · {{ 'ui.pd.left' | translate: { n: lettersLeft() } }}
           </label>
@@ -142,8 +145,10 @@
               <div class="ribbon"><span [style.font-size.px]="(lettering().trim() || ('ui.pd.ribbonPh' | translate)).length > 20 ? 15 : 18">{{ lettering().trim() || ('ui.pd.ribbonPh' | translate) }}</span></div>
             </div>
           }
+          }
+          @if (cardEnabled()) {
           <button type="button" class="card-toggle" [attr.aria-expanded]="cardOpen()" (click)="cardOpen.set(!cardOpen())">
-            {{ 'ui.pd.card' | translate }} <span class="card-free">· {{ (personalFree ? 'ui.pd.free' : 'ui.pd.plus100') | translate }}</span>
+            {{ 'ui.pd.card' | translate }} <span class="card-free">· {{ personalFree() ? ('ui.pd.free' | translate) : ('ui.pd.plus100' | translate: { n: personal().price }) }}</span>
             <span class="acc" [class.acc--open]="cardOpen()" aria-hidden="true">+</span>
           </button>
           @if (cardOpen()) {
@@ -151,6 +156,7 @@
               <label for="cardmsg" class="card-label">{{ 'ui.pd.yourCard' | translate }}</label>
               <textarea id="cardmsg" rows="3" maxlength="300" [value]="cardMessage()" (input)="onCard($event)" [placeholder]="'ui.pd.cardPh' | translate"></textarea>
             </div>
+          }
           }
         </div>
       }
@@ -217,7 +223,7 @@
         <dk-coin [size]="34" motion="spin" />
         <div class="motivate-body">
           <p class="motivate-title"><dk-em [text]="'ui.pd.gotIt' | translate" /></p>
-          <p class="motivate-sub">{{ 'ui.pd.gotItSub1' | translate }} <b>{{ 'ui.pd.plusCoins' | translate: { n: reviewCoins } }}</b>.</p>
+          <p class="motivate-sub">{{ 'ui.pd.gotItSub1' | translate }} <b>{{ 'ui.pd.plusCoins' | translate: { n: reviewCoins() } }}</b>.</p>
           <button type="button" class="dk-btn rv-cta" (click)="openReview()">{{ 'ui.pd.writeReview' | translate }}</button>
         </div>
       </div>
@@ -233,7 +239,7 @@
             <p class="mine-tags">{{ m.tags.join(' · ') }}</p>
           }
           @if (auth.isLoggedIn()) {
-            <p class="mine-coins"><dk-coin [size]="18" /> {{ 'ui.pd.coinsLand' | translate: { n: reviewCoins } }}</p>
+            <p class="mine-coins"><dk-coin [size]="18" /> {{ 'ui.pd.coinsLand' | translate: { n: reviewCoins() } }}</p>
           }
         </div>
       }
@@ -368,9 +374,9 @@
         <button type="button" class="x" (click)="closeReview()" [attr.aria-label]="'ui.common.close' | translate">×</button>
       </div>
       @if (auth.isLoggedIn()) {
-        <p class="rv-earn"><dk-coin [size]="18" /> {{ 'ui.pd.earnFor1' | translate }} <b>{{ 'ui.pd.plusCoins' | translate: { n: reviewCoins } }}</b> {{ 'ui.pd.earnFor2' | translate }}</p>
+        <p class="rv-earn"><dk-coin [size]="18" /> {{ 'ui.pd.earnFor1' | translate }} <b>{{ 'ui.pd.plusCoins' | translate: { n: reviewCoins() } }}</b> {{ 'ui.pd.earnFor2' | translate }}</p>
       } @else {
-        <a class="rv-earn rv-earn--link" [routerLink]="link('login')"><dk-coin [size]="18" /> {{ 'ui.pd.signInToEarn' | translate: { n: reviewCoins } }}</a>
+        <a class="rv-earn rv-earn--link" [routerLink]="link('login')"><dk-coin [size]="18" /> {{ 'ui.pd.signInToEarn' | translate: { n: reviewCoins() } }}</a>
       }
       <div class="star-row" role="radiogroup" [attr.aria-label]="'ui.pd.rating' | translate">
         @for (n of starList; track n) {
@@ -430,7 +436,7 @@
               <span class="rv-coin" [style.--x]="c.x" [style.animation-delay]="c.d"><dk-coin [size]="22" /></span>
             }
             <dk-coin [size]="30" motion="drop" />
-            <span class="pill-txt"><span class="rv-num pill-num">+{{ reviewCoins }}</span> <span class="pill-unit">{{ 'ui.pd.dekoraCoins' | translate }}</span></span>
+            <span class="pill-txt"><span class="rv-num pill-num">+{{ reviewCoins() }}</span> <span class="pill-unit">{{ 'ui.pd.dekoraCoins' | translate }}</span></span>
           </div>
           <p class="rv-t3 thanks-fine">{{ 'ui.pd.thanksFine' | translate }}</p>
         }

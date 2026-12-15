@@ -237,3 +237,53 @@
     font-size: 30px;
   }
 }
+
+.sale-card {
+  margin-top: 16px;
+  padding: 16px 18px;
+  border-radius: 18px;
+  background: #8e1330;
+  color: #f7f1ea;
+}
+.sale-top {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  small {
+    display: block;
+    font-size: 12px;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    opacity: 0.8;
+  }
+  b {
+    font-family: var(--font-display);
+    font-weight: 400;
+    font-size: 21px;
+  }
+}
+.sale-facts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 22px;
+  margin-top: 12px;
+  small {
+    display: block;
+    font-size: 12px;
+    opacity: 0.75;
+  }
+  b {
+    font-size: 15px;
+    font-weight: 600;
+  }
+}
+.sale-link {
+  display: inline-block;
+  margin-top: 12px;
+  font-size: 14px;
+  color: #f7f1ea;
+}
+.sale-sw:not(.on) {
+  background: rgba(247, 241, 234, 0.3);
+}
