@@ -75,7 +75,7 @@ export class Overview {
     return [
       { label: 'Sales today', value: o ? fmt(o.salesToday) + ' ден' : '—', sub: 'without delivery fees', accent: true },
       { label: 'This week', value: fmt(this.thisWeek()) + ' ден', sub: d === null ? 'last 7 days' : `${d >= 0 ? '▲' : '▼'} ${Math.abs(d)}% vs last week`, accent: false },
-      { label: 'Orders to ship', value: String(this.toShip()), sub: 'new + wrapping', accent: this.toShip() > 0 },
+      { label: 'Orders to ship', value: String(this.toShip()), sub: 'new + in the making', accent: this.toShip() > 0 },
       { label: 'Visitors today', value: o ? fmt(o.visitorsToday) : '—', sub: 'people on the shop', accent: false },
       { label: 'Visitors who order', value: this.conversion() + '%', sub: 'last 7 days', accent: false },
       { label: 'Average order', value: o ? fmt(o.averageOrderValue) + ' ден' : '—', sub: 'all time', accent: false },
