@@ -1,3 +1,5 @@
+import { MarketingTagsService } from './core/marketing-tags.service';
+import { SeoService } from './core/seo.service';
 import { isPlatformBrowser } from '@angular/common';
 import { Component, PLATFORM_ID, inject } from '@angular/core';
 import { RouterOutlet } from '@angular/router';
@@ -17,6 +19,9 @@ const VISIT_PINGED_KEY = 'dekora.visit-pinged';
 })
 export class App {
   constructor() {
+    inject(MarketingTagsService).init();
+    // Created at start so the Search Console verification tag is in every server-rendered page.
+    inject(SeoService);
     const isBrowser = isPlatformBrowser(inject(PLATFORM_ID));
     // Once per browser tab session, not once per page — matches "a visit" rather than "a page
     // view." Best-effort: skipped entirely on the server (no session to dedupe against there).

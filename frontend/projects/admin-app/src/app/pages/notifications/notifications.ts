@@ -1,6 +1,7 @@
-import { Component, inject, signal } from '@angular/core';
+import { Component, computed, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
-import { AdminAccount, NotificationSettings, TestNotificationResult } from '@dekora/shared';
+import { AuthService } from '../../core/auth/auth.service';
+import { AdminAccess, AdminAccount, NotificationSettings, TestNotificationResult } from '@dekora/shared';
 import { NotificationSettingsApi } from '../../core/api/notification-settings.api';
 import { AuthApi } from '../../core/auth/auth.api';
 
@@ -30,12 +31,21 @@ export class Notifications {
 
   // Team access — the owner can add another admin account here; there's no other way to get
   // the Admin role since public sign-up always creates a Customer account.
+  private readonly auth = inject(AuthService);
   protected readonly admins = signal<AdminAccount[]>([]);
   protected readonly newAdminName = signal('');
   protected readonly newAdminEmail = signal('');
   protected readonly newAdminPassword = signal('');
   protected readonly creatingAdmin = signal(false);
   protected readonly adminError = signal<string | null>(null);
+  protected readonly newAdminAccess = signal<AdminAccess>('orders');
+  protected readonly confirmRemove = signal<string | null>(null);
+  protected readonly meId = computed(() => this.auth.currentUser()?.id ?? null);
+  protected readonly accessOptions: { value: AdminAccess; label: string; hint: string }[] = [
+    { value: 'orders', label: 'Orders only', hint: 'Sees new orders, ticks what is made, changes status' },
+    { value: 'products', label: 'Orders & products', hint: 'Also adds products, photos, prices and stock' },
+    { value: 'everything', label: 'Everything', hint: 'Full owner access: sales, storefront, settings, team' },
+  ];
 
   constructor() {
     this.api.get().subscribe((settings) => this.settings.set(settings));
@@ -82,7 +92,7 @@ export class Notifications {
 
     this.creatingAdmin.set(true);
     this.adminError.set(null);
-    this.authApi.createAdmin({ fullName, email, password }).subscribe({
+    this.authApi.createAdmin({ fullName, email, password, access: this.newAdminAccess() }).subscribe({
       next: () => {
         this.creatingAdmin.set(false);
         this.newAdminName.set('');
@@ -94,6 +104,23 @@ export class Notifications {
         this.creatingAdmin.set(false);
         this.adminError.set(this.describeCreateAdminError(err));
       },
+    });
+  }
+
+  protected setAccess(a: AdminAccount, access: AdminAccess): void {
+    this.authApi.setAccess(a.id, access).subscribe({
+      next: (u) => this.admins.update((l) => l.map((x) => (x.id === u.id ? u : x))),
+      error: (e) => this.adminError.set(e?.error?.detail ?? 'Could not change access.'),
+    });
+  }
+
+  protected remove(a: AdminAccount): void {
+    this.authApi.removeAdmin(a.id).subscribe({
+      next: () => {
+        this.confirmRemove.set(null);
+        this.reloadAdmins();
+      },
+      error: (e) => this.adminError.set(e?.error?.detail ?? 'Could not remove them.'),
     });
   }
 

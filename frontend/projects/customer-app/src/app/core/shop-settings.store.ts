@@ -61,6 +61,12 @@ export class ShopSettingsStore {
     return { name, percent: s.salePercent, endsAt: s.saleEndsAt, categories: s.saleCategories };
   });
 
+  /** The owner's DM greeting (Settings › Instagram & ads) in the visitor's language, if set. */
+  readonly dmGreeting = computed(() => {
+    const s = this.settings();
+    return s?.dmGreeting ? resolveLocalizedText(this.translation.currentLocale(), s.dmGreeting, s.dmGreetingEn ?? null, s.dmGreetingSq ?? null) : '';
+  });
+
   /** 'home' | 'office' | 'none' for a date under the owner's weekday plan and closed dates. */
   dayKind(d: Date): 'home' | 'office' | 'none' {
     const dow = d.getDay();

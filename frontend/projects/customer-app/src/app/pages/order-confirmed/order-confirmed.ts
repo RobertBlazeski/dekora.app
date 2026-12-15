@@ -1,3 +1,4 @@
+import { MarketingTagsService } from '../../core/marketing-tags.service';
 import { Component, computed, inject } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { Coin, EmText } from '@dekora/ui';
@@ -20,6 +21,12 @@ export class OrderConfirmed {
   protected readonly translation = inject(TranslationService);
   protected readonly placed = this.last.placed;
   protected readonly order = computed(() => this.placed()?.order ?? null);
+  // Purchase event for Google Analytics / Meta ads (only sent when the owner has them set up).
+  private readonly purchaseSent = (() => {
+    const o = this.placed()?.order;
+    if (o) inject(MarketingTagsService).purchase(o.total, o.orderNumber);
+    return true;
+  })();
   protected readonly coins = [
     { x: '-30px', d: '2.00s' },
     { x: '50px', d: '2.15s' },

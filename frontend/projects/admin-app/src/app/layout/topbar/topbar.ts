@@ -4,7 +4,8 @@ import { NavigationEnd, Router, RouterLink } from '@angular/router';
 import { filter, map } from 'rxjs';
 import { environment } from '../../../environments/environment';
 import { OrderNotifications } from '../../core/orders/order-notifications.service';
-import { NAV_ICON_PATHS, NAV_LINKS, NavLink } from '../nav-links';
+import { AuthService } from '../../core/auth/auth.service';
+import { NAV_ICON_PATHS, NAV_LINKS, NavLink, canSee } from '../nav-links';
 
 /** Phone (< 760px): small top bar (wordmark + View shop) and the sticky bottom tab bar. */
 @Component({
@@ -16,7 +17,7 @@ import { NAV_ICON_PATHS, NAV_LINKS, NavLink } from '../nav-links';
       <a [href]="shopUrl" target="_blank" rel="noopener">View shop →</a>
     </div>
     <nav class="tabs" aria-label="Sections">
-      @for (l of links; track l.path) {
+      @for (l of links(); track l.path) {
         <a class="tab" [class.tab--on]="isActive(l)" [routerLink]="l.path" [attr.aria-current]="isActive(l) ? 'page' : null">
           <span class="ic">
             <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path [attr.d]="icons[l.icon]" /></svg>
@@ -57,7 +58,8 @@ import { NAV_ICON_PATHS, NAV_LINKS, NavLink } from '../nav-links';
 export class Topbar {
   protected readonly notifications = inject(OrderNotifications);
   private readonly router = inject(Router);
-  protected readonly links = NAV_LINKS;
+  private readonly authSvc = inject(AuthService);
+  protected readonly links = computed(() => NAV_LINKS.filter((l) => canSee(this.authSvc.access(), l.need)));
   protected readonly icons = NAV_ICON_PATHS;
   protected readonly shopUrl = environment.shopUrl;
   private readonly url = toSignal(
