@@ -23,6 +23,10 @@ export class OrdersApi {
     return this.http.patch<void>(`${environment.apiUrl}/orders/${id}/status`, { status });
   }
 
+  updateChecklist(id: string, checklist: Record<string, boolean>): Observable<void> {
+    return this.http.patch<void>(`${environment.apiUrl}/orders/${id}/checklist`, { checklist });
+  }
+
   delete(id: string): Observable<void> {
     return this.http.delete<void>(`${environment.apiUrl}/orders/${id}`);
   }

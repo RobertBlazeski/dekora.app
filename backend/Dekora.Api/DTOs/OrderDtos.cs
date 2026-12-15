@@ -98,7 +98,8 @@ public record OrderDto(
     IReadOnlyList<OrderItemDto> Items,
     DeliveryMethod DeliveryMethod = DeliveryMethod.ElsAsap,
     DateOnly? PreferredDate = null,
-    bool IsTetovo = false);
+    bool IsTetovo = false,
+    Dictionary<string, bool>? MakeChecklist = null);
 
 public record OrderSummaryDto(
     Guid Id,
@@ -113,7 +114,17 @@ public record OrderSummaryDto(
     OrderStatus Status,
     bool IsManualEntry,
     bool IsViewed,
-    DateTimeOffset CreatedAt);
+    DateTimeOffset CreatedAt,
+    // Redesign orders list: "product · delivery date · city" and the Tetovo/ELS filters.
+    string DeliveryCity = "",
+    DeliveryMethod DeliveryMethod = DeliveryMethod.ElsAsap,
+    DateOnly? PreferredDate = null,
+    bool IsTetovo = false,
+    string FirstItemName = "",
+    int ItemCount = 0,
+    string Phone = "");
+
+public record UpdateChecklistRequest(Dictionary<string, bool> Checklist);
 
 public record UpdateOrderStatusRequest(OrderStatus Status);
 

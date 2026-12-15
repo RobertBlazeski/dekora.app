@@ -1,14 +1,12 @@
 @if (auth.isLoggedIn()) {
-  <div class="admin-shell">
-    <app-sidebar />
-
-    <div class="admin-content">
+  <div class="shell">
+    <app-sidebar class="side" />
+    <div class="content">
       <app-topbar />
-      <main class="admin-main">
+      <main class="ad-main">
         <router-outlet />
       </main>
     </div>
-
     <app-order-toast-stack />
   </div>
 } @else {

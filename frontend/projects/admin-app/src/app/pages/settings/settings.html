@@ -1,0 +1,81 @@
+<div class="ad-page">
+  <div class="ad-head">
+    <h1 class="ad-h1"><i>Settings</i></h1>
+  </div>
+  <div class="layout">
+    <nav class="secs" aria-label="Settings sections">
+      @for (s of sections; track s.key) {
+        <button type="button" class="sec" [class.sec--on]="section() === s.key" (click)="pick(s.key)">
+          <b>{{ s.label }}</b>
+          <small>{{ s.hint }}</small>
+        </button>
+      }
+    </nav>
+
+    <div class="body">
+      @switch (section()) {
+        @case ('delivery') {
+          <section class="ad-card pad ad-in-anim">
+            <p class="ad-h2">Delivery · <i>ELS Kargo</i></p>
+            @if (rules(); as r) {
+              <div class="facts">
+                <div class="fact"><span>One delivery fee for all cities</span><b>{{ r.deliveryFee }} ден</b></div>
+                <div class="fact"><span>Usual delivery time</span><b>3–7 days</b></div>
+                <div class="fact"><span>Tetovo</span><b>Pickup by phone arrangement · no fee</b></div>
+              </div>
+            }
+            <p class="ad-lab">Days</p>
+            <div class="days">
+              @for (d of days; track d.d) {
+                <div class="day" [class.day--off]="d.mode === 'No delivery'" [class.day--office]="d.mode === 'Office pickup'">
+                  <b>{{ d.d }}</b><small>{{ d.mode }}</small>
+                </div>
+              }
+            </div>
+            <p class="note">Sunday is always "No delivery". Saturday preferred dates are collected from the customer's nearest ELS office. The checkout and the server both enforce these rules.</p>
+          </section>
+          <section class="ad-card pad ad-in-anim">
+            <p class="ad-h2">Dekora <i>coins</i></p>
+            @if (rules(); as r) {
+              <div class="facts">
+                <div class="fact"><span>Coins per 100 ден spent</span><b>{{ r.pointsEarnRate * 100 }}</b></div>
+                <div class="fact"><span>Value of 1 coin</span><b>{{ r.pointsRedemptionValue }} ден</b></div>
+                <div class="fact"><span>Minimum to spend</span><b>{{ r.pointsRedemptionMinimum }} coins</b></div>
+              </div>
+              <p class="preview">A 2,000 ден order earns <b>{{ 2000 * r.pointsEarnRate }}</b> coins · {{ r.pointsRedemptionMinimum }} coins = <b>{{ r.pointsRedemptionMinimum * r.pointsRedemptionValue }} ден</b> off.</p>
+            }
+            <p class="note">These values come from the server configuration today. Editing them here (with closed dates and the free-delivery threshold) arrives with the shop-settings update.</p>
+          </section>
+        }
+        @case ('alerts') {
+          <div class="embed ad-in-anim"><app-notifications /></div>
+        }
+        @case ('contact') {
+          <div class="embed ad-in-anim"><app-faq /></div>
+        }
+        @case ('colours') {
+          <section class="ad-card pad ad-in-anim">
+            <p class="ad-h2">Colour <i>gallery</i></p>
+            <p class="ad-muted small">Saved colours appear in the product editor's colour picker.</p>
+            <div class="swatches">
+              @for (c of colors(); track c.id) {
+                <div class="swatch">
+                  <span class="sw" [style.background]="c.hexValue"></span>
+                  <span class="sw-name">{{ c.name }}</span>
+                  <button type="button" class="sw-x" (click)="removeColor(c)" [attr.aria-label]="'Remove ' + c.name">×</button>
+                </div>
+              } @empty {
+                <p class="ad-muted">No saved colours yet.</p>
+              }
+            </div>
+            <div class="add">
+              <input type="color" class="picker" [ngModel]="newHex()" (ngModelChange)="newHex.set($event)" aria-label="Colour" />
+              <input class="ad-in" placeholder="Colour name, e.g. Burgundy" [ngModel]="newName()" (ngModelChange)="newName.set($event)" (keydown.enter)="addColor()" />
+              <button type="button" class="ad-b ad-b--primary" (click)="addColor()">+ Add colour</button>
+            </div>
+          </section>
+        }
+      }
+    </div>
+  </div>
+</div>
