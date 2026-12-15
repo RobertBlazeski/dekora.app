@@ -395,7 +395,10 @@
       "freeNow": "Falas deri më {{date}}",
       "occCount": "{{n}} dhurata",
       "preferDmQ": "Preferoni të porositni me mesazh?",
-      "preferDmCta": "Na shkruani në Instagram"
+      "preferDmCta": "Na shkruani në Instagram",
+      "heroSubDefault": "Buqeta me trëndafila sateni, kuti dhuratash dhe trëndafila të përjetshëm, të punuara me dorë dhe me emrin e tyre.",
+      "heroFreeLettering": "Mbishkrim falas deri më {{date}}",
+      "mostOrdered": "Më i porosituri"
     },
     "shop": {
       "eyebrow": "Dyqani · {{n}} artikuj",

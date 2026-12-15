@@ -395,7 +395,10 @@
       "freeNow": "Free until {{date}}",
       "occCount": "{{n}} gifts",
       "preferDmQ": "Prefer to order by message?",
-      "preferDmCta": "Message us on Instagram"
+      "preferDmCta": "Message us on Instagram",
+      "heroSubDefault": "Satin rose bouquets, gift boxes and eternal roses, made by hand and personalised with their name.",
+      "heroFreeLettering": "Free lettering until {{date}}",
+      "mostOrdered": "Most ordered"
     },
     "shop": {
       "eyebrow": "Shop · {{n}} pieces",
