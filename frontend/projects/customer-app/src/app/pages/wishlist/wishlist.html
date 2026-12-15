@@ -13,7 +13,7 @@
   <div class="grid">
     @for (p of items(); track p.id; let i = $index) {
       <div class="card cu-a" [style.animation-delay]="i * 45 + 'ms'">
-        <a class="ph" [routerLink]="link('product', p.id)" [attr.aria-label]="name(p)">
+        <a class="ph" [routerLink]="link('product', p.slug || p.id)" [attr.aria-label]="name(p)">
           @if (img(p.primaryImageUrl); as src) {
             <img [src]="src" alt="" loading="lazy" [class.faded]="!wishlist.has(p.id)" />
           }
@@ -45,7 +45,7 @@
             <button type="button" class="cta" (click)="tellMe(p)">{{ 'ui.wl.tellMe' | translate }}</button>
           }
         } @else {
-          <a class="cta" [routerLink]="link('product', p.id)">{{ 'ui.wl.choose' | translate }}</a>
+          <a class="cta" [routerLink]="link('product', p.slug || p.id)">{{ 'ui.wl.choose' | translate }}</a>
         }
       </div>
     }

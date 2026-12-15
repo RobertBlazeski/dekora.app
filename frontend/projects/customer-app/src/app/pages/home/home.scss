@@ -397,34 +397,139 @@
   overflow-x: auto;
 }
 .arch {
+  --bg1: #f6e4df;
+  --bg2: #ecd0c8;
+  --ink: #8e1330;
   flex: none;
-  width: 130px;
+  width: 148px;
   text-decoration: none;
   color: #2b1e21;
   &:hover .arch-name {
     color: #8e1330;
   }
-}
-.arch-shape {
-  display: block;
-  height: 150px;
-  border-radius: 999px 999px 20px 20px;
-  overflow: hidden;
-  img {
-    width: 100%;
-    height: 100%;
-    object-fit: cover;
-    transition: transform 0.6s cubic-bezier(0.2, 0.8, 0.2, 1);
+  &:hover .occ-art {
+    transform: translateY(-4px) rotate(-3deg);
+  }
+  &:hover .arch-glow {
+    opacity: 1;
+    transform: scale(1.08);
   }
 }
-.arch:hover img {
-  transform: scale(1.05);
+// A soft colour per occasion; the drawing keeps the burgundy + gold brand.
+.arch--love {
+  --bg1: #f8dfe2;
+  --bg2: #efc3c9;
+}
+.arch--birthday {
+  --bg1: #fbecd9;
+  --bg2: #f3d7b8;
+}
+.arch--anniversary,
+.arch--wedding {
+  --bg1: #f3e9df;
+  --bg2: #e6d3c2;
+}
+.arch--thanks {
+  --bg1: #eef0e3;
+  --bg2: #dbe0c6;
+}
+.arch--surprise {
+  --bg1: #f1e4f0;
+  --bg2: #e2cbe0;
+}
+.arch--mother,
+.arch--flower {
+  --bg1: #fbe6e6;
+  --bg2: #f2cfcf;
+}
+.arch--graduation,
+.arch--baby {
+  --bg1: #e6eef3;
+  --bg2: #cfdde8;
+}
+.arch-shape {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  height: 176px;
+  border-radius: 999px 999px 22px 22px;
+  overflow: hidden;
+  background: linear-gradient(170deg, var(--bg1), var(--bg2));
+  box-shadow: inset 0 0 0 1px rgba(142, 19, 48, 0.06);
+}
+.arch-glow {
+  position: absolute;
+  width: 70%;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  background: radial-gradient(circle, rgba(255, 253, 249, 0.85), rgba(255, 253, 249, 0) 70%);
+  opacity: 0.7;
+  transition:
+    opacity 0.4s,
+    transform 0.6s cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+.occ-art {
+  position: relative;
+  width: 64%;
+  transition: transform 0.5s cubic-bezier(0.2, 0.8, 0.2, 1);
+  .ln {
+    stroke: var(--ink);
+    stroke-width: 2.6;
+    // Draws itself when the section scrolls into view.
+    stroke-dasharray: 320;
+    stroke-dashoffset: 320;
+  }
+  .ln--gold {
+    stroke: #b8925a;
+  }
+  .ln--soft {
+    stroke: #c98a95;
+    stroke-width: 2;
+  }
+}
+.is-visible .occ-art .ln {
+  animation: occDraw 1.4s cubic-bezier(0.45, 0, 0.2, 1) forwards;
+  animation-delay: var(--d, 0ms);
+}
+@keyframes occDraw {
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .occ-art .ln {
+    stroke-dashoffset: 0;
+  }
+}
+.arch-count {
+  position: absolute;
+  bottom: 10px;
+  left: 50%;
+  transform: translateX(-50%);
+  padding: 3px 10px;
+  border-radius: 999px;
+  background: rgba(255, 253, 249, 0.92);
+  font-size: 12px;
+  color: #6e3a45;
+  white-space: nowrap;
 }
 .arch-name {
   display: block;
-  margin: 10px 0 0;
+  margin: 12px 0 0;
   text-align: center;
-  font-size: 15px;
+  font-family: var(--font-display);
+  font-size: 17px;
+  line-height: 1.2;
+  transition: color 0.2s;
+}
+.arch-line {
+  display: block;
+  margin-top: 3px;
+  text-align: center;
+  font-size: 13px;
+  line-height: 1.35;
+  color: #6e5f61;
 }
 
 // ---------- Valentine ----------
@@ -816,7 +921,7 @@
 
   .arches {
     display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(170px, 1fr));
+    grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
     gap: 18px;
     overflow: visible;
   }
@@ -828,7 +933,10 @@
     aspect-ratio: 4 / 5;
   }
   .arch-name {
-    font-size: 16px;
+    font-size: 19px;
+  }
+  .arch-line {
+    font-size: 14px;
   }
 
   .val {
