@@ -655,6 +655,7 @@
   border-radius: 28px;
   padding: 24px 20px;
   display: flex;
+  flex-wrap: wrap;
   gap: 16px;
   align-items: center;
 }
@@ -1215,3 +1216,36 @@ $hero-cream: #f4e5da;
   }
 }
 
+
+.coins-rules {
+  flex: 1 1 100%;
+  list-style: none;
+  margin: 0;
+  padding: 14px 16px;
+  border-radius: 18px;
+  background: rgba(255, 253, 249, 0.75);
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  font-size: 14px;
+  color: #4e4042;
+  li {
+    display: flex;
+    align-items: baseline;
+    gap: 6px;
+  }
+  li::before {
+    content: '';
+    width: 6px;
+    height: 6px;
+    flex: none;
+    border-radius: 3px;
+    background: #b8925a;
+    transform: translateY(-2px);
+  }
+  b {
+    color: #8e1330;
+    font-weight: 600;
+    white-space: nowrap;
+  }
+}

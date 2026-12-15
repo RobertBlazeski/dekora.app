@@ -2,7 +2,7 @@ import { DOCUMENT, isPlatformBrowser } from '@angular/common';
 import { Component, PLATFORM_ID, computed, inject, signal } from '@angular/core';
 import { Router, RouterLink } from '@angular/router';
 import { CreateOrderItemRequest, DeliveryCity, DeliveryMethod } from '@dekora/shared';
-import { Coin, EmText } from '@dekora/ui';
+import { Coin, EmText, FreeDelivery } from '@dekora/ui';
 import { BusinessRulesApi } from '../../core/api/business-rules.api';
 import { DeliveryCitiesApi } from '../../core/api/delivery-cities.api';
 import { OrdersApi } from '../../core/api/orders.api';
@@ -40,7 +40,7 @@ type Field = 'name' | 'phone' | 'email' | 'city' | 'address' | 'date';
 /** Checkout (prototype Checkout.dc.html). Cash only; Tetovo = pickup by phone; ELS elsewhere. */
 @Component({
   selector: 'app-checkout',
-  imports: [TranslatePipe, RouterLink, Coin, EmText],
+  imports: [TranslatePipe, RouterLink, Coin, EmText, FreeDelivery],
   templateUrl: './checkout.html',
   styleUrl: './checkout.scss',
 })
@@ -57,9 +57,9 @@ export class Checkout {
 
   // ---------- rules from the API ----------
   protected readonly fee = signal(170);
-  protected readonly coinRate = signal(0.05);
+  protected readonly coinRate = signal(0.1);
   protected readonly coinMin = signal(300);
-  protected readonly coinValue = signal(0.6);
+  protected readonly coinValue = signal(1);
   protected readonly cities = signal<DeliveryCity[]>([]);
 
   // ---------- form ----------

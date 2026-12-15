@@ -113,3 +113,16 @@
     font-size: 44px;
   }
 }
+
+.bonus {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  margin: 10px 0 0;
+  padding: 8px 14px;
+  border-radius: 999px;
+  background: #f6ead9;
+  color: #6b4d1f;
+  font-size: 14px;
+  font-weight: 600;
+}

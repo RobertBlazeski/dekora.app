@@ -308,7 +308,12 @@
       "account": "Llogaria dhe monedhat",
       "signIn": "Hyr",
       "help": "Ndihmë dhe kontakt",
-      "messageUs": "Na shkruani në Instagram"
+      "messageUs": "Na shkruani në Instagram",
+      "featSub": "Dhuratat tona për Shën Valentin",
+      "savedShort": "Të ruajtura",
+      "trackShort": "Ndiq",
+      "accountShort": "Llogaria",
+      "helpShort": "Ndihmë"
     },
     "search": {
       "label": "Kërko dhurata",
@@ -335,7 +340,16 @@
       "motto1": "Çdo dhuratë",
       "motto2": "tregon një histori.",
       "shipping": "Dërgojmë në gjithë Maqedoninë e Veriut me ELS Kargo, për 3–7 ditë. Në Tetovë, marrjen e dhuratës e rregullojmë me ju në telefon.",
-      "language": "Gjuha"
+      "language": "Gjuha",
+      "igCta": "Na shkruani në Instagram",
+      "giftsHead": "Dhurata",
+      "helpHead": "Ndihmë",
+      "contactHead": "Kontakt",
+      "badgeHandmade": "Punuar me dorë në Tetovë",
+      "badgeEls": "ELS Kargo në gjithë Maqedoninë",
+      "badgeCash": "Pagesë në dorëzim",
+      "madeWith1": "Punuar me",
+      "madeWith2": "në Tetovë"
     },
     "home": {
       "heroEyebrow": "Punuar me dorë në Tetovë",
@@ -369,7 +383,7 @@
       "shopValentines": "Dhurata për Shën Valentinin",
       "kindWords": "Fjalë të *ngrohta*",
       "coinsTitle": "Mblidhni *monedha Dekora*",
-      "coinsSub": "Çdo porosi dhe vlerësim sjell monedha. Përdorini për dhuratën e radhës.",
+      "coinsSub": "Çdo porosi dhe vlerësim sjell monedha. Përdorini si para për dhuratën e radhës.",
       "coinsBalance": "Keni {{n}} monedha. Çdo porosi dhe vlerësim sjell të tjera.",
       "coinsJoin": "Bashkohu",
       "coinsSee": "Monedhat e mia",
@@ -761,6 +775,18 @@
       "graduation": "Ia dolën!",
       "baby": "Mirë se erdhe, i vogël",
       "flower": "Diçka e bukur"
+    },
+    "coins": {
+      "perLine": "monedhë për çdo {{per}} ден që shpenzoni",
+      "valueLine": "zbritje në dhuratën e radhës, nga {{min}} monedha",
+      "signupLine": "për llogari të re",
+      "reviewLine": "për një vlerësim",
+      "welcome": "+{{n}} monedha si dhuratë mirëseardhjeje"
+    },
+    "fd": {
+      "left": "Edhe {{n}} ден deri te dërgesa falas",
+      "done": "Dërgesë falas për këtë porosi",
+      "over": "Dërgesë falas mbi {{n}} ден."
     }
   }
 }

@@ -646,3 +646,144 @@
     }
   }
 }
+
+// ---------- phone menu (compact) ----------
+.feat {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-top: 14px;
+  padding: 12px 14px;
+  border-radius: 18px;
+  background: linear-gradient(135deg, #8e1330, #a8233f);
+  color: #f7f1ea;
+  text-decoration: none;
+  box-shadow: 0 10px 22px -14px rgba(142, 19, 48, 0.8);
+  > span:last-child {
+    font-size: 18px;
+    transition: transform 0.25s;
+  }
+  &:hover > span:last-child {
+    transform: translateX(4px);
+  }
+}
+.feat-heart {
+  width: 36px;
+  height: 36px;
+  flex: none;
+  border-radius: 18px;
+  background: rgba(247, 241, 234, 0.16);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 17px;
+  animation: featBeat 2.6s ease-in-out infinite;
+}
+@keyframes featBeat {
+  0%,
+  60%,
+  100% {
+    transform: scale(1);
+  }
+  30% {
+    transform: scale(1.12);
+  }
+}
+.feat-t {
+  flex: 1;
+  min-width: 0;
+  b {
+    display: block;
+    font-family: var(--font-display);
+    font-weight: 400;
+    font-size: 19px;
+    line-height: 1.15;
+  }
+  small {
+    font-size: 12.5px;
+    opacity: 0.85;
+  }
+}
+.grp-row {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  .group {
+    margin-bottom: 8px;
+  }
+}
+.grp-all {
+  font-size: 14px;
+  color: #8e1330;
+  text-decoration: none;
+  font-weight: 600;
+}
+.tgrid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+}
+.tcell {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 52px;
+  padding: 8px 10px;
+  border-radius: 14px;
+  background: #fffdf9;
+  border: 1px solid #ecdfd5;
+  color: #2b1e21;
+  text-decoration: none;
+  font-size: 14px;
+  line-height: 1.2;
+  transition: border-color 0.2s, transform 0.15s;
+  &:active {
+    transform: scale(0.97);
+  }
+  &:hover {
+    border-color: #c9a9a6;
+    color: #8e1330;
+  }
+}
+.tic {
+  width: 28px;
+  height: 28px;
+  flex: none;
+  color: #8e1330;
+}
+.you {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 6px;
+  margin-top: 20px;
+  padding-top: 16px;
+  border-top: 1px solid #e8dcd2;
+}
+.you-i {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 5px;
+  padding: 8px 2px;
+  border-radius: 14px;
+  color: #2b1e21;
+  text-decoration: none;
+  font-size: 12px;
+  text-align: center;
+  line-height: 1.2;
+  svg {
+    width: 22px;
+    height: 22px;
+    color: #8e1330;
+  }
+  &:hover {
+    background: #f3e3de;
+  }
+}
+.drawer .langs {
+  margin-top: 14px;
+}
+.drawer .lang {
+  height: 38px;
+  font-size: 14px;
+}

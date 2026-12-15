@@ -185,7 +185,7 @@
       <!-- Delivery info -->
       <div class="delivery">
         <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#8E1330" stroke-width="1.5" stroke-linejoin="round" aria-hidden="true"><path d="M3 7h11v9H3zM14 10h4l3 3v3h-7" /><circle cx="7" cy="17" r="2" /><circle cx="17" cy="17" r="2" /></svg>
-        <span>{{ 'ui.pd.delivery1' | translate }} <b>ELS Kargo</b> {{ 'ui.pd.delivery2' | translate }} <b>{{ 'ui.pd.inTetovo' | translate }}</b> {{ 'ui.pd.delivery3' | translate }}</span>
+        <span>{{ 'ui.pd.delivery1' | translate }} <b>ELS Kargo</b> {{ 'ui.pd.delivery2' | translate }} <b>{{ 'ui.pd.inTetovo' | translate }}</b> {{ 'ui.pd.delivery3' | translate }}@if (shop.freeDeliveryOver(); as fo) { <b class="fd-note">{{ 'ui.fd.over' | translate: { n: den(fo) } }}</b>}</span>
       </div>
 
       <!-- Action bar -->
