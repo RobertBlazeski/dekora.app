@@ -66,7 +66,7 @@ export class QtyStepper {
   styles: `
     .empty { display: flex; flex-direction: column; align-items: center; text-align: center; padding: 40px 18px; }
     .title { margin: 22px 0 0; font-family: var(--font-display); font-size: 30px; line-height: 1.1; }
-    .hint { margin: 10px 0 0; font-size: 14px; line-height: 1.55; color: #6E5F61; max-width: 300px; }
+    .hint { margin: 10px 0 0; font-size: 15px; line-height: 1.55; color: #6E5F61; max-width: 300px; }
     .cta { margin-top: 22px; width: 100%; max-width: 320px; }
   `,
 })

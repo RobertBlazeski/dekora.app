@@ -25,7 +25,7 @@ import { TranslationService } from '../../i18n/translation.service';
   styles: `
     .nf { max-width: 460px; margin: 0 auto; padding: 48px 22px 40px; text-align: center; }
     .ribbon { width: 100%; max-width: 320px; height: auto; }
-    .code { margin: 8px 0 0; font-size: 11px; letter-spacing: .16em; color: #6E5F61; animation-delay: .6s; }
+    .code { margin: 8px 0 0; font-size: 12px; letter-spacing: .16em; color: #6E5F61; animation-delay: .6s; }
     .title { margin: 8px 0 0; font-family: var(--font-display); font-weight: 400; font-size: 38px; line-height: 1.08; animation-delay: .7s; }
     .sub { margin: 12px auto 0; font-size: 15px; line-height: 1.55; color: #6E5F61; max-width: 340px; animation-delay: .8s; }
     .acts { display: flex; flex-direction: column; gap: 8px; margin-top: 26px; animation-delay: .9s; }

@@ -23,7 +23,7 @@
 }
 .dk-eyebrow {
   margin: 0;
-  font-size: 11px;
+  font-size: 12px;
   letter-spacing: 0.16em;
   text-transform: uppercase;
   color: var(--color-burgundy);
@@ -50,7 +50,7 @@
   background: var(--color-burgundy);
   color: var(--color-paper);
   font-family: var(--font-body);
-  font-size: 14px;
+  font-size: 15px;
   font-weight: 600;
   text-decoration: none;
   cursor: pointer;
@@ -160,7 +160,7 @@
   border: 0;
   background: transparent;
   font-family: inherit;
-  font-size: 14px;
+  font-size: 15px;
   color: var(--color-burgundy);
   text-decoration: underline;
   text-underline-offset: 3px;
@@ -194,7 +194,7 @@
   border-radius: 999px;
   display: inline-flex;
   align-items: center;
-  font-size: 13px;
+  font-size: 14px;
   text-decoration: none;
   border: 0;
   font-family: inherit;
@@ -227,7 +227,7 @@
   background: var(--color-card);
   color: var(--color-ink);
   font-family: inherit;
-  font-size: 14px;
+  font-size: 15px;
   cursor: pointer;
   transition: all 0.2s;
 }
@@ -248,7 +248,7 @@
 .dk-tag {
   display: inline-flex;
   align-items: center;
-  font-size: 12px;
+  font-size: 13px;
   padding: 6px 10px;
   border-radius: 999px;
   background: var(--color-blush);
@@ -256,7 +256,7 @@
   white-space: nowrap;
 }
 .dk-tag--strong {
-  font-size: 11px;
+  font-size: 12px;
   font-weight: 600;
   padding: 5px 10px;
   color: var(--color-burgundy);
@@ -264,14 +264,14 @@
 .dk-tag--sale {
   background: var(--color-burgundy);
   color: var(--color-paper);
-  font-size: 11px;
+  font-size: 12px;
   font-weight: 600;
   padding: 6px 10px;
 }
 .dk-tag--photo {
   background: var(--color-card);
   color: var(--color-burgundy);
-  font-size: 11px;
+  font-size: 12px;
   font-weight: 600;
   letter-spacing: 0.06em;
   padding: 5px 8px;
@@ -291,7 +291,7 @@
   border: 0;
   border-radius: 11px;
   font-family: inherit;
-  font-size: 14px;
+  font-size: 15px;
   cursor: pointer;
   background: transparent;
   color: var(--color-muted);
@@ -395,7 +395,7 @@
     font-size: 15px;
   }
   &__hint {
-    font-size: 12px;
+    font-size: 13px;
     color: var(--color-muted);
   }
 }
@@ -426,7 +426,7 @@
 
   &__wd {
     display: block;
-    font-size: 11px;
+    font-size: 12px;
     letter-spacing: 0.12em;
     text-transform: uppercase;
     opacity: 0.75;
@@ -439,7 +439,7 @@
   }
   &__tag {
     display: block;
-    font-size: 11px;
+    font-size: 12px;
     opacity: 0.85;
   }
 }
@@ -526,19 +526,19 @@ textarea.ad-in {
 }
 .cu-lab {
   display: block;
-  font-size: 13px;
+  font-size: 14px;
   color: var(--color-muted);
   margin: 14px 0 6px;
 }
 .ck-lab {
   display: block;
   margin: 14px 0 6px;
-  font-size: 12px;
+  font-size: 13px;
   color: var(--color-muted);
 }
 .dk-field-error {
   margin: 6px 2px 0;
-  font-size: 12px;
+  font-size: 13px;
   color: var(--color-burgundy);
 }
 

@@ -101,6 +101,20 @@ export class Header {
     return { text, endsAt: c.effectivePromoBannerEndsAt, link };
   });
 
+  // Computer nav: featured occasion + types inline; anything beyond 5 goes into "More".
+  private readonly navCats = computed(() => this.pills());
+  protected readonly deskLinks = computed(() => this.navCats().slice(0, 4));
+  protected readonly moreLinks = computed(() => this.navCats().slice(4));
+  protected readonly moreOpen = signal(false);
+  private readonly queryCat = computed(() => {
+    const m = this.url().match(/[?&]category=([^&#]+)/);
+    return m ? decodeURIComponent(m[1].replace(/\+/g, ' ')) : null;
+  });
+  protected readonly isShopAll = computed(() => this.path() === 'shop' && !this.queryCat());
+  protected isCat(c: Category): boolean {
+    return this.path() === 'shop' && this.queryCat() === c.name;
+  }
+
   protected readonly menuOpen = signal(false);
   protected readonly searchOpen = signal(false);
   protected readonly q = signal('');
@@ -131,6 +145,7 @@ export class Header {
       this.url();
       this.menuOpen.set(false);
       this.searchOpen.set(false);
+      this.moreOpen.set(false);
     });
 
     // Lock page scroll while an overlay is open.

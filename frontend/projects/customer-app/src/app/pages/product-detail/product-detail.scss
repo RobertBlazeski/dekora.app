@@ -70,7 +70,7 @@
   position: absolute;
   left: 5px;
   bottom: 5px;
-  font-size: 11px;
+  font-size: 12px;
   background: rgba(255, 253, 249, 0.88);
   padding: 2px 5px;
   border-radius: 6px;
@@ -87,7 +87,7 @@
 }
 .cat {
   margin: 0;
-  font-size: 12px;
+  font-size: 13px;
   color: #6e5f61;
 }
 .name {
@@ -106,7 +106,7 @@
   align-items: center;
   gap: 6px;
   font-family: inherit;
-  font-size: 12px;
+  font-size: 13px;
   color: #6e5f61;
   cursor: pointer;
   .dk-stars {
@@ -125,12 +125,12 @@
   color: #8e1330;
 }
 .was {
-  font-size: 14px;
+  font-size: 15px;
   color: #9c8e90;
 }
 .earn {
   margin: 4px 0 0;
-  font-size: 12px;
+  font-size: 13px;
   color: #8e1330;
   display: flex;
   align-items: center;
@@ -138,7 +138,7 @@
 }
 .desc {
   margin: 12px 0 0;
-  font-size: 14px;
+  font-size: 15px;
   line-height: 1.6;
   color: #4e4042;
   white-space: pre-line;
@@ -149,11 +149,11 @@
   border-radius: 14px;
   background: #f3e3de;
   color: #5a1a2a;
-  font-size: 13px;
+  font-size: 14px;
 }
 .label {
   margin: 24px 0 10px;
-  font-size: 13px;
+  font-size: 14px;
   font-weight: 600;
 }
 .label--block {
@@ -166,7 +166,7 @@
 }
 .small-label {
   display: block;
-  font-size: 12px;
+  font-size: 13px;
   color: #6e5f61;
   margin-bottom: 6px;
 }
@@ -200,11 +200,11 @@
 }
 .size-name {
   display: block;
-  font-size: 14px;
+  font-size: 15px;
   font-weight: 600;
 }
 .size-desc {
-  font-size: 11px;
+  font-size: 12px;
   opacity: 0.75;
 }
 
@@ -255,7 +255,7 @@
 }
 .hm-calc {
   margin: 0;
-  font-size: 13px;
+  font-size: 14px;
   color: #6e5f61;
   b {
     color: #8e1330;
@@ -318,7 +318,7 @@
 }
 .personal-sub {
   margin: 4px 0 14px;
-  font-size: 12px;
+  font-size: 13px;
   line-height: 1.5;
   color: #6e5f61;
 }
@@ -389,7 +389,7 @@
   gap: 4px;
   padding: 0 14px;
   font-family: inherit;
-  font-size: 14px;
+  font-size: 15px;
   color: #2b1e21;
   cursor: pointer;
 }
@@ -428,7 +428,7 @@
   }
 }
 .card-label {
-  font-size: 11px;
+  font-size: 12px;
   letter-spacing: 0.14em;
   text-transform: uppercase;
   color: #9c8e90;
@@ -448,7 +448,7 @@
   gap: 12px;
   padding: 0 14px;
   font-family: inherit;
-  font-size: 14px;
+  font-size: 15px;
   color: #2b1e21;
   cursor: pointer;
   transition: all 0.2s;
@@ -462,7 +462,7 @@
     display: flex;
     align-items: center;
     justify-content: center;
-    font-size: 13px;
+    font-size: 14px;
     color: #f7f1ea;
     transition: all 0.2s;
     border: 1px solid #9c8e90;
@@ -481,7 +481,7 @@
   text-align: left;
 }
 .extra-price {
-  font-size: 12px;
+  font-size: 13px;
   color: #6e5f61;
 }
 
@@ -511,7 +511,7 @@
   background: #efe5db;
   border-radius: 16px;
   padding: 14px 16px;
-  font-size: 13px;
+  font-size: 14px;
   line-height: 1.5;
   svg {
     flex: none;
@@ -544,7 +544,7 @@
   justify-content: center;
   gap: 2px;
   font-family: inherit;
-  font-size: 11px;
+  font-size: 12px;
   color: #8e1330;
   cursor: pointer;
   transition: transform 0.15s, background 0.2s;
@@ -612,7 +612,7 @@
 }
 .rv-sum {
   margin: 2px 0 0;
-  font-size: 12px;
+  font-size: 13px;
   color: #6e5f61;
 }
 .motivate {
@@ -635,7 +635,7 @@
 }
 .motivate-sub {
   margin: 4px 0 12px;
-  font-size: 13px;
+  font-size: 14px;
   line-height: 1.5;
   color: #5a1a2a;
 }
@@ -653,10 +653,10 @@
   display: flex;
   justify-content: space-between;
   align-items: center;
-  font-size: 13px;
+  font-size: 14px;
 }
 .pill {
-  font-size: 11px;
+  font-size: 12px;
   padding: 4px 9px;
   border-radius: 999px;
   background: #f3e3de;
@@ -666,25 +666,25 @@
 .rv-stars {
   margin: 6px 0 6px;
   color: #b8925a;
-  font-size: 13px;
+  font-size: 14px;
   letter-spacing: 1px;
 }
 .mine-text,
 .rv-text {
   margin: 0;
-  font-size: 14px;
+  font-size: 15px;
   line-height: 1.55;
   color: #4e4042;
   white-space: pre-line;
 }
 .mine-tags {
   margin: 8px 0 0;
-  font-size: 12px;
+  font-size: 13px;
   color: #8e1330;
 }
 .mine-coins {
   margin: 10px 0 0;
-  font-size: 12px;
+  font-size: 13px;
   color: #6e5f61;
   display: flex;
   align-items: center;
@@ -697,7 +697,7 @@
 .rv-top {
   display: flex;
   justify-content: space-between;
-  font-size: 13px;
+  font-size: 14px;
   span {
     color: #6e5f61;
   }
@@ -853,27 +853,27 @@
 }
 .added-sum {
   margin: 3px 0 0;
-  font-size: 12px;
+  font-size: 13px;
   color: #6e5f61;
 }
 .added-let {
   margin: 3px 0 0;
   font-family: var(--font-display);
   font-style: italic;
-  font-size: 13px;
+  font-size: 14px;
   color: #8e1330;
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
 }
 .added-price {
-  font-size: 14px;
+  font-size: 15px;
   font-weight: 600;
   flex: none;
 }
 .set-label {
   margin: 18px 0 8px;
-  font-size: 12px;
+  font-size: 13px;
   color: #6e5f61;
 }
 .addons {
@@ -891,7 +891,7 @@
   padding: 6px 6px 8px;
   text-align: left;
   font-family: inherit;
-  font-size: 12px;
+  font-size: 13px;
   color: #2b1e21;
   cursor: pointer;
   transition: all 0.2s;
@@ -938,18 +938,18 @@
 }
 .addon-state {
   display: block;
-  font-size: 11px;
+  font-size: 12px;
   color: #6e5f61;
 }
 .bag-line {
   display: flex;
   justify-content: space-between;
   margin: 16px 0 2px;
-  font-size: 14px;
+  font-size: 15px;
 }
 .bag-note {
   margin: 0 0 14px;
-  font-size: 12px;
+  font-size: 13px;
   color: #8e1330;
 }
 .sheet-links {
@@ -962,7 +962,7 @@
     border: 0;
     background: transparent;
     font-family: inherit;
-    font-size: 14px;
+    font-size: 15px;
     color: #2b1e21;
     text-decoration: underline;
     text-underline-offset: 4px;
@@ -976,7 +976,7 @@
   border: 1px solid #e8dcd2;
   border-radius: 16px;
   padding: 12px 14px;
-  font-size: 13px;
+  font-size: 14px;
   line-height: 1.55;
   overflow-wrap: anywhere;
 }
@@ -996,14 +996,14 @@
 }
 .dm-why {
   margin: 10px 0 14px;
-  font-size: 12px;
+  font-size: 13px;
   line-height: 1.5;
   color: #6e5f61;
 }
 
 .rv-earn {
   margin: 2px 0 0;
-  font-size: 13px;
+  font-size: 14px;
   color: #6e5f61;
   display: flex;
   align-items: center;
@@ -1035,7 +1035,7 @@
 }
 .star-word {
   margin: 0 0 12px 4px;
-  font-size: 13px;
+  font-size: 14px;
   color: #8e1330;
   min-height: 18px;
 }
@@ -1070,7 +1070,7 @@
   padding: 0 12px;
   border-radius: 999px;
   font-family: inherit;
-  font-size: 12px;
+  font-size: 13px;
   cursor: pointer;
   transition: all 0.2s;
   background: #fffdf9;
@@ -1088,7 +1088,7 @@
 }
 .rv-fine {
   margin: 10px 0 0;
-  font-size: 12px;
+  font-size: 13px;
   color: #6e5f61;
   text-align: center;
 }
@@ -1136,7 +1136,7 @@
 .thanks-sub {
   margin: 6px auto 0;
   max-width: 290px;
-  font-size: 14px;
+  font-size: 15px;
   line-height: 1.5;
   color: #4e4042;
 }
@@ -1155,7 +1155,7 @@
   padding: 0 20px 0 14px;
 }
 .pill-txt {
-  font-size: 14px;
+  font-size: 15px;
   text-align: left;
   line-height: 1.2;
 }
@@ -1168,7 +1168,7 @@
 }
 .thanks-fine {
   margin: 10px 0 0;
-  font-size: 12px;
+  font-size: 13px;
   color: #6e5f61;
 }
 .see-mine {
