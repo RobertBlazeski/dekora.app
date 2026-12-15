@@ -1,3 +1,4 @@
+import { DatePipe } from '@angular/common';
 import { Component, computed, effect, inject, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import {
@@ -7,6 +8,7 @@ import {
   DailySales,
   OrderSummary,
   ProductListItem,
+  ShopSettings,
   TopProduct,
   resolveAssetUrl,
 } from '@dekora/shared';
@@ -14,6 +16,8 @@ import { environment } from '../../../environments/environment';
 import { AnalyticsApi } from '../../core/api/analytics.api';
 import { OrdersApi } from '../../core/api/orders.api';
 import { ProductsApi } from '../../core/api/products.api';
+import { ReviewsApi } from '../../core/api/reviews.api';
+import { ShopSettingsApi } from '../../core/api/shop-settings.api';
 import { AuthService } from '../../core/auth/auth.service';
 import { OrderNotifications } from '../../core/orders/order-notifications.service';
 
@@ -25,7 +29,7 @@ const fmt = (n: number) => Math.round(n).toLocaleString('en-US');
 /** Overview (prototype AdminDash.dc.html) — absorbs the old Analytics page. */
 @Component({
   selector: 'app-overview',
-  imports: [RouterLink],
+  imports: [RouterLink, DatePipe],
   templateUrl: './overview.html',
   styleUrl: './overview.scss',
 })
@@ -41,6 +45,19 @@ export class Overview {
   protected readonly top = signal<TopProduct[]>([]);
   protected readonly orders = signal<OrderSummary[]>([]);
   protected readonly products = signal<ProductListItem[]>([]);
+  protected readonly reviewsWaiting = signal(0);
+  protected readonly dmLeads = signal<number | null>(null);
+  protected readonly shop = signal<ShopSettings | null>(null);
+  private readonly settingsApi = inject(ShopSettingsApi);
+  protected readonly saleSaving = signal(false);
+  protected readonly saleState = computed(() => {
+    const s = this.shop();
+    if (!s?.saleEnabled) return 'off';
+    const t = Date.now();
+    if (s.saleStartsAt && t < Date.parse(s.saleStartsAt)) return 'scheduled';
+    if (s.saleEndsAt && t >= Date.parse(s.saleEndsAt)) return 'ended';
+    return 'live';
+  });
 
   protected readonly metric = signal<Metric>('sales');
   protected readonly range = signal<Range>('7d');
@@ -80,6 +97,7 @@ export class Overview {
       { label: 'Visitors who order', value: this.conversion() + '%', sub: 'last 7 days', accent: false },
       { label: 'Average order', value: o ? fmt(o.averageOrderValue) + ' ден' : '—', sub: 'all time', accent: false },
       { label: 'Customers', value: o ? fmt(o.totalCustomers) : '—', sub: 'with an account', accent: false },
+      { label: 'Instagram DM taps', value: this.dmLeads() === null ? '—' : fmt(this.dmLeads()!), sub: 'last 7 days, from product pages', accent: false },
     ];
   });
 
@@ -87,11 +105,12 @@ export class Overview {
   protected readonly attention = computed(() => {
     const os = this.orders();
     return [
-      { text: "New orders you haven't opened", n: this.notifications.unviewedCount(), q: { tab: 'new' }, pulse: true },
-      { text: 'Orders that need a confirmation call', n: os.filter((o) => o.status === 'PendingConfirmation').length, q: { tab: 'new' }, pulse: false },
-      { text: 'Orders to hand to ELS Kargo', n: os.filter((o) => o.status === 'Preparing' && !o.isTetovo).length, q: { tab: 'wrapping' }, pulse: false },
-      { text: 'Tetovo pickups to arrange (call them)', n: os.filter((o) => o.isTetovo && ['PendingConfirmation', 'Confirmed', 'Preparing'].includes(o.status)).length, q: { filter: 'tetovo' }, pulse: false },
-      { text: 'Products sold out', n: this.products().filter((p) => p.soldOut).length, q: null, pulse: false },
+      { text: "New orders you haven't opened", n: this.notifications.unviewedCount(), to: '/orders', q: { tab: 'new' } as Record<string, string> | null, pulse: true },
+      { text: 'Orders that need a confirmation call', n: os.filter((o) => o.status === 'PendingConfirmation').length, to: '/orders', q: { tab: 'new' }, pulse: false },
+      { text: 'Orders to hand to ELS Kargo', n: os.filter((o) => o.status === 'Preparing' && !o.isTetovo).length, to: '/orders', q: { tab: 'wrapping' }, pulse: false },
+      { text: 'Tetovo pickups to arrange (call them)', n: os.filter((o) => o.isTetovo && ['PendingConfirmation', 'Confirmed', 'Preparing'].includes(o.status)).length, to: '/orders', q: { filter: 'tetovo' }, pulse: false },
+      { text: 'Products sold out', n: this.products().filter((p) => p.soldOut).length, to: '/products', q: null, pulse: false },
+      { text: 'Reviews waiting for approval', n: this.reviewsWaiting(), to: '/reviews', q: null, pulse: this.reviewsWaiting() > 0 },
     ];
   });
 
@@ -131,10 +150,33 @@ export class Overview {
     this.analytics.getDaily('30d').subscribe({ next: (d) => this.metrics.set(d), error: () => {} });
     inject(OrdersApi).getAll().subscribe({ next: (o) => this.orders.set(o), error: () => {} });
     inject(ProductsApi).getAll().subscribe({ next: (p) => this.products.set(p), error: () => {} });
+    inject(ReviewsApi).getStats().subscribe({ next: (s) => this.reviewsWaiting.set(s.waiting ?? 0), error: () => {} });
+    this.settingsApi.dmLeadCount(7).subscribe({ next: (n) => this.dmLeads.set(n), error: () => {} });
+    this.settingsApi.get().subscribe({ next: (s) => this.shop.set(s), error: () => {} });
     effect(() => {
       const r = this.range();
       this.analytics.getSalesByCategory(r).subscribe({ next: (c) => this.byCategory.set(c), error: () => {} });
       this.analytics.getTopProducts(r, 5).subscribe({ next: (t) => this.top.set(t), error: () => {} });
+    });
+  }
+
+  /** Sale on/off straight from the Overview card. */
+  protected toggleSale(): void {
+    const s = this.shop();
+    if (!s || this.saleSaving()) return;
+    const next = { ...s, saleEnabled: !s.saleEnabled };
+    if (next.saleEnabled && !next.saleName.trim()) return; // needs a name: set it up in Storefront first
+    this.shop.set(next);
+    this.saleSaving.set(true);
+    this.settingsApi.update(next).subscribe({
+      next: (saved) => {
+        this.shop.set(saved);
+        this.saleSaving.set(false);
+      },
+      error: () => {
+        this.shop.set(s);
+        this.saleSaving.set(false);
+      },
     });
   }
 

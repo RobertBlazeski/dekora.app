@@ -22,7 +22,7 @@
           @if (isExternal(heroCtaLink())) {
             <a class="dk-btn dk-btn--split h2-cta" [href]="heroCtaLink()">{{ heroCta() }} <span aria-hidden="true">→</span></a>
           } @else {
-            <a class="dk-btn dk-btn--split h2-cta" [routerLink]="heroCtaLink()">{{ heroCta() }} <span aria-hidden="true">→</span></a>
+            <a class="dk-btn dk-btn--split h2-cta" [routerLink]="ctaParts().path" [queryParams]="ctaParts().query">{{ heroCta() }} <span aria-hidden="true">→</span></a>
           }
           <a class="dk-btn dk-btn--outline h2-dm" [href]="dmUrl" target="_blank" rel="noopener" [attr.aria-label]="'ui.home.dmUs' | translate">
             <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="5" /><circle cx="12" cy="12" r="4" /><circle cx="17.3" cy="6.7" r="1" fill="currentColor" /></svg>
@@ -128,7 +128,11 @@
   <section class="sec personal" appRevealOnScroll>
     <div class="personal-head">
       <p class="dk-eyebrow">{{ 'ui.home.personalEyebrow' | translate }}</p>
-      <span class="dk-tag dk-tag--strong">{{ 'ui.common.freeUntil' | translate }}</span>
+      @if (shop.personalFree()) {
+        <span class="dk-tag dk-tag--strong">{{ 'ui.common.freeUntil' | translate: { date: shop.freeUntilShort() } }}</span>
+      } @else {
+        <span class="dk-tag dk-tag--strong">+{{ shop.personal().price }} ден</span>
+      }
     </div>
     <h2 class="personal-title"><dk-em [text]="'ui.home.personalTitle' | translate" /></h2>
     <label for="nm" class="personal-label">{{ 'ui.home.tryIt' | translate }}</label>
@@ -140,7 +144,9 @@
       <span class="stage-note stage-note--b">{{ 'ui.home.onBalloons' | translate }}</span>
     </div>
     <p class="personal-foot">{{ 'ui.home.personalFoot' | translate }}</p>
-    <p class="price-note"><s>100 ден</s> <b>{{ 'ui.home.freeNow' | translate }}</b></p>
+    @if (shop.personalFree()) {
+      <p class="price-note"><s>{{ shop.personal().price }} ден</s> <b>{{ 'ui.home.freeNow' | translate: { date: shop.freeUntilLong() } }}</b></p>
+    }
   </section>
 
   <!-- 9 · For every occasion -->

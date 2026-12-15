@@ -128,6 +128,13 @@ export class ProductEditor {
 
   // ---------- step 5 ----------
   protected readonly customText = signal(false);
+  /** Where the customer's lettering goes; null = not chosen yet (suggested from the category). */
+  protected readonly lettering = signal<'ribbon' | 'balloon' | 'none' | null>(null);
+  protected readonly cardEnabled = signal(true);
+  protected readonly suggestedLettering = computed<'ribbon' | 'balloon'>(() =>
+    [...this.picked(), this.name()].some((n) => /балон|balloon|balon/i.test(n)) ? 'balloon' : 'ribbon',
+  );
+  protected readonly letteringEffective = computed(() => this.lettering() ?? this.suggestedLettering());
   protected readonly extras = signal<Extra[]>([]);
 
   // ---------- step 6 ----------
@@ -233,6 +240,8 @@ export class ProductEditor {
     }
     this.groups.set(p.colorGroups.map((g) => ({ name: g.name, colors: g.colors.map((c) => ({ name: c.name, hexValue: c.hexValue, soldOut: c.soldOut })) })));
     this.customText.set(p.customTextEnabled);
+    this.lettering.set(p.letteringType ?? null);
+    this.cardEnabled.set(p.cardEnabled !== false);
     this.extras.set(p.extras.map((x) => ({ name: x.name, nameEn: x.nameEn, nameSq: x.nameSq, price: x.price, customTextEnabled: x.customTextEnabled })));
     this.soldOut.set(asCopy ? false : p.soldOut);
     this.topPick.set(asCopy ? false : p.isTrending);
@@ -487,6 +496,8 @@ export class ProductEditor {
       customSizeBaseFee: this.calcEnabled() ? this.calcBaseFee() : null,
       extrasEnabled: this.extras().some((x) => x.name.trim()),
       customTextEnabled: this.customText(),
+      letteringType: this.lettering() ?? this.suggestedLettering(),
+      cardEnabled: this.cardEnabled(),
       images: this.photos().map((p) => ({ url: p.url, colorTag: p.colorTag })),
       sizes,
       colorGroups: this.groups()

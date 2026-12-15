@@ -10,7 +10,8 @@ import { AuthService } from '../../core/auth/auth.service';
 import { CartService } from '../../core/cart/cart.service';
 import { CartStockService } from '../../core/cart/cart-stock.service';
 import { LastOrderService } from '../../core/cart/last-order.service';
-import { REVIEW_COINS, buildPersonalNote } from '../../core/personalisation';
+import { buildPersonalNote } from '../../core/personalisation';
+import { ShopSettingsStore } from '../../core/shop-settings.store';
 import { TranslatePipe } from '../../i18n/translate.pipe';
 import { TranslationService } from '../../i18n/translation.service';
 import { formatDen } from '../home/home';
@@ -52,6 +53,7 @@ export class Checkout {
   private readonly router = inject(Router);
   private readonly doc = inject(DOCUMENT);
   private readonly isBrowser = isPlatformBrowser(inject(PLATFORM_ID));
+  protected readonly shop = inject(ShopSettingsStore);
 
   // ---------- rules from the API ----------
   protected readonly fee = signal(170);
@@ -93,13 +95,12 @@ export class Checkout {
     return Array.from({ length: 14 }, (_, i) => {
       const d = new Date(start);
       d.setDate(start.getDate() + i);
-      const dow = d.getDay();
       return {
         iso: toIso(d),
         wd: d.toLocaleDateString(locale, { weekday: 'short' }),
         n: d.getDate(),
         month: d.toLocaleDateString(locale, { month: 'short' }),
-        kind: dow === 0 ? 'none' : dow === 6 ? 'office' : 'home',
+        kind: this.shop.dayKind(d),
       };
     });
   });
@@ -116,14 +117,30 @@ export class Checkout {
   protected readonly canUseCoins = computed(() => this.auth.isLoggedIn() && this.balance() >= this.coinMin());
   protected readonly coinsSpent = computed(() => (this.useCoins() && this.canUseCoins() ? this.balance() : 0));
   protected readonly coinsDiscount = computed(() => this.coinsSpent() * this.coinValue());
-  protected readonly deliveryFee = computed(() => (this.tetovo() ? 0 : this.fee()));
+  // Promo code ("Have a code?"): % off the products, checked by the server.
+  protected readonly promoOpen = signal(false);
+  protected readonly promoInput = signal('');
+  protected readonly promo = signal<{ code: string; percent: number } | null>(null);
+  protected readonly promoChecking = signal(false);
+  protected readonly promoError = signal(false);
+  protected readonly promoDiscount = computed(() => {
+    const p = this.promo();
+    return p ? Math.round((this.cart.subtotal() * p.percent) / 100) : 0;
+  });
+  /** Products after the promo code; what delivery and coins are worked out on. */
+  protected readonly productsTotal = computed(() => this.cart.subtotal() - this.promoDiscount());
+  protected readonly freeDelivery = computed(() => {
+    const over = this.shop.freeDeliveryOver();
+    return over !== null && this.productsTotal() >= over;
+  });
+  protected readonly deliveryFee = computed(() => (this.tetovo() || this.freeDelivery() ? 0 : this.fee()));
   /** Mirrors the server: when coins are used the cash total rounds to the nearest 100 ден. */
   protected readonly total = computed(() => {
-    const raw = Math.max(0, this.cart.subtotal() + this.deliveryFee() - this.coinsDiscount());
+    const raw = Math.max(0, this.productsTotal() + this.deliveryFee() - this.coinsDiscount());
     return this.coinsSpent() > 0 ? Math.round(raw / 100) * 100 : raw;
   });
-  protected readonly coinsEarned = computed(() => (this.auth.isLoggedIn() ? Math.round(this.cart.subtotal() * this.coinRate()) : 0));
-  protected readonly potentialCoins = computed(() => Math.round(this.cart.subtotal() * this.coinRate()));
+  protected readonly coinsEarned = computed(() => (this.auth.isLoggedIn() ? Math.round(this.productsTotal() * this.coinRate()) : 0));
+  protected readonly potentialCoins = computed(() => Math.round(this.productsTotal() * this.coinRate()));
 
   // Coin meter: gold = coins you have, striped = this order, out of the next reward (minimum to spend).
   protected readonly meterBase = computed(() => (this.useCoins() ? 0 : Math.min(100, (this.balance() / this.coinMin()) * 100)));
@@ -241,6 +258,32 @@ export class Checkout {
     this.useCoins.update((v) => !v);
     this.bump(true);
   }
+  protected applyPromo(): void {
+    const code = this.promoInput().trim();
+    if (!code || this.promoChecking()) return;
+    this.promoChecking.set(true);
+    this.promoError.set(false);
+    this.shop.validatePromo(code).subscribe({
+      next: (r) => {
+        this.promoChecking.set(false);
+        if (r.valid && r.code) {
+          this.promo.set({ code: r.code, percent: r.percent });
+          this.bump(true);
+        } else {
+          this.promoError.set(true);
+        }
+      },
+      error: () => {
+        this.promoChecking.set(false);
+        this.promoError.set(true);
+      },
+    });
+  }
+  protected removePromo(): void {
+    this.promo.set(null);
+    this.promoInput.set('');
+    this.bump(true);
+  }
   protected editCard(id: string, e: Event): void {
     const msg = (e.target as HTMLTextAreaElement).value;
     const item = this.cart.cartItems().find((i) => i.id === id);
@@ -275,6 +318,8 @@ export class Checkout {
       extraCustomTexts: i.extraCustomTexts,
       customSizeQuantity: i.customSizeQuantity,
       imageUrl: i.imageUrl,
+      lettering: i.lettering?.trim() || null,
+      hasCard: !!i.cardMessage?.trim(),
     }));
     const isTetovo = !!this.tetovo();
     const dated = !isTetovo && this.mode() === 'date' && this.chosenDay();
@@ -302,12 +347,13 @@ export class Checkout {
         isTetovo,
         deliveryMethod: method,
         preferredDate: dated ? this.chosenDay()!.iso : null,
+        promoCode: this.promo()?.code ?? null,
       })
       .subscribe({
         next: (order) => {
           this.saveDetails(isTetovo);
           const card = this.cardLines().map((l) => l.cardMessage).find(Boolean) ?? null;
-          this.lastOrder.set({ order, cardMessage: card, coinsUsed: this.coinsSpent() > 0, reviewCoins: REVIEW_COINS });
+          this.lastOrder.set({ order, cardMessage: card, coinsUsed: this.coinsSpent() > 0, reviewCoins: this.shop.reviewCoins() });
           this.cart.clear();
           if (this.auth.isLoggedIn()) this.auth.refreshCurrentUser();
           this.router.navigate(this.link('order-confirmed'));

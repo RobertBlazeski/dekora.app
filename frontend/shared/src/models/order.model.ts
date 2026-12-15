@@ -20,6 +20,9 @@ export interface CreateOrderItemRequest {
   // The photo the customer had selected on the product page — must match one of that product's
   // own image URLs exactly or the server discards it (see OrdersController.BuildOrderItemsAsync).
   imageUrl?: string | null;
+  /** So the server can charge for personalisation once it's no longer free. */
+  lettering?: string | null;
+  hasCard?: boolean;
 }
 
 export interface CreateOrderRequest {
@@ -38,6 +41,7 @@ export interface CreateOrderRequest {
   isTetovo?: boolean;
   deliveryMethod?: DeliveryMethod | null;
   preferredDate?: string | null; // yyyy-MM-dd
+  promoCode?: string | null;
 }
 
 // The owner logging a phone/in-person sale from the admin dashboard — everything but the name
@@ -96,6 +100,9 @@ export interface Order {
   preferredDate?: string | null;
   isTetovo?: boolean;
   makeChecklist?: Record<string, boolean> | null;
+  promoCode?: string | null;
+  promoDiscount?: number;
+  personalisationFee?: number;
 }
 
 export interface OrderSummary {

@@ -1,3 +1,5 @@
+export type LetteringType = 'ribbon' | 'balloon' | 'none';
+
 import { ProductCategory } from './enums';
 
 export interface ProductImage {
@@ -57,6 +59,7 @@ export interface ProductListItem {
   isTrending: boolean;
   isFeatured: boolean;
   primaryImageUrl: string | null;
+  trendingOrder?: number | null;
 }
 
 export interface ProductDetail {
@@ -90,6 +93,9 @@ export interface ProductDetail {
   sizes: ProductSize[];
   colorGroups: ProductColorGroup[];
   extras: ProductExtra[];
+  /** 'ribbon' | 'balloon' | 'none'; null = decided from the product's type. */
+  letteringType: LetteringType | null;
+  cardEnabled: boolean;
 }
 
 export interface UpsertProductImageRequest {
@@ -148,4 +154,6 @@ export interface UpsertProductRequest {
   sizes: UpsertProductSizeRequest[];
   colorGroups: UpsertProductColorGroupRequest[];
   extras: UpsertProductExtraRequest[];
+  letteringType?: LetteringType | null;
+  cardEnabled?: boolean;
 }

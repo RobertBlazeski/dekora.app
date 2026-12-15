@@ -25,21 +25,33 @@
     <section class="ad-card panel ad-in-anim">
       <p class="ad-h2">Needs <i>attention</i></p>
       @for (a of attention(); track a.text) {
-        @if (a.q) {
-          <a class="ad-row att" routerLink="/orders" [queryParams]="a.q">
-            <span class="att-dot" [class.ad-pulse]="a.pulse && a.n > 0" [class.att-dot--on]="a.n > 0"></span>
-            <span class="att-t">{{ a.text }}</span>
-            <span class="att-n">{{ a.n }}</span>
-            <span class="att-arrow" aria-hidden="true">→</span>
-          </a>
-        } @else {
-          <a class="ad-row att" routerLink="/products">
-            <span class="att-dot" [class.att-dot--on]="a.n > 0"></span>
-            <span class="att-t">{{ a.text }}</span>
-            <span class="att-n">{{ a.n }}</span>
-            <span class="att-arrow" aria-hidden="true">→</span>
-          </a>
-        }
+        <a class="ad-row att" [routerLink]="a.to" [queryParams]="a.q">
+          <span class="att-dot" [class.ad-pulse]="a.pulse && a.n > 0" [class.att-dot--on]="a.n > 0"></span>
+          <span class="att-t">{{ a.text }}</span>
+          <span class="att-n">{{ a.n }}</span>
+          <span class="att-arrow" aria-hidden="true">→</span>
+        </a>
+      }
+      @if (shop(); as s) {
+        <div class="sale-card">
+          <div class="sale-top">
+            <span>
+              <small>Shop sale · {{ saleState() === 'live' ? 'live now' : saleState() === 'scheduled' ? 'starts ' + (s.saleStartsAt | date: 'd MMM') : saleState() === 'ended' ? 'ended' : 'off' }}</small>
+              <b>{{ s.saleName || 'No sale set up yet' }}</b>
+            </span>
+            @if (s.saleName) {
+              <button type="button" class="ad-switch sale-sw" [class.on]="s.saleEnabled" role="switch" [attr.aria-checked]="s.saleEnabled" aria-label="Sale on" [disabled]="saleSaving()" (click)="toggleSale()"></button>
+            }
+          </div>
+          @if (s.saleName) {
+            <div class="sale-facts">
+              <span><small>Discount</small><b>−{{ s.salePercent }}%</b></span>
+              <span><small>On</small><b>{{ s.saleCategories.length ? s.saleCategories.length + ' categories' : 'Everything' }}</b></span>
+              <span><small>Ends</small><b>{{ s.saleEndsAt ? (s.saleEndsAt | date: 'd MMM') : 'When you stop it' }}</b></span>
+            </div>
+          }
+          <a routerLink="/homepage" class="sale-link">{{ s.saleName ? 'Change dates or discount →' : 'Set up a sale →' }}</a>
+        </div>
       }
     </section>
 

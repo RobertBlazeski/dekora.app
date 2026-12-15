@@ -1,7 +1,8 @@
 // New-order toast (prototype AdminDash): burgundy card, pulsing dot, tap → order, × dismiss.
 .toast-stack {
+  // Top-right, so it never covers the sticky Save / Next bars at the bottom of pages.
   position: fixed;
-  bottom: 20px;
+  top: 18px;
   right: 16px;
   z-index: 90;
   width: min(380px, calc(100vw - 32px));
@@ -9,7 +10,7 @@
   flex-direction: column;
   gap: 8px;
 }
-.toast {
+.ot {
   display: flex;
   align-items: center;
   gap: 12px;
@@ -58,7 +59,7 @@
 }
 @media (max-width: 760px) {
   .toast-stack {
-    bottom: calc(80px + env(safe-area-inset-bottom));
+    top: calc(10px + env(safe-area-inset-top));
     right: 10px;
     left: 10px;
     width: auto;

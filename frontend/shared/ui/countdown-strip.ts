@@ -1,6 +1,7 @@
 import { ChangeDetectionStrategy, Component, input } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { injectCountdown } from './countdown';
+import { splitLink } from './misc';
 
 /**
  * Burgundy top strip (Home): message + pill with live `Dd HH:MM:SS`.
@@ -20,7 +21,7 @@ import { injectCountdown } from './countdown';
           }
         </a>
       } @else {
-        <a class="strip" [routerLink]="l">
+        <a class="strip" [routerLink]="splitLink(l).path" [queryParams]="splitLink(l).query">
           <span class="msg">{{ message() }}</span>
           @if (showCountdown()) {
             <span class="pill">{{ cd().label }}</span>
@@ -58,6 +59,7 @@ export class CountdownStrip {
   readonly showCountdown = input(true);
   /** Internal route (string/array) or absolute URL. */
   readonly link = input<string | null | undefined>(null);
+  protected readonly splitLink = splitLink;
 
   protected readonly cd = injectCountdown(
     () => this.endsAt(),

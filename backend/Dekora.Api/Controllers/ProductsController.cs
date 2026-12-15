@@ -353,7 +353,8 @@ public class ProductsController(DekoraDbContext db, IWebHostEnvironment env, ILo
         var pricing = ProductPricing.Summarize(p, sale);
         return new ProductListItemDto(
             p.Id, p.Name, p.NameEn, p.NameSq, p.BasePrice, pricing.LowestPrice, pricing.IsDiscounted, pricing.DiscountPercent,
-            p.Categories, p.SoldOut, p.IsTrending, p.IsFeatured, p.Images.OrderBy(i => i.SortOrder).Select(i => i.Url).FirstOrDefault());
+            p.Categories, p.SoldOut, p.IsTrending, p.IsFeatured, p.Images.OrderBy(i => i.SortOrder).Select(i => i.Url).FirstOrDefault(),
+            p.TrendingOrder);
     }
 
     private static ProductDetailDto ToDetailDto(Product p, ActiveSale? sale) => new(

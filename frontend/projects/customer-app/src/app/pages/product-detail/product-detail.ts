@@ -16,6 +16,7 @@ import {
 import { BottomSheet, Coin, EmText, Marquee, ProductCard, SaveHeart } from '@dekora/ui';
 import { environment } from '../../../environments/environment';
 import { BusinessRulesApi } from '../../core/api/business-rules.api';
+import { ShopSettingsStore } from '../../core/shop-settings.store';
 import { CategoriesApi } from '../../core/api/categories.api';
 import { ProductsApi } from '../../core/api/products.api';
 import { ReviewsApi } from '../../core/api/reviews.api';
@@ -25,11 +26,8 @@ import { CartService } from '../../core/cart/cart.service';
 import { WishlistService } from '../../core/wishlist/wishlist.service';
 import {
   LetteringType,
-  PERSONALISATION,
-  REVIEW_COINS,
   buildPersonalNote,
   inferLetteringType,
-  personalisationIsFree,
 } from '../../core/personalisation';
 import { TranslatePipe } from '../../i18n/translate.pipe';
 import { TranslationService } from '../../i18n/translation.service';
@@ -66,8 +64,10 @@ export class ProductDetail {
   private readonly reviewsEl = viewChild<ElementRef<HTMLElement>>('reviewsSection');
 
   protected readonly tints = TINTS;
-  protected readonly reviewCoins = REVIEW_COINS;
-  protected readonly maxLetters = PERSONALISATION;
+  protected readonly shop = inject(ShopSettingsStore);
+  protected readonly reviewCoins = this.shop.reviewCoins;
+  /** Personalisation price and limits from the owner's Storefront settings. */
+  protected readonly personal = this.shop.personal;
 
   protected readonly product = signal<ProductDetailModel | null>(null);
   protected readonly categories = signal<Category[]>([]);
@@ -154,16 +154,20 @@ export class ProductDetail {
 
   protected readonly letteringType = computed<LetteringType>(() => {
     const p = this.product();
-    return p ? inferLetteringType(p, this.categories()) : 'none';
+    if (!p) return 'none';
+    // The owner's choice in the product wizard wins; older products fall back to their type.
+    return p.letteringType ?? inferLetteringType(p, this.categories());
   });
-  protected readonly letterMax = computed(() => (this.letteringType() === 'balloon' ? PERSONALISATION.balloonMaxLetters : PERSONALISATION.ribbonMaxLetters));
+  /** Whether this product offers the handwritten card (owner's switch in the wizard). */
+  protected readonly cardEnabled = computed(() => this.product()?.cardEnabled !== false);
+  protected readonly letterMax = computed(() => (this.letteringType() === 'balloon' ? this.personal().balloonMaxLetters : this.personal().ribbonMaxLetters));
   protected readonly lettersLeft = computed(() => this.letterMax() - this.lettering().length);
-  protected readonly personalFree = personalisationIsFree();
+  protected readonly personalFree = this.shop.personalFree;
   protected readonly personalFee = computed(() => {
-    if (this.personalFree) return 0;
+    if (this.personalFree()) return 0;
     let fee = 0;
-    if (this.lettering().trim()) fee += PERSONALISATION.price;
-    if (this.cardOpen() && this.cardMessage().trim()) fee += PERSONALISATION.price;
+    if (this.letteringType() !== 'none' && this.lettering().trim()) fee += this.personal().price;
+    if (this.cardEnabled() && this.cardOpen() && this.cardMessage().trim()) fee += this.personal().price;
     return fee;
   });
 
@@ -430,8 +434,8 @@ export class ProductDetail {
   private commitToBag(p: ProductDetailModel): void {
     const selectedColors: SelectedColorChoice[] = Object.entries(this.selectedColorByGroup()).map(([groupName, colorName]) => ({ groupName, colorName }));
     const imageUrl = this.images()[this.photoIndex()]?.url ?? p.images[0]?.url ?? null;
-    const lettering = this.lettering().trim();
-    const card = this.cardOpen() ? this.cardMessage().trim() : '';
+    const lettering = this.letteringType() !== 'none' ? this.lettering().trim() : '';
+    const card = this.cardEnabled() && this.cardOpen() ? this.cardMessage().trim() : '';
     this.cart.addItem({
       productId: p.id,
       productName: this.name(),
@@ -513,6 +517,8 @@ export class ProductDetail {
 
   // ---------- DM ----------
   protected openDm(): void {
+    const p = this.product();
+    if (p) this.shop.logDmLead(p.id);
     this.dmCopied.set(false);
     this.dmOpen.set(true);
   }

@@ -73,3 +73,12 @@ export class QtyStepper {
 export class EmptyState {
   readonly art = input<'gift' | 'heart' | 'ribbon'>('gift');
 }
+
+/** "/mk/shop?category=Букети" → { path: '/mk/shop', query: { category: 'Букети' } } for routerLink + queryParams. */
+export function splitLink(url: string): { path: string; query: Record<string, string> | null } {
+  const [path, qs] = url.split('?');
+  if (!qs) return { path, query: null };
+  const query: Record<string, string> = {};
+  for (const [k, v] of new URLSearchParams(qs)) query[k] = v;
+  return { path, query };
+}
