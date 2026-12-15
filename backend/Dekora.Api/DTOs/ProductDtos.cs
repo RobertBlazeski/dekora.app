@@ -50,7 +50,9 @@ public record ProductDetailDto(
     IReadOnlyList<ProductImageDto> Images,
     IReadOnlyList<ProductSizeDto> Sizes,
     IReadOnlyList<ProductColorGroupDto> ColorGroups,
-    IReadOnlyList<ProductExtraDto> Extras);
+    IReadOnlyList<ProductExtraDto> Extras,
+    string? LetteringType,
+    bool CardEnabled);
 
 public record UpsertProductSizeRequest(string Name, string? Description, decimal Price, decimal? DiscountedPrice);
 public record UpsertProductColorRequest(string Name, string HexValue, bool SoldOut);
@@ -81,7 +83,9 @@ public record UpsertProductRequest(
     List<UpsertProductImageRequest> Images,
     List<UpsertProductSizeRequest> Sizes,
     List<UpsertProductColorGroupRequest> ColorGroups,
-    List<UpsertProductExtraRequest> Extras);
+    List<UpsertProductExtraRequest> Extras,
+    string? LetteringType = null,
+    bool CardEnabled = true);
 
 public record SetSoldOutRequest(bool SoldOut);
 public record SetTrendingRequest(bool IsTrending, int? TrendingOrder);

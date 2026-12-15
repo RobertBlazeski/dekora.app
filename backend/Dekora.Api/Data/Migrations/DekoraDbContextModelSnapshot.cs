@@ -237,6 +237,23 @@ namespace Dekora.Api.Data.Migrations
                     b.ToTable("DeliveryCities");
                 });
 
+            modelBuilder.Entity("Dekora.Api.Entities.DmLead", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<Guid>("ProductId")
+                        .HasColumnType("uuid");
+
+                    b.HasKey("Id");
+
+                    b.ToTable("DmLeads");
+                });
+
             modelBuilder.Entity("Dekora.Api.Entities.FaqEntry", b =>
                 {
                     b.Property<Guid>("Id")
@@ -429,6 +446,9 @@ namespace Dekora.Api.Data.Migrations
                         .HasMaxLength(30)
                         .HasColumnType("character varying(30)");
 
+                    b.Property<decimal>("PersonalisationFee")
+                        .HasColumnType("numeric");
+
                     b.Property<string>("Phone")
                         .IsRequired()
                         .HasColumnType("text");
@@ -445,6 +465,12 @@ namespace Dekora.Api.Data.Migrations
 
                     b.Property<DateOnly?>("PreferredDate")
                         .HasColumnType("date");
+
+                    b.Property<string>("PromoCode")
+                        .HasColumnType("text");
+
+                    b.Property<decimal>("PromoDiscount")
+                        .HasColumnType("numeric");
 
                     b.Property<string>("Status")
                         .IsRequired()
@@ -542,6 +568,9 @@ namespace Dekora.Api.Data.Migrations
                         .HasPrecision(18, 2)
                         .HasColumnType("numeric(18,2)");
 
+                    b.Property<bool>("CardEnabled")
+                        .HasColumnType("boolean");
+
                     b.PrimitiveCollection<List<string>>("Categories")
                         .IsRequired()
                         .HasColumnType("text[]");
@@ -588,6 +617,9 @@ namespace Dekora.Api.Data.Migrations
 
                     b.Property<bool>("IsTrending")
                         .HasColumnType("boolean");
+
+                    b.Property<string>("LetteringType")
+                        .HasColumnType("text");
 
                     b.Property<string>("Name")
                         .IsRequired()
@@ -768,6 +800,12 @@ namespace Dekora.Api.Data.Migrations
                         .ValueGeneratedOnAdd()
                         .HasColumnType("uuid");
 
+                    b.Property<DateTimeOffset?>("ApprovedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<bool>("CoinsAwarded")
+                        .HasColumnType("boolean");
+
                     b.Property<DateTimeOffset>("CreatedAt")
                         .HasColumnType("timestamp with time zone");
 
@@ -783,6 +821,9 @@ namespace Dekora.Api.Data.Migrations
                     b.Property<string>("ReviewerName")
                         .IsRequired()
                         .HasColumnType("text");
+
+                    b.Property<int>("Status")
+                        .HasColumnType("integer");
 
                     b.Property<string>("Text")
                         .IsRequired()
@@ -817,6 +858,97 @@ namespace Dekora.Api.Data.Migrations
                         .IsUnique();
 
                     b.ToTable("SavedColors");
+                });
+
+            modelBuilder.Entity("Dekora.Api.Entities.ShopSettings", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid");
+
+                    b.Property<bool>("AutoApproveReviews")
+                        .HasColumnType("boolean");
+
+                    b.Property<int>("BalloonMaxLetters")
+                        .HasColumnType("integer");
+
+                    b.PrimitiveCollection<List<DateOnly>>("ClosedDates")
+                        .IsRequired()
+                        .HasColumnType("date[]");
+
+                    b.Property<decimal>("CoinValueDen")
+                        .HasColumnType("numeric");
+
+                    b.Property<int>("CoinsForReview")
+                        .HasColumnType("integer");
+
+                    b.Property<int>("CoinsMinimumToSpend")
+                        .HasColumnType("integer");
+
+                    b.Property<int>("CoinsPer100Den")
+                        .HasColumnType("integer");
+
+                    b.Property<decimal>("DeliveryFee")
+                        .HasColumnType("numeric");
+
+                    b.Property<decimal?>("FreeDeliveryOver")
+                        .HasColumnType("numeric");
+
+                    b.Property<DateOnly?>("PersonalisationFreeUntil")
+                        .HasColumnType("date");
+
+                    b.Property<decimal>("PersonalisationPrice")
+                        .HasColumnType("numeric");
+
+                    b.Property<string>("PromoCode")
+                        .HasColumnType("text");
+
+                    b.Property<bool>("PromoEnabled")
+                        .HasColumnType("boolean");
+
+                    b.Property<int>("PromoPercent")
+                        .HasColumnType("integer");
+
+                    b.Property<int>("RibbonMaxLetters")
+                        .HasColumnType("integer");
+
+                    b.PrimitiveCollection<List<string>>("SaleCategories")
+                        .IsRequired()
+                        .HasColumnType("text[]");
+
+                    b.Property<bool>("SaleEnabled")
+                        .HasColumnType("boolean");
+
+                    b.Property<DateTimeOffset?>("SaleEndsAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("SaleName")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.Property<string>("SaleNameEn")
+                        .HasColumnType("text");
+
+                    b.Property<string>("SaleNameSq")
+                        .HasColumnType("text");
+
+                    b.Property<int>("SalePercent")
+                        .HasColumnType("integer");
+
+                    b.Property<DateTimeOffset?>("SaleStartsAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("UsualDeliveryText")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.PrimitiveCollection<List<string>>("Weekdays")
+                        .IsRequired()
+                        .HasColumnType("text[]");
+
+                    b.HasKey("Id");
+
+                    b.ToTable("ShopSettings");
                 });
 
             modelBuilder.Entity("Microsoft.AspNetCore.Identity.IdentityRole<System.Guid>", b =>

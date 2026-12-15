@@ -68,6 +68,13 @@ public class Product
     // this only controls whether the input is shown to them.
     public bool CustomTextEnabled { get; set; }
 
+    // Where the customer's lettering goes: "ribbon", "balloon" or "none". Null = decided from
+    // the product's type (balloon products get balloon lettering, everything else the ribbon).
+    public string? LetteringType { get; set; }
+
+    // Whether the product page offers a handwritten card.
+    public bool CardEnabled { get; set; } = true;
+
     public DateTimeOffset CreatedAt { get; set; } = DateTimeOffset.UtcNow;
 
     public List<ProductImage> Images { get; set; } = new();
