@@ -74,7 +74,7 @@ export class Header {
   );
 
   /** Path without the locale prefix and query, e.g. "" for home, "shop", "product/123". */
-  private readonly path = computed(() => {
+  protected readonly path = computed(() => {
     const segs = this.url().split(/[?#]/)[0].split('/').filter(Boolean);
     return segs.slice(1).join('/');
   });

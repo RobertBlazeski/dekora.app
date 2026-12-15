@@ -15,31 +15,38 @@
     </a>
 
     <!-- Computer: real navigation instead of a hamburger -->
-    <nav class="dnav d-only" [attr.aria-label]="'ui.header.categories' | translate">
-      <a class="dlink" [routerLink]="link('shop')" [class.dlink--on]="isShopAll()">{{ 'ui.menu.allGifts' | translate }}</a>
-      @for (c of deskLinks(); track c.id; let i = $index) {
-        <a class="dlink" [class.dlink--feature]="i === 0 && occasions().length > 0" [class.dlink--on]="isCat(c)" [routerLink]="shopLink(c).path" [queryParams]="shopLink(c).query">{{ catName(c) }}</a>
-      }
-      @if (true) {
-        <div class="more" (mouseleave)="moreOpen.set(false)">
-          <button type="button" class="dlink dlink--btn" [attr.aria-expanded]="moreOpen()" (click)="moreOpen.set(!moreOpen())" (mouseenter)="moreOpen.set(true)">
-            {{ 'ui.header.more' | translate }}
-            <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M6 9l6 6 6-6" /></svg>
-          </button>
-          @if (moreOpen()) {
-            <div class="more-menu cu-a">
-              @for (c of moreLinks(); track c.id) {
-                <a [routerLink]="shopLink(c).path" [queryParams]="shopLink(c).query" (click)="moreOpen.set(false)">{{ catName(c) }}</a>
+    <nav class="dnav d-only" [attr.aria-label]="'ui.header.menu' | translate">
+      <div class="more" (mouseleave)="moreOpen.set(false)">
+        <button type="button" class="dlink dlink--btn" [class.dlink--on]="path().startsWith('shop')" [attr.aria-expanded]="moreOpen()" (click)="moreOpen.set(!moreOpen())" (mouseenter)="moreOpen.set(true)">
+          {{ 'ui.nav.shop' | translate }}
+          <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M6 9l6 6 6-6" /></svg>
+        </button>
+        @if (moreOpen()) {
+          <div class="more-menu mega cu-a">
+            <a class="mega-all" [routerLink]="link('shop')" (click)="moreOpen.set(false)">{{ 'ui.menu.allGifts' | translate }} <span aria-hidden="true">→</span></a>
+            <div class="mega-cols">
+              @if (types().length) {
+                <div>
+                  <p class="mega-h">{{ 'ui.header.byType' | translate }}</p>
+                  @for (c of types(); track c.id) {
+                    <a [routerLink]="shopLink(c).path" [queryParams]="shopLink(c).query" (click)="moreOpen.set(false)">{{ catName(c) }}</a>
+                  }
+                </div>
               }
-              @if (moreLinks().length) {
-                <span class="more-sep"></span>
+              @if (occasions().length) {
+                <div>
+                  <p class="mega-h">{{ 'ui.header.byOccasion' | translate }}</p>
+                  @for (c of occasions(); track c.id) {
+                    <a [routerLink]="shopLink(c).path" [queryParams]="shopLink(c).query" (click)="moreOpen.set(false)">{{ catName(c) }}</a>
+                  }
+                </div>
               }
-              <a [routerLink]="link('track')" (click)="moreOpen.set(false)">{{ 'ui.nav.trackOrder' | translate }}</a>
-              <a [routerLink]="link('faq')" (click)="moreOpen.set(false)">{{ 'ui.menu.help' | translate }}</a>
             </div>
-          }
-        </div>
-      }
+          </div>
+        }
+      </div>
+      <a class="dlink" [routerLink]="link('track')" [class.dlink--on]="path() === 'track'">{{ 'ui.nav.trackOrder' | translate }}</a>
+      <a class="dlink" [routerLink]="link('faq')" [class.dlink--on]="path() === 'faq'">{{ 'ui.menu.help' | translate }}</a>
     </nav>
     <button type="button" class="dsearch d-only" (click)="openSearch()">
       <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="6.5" /><path d="M16 16l4 4" /></svg>
@@ -66,7 +73,7 @@
   @if (isHome() && pills().length) {
     <nav class="pills no-scrollbar" [attr.aria-label]="'ui.header.categories' | translate">
       @for (c of pills(); track c.id; let i = $index) {
-        <a class="dk-pill" [class.dk-pill--on]="i === 0" [routerLink]="shopLink(c).path" [queryParams]="shopLink(c).query">{{ catName(c) }}</a>
+        <a class="dk-pill" [routerLink]="shopLink(c).path" [queryParams]="shopLink(c).query">{{ catName(c) }}</a>
       }
       <a class="dk-pill" [routerLink]="link('track')">{{ 'ui.nav.trackOrder' | translate }}</a>
     </nav>
