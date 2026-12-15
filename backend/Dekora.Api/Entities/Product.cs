@@ -75,6 +75,10 @@ public class Product
     // Whether the product page offers a handwritten card.
     public bool CardEnabled { get; set; } = true;
 
+    // Readable web address for the product page (/mk/product/{slug}), made from the Macedonian
+    // name in Latin letters. Kept stable once set so shared links and Google results keep working.
+    public string? Slug { get; set; }
+
     public DateTimeOffset CreatedAt { get; set; } = DateTimeOffset.UtcNow;
 
     public List<ProductImage> Images { get; set; } = new();

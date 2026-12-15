@@ -44,6 +44,17 @@ public class ShopSettings
     public DateTimeOffset? SaleEndsAt { get; set; }
     public List<string> SaleCategories { get; set; } = new();
 
+    // Instagram DM greeting (first line of the message a customer copies from a product page).
+    public string? DmGreeting { get; set; }
+    public string? DmGreetingEn { get; set; }
+    public string? DmGreetingSq { get; set; }
+
+    // Marketing / search: Meta Pixel, Google Analytics (G-…) and the Search Console
+    // verification code. Empty = not loaded.
+    public string? MetaPixelId { get; set; }
+    public string? GoogleAnalyticsId { get; set; }
+    public string? GoogleSiteVerification { get; set; }
+
     // Promo code: % off the products at checkout, on top of any sale.
     public bool PromoEnabled { get; set; }
     public string? PromoCode { get; set; }

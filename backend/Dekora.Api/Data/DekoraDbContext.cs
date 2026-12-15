@@ -28,6 +28,7 @@ public class DekoraDbContext(DbContextOptions<DekoraDbContext> options)
     public DbSet<BackInStockRequest> BackInStockRequests => Set<BackInStockRequest>();
     public DbSet<ShopSettings> ShopSettings => Set<ShopSettings>();
     public DbSet<DmLead> DmLeads => Set<DmLead>();
+    public DbSet<LegalPage> LegalPages => Set<LegalPage>();
 
     protected override void OnModelCreating(ModelBuilder builder)
     {
@@ -37,6 +38,8 @@ public class DekoraDbContext(DbContextOptions<DekoraDbContext> options)
         {
             e.Property(u => u.FullName).HasMaxLength(200).IsRequired();
         });
+
+        builder.Entity<LegalPage>(e => e.HasIndex(l => l.Key).IsUnique());
 
         builder.Entity<Product>(e =>
         {
@@ -51,6 +54,7 @@ public class DekoraDbContext(DbContextOptions<DekoraDbContext> options)
             // enum, so no explicit PrimitiveCollection/HasConversion config is needed here
             // anymore (that was only required to keep the enum-typed version SQL-translatable).
 
+            e.HasIndex(p => p.Slug).IsUnique();
             e.HasMany(p => p.Images).WithOne(i => i.Product!).HasForeignKey(i => i.ProductId).OnDelete(DeleteBehavior.Cascade);
             e.HasMany(p => p.Sizes).WithOne(s => s.Product!).HasForeignKey(s => s.ProductId).OnDelete(DeleteBehavior.Cascade);
             e.HasMany(p => p.ColorGroups).WithOne(g => g.Product!).HasForeignKey(g => g.ProductId).OnDelete(DeleteBehavior.Cascade);

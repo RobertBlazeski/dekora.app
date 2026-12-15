@@ -30,6 +30,12 @@ public record ShopSettingsDto(
     int PromoPercent,
     // Read-only, filled by the server.
     bool SaleActiveNow = false,
-    bool PromoActiveNow = false);
+    bool PromoActiveNow = false,
+    string? DmGreeting = null,
+    string? DmGreetingEn = null,
+    string? DmGreetingSq = null,
+    string? MetaPixelId = null,
+    string? GoogleAnalyticsId = null,
+    string? GoogleSiteVerification = null);
 
 public record CreateDmLeadRequest(Guid ProductId);
