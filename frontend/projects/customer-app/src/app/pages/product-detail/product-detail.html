@@ -308,10 +308,10 @@
         <span class="added-price">{{ den(la.price) }} ден</span>
       </div>
     }
-    @if (alsoOrdered().length) {
+    @if (setAddons().length) {
       <p class="sh-item2 set-label">{{ 'ui.pd.makeSet' | translate }}</p>
       <div class="sh-item2 addons no-scrollbar">
-        @for (a of alsoOrdered(); track a.id; let i = $index) {
+        @for (a of setAddons(); track a.id; let i = $index) {
           <button type="button" class="addon" [class.addon--on]="wrappedAddons().has(a.id)" [attr.aria-pressed]="wrappedAddons().has(a.id)" (click)="toggleAddon(a)" [disabled]="addonBusy() === a.id">
             <span class="addon-ph" [class.aw-press]="wrappedAddons().has(a.id)" [style.background-color]="tints[(i + 3) % tints.length]" [style.background-image]="img(a.primaryImageUrl) ? 'url(' + img(a.primaryImageUrl) + ')' : null">
               @if (wrappedAddons().has(a.id)) {

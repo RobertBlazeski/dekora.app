@@ -7,6 +7,7 @@ import { BusinessRulesApi } from '../../core/api/business-rules.api';
 import { AuthService } from '../../core/auth/auth.service';
 import { CartItem } from '../../core/cart/cart.model';
 import { CartService } from '../../core/cart/cart.service';
+import { CartStockService } from '../../core/cart/cart-stock.service';
 import { TranslatePipe } from '../../i18n/translate.pipe';
 import { TranslationService } from '../../i18n/translation.service';
 import { formatDen } from '../home/home';
@@ -27,7 +28,10 @@ export class Cart {
   /** Line ids being removed — they fade before leaving. */
   protected readonly leaving = signal<Set<string>>(new Set());
 
+  protected readonly stock = inject(CartStockService);
+
   constructor() {
+    this.stock.refresh();
     inject(BusinessRulesApi).get().subscribe({ next: (r) => this.coinRate.set(r.pointsEarnRate), error: () => {} });
   }
 

@@ -506,7 +506,10 @@
       "delivery": "Delivery",
       "setAtCheckout": "set at checkout",
       "earn": "You'll earn {{n}} Dekora coins. Cash on delivery only.",
-      "goCheckout": "Go to checkout"
+      "goCheckout": "Go to checkout",
+      "soldOutBanner": "Something in your bag just sold out. Remove it to continue — everything else stays.",
+      "removeSoldOut": "Remove sold-out items",
+      "soldOutLine": "Sold out — can't be ordered right now"
     },
     "co": {
       "title": "Checkout",

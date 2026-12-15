@@ -1,3 +1,4 @@
+using Dekora.Api.Services;
 using Dekora.Api.Constants;
 using Dekora.Api.Data;
 using Dekora.Api.DTOs;
@@ -13,7 +14,7 @@ namespace Dekora.Api.Controllers;
 // silently vanish from them, and the owner can just stop using one going forward.
 [ApiController]
 [Route("api/categories")]
-public class CategoriesController(DekoraDbContext db) : ControllerBase
+public class CategoriesController(DekoraDbContext db, ITextTranslator translator) : ControllerBase
 {
     [HttpGet]
     [AllowAnonymous]
@@ -54,6 +55,8 @@ public class CategoriesController(DekoraDbContext db) : ControllerBase
         if (existing is not null)
             return Ok(ToDto(existing, null));
 
+        var (autoEn, autoSq) = await AutoTranslate.FillAsync(translator, name, request.NameEn, request.NameSq, HttpContext.RequestAborted);
+        request = request with { NameEn = autoEn, NameSq = autoSq };
         var sortOrder = await db.Categories.CountAsync();
         var category = new Category
         {
@@ -84,13 +87,46 @@ public class CategoriesController(DekoraDbContext db) : ControllerBase
         var category = await db.Categories.FirstOrDefaultAsync(c => c.Id == id);
         if (category is null) return NotFound();
 
+        var renamed = !string.Equals(category.Name, name, StringComparison.Ordinal);
+        var (autoEn, autoSq) = await AutoTranslate.FillAsync(translator, name, renamed ? null : request.NameEn, renamed ? null : request.NameSq, HttpContext.RequestAborted);
+        if (renamed)
+        {
+            // Renaming applies everywhere: products store category names, so move them over.
+            var old = category.Name;
+            var products = await db.Products.Where(p => p.Categories.Contains(old) || p.ShowcaseCategories.Contains(old)).ToListAsync();
+            foreach (var p in products)
+            {
+                p.Categories = p.Categories.Select(x => x == old ? name : x).ToList();
+                p.ShowcaseCategories = p.ShowcaseCategories.Select(x => x == old ? name : x).ToList();
+            }
+        }
         category.Name = name;
-        category.NameEn = request.NameEn;
-        category.NameSq = request.NameSq;
+        category.NameEn = autoEn;
+        category.NameSq = autoSq;
         category.IsProductType = request.IsProductType;
         await db.SaveChangesAsync();
 
         return Ok(ToDto(category, null));
+    }
+
+    // Removes a category everywhere: products keep existing, they just lose this category
+    // (a product left with none can still be found under "All gifts" and re-assigned).
+    [HttpDelete("{id:guid}")]
+    [Authorize(Roles = Roles.Admin)]
+    public async Task<IActionResult> Delete(Guid id)
+    {
+        var category = await db.Categories.FirstOrDefaultAsync(c => c.Id == id);
+        if (category is null) return NotFound();
+        var name = category.Name;
+        var products = await db.Products.Where(p => p.Categories.Contains(name) || p.ShowcaseCategories.Contains(name)).ToListAsync();
+        foreach (var p in products)
+        {
+            p.Categories = p.Categories.Where(x => x != name).ToList();
+            p.ShowcaseCategories = p.ShowcaseCategories.Where(x => x != name).ToList();
+        }
+        db.Categories.Remove(category);
+        await db.SaveChangesAsync();
+        return NoContent();
     }
 
     // Lets the owner pick a category's homepage tile photo directly (from the Homepage admin

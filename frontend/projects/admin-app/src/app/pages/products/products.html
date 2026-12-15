@@ -1,592 +1,150 @@
-<div class="page-header">
-  <h1>Products</h1>
-  <div class="header-actions">
-    <select class="category-filter" [ngModel]="categorySearch()" (ngModelChange)="categorySearch.set($event)">
-      <option value="">All categories</option>
-      @for (category of allCategories(); track category.id) {
-        <option [value]="category.name">{{ category.name }}</option>
-      }
-    </select>
-    <select class="category-filter" [ngModel]="statusFilter()" (ngModelChange)="statusFilter.set($event)">
-      <option value="">All products</option>
-      <option value="trending">Trending only</option>
-      <option value="featured">Featured only</option>
-    </select>
-    <button type="button" class="pill-btn secondary" (click)="manageCategoriesOpen.set(!manageCategoriesOpen())">
-      {{ manageCategoriesOpen() ? 'Hide categories' : 'Manage categories' }}
-    </button>
-    <button type="button" class="pill-btn" (click)="openCreate()">Add product</button>
+<div class="ad-page">
+  <div class="ad-head">
+    <div>
+      <p class="ad-kicker">{{ products().length }} products · {{ counts().soldout }} sold out · {{ counts().top }} top picks</p>
+      <h1 class="ad-h1">Products</h1>
+    </div>
+    <div class="ad-actions">
+      <button type="button" class="ad-b ad-btn" [class.ad-b--outline]="manageOpen()" (click)="manageOpen.set(!manageOpen())" [attr.aria-expanded]="manageOpen()">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true"><path d="M4 6h16M4 12h10M4 18h6" /></svg>
+        Categories
+      </button>
+      <a class="ad-b ad-b--primary ad-btn" routerLink="/products/new">+ Add product</a>
+    </div>
   </div>
-</div>
 
-@if (manageCategoriesOpen()) {
-  <section class="card category-manage-panel">
-    <h2>Manage categories</h2>
-    <p class="hint">
-      Store-wide categories — renaming, translating, or moving one between occasion/type applies everywhere it's
-      used, not just one product.
-    </p>
-    <ng-container [ngTemplateOutlet]="categoryManageGroup" [ngTemplateOutletContext]="{ label: 'Occasion categories', list: occasionCategoryOptions() }" />
-    <ng-container [ngTemplateOutlet]="categoryManageGroup" [ngTemplateOutletContext]="{ label: 'Product types', list: typeCategoryOptions() }" />
-  </section>
-}
-
-<ng-template #categoryManageGroup let-label="label" let-list="list">
-  <p class="hint category-manage-group-label">{{ label }}</p>
-  <div class="category-manage-list">
-    @for (category of list; track category.id) {
-      <div class="category-manage-row">
-        @if (editingCategoryId() === category.id) {
-          <input
-            type="text"
-            placeholder="Name"
-            [ngModel]="categoryDraft()?.name"
-            (ngModelChange)="updateCategoryDraft('name', $event)"
-          />
-          <label class="new-category-type">
-            <input
-              type="checkbox"
-              [ngModel]="categoryDraft()?.isProductType"
-              (ngModelChange)="updateCategoryDraft('isProductType', $event)"
-            />
-            Product type
-          </label>
-          <div class="translation-grid">
-            <div>
-              <label>English name</label>
-              <div class="field-with-translate">
-                <input type="text" placeholder="Falls back to the name above" [ngModel]="categoryDraft()?.nameEn" (ngModelChange)="updateCategoryDraft('nameEn', $event)" />
-                <app-translate-button [sourceText]="categoryDraft()?.name ?? ''" targetLanguage="en" (translated)="updateCategoryDraft('nameEn', $event)" />
+  <!-- Category manager -->
+  @if (manageOpen()) {
+    <section class="ad-card cats ad-in-anim">
+      <div class="cats-head">
+        <p class="ad-h2">Manage <i>categories</i></p>
+        <p class="ad-muted small">Write in Macedonian — English and Albanian are translated automatically. Renaming updates every product.</p>
+      </div>
+      <div class="cat-cols">
+        @for (col of [{ kind: 'type', title: 'Shop by type', list: types() }, { kind: 'occasion', title: 'Shop by occasion', list: occasions() }]; track col.kind) {
+          <div class="cat-col">
+            <p class="cat-col-t">{{ col.title }}</p>
+            @for (c of col.list; track c.id) {
+              @if (editing() === c.id) {
+                <div class="cat-row cat-row--edit cu-a">
+                  <input class="ad-in" [ngModel]="editName()" (ngModelChange)="editName.set($event)" (keydown.enter)="saveEdit(c)" aria-label="Category name (Macedonian)" />
+                  <div class="seg-mini">
+                    <button type="button" [class.on]="editType()" (click)="editType.set(true)">Type</button>
+                    <button type="button" [class.on]="!editType()" (click)="editType.set(false)">Occasion</button>
+                  </div>
+                  <div class="row-acts">
+                    <button type="button" class="ad-b ad-b--primary ad-b--sm" [disabled]="catBusy()" (click)="saveEdit(c)">{{ catBusy() ? 'Saving…' : 'Save' }}</button>
+                    <button type="button" class="ad-b ad-b--sm" (click)="editing.set(null)">Cancel</button>
+                  </div>
+                </div>
+              } @else {
+                <div class="cat-row">
+                  <span class="cat-name">
+                    <b>{{ c.name }}</b>
+                    <small>
+                      <span [class.ok]="!!c.nameEn">EN {{ c.nameEn ? '✓ ' + c.nameEn : '—' }}</span> ·
+                      <span [class.ok]="!!c.nameSq">AL {{ c.nameSq ? '✓ ' + c.nameSq : '—' }}</span> · {{ countIn(c) }} products
+                    </small>
+                  </span>
+                  @if (confirmCatDelete() === c.id) {
+                    <span class="confirm-inline cu-a">
+                      Delete? Products stay.
+                      <button type="button" class="ad-b ad-b--primary ad-b--sm" (click)="removeCat(c)">Delete</button>
+                      <button type="button" class="ad-b ad-b--sm" (click)="confirmCatDelete.set(null)">Keep</button>
+                    </span>
+                  } @else {
+                    <button type="button" class="link" (click)="startEdit(c)">Rename</button>
+                    <button type="button" class="link link--muted" (click)="confirmCatDelete.set(c.id)" [attr.aria-label]="'Delete ' + c.name">Delete</button>
+                  }
+                </div>
+              }
+            }
+            @if (adding() === col.kind) {
+              <div class="cat-row cat-row--edit cu-a">
+                <input class="ad-in" [placeholder]="col.kind === 'type' ? 'e.g. Балони' : 'e.g. 8 Март'" [ngModel]="newName()" (ngModelChange)="newName.set($event)" (keydown.enter)="add()" aria-label="New category name (Macedonian)" />
+                <div class="row-acts">
+                  <button type="button" class="ad-b ad-b--primary ad-b--sm" [disabled]="catBusy() || !newName().trim()" (click)="add()">{{ catBusy() ? 'Creating…' : 'Create' }}</button>
+                  <button type="button" class="ad-b ad-b--sm" (click)="adding.set(null)">Cancel</button>
+                </div>
               </div>
-            </div>
-            <div>
-              <label>Albanian name</label>
-              <div class="field-with-translate">
-                <input type="text" placeholder="Falls back to the name above" [ngModel]="categoryDraft()?.nameSq" (ngModelChange)="updateCategoryDraft('nameSq', $event)" />
-                <app-translate-button [sourceText]="categoryDraft()?.name ?? ''" targetLanguage="sq" (translated)="updateCategoryDraft('nameSq', $event)" />
-              </div>
-            </div>
+            } @else {
+              <button type="button" class="ad-b ad-b--dashed add-cat" (click)="startAdd($any(col.kind))">+ Add {{ col.kind === 'type' ? 'type' : 'occasion' }}</button>
+            }
           </div>
-          <div class="category-manage-actions">
-            <button type="button" class="cancel-btn" (click)="cancelEditCategory()">Cancel</button>
-            <button type="button" class="save-btn" [disabled]="!categoryDraft()?.name?.trim()" (click)="saveCategoryEdit()">Save</button>
-          </div>
-        } @else {
-          <span class="category-manage-name">{{ category.name }}</span>
-          <button type="button" class="edit-category-btn" (click)="startEditCategory(category)">Edit</button>
         }
       </div>
+    </section>
+  }
+
+  <!-- Search + filters -->
+  <div class="tools">
+    <div class="search">
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#6E5F61" stroke-width="1.6" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="6.5" /><path d="M16 16l4 4" /></svg>
+      <input type="search" placeholder="Search products" [ngModel]="search()" (ngModelChange)="search.set($event)" aria-label="Search products" />
+    </div>
+    <div class="ad-chips">
+      <button type="button" class="ad-chip" [class.ad-chip--on]="filter() === 'all'" (click)="filter.set('all')">All</button>
+      @for (c of types(); track c.id) {
+        <button type="button" class="ad-chip" [class.ad-chip--on]="filter() === c.name" (click)="filter.set(c.name)">{{ c.name }}</button>
+      }
+      <button type="button" class="ad-chip" [class.ad-chip--on]="filter() === 'top'" (click)="filter.set('top')">★ Top picks</button>
+      <button type="button" class="ad-chip" [class.ad-chip--on]="filter() === 'sale'" (click)="filter.set('sale')">On sale</button>
+      <button type="button" class="ad-chip" [class.ad-chip--on]="filter() === 'soldout'" (click)="filter.set('soldout')">Sold out</button>
+    </div>
+  </div>
+
+  <!-- Grid -->
+  <div class="grid">
+    @for (p of visible(); track p.id; let i = $index) {
+      <article class="ad-card card ad-in-anim" [style.animation-delay]="(i % 12) * 45 + 'ms'">
+        <a class="ph" [routerLink]="['/products', p.id]" [attr.aria-label]="'Edit ' + p.name">
+          @if (img(p.primaryImageUrl); as src) {
+            <img [src]="src" alt="" loading="lazy" [class.faded]="p.soldOut" />
+          }
+          <span class="badges">
+            @if (p.soldOut) {
+              <span class="badge badge--out">Sold out</span>
+            }
+            @if (p.isDiscounted) {
+              <span class="badge badge--sale">Sale{{ p.discountPercent ? ' −' + p.discountPercent + '%' : '' }}</span>
+            }
+            @if (p.isFeatured) {
+              <span class="badge">Bestseller</span>
+            }
+          </span>
+          <button type="button" class="star" [class.star--on]="p.isTrending" (click)="$event.preventDefault(); $event.stopPropagation(); toggleTop(p)" [attr.aria-pressed]="p.isTrending" [attr.aria-label]="p.isTrending ? 'Remove from top picks' : 'Make a top pick'">★</button>
+        </a>
+        <div class="body">
+          <p class="name">{{ p.name }}</p>
+          <p class="meta">from <b>{{ den(p.lowestPrice) }} ден</b> · {{ catLabel(p) }}</p>
+          <button type="button" class="stock" [class.stock--out]="p.soldOut" [disabled]="busy() === p.id" (click)="toggleSoldOut(p)">
+            <span class="dot"></span>{{ p.soldOut ? 'Sold out · tap when back in stock' : 'In stock · tap to mark sold out' }}
+          </button>
+          @if (confirmDelete() === p.id) {
+            <div class="confirm cu-a">
+              <span>Delete “{{ p.name }}” for good?</span>
+              <button type="button" class="ad-b ad-b--primary ad-b--sm" (click)="remove(p)">Delete</button>
+              <button type="button" class="ad-b ad-b--sm" (click)="confirmDelete.set(null)">Keep</button>
+            </div>
+          } @else {
+            <div class="acts">
+              <a class="ad-b ad-b--outline ad-b--sm" [routerLink]="['/products', p.id]">Edit</a>
+              <button type="button" class="ad-b ad-b--sm" (click)="duplicate(p)">Duplicate</button>
+              <button type="button" class="ad-b ad-b--sm ad-b--danger icon" (click)="confirmDelete.set(p.id)" [attr.aria-label]="'Delete ' + p.name">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13" /></svg>
+              </button>
+            </div>
+          }
+        </div>
+      </article>
     } @empty {
-      <p class="hint">None yet.</p>
+      @if (loaded()) {
+        <p class="none">No products here. <a routerLink="/products/new">Add one →</a></p>
+      }
     }
   </div>
-</ng-template>
-
-<div class="product-grid">
-  @for (product of filteredProducts(); track product.id) {
-    <div class="product-card">
-      <div class="thumb" [class.dimmed]="product.soldOut" [style.background-image]="product.primaryImageUrl ? 'url(' + resolveUrl(product.primaryImageUrl) + ')' : null">
-        @if (product.soldOut) {
-          <span class="sold-out-badge">Sold out</span>
-        }
-        @if (product.isDiscounted) {
-          <span class="discount-badge">-{{ product.discountPercent }}%</span>
-        }
-      </div>
-      <p class="name">{{ product.name }}</p>
-      <p class="meta">
-        @if (product.isDiscounted) {
-          <span class="was-price">{{ product.basePrice }} ден</span>
-        }
-        {{ product.lowestPrice }} ден · {{ product.categories[0] }}
-      </p>
-      <div class="card-actions">
-        <button type="button" (click)="openEdit(product.id)">Edit</button>
-        <button type="button" [class.active]="product.soldOut" (click)="toggleSoldOut(product)">
-          {{ product.soldOut ? 'Restock' : 'Sold out' }}
-        </button>
-        <button type="button" class="delete-btn" (click)="deleteProduct(product)">Delete</button>
-      </div>
-    </div>
-  }
 </div>
 
-@if (formOpen()) {
-  <div class="modal-backdrop" (click)="closeForm()">
-    <div class="product-modal" (click)="$event.stopPropagation()">
-      <div class="modal-layout">
-        <div class="form-pane">
-          <h2>{{ form().id ? 'Edit product' : 'Add product' }}</h2>
-
-          <section class="form-section">
-            <label>Photos</label>
-            <p class="hint">The first photo is the main one shown on the shop and product page.</p>
-            <div class="image-grid">
-              @for (image of form().images; track $index) {
-                <div class="image-tile" [class.is-main]="$index === 0">
-                  @if ($index === 0) {
-                    <span class="main-photo-badge">Main photo</span>
-                  }
-                  <app-image-upload [url]="image.url" (urlChange)="updateImage($index, 'url', $event ?? '')" />
-                  <input type="text" placeholder="Color tag (optional)" [ngModel]="image.colorTag" (ngModelChange)="updateImage($index, 'colorTag', $event)" />
-                  <div class="tile-actions">
-                    <button type="button" [disabled]="$index === 0" (click)="moveImageUp($index)" title="Move earlier">◀</button>
-                    <button type="button" [disabled]="$index === form().images.length - 1" (click)="moveImageDown($index)" title="Move later">▶</button>
-                    <button type="button" class="remove-tile-btn" (click)="removeImage($index)">Remove</button>
-                  </div>
-                </div>
-              }
-              <button type="button" class="add-tile-btn" (click)="addImage()">+ Add photo</button>
-            </div>
-          </section>
-
-          <section class="form-section">
-            <div #nameBlock class="field-block" [class.field-invalid]="nameInvalid()">
-              <label>Name</label>
-              <input
-                type="text"
-                [ngModel]="form().name"
-                (ngModelChange)="form.update((f) => ({ ...f, name: $event })); nameInvalid.set(false)"
-              />
-              @if (nameInvalid()) {
-                <p class="field-error">A product needs a name.</p>
-              }
-            </div>
-
-            <button type="button" class="translations-toggle" (click)="toggleTranslations()">
-              {{ showTranslations() ? '▾' : '▸' }} Translations (optional)
-            </button>
-            @if (showTranslations()) {
-              <div class="translation-grid">
-                <div>
-                  <label>English name</label>
-                  <div class="field-with-translate">
-                    <input type="text" placeholder="Falls back to the name above" [ngModel]="form().nameEn" (ngModelChange)="form.update((f) => ({ ...f, nameEn: $event }))" />
-                    <app-translate-button [sourceText]="form().name" targetLanguage="en" (translated)="form.update((f) => ({ ...f, nameEn: $event }))" />
-                  </div>
-                </div>
-                <div>
-                  <label>Albanian name</label>
-                  <div class="field-with-translate">
-                    <input type="text" placeholder="Falls back to the name above" [ngModel]="form().nameSq" (ngModelChange)="form.update((f) => ({ ...f, nameSq: $event }))" />
-                    <app-translate-button [sourceText]="form().name" targetLanguage="sq" (translated)="form.update((f) => ({ ...f, nameSq: $event }))" />
-                  </div>
-                </div>
-              </div>
-            }
-
-            <label>Base price (ден)</label>
-            <input type="number" [ngModel]="form().basePrice" (ngModelChange)="form.update((f) => ({ ...f, basePrice: +$event }))" />
-
-            @if (!form().sizesEnabled) {
-              <label>Sale price (ден, optional)</label>
-              <input
-                type="number"
-                placeholder="Leave blank for no discount"
-                [ngModel]="form().discountedPrice"
-                (ngModelChange)="form.update((f) => ({ ...f, discountedPrice: $event === '' ? null : +$event }))"
-              />
-              <p class="hint">When set and lower than the base price, this product shows as discounted everywhere.</p>
-            }
-
-            <div #categoriesBlock class="field-block" [class.field-invalid]="categoriesInvalid()">
-            <label>Categories</label>
-            @if (categoriesInvalid()) {
-              <p class="field-error">Pick at least one occasion or product type below.</p>
-            }
-
-            <p class="hint">Occasion — which occasion(s) this product suits (shows in "Shop by occasion")</p>
-            <div class="chip-row">
-              @for (category of occasionCategoryOptions(); track category.id) {
-                <button type="button" class="chip" [class.active]="form().categories.includes(category.name)" (click)="toggleCategory(category.name)">
-                  {{ category.name }}
-                </button>
-              }
-            </div>
-            @if (addOccasionOpen()) {
-              <div class="add-category-row">
-                <input
-                  type="text"
-                  placeholder="New occasion category name"
-                  [ngModel]="newOccasionCategoryName()"
-                  (ngModelChange)="newOccasionCategoryName.set($event)"
-                />
-                @if (showTranslations()) {
-                  <div class="translation-grid">
-                    <div>
-                      <label>English name</label>
-                      <div class="field-with-translate">
-                        <input type="text" placeholder="Falls back to the name above" [ngModel]="newOccasionCategoryNameEn()" (ngModelChange)="newOccasionCategoryNameEn.set($event)" />
-                        <app-translate-button [sourceText]="newOccasionCategoryName()" targetLanguage="en" (translated)="newOccasionCategoryNameEn.set($event)" />
-                      </div>
-                    </div>
-                    <div>
-                      <label>Albanian name</label>
-                      <div class="field-with-translate">
-                        <input type="text" placeholder="Falls back to the name above" [ngModel]="newOccasionCategoryNameSq()" (ngModelChange)="newOccasionCategoryNameSq.set($event)" />
-                        <app-translate-button [sourceText]="newOccasionCategoryName()" targetLanguage="sq" (translated)="newOccasionCategoryNameSq.set($event)" />
-                      </div>
-                    </div>
-                  </div>
-                }
-                <button type="button" class="add-row-btn" [disabled]="!newOccasionCategoryName().trim()" (click)="addOccasionCategory()">Add occasion category</button>
-              </div>
-            } @else {
-              <button type="button" class="translations-toggle" (click)="addOccasionOpen.set(true)">+ New occasion category</button>
-            }
-
-            <p class="hint">Product type — which type(s) this product is (shows in "Shop by type")</p>
-            <div class="chip-row">
-              @for (category of typeCategoryOptions(); track category.id) {
-                <button type="button" class="chip" [class.active]="form().categories.includes(category.name)" (click)="toggleCategory(category.name)">
-                  {{ category.name }}
-                </button>
-              }
-            </div>
-            @if (addTypeOpen()) {
-              <div class="add-category-row">
-                <input
-                  type="text"
-                  placeholder="New product type name (e.g. Bouquets, Balloons)"
-                  [ngModel]="newTypeCategoryName()"
-                  (ngModelChange)="newTypeCategoryName.set($event)"
-                />
-                @if (showTranslations()) {
-                  <div class="translation-grid">
-                    <div>
-                      <label>English name</label>
-                      <div class="field-with-translate">
-                        <input type="text" placeholder="Falls back to the name above" [ngModel]="newTypeCategoryNameEn()" (ngModelChange)="newTypeCategoryNameEn.set($event)" />
-                        <app-translate-button [sourceText]="newTypeCategoryName()" targetLanguage="en" (translated)="newTypeCategoryNameEn.set($event)" />
-                      </div>
-                    </div>
-                    <div>
-                      <label>Albanian name</label>
-                      <div class="field-with-translate">
-                        <input type="text" placeholder="Falls back to the name above" [ngModel]="newTypeCategoryNameSq()" (ngModelChange)="newTypeCategoryNameSq.set($event)" />
-                        <app-translate-button [sourceText]="newTypeCategoryName()" targetLanguage="sq" (translated)="newTypeCategoryNameSq.set($event)" />
-                      </div>
-                    </div>
-                  </div>
-                }
-                <button type="button" class="add-row-btn" [disabled]="!newTypeCategoryName().trim()" (click)="addTypeCategory()">Add product type</button>
-              </div>
-            } @else {
-              <button type="button" class="translations-toggle" (click)="addTypeOpen.set(true)">+ New product type</button>
-            }
-
-            <p class="hint">
-              Renaming, translating, or moving an existing category between occasion/type happens from the
-              "Manage categories" panel on the Products page itself, not from inside this form.
-            </p>
-            </div>
-
-            @if (form().showcaseCategories.length > 0) {
-              <p class="hint">
-                This product's photo is the homepage tile for: {{ form().showcaseCategories.join(', ') }}.
-                Change that from the Homepage page's "Category tile photos" section, not here.
-              </p>
-            }
-
-            <label>Tags (comma-separated)</label>
-            <input type="text" [ngModel]="form().tags" (ngModelChange)="form.update((f) => ({ ...f, tags: $event }))" />
-
-            <label>Description</label>
-            <textarea rows="3" [ngModel]="form().description" (ngModelChange)="form.update((f) => ({ ...f, description: $event }))"></textarea>
-            @if (showTranslations()) {
-              <div class="translation-grid">
-                <div>
-                  <label>English description</label>
-                  <div class="field-with-translate">
-                    <textarea
-                      rows="3"
-                      placeholder="Falls back to the description above"
-                      [ngModel]="form().descriptionEn"
-                      (ngModelChange)="form.update((f) => ({ ...f, descriptionEn: $event }))"
-                    ></textarea>
-                    <app-translate-button [sourceText]="form().description" targetLanguage="en" (translated)="form.update((f) => ({ ...f, descriptionEn: $event }))" />
-                  </div>
-                </div>
-                <div>
-                  <label>Albanian description</label>
-                  <div class="field-with-translate">
-                    <textarea
-                      rows="3"
-                      placeholder="Falls back to the description above"
-                      [ngModel]="form().descriptionSq"
-                      (ngModelChange)="form.update((f) => ({ ...f, descriptionSq: $event }))"
-                    ></textarea>
-                    <app-translate-button [sourceText]="form().description" targetLanguage="sq" (translated)="form.update((f) => ({ ...f, descriptionSq: $event }))" />
-                  </div>
-                </div>
-              </div>
-            }
-          </section>
-
-          <section class="form-section toggle-section">
-            <label class="toggle-row">
-              <span>Sold out (whole product)</span>
-              <input type="checkbox" [ngModel]="form().soldOut" (ngModelChange)="form.update((f) => ({ ...f, soldOut: $event }))" />
-            </label>
-            <label class="toggle-row">
-              <span>Mark as Trending</span>
-              <input type="checkbox" [ngModel]="form().isTrending" (ngModelChange)="form.update((f) => ({ ...f, isTrending: $event }))" />
-            </label>
-            <label class="toggle-row">
-              <span>Mark as Featured / Most ordered</span>
-              <input type="checkbox" [ngModel]="form().isFeatured" (ngModelChange)="form.update((f) => ({ ...f, isFeatured: $event }))" />
-            </label>
-          </section>
-
-          <section class="form-section toggle-section">
-            <label class="toggle-row">
-              <span>Offer multiple sizes</span>
-              <input type="checkbox" [ngModel]="form().sizesEnabled" (ngModelChange)="form.update((f) => ({ ...f, sizesEnabled: $event }))" />
-            </label>
-            @if (form().sizesEnabled) {
-              <div class="nested-rows">
-                @for (size of form().sizes; track $index) {
-                  <div class="size-row">
-                    <input type="text" placeholder="Name (e.g. Medium)" [ngModel]="size.name" (ngModelChange)="updateSize($index, 'name', $event)" />
-                    <input type="text" placeholder="Description (e.g. 12 roses, 30cm box)" [ngModel]="size.description" (ngModelChange)="updateSize($index, 'description', $event)" />
-                    <input type="number" placeholder="Price (ден)" [ngModel]="size.price" (ngModelChange)="updateSize($index, 'price', +$event)" />
-                    <input
-                      type="number"
-                      placeholder="Sale price"
-                      class="discount-input"
-                      [ngModel]="size.discountedPrice"
-                      (ngModelChange)="updateSize($index, 'discountedPrice', $event === '' ? null : +$event)"
-                    />
-                    <button type="button" class="remove-btn" (click)="removeSize($index)">✕</button>
-                  </div>
-                }
-                @if (form().sizes.length > 0) {
-                  <p class="hint">
-                    "Price" is the full price for that size (not added to the base price) — e.g. Small = 450,
-                    Large = 700. "Sale price" puts just that size on sale — e.g. set it on L only and S/M stay full price.
-                  </p>
-                }
-                <button type="button" class="add-row-btn" (click)="addSize()">+ Add size</button>
-              </div>
-
-              <label class="toggle-row nested">
-                <span>Allow custom size with price calculator</span>
-                <input type="checkbox" [ngModel]="form().customSizeEnabled" (ngModelChange)="form.update((f) => ({ ...f, customSizeEnabled: $event }))" />
-              </label>
-              @if (form().customSizeEnabled) {
-                <p class="hint">
-                  The customer picks a quantity on the product page. Final price = quantity × price per unit,
-                  plus the flat fee once (if set). Example: 10 roses × 60 ден + 150 ден wrapping = 750 ден.
-                </p>
-                <div class="custom-size-row">
-                  <div class="custom-size-field">
-                    <label>Price per unit (ден)</label>
-                    <input type="number" placeholder="e.g. 60" [ngModel]="form().customSizeUnitPrice" (ngModelChange)="form.update((f) => ({ ...f, customSizeUnitPrice: +$event }))" />
-                  </div>
-                  <div class="custom-size-field">
-                    <label>Unit name</label>
-                    <input type="text" placeholder="e.g. rose" [ngModel]="form().customSizeUnitLabel" (ngModelChange)="form.update((f) => ({ ...f, customSizeUnitLabel: $event }))" />
-                  </div>
-                  <div class="custom-size-field">
-                    <label>Flat fee (ден, optional)</label>
-                    <input type="number" placeholder="e.g. 150 for wrapping" [ngModel]="form().customSizeBaseFee" (ngModelChange)="form.update((f) => ({ ...f, customSizeBaseFee: +$event }))" />
-                  </div>
-                </div>
-              }
-            }
-          </section>
-
-          <section class="form-section">
-            <label>Color groups</label>
-            <p class="hint">
-              Add whatever color pickers make sense for this product — e.g. "Box color" and "Rose color" for a
-              bouquet, or just "Balloon color" for a balloon box. Only the groups added here show up on the
-              product page.
-            </p>
-            <div class="color-groups">
-              @for (group of form().colorGroups; track $index; let groupIndex = $index) {
-                <div class="color-group">
-                  <div class="color-group-header">
-                    <input
-                      type="text"
-                      placeholder="Group name (e.g. Box color)"
-                      [ngModel]="group.name"
-                      (ngModelChange)="updateColorGroupName(groupIndex, $event)"
-                    />
-                    <button type="button" class="remove-btn" (click)="removeColorGroup(groupIndex)">✕ Remove group</button>
-                  </div>
-                  <div class="nested-rows">
-                    @for (color of group.colors; track $index; let colorIndex = $index) {
-                      <div class="color-row">
-                        <input type="color" [ngModel]="color.hexValue" (ngModelChange)="updateColor(groupIndex, colorIndex, 'hexValue', $event)" />
-                        <input
-                          type="text"
-                          placeholder="Name"
-                          list="saved-colors-list"
-                          [ngModel]="color.name"
-                          (ngModelChange)="updateColor(groupIndex, colorIndex, 'name', $event)"
-                        />
-                        <label class="sold-out-chip">
-                          <input type="checkbox" [ngModel]="color.soldOut" (ngModelChange)="updateColor(groupIndex, colorIndex, 'soldOut', $event)" />
-                          Sold out
-                        </label>
-                        <button
-                          type="button"
-                          class="save-palette-btn"
-                          title="Save this color to your palette"
-                          [disabled]="!color.name.trim()"
-                          (click)="saveColorToPalette(groupIndex, colorIndex)"
-                        >
-                          💾
-                        </button>
-                        <button type="button" class="remove-btn" (click)="removeColor(groupIndex, colorIndex)">✕</button>
-                      </div>
-                    }
-                  </div>
-                  <button type="button" class="add-row-btn" (click)="addColor(groupIndex)">+ Add color</button>
-                </div>
-              }
-            </div>
-            <button type="button" class="add-row-btn" (click)="addColorGroup()">+ Add color group</button>
-            <datalist id="saved-colors-list">
-              @for (color of savedColors(); track color.id) {
-                <option [value]="color.name"></option>
-              }
-            </datalist>
-          </section>
-
-          <section class="form-section toggle-section">
-            <label class="toggle-row">
-              <span>Let customer specify order details</span>
-              <input type="checkbox" [ngModel]="form().customTextEnabled" (ngModelChange)="form.update((f) => ({ ...f, customTextEnabled: $event }))" />
-            </label>
-            <p class="hint">
-              Adds a text box on the product page where the customer can describe exactly what they want — e.g.
-              "Barcelona design with Lamine Yamal stickers, blue cardstock" for a first-day-of-school pencil set.
-              Shows up in the order details for you too.
-            </p>
-          </section>
-
-          <section class="form-section toggle-section">
-            <label class="toggle-row">
-              <span>Offer extras</span>
-              <input type="checkbox" [ngModel]="form().extrasEnabled" (ngModelChange)="form.update((f) => ({ ...f, extrasEnabled: $event }))" />
-            </label>
-            @if (form().extrasEnabled) {
-              <div class="nested-rows">
-                @for (extra of form().extras; track $index) {
-                  <div class="extra-block">
-                    <div class="size-row">
-                      <input type="text" placeholder="Name" [ngModel]="extra.name" (ngModelChange)="updateExtra($index, 'name', $event)" />
-                      <input type="number" placeholder="Price" [ngModel]="extra.price" (ngModelChange)="updateExtra($index, 'price', +$event)" />
-                      <button type="button" class="remove-btn" (click)="removeExtra($index)">✕</button>
-                    </div>
-                    @if (showTranslations()) {
-                      <div class="translation-grid">
-                        <div>
-                          <label>English name</label>
-                          <div class="field-with-translate">
-                            <input type="text" placeholder="Falls back to the name above" [ngModel]="extra.nameEn" (ngModelChange)="updateExtra($index, 'nameEn', $event)" />
-                            <app-translate-button [sourceText]="extra.name" targetLanguage="en" (translated)="updateExtra($index, 'nameEn', $event)" />
-                          </div>
-                        </div>
-                        <div>
-                          <label>Albanian name</label>
-                          <div class="field-with-translate">
-                            <input type="text" placeholder="Falls back to the name above" [ngModel]="extra.nameSq" (ngModelChange)="updateExtra($index, 'nameSq', $event)" />
-                            <app-translate-button [sourceText]="extra.name" targetLanguage="sq" (translated)="updateExtra($index, 'nameSq', $event)" />
-                          </div>
-                        </div>
-                      </div>
-                    }
-                    <label class="extra-text-toggle">
-                      <input
-                        type="checkbox"
-                        [ngModel]="extra.customTextEnabled"
-                        (ngModelChange)="updateExtra($index, 'customTextEnabled', $event)"
-                      />
-                      Ask customer to type what this is for (e.g. name to personalize)
-                    </label>
-                  </div>
-                }
-                <button type="button" class="add-row-btn" (click)="addExtra()">+ Add extra</button>
-              </div>
-            }
-          </section>
-
-          <div class="modal-actions">
-            <button type="button" class="cancel-btn" (click)="closeForm()">Cancel</button>
-            <button type="button" class="save-btn" [disabled]="saving() || !form().name || form().categories.length === 0" (click)="save()">
-              {{ saving() ? 'Saving…' : 'Save' }}
-            </button>
-          </div>
-        </div>
-
-        <div class="preview-pane">
-          <p class="preview-label">Live preview</p>
-          <div class="preview-card">
-            <div class="preview-image" [style.background-image]="previewImageUrl() ? 'url(' + previewImageUrl() + ')' : null">
-              @if (!previewImageUrl()) {
-                <span class="preview-image-placeholder">Photo preview</span>
-              }
-              @if (previewIsDiscounted()) {
-                <span class="preview-discount-tag">Sale</span>
-              }
-            </div>
-            @if (form().images.length > 1) {
-              <div class="preview-thumbs">
-                @for (image of form().images; track $index) {
-                  <button
-                    type="button"
-                    class="preview-thumb"
-                    [class.active]="$index === previewImageIndex()"
-                    [style.background-image]="resolveUrl(image.url) ? 'url(' + resolveUrl(image.url) + ')' : null"
-                    (click)="previewImageIndex.set($index)"
-                  ></button>
-                }
-              </div>
-            }
-
-            <h3>{{ form().name || 'Product name' }}</h3>
-            <p class="preview-price">
-              @if (previewIsDiscounted()) {
-                <span class="preview-was">{{ previewRegularPrice() }} ден</span>
-              }
-              {{ previewPrice() }} ден
-            </p>
-            <p class="preview-desc">{{ form().description || 'Description will appear here as you type…' }}</p>
-
-            @if (form().sizesEnabled && form().sizes.length > 0) {
-              <div class="preview-chip-row">
-                @for (size of form().sizes; track $index) {
-                  <span class="preview-chip">{{ size.name || 'Size' }}</span>
-                }
-              </div>
-            }
-
-            @for (group of form().colorGroups; track $index) {
-              @if (group.colors.length > 0) {
-                <div class="preview-swatch-row">
-                  <span class="preview-group-label">{{ group.name || 'Color group' }}</span>
-                  <div class="preview-swatches">
-                    @for (color of group.colors; track $index) {
-                      <span class="preview-swatch" [style.background-color]="color.hexValue" [title]="color.name"></span>
-                    }
-                  </div>
-                </div>
-              }
-            }
-
-            @if (form().extrasEnabled && form().extras.length > 0) {
-              <div class="preview-chip-row">
-                @for (extra of form().extras; track $index) {
-                  <span class="preview-chip subtle">{{ extra.name || 'Extra' }} +{{ extra.price }} ден</span>
-                }
-              </div>
-            }
-          </div>
-        </div>
-      </div>
-    </div>
-  </div>
+@if (toast(); as t) {
+  <div class="ptoast cu-a" role="status">{{ t }}</div>
 }

@@ -11,7 +11,7 @@ namespace Dekora.Api.Controllers;
 
 [ApiController]
 [Route("api/products")]
-public class ProductsController(DekoraDbContext db, IWebHostEnvironment env, ILogger<ProductsController> logger) : ControllerBase
+public class ProductsController(DekoraDbContext db, IWebHostEnvironment env, ILogger<ProductsController> logger, ITextTranslator translator) : ControllerBase
 {
     [HttpGet]
     public async Task<ActionResult<IReadOnlyList<ProductListItemDto>>> GetAll(
@@ -118,12 +118,30 @@ public class ProductsController(DekoraDbContext db, IWebHostEnvironment env, ILo
         return Ok(ToDetailDto(product));
     }
 
+    // Owner writes in Macedonian; empty English/Albanian fields are translated on save
+    // (design-handoff/docs/01 › Languages). Translations the owner typed are kept as they are.
+    private async Task<UpsertProductRequest> WithTranslationsAsync(UpsertProductRequest r, CancellationToken ct)
+    {
+        var nameTask = AutoTranslate.FillAsync(translator, r.Name, r.NameEn, r.NameSq, ct);
+        var descTask = AutoTranslate.FillAsync(translator, r.Description, r.DescriptionEn, r.DescriptionSq, ct);
+        var extraTasks = r.Extras.Select(x => AutoTranslate.FillAsync(translator, x.Name, x.NameEn, x.NameSq, ct)).ToList();
+        await Task.WhenAll(extraTasks.Cast<Task>().Append(nameTask).Append(descTask));
+        var extras = r.Extras.Select((x, i) => x with { NameEn = extraTasks[i].Result.En, NameSq = extraTasks[i].Result.Sq }).ToList();
+        return r with
+        {
+            NameEn = nameTask.Result.En, NameSq = nameTask.Result.Sq,
+            DescriptionEn = descTask.Result.En, DescriptionSq = descTask.Result.Sq,
+            Extras = extras,
+        };
+    }
+
     [HttpPost]
     [Authorize(Roles = Roles.Admin)]
-    public async Task<ActionResult<ProductDetailDto>> Create(UpsertProductRequest request)
+    public async Task<ActionResult<ProductDetailDto>> Create(UpsertProductRequest request, CancellationToken ct)
     {
         if (request.Categories.Count == 0)
             return Problem("A product must have at least one category.", statusCode: 400);
+        request = await WithTranslationsAsync(request, ct);
 
         var product = new Product();
         Apply(product, request);
@@ -136,10 +154,11 @@ public class ProductsController(DekoraDbContext db, IWebHostEnvironment env, ILo
 
     [HttpPut("{id:guid}")]
     [Authorize(Roles = Roles.Admin)]
-    public async Task<ActionResult<ProductDetailDto>> Update(Guid id, UpsertProductRequest request)
+    public async Task<ActionResult<ProductDetailDto>> Update(Guid id, UpsertProductRequest request, CancellationToken ct)
     {
         if (request.Categories.Count == 0)
             return Problem("A product must have at least one category.", statusCode: 400);
+        request = await WithTranslationsAsync(request, ct);
 
         var product = await db.Products
             .Include(p => p.Images)

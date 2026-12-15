@@ -14,8 +14,14 @@
         @if (!auth.isLoggedIn() && coins() > 0) {
           <a class="nudge" [routerLink]="link('login')"><dk-coin [size]="22" /> <span>{{ 'ui.bag.nudge' | translate: { n: coins() } }}</span> <span aria-hidden="true" class="nudge-arrow">›</span></a>
         }
+        @if (stock.hasUnavailable()) {
+          <div class="out-banner cu-a" role="alert">
+            <span>{{ 'ui.bag.soldOutBanner' | translate }}</span>
+            <button type="button" class="dk-btn dk-btn--outline" (click)="stock.removeUnavailable()">{{ 'ui.bag.removeSoldOut' | translate }}</button>
+          </div>
+        }
         @for (it of cart.cartItems(); track it.id) {
-          <div class="line cu-a" [class.line--leaving]="leaving().has(it.id)">
+          <div class="line cu-a" [class.line--leaving]="leaving().has(it.id)" [class.line--out]="stock.unavailableLines().has(it.id)">
             <a class="ph" [routerLink]="link('product', it.productId)" [attr.aria-label]="it.productName">
               @if (img(it.imageUrl); as src) {
                 <img [src]="src" alt="" loading="lazy" />
@@ -23,6 +29,9 @@
             </a>
             <div class="body">
               <p class="name">{{ it.productName }}</p>
+              @if (stock.unavailableLines().has(it.id)) {
+                <p class="out-tag">{{ 'ui.bag.soldOutLine' | translate }}</p>
+              }
               @if (options(it)) {
                 <p class="opts">{{ options(it) }}</p>
               }
