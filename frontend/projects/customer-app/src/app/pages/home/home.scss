@@ -1311,3 +1311,203 @@ $hero-cream: #f4e5da;
     white-space: nowrap;
   }
 }
+
+// =====================================================================
+// Wide computer screens (≥1100px): the hero stops growing with the screen; the empty space
+// becomes a sub line, trust points and a floating "most ordered" card. Phones are untouched.
+// =====================================================================
+.h2-sub--wide,
+.h2-trust,
+.h2-float,
+.h2-badge {
+  display: none;
+}
+@media (min-width: 1100px) {
+  .hero2 {
+    grid-template-columns: minmax(0, 1.05fr) minmax(0, 0.95fr);
+    height: auto;
+    min-height: clamp(480px, 31vw, 580px);
+  }
+  .h2-photo {
+    align-self: stretch;
+    height: auto;
+    max-height: none;
+    img {
+      position: absolute;
+      inset: 0;
+      object-position: center 32%;
+    }
+  }
+  .h2-copy {
+    padding: 48px 28px 44px clamp(48px, 4.5vw, 76px);
+  }
+  .h2-title {
+    font-size: clamp(46px, 3.7vw, 64px);
+    line-height: 1.04;
+    max-width: 640px;
+  }
+  .h2-sub {
+    margin-top: 18px;
+  }
+  .h2-sub--wide {
+    display: block;
+    max-width: 430px;
+    color: #4e4042;
+  }
+  .h2-actions {
+    margin-top: 26px;
+  }
+  .h2-trust {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px 18px;
+    margin: 30px 0 0;
+    padding: 18px 0 0;
+    list-style: none;
+    border-top: 1px solid rgba(142, 19, 48, 0.14);
+    max-width: 520px;
+    li {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      font-size: 14px;
+      color: #5a4a4c;
+    }
+    span {
+      color: #b8925a;
+    }
+  }
+  .h2-float {
+    position: absolute;
+    left: calc(52.5% + 28px);
+    bottom: 28px;
+    z-index: 3;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    max-width: 330px;
+    padding: 10px 14px 10px 10px;
+    border-radius: 20px;
+    background: rgba(255, 253, 249, 0.9);
+    backdrop-filter: blur(10px);
+    box-shadow: 0 18px 40px -20px rgba(43, 30, 33, 0.55);
+    color: #2b1e21;
+    text-decoration: none;
+    animation: h2Float 6s ease-in-out 1.2s infinite;
+    transition: transform 0.3s;
+    &:hover .h2f-go {
+      transform: translateX(3px);
+      background: #6b0e24;
+    }
+  }
+  .h2f-ph {
+    width: 56px;
+    height: 70px;
+    flex: none;
+    border-radius: 12px;
+    overflow: hidden;
+    background: #e9dad0;
+    img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+    }
+  }
+  .h2f-t {
+    min-width: 0;
+    small {
+      display: block;
+      font-size: 11px;
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+      color: #8e1330;
+    }
+    b {
+      display: block;
+      margin: 2px 0;
+      font-family: var(--font-display);
+      font-weight: 400;
+      font-size: 17px;
+      line-height: 1.2;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    span {
+      font-size: 14px;
+      font-weight: 600;
+    }
+  }
+  .h2f-go {
+    width: 36px;
+    height: 36px;
+    flex: none;
+    border-radius: 18px;
+    background: #8e1330;
+    color: #f7f1ea;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    transition:
+      transform 0.25s,
+      background 0.2s;
+  }
+  .h2-badge {
+    position: absolute;
+    right: 26px;
+    top: 26px;
+    z-index: 3;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 9px 14px;
+    border-radius: 999px;
+    background: rgba(255, 253, 249, 0.9);
+    backdrop-filter: blur(8px);
+    font-size: 13.5px;
+    font-weight: 600;
+    color: #8e1330;
+    box-shadow: 0 10px 24px -16px rgba(43, 30, 33, 0.5);
+    animation: h2Float 7s ease-in-out 2s infinite reverse;
+    span {
+      color: #b8925a;
+    }
+  }
+
+  // "The one everyone's ordering": a calmer card, the photo no longer dominates the screen.
+  .hp {
+    grid-template-columns: minmax(0, 400px) minmax(0, 1fr);
+    gap: 24px;
+    align-items: center;
+  }
+  .hp-photo {
+    max-height: 500px;
+  }
+  .hp-body {
+    padding: 24px 48px 24px 24px;
+  }
+  .hp-name {
+    font-size: 42px;
+  }
+
+  // Top picks: soft edges instead of cards cut off mid-photo.
+  .picks dk-marquee {
+    -webkit-mask-image: linear-gradient(90deg, transparent 0, #000 5%, #000 95%, transparent 100%);
+    mask-image: linear-gradient(90deg, transparent 0, #000 5%, #000 95%, transparent 100%);
+  }
+}
+@keyframes h2Float {
+  0%,
+  100% {
+    transform: translateY(0);
+  }
+  50% {
+    transform: translateY(-6px);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .h2-float,
+  .h2-badge {
+    animation: none;
+  }
+}
