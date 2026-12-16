@@ -1,0 +1,101 @@
+:host {
+  display: block;
+}
+.tr {
+  max-width: 520px;
+  margin: 0 auto;
+  padding: 28px 22px 40px;
+}
+.title {
+  margin: 0;
+  font-family: var(--font-display);
+  font-weight: 400;
+  font-size: 36px;
+  line-height: 1.1;
+}
+.sub {
+  margin: 8px 0 0;
+  font-size: 15px;
+  color: #6e5f61;
+}
+.find {
+  margin-top: 18px;
+}
+.err {
+  margin: 14px 0 0;
+  padding: 12px 14px;
+  border-radius: 14px;
+  background: #f3e3de;
+  color: #8e1330;
+  font-size: 15px;
+}
+.card {
+  margin-top: 24px;
+  padding: 20px;
+  border-radius: 22px;
+  background: #fffdf9;
+  border: 1px solid #e8dcd2;
+}
+.top {
+  display: flex;
+  gap: 14px;
+  align-items: center;
+}
+.ph {
+  width: 56px;
+  height: 70px;
+  border-radius: 12px;
+  object-fit: cover;
+  flex: none;
+}
+.meta {
+  margin: 0;
+  font-size: 13px;
+  color: #6e5f61;
+}
+.status {
+  margin: 4px 0 0;
+  font-family: var(--font-display);
+  font-size: 24px;
+}
+.bar {
+  height: 6px;
+  border-radius: 3px;
+  background: #efe5db;
+  margin-top: 14px;
+  overflow: hidden;
+}
+.bar-fill {
+  height: 6px;
+  border-radius: 3px;
+  background: #8e1330;
+}
+.steps {
+  display: flex;
+  justify-content: space-between;
+  gap: 6px;
+  margin-top: 8px;
+  font-size: 12px;
+  color: #6e5f61;
+  span.on {
+    color: #8e1330;
+  }
+}
+.line {
+  margin: 16px 0 0;
+  font-size: 15px;
+  line-height: 1.5;
+}
+.help {
+  margin: 10px 0 0;
+  font-size: 14px;
+  color: #6e5f61;
+}
+@media (min-width: 900px) {
+  .tr {
+    padding-top: 56px;
+  }
+  .title {
+    font-size: 48px;
+  }
+}

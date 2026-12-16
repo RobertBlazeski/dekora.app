@@ -83,8 +83,9 @@ public static class DbSeeder
             db.ContactInfo.Add(new ContactInfo
             {
                 InstagramHandle = "@dekora.mk",
-                Email = "hello@dekora.mk",
-                Location = "Tetovo, North Macedonia",
+                Email = "dekora.mk.official@gmail.com",
+                Location = "Tetovo · online only",
+                PhoneNumbers = ["078 296 443", "077 705 850"],
             });
             await db.SaveChangesAsync();
         }
@@ -94,38 +95,50 @@ public static class DbSeeder
             db.FaqEntries.AddRange(
                 new FaqEntry
                 {
-                    Question = "How much does delivery cost, and how long does it take?",
-                    Answer = "Delivery is a flat 170 ден across Tetovo. Once your order is marked as shipped, delivery can take up to 3 business days.",
+                    Question = "Колку чини доставата и колку трае?", QuestionEn = "How much is delivery and how long does it take?", QuestionSq = "Sa kushton dërgesa dhe sa zgjat?",
+                    Answer = "Испраќаме низ цела Македонија со ELS Kargo, за 3–7 дена. Доставата чини 170 ден, а за нарачки над 3 000 ден е бесплатна. Во Тетово не испраќаме со курир: ќе ве повикаме да договориме кога и каде да го преземете подарокот, без трошок. Нема достава во недела.",
+                    AnswerEn = "We ship across North Macedonia with ELS Kargo in 3–7 days. Delivery is 170 ден, and free on orders over 3 000 ден. In Tetovo we don't use a courier: we call you to arrange when and where to pick up your gift, at no cost. No deliveries on Sundays.",
+                    AnswerSq = "Dërgojmë në gjithë Maqedoninë me ELS Kargo, për 3–7 ditë. Dërgesa kushton 170 ден dhe është falas për porosi mbi 3 000 ден. Në Tetovë nuk dërgojmë me korrier: ju telefonojmë për të caktuar kur dhe ku ta merrni dhuratën, pa kosto. Nuk ka dërgesa të dielën.",
                     SortOrder = 0,
                 },
                 new FaqEntry
                 {
-                    Question = "How can I pay?",
-                    Answer = "Pay at delivery is available now — we'll call to confirm your order before preparing it. Card payment is coming soon.",
+                    Question = "Како се плаќа?", QuestionEn = "How do I pay?", QuestionSq = "Si paguhet?",
+                    Answer = "Плаќате во готово: на курирот при достава, или при преземање во Тетово. Пред да почнеме со изработка, ве повикуваме да ја потврдиме нарачката.",
+                    AnswerEn = "You pay in cash: to the courier on delivery, or when you pick up in Tetovo. Before we start making your gift, we call you to confirm the order.",
+                    AnswerSq = "Paguani me para në dorë: korrierit në dorëzim, ose kur e merrni në Tetovë. Para se të fillojmë punën, ju telefonojmë për ta konfirmuar porosinë.",
                     SortOrder = 1,
                 },
                 new FaqEntry
                 {
-                    Question = "How do points work?",
-                    Answer = "You earn 5% of your order subtotal (excluding delivery) as points whenever you're signed in at checkout. Once you have at least 300 points, you can redeem them for 0.6 ден off per point.",
+                    Question = "Како функционираат Dekora монетите?", QuestionEn = "How do Dekora coins work?", QuestionSq = "Si funksionojnë monedhat Dekora?",
+                    Answer = "За секои 10 ден што ќе ги потрошите добивате 1 монета, а 1 монета вреди 1 ден. На пример, нарачка од 2 000 ден носи 200 монети, што е 200 ден попуст на следниот подарок. Монетите ги користите кога ќе соберете најмалку 300. Добивате и 20 монети кога ќе отворите профил и 30 за секој одобрен преглед. Монетите се собираат кога сте најавени.",
+                    AnswerEn = "For every 10 ден you spend you get 1 coin, and 1 coin is worth 1 ден. For example, a 2 000 ден order earns 200 coins: 200 ден off your next gift. You can spend them once you have at least 300. You also get 20 coins for creating an account and 30 for every approved review. Coins are collected when you're signed in.",
+                    AnswerSq = "Për çdo 10 ден që shpenzoni merrni 1 monedhë, dhe 1 monedhë vlen 1 ден. Për shembull, një porosi prej 2 000 ден sjell 200 monedha: 200 ден zbritje në dhuratën e radhës. I përdorni kur të keni të paktën 300. Merrni edhe 20 monedha kur hapni llogari dhe 30 për çdo vlerësim të miratuar. Monedhat mblidhen kur jeni të kyçur.",
                     SortOrder = 2,
                 },
                 new FaqEntry
                 {
-                    Question = "Can I order without an account?",
-                    Answer = "Yes — guest checkout is always available. Guest orders don't earn points and can't be tracked afterward; sign in if you'd like to track your order.",
+                    Question = "Може ли да нарачам без профил?", QuestionEn = "Can I order without an account?", QuestionSq = "A mund të porosis pa llogari?",
+                    Answer = "Да. Може да нарачате и без профил, а нарачката да ја следите со бројот на нарачката и телефонот. Со профил собирате монети и ги гледате сите нарачки на едно место.",
+                    AnswerEn = "Yes. You can order without an account and track your order with its number and your phone. With an account you collect coins and see all your orders in one place.",
+                    AnswerSq = "Po. Mund të porosisni pa llogari dhe ta ndiqni porosinë me numrin e saj dhe telefonin. Me llogari mblidhni monedha dhe i shihni të gjitha porositë në një vend.",
                     SortOrder = 3,
                 },
                 new FaqEntry
                 {
-                    Question = "What if an item or color is sold out?",
-                    Answer = "Sold-out products or colors are clearly marked and can't be added to your cart. Check back later — we restock regularly.",
+                    Question = "Што ако нешто е распродадено?", QuestionEn = "What if something is sold out?", QuestionSq = "Po nëse diçka është shitur?",
+                    Answer = "Распродадените производи и бои се јасно означени и не може да се додадат во кошничката. Зачувајте го производот со ♥ и ќе ви јавиме кога пак ќе го имаме.",
+                    AnswerEn = "Sold-out products and colours are clearly marked and can't be added to the bag. Save the product with ♥ and we'll let you know when it's back.",
+                    AnswerSq = "Produktet dhe ngjyrat e shitura shënohen qartë dhe nuk mund të shtohen në shportë. Ruajeni produktin me ♥ dhe do t'ju njoftojmë kur të kthehet.",
                     SortOrder = 4,
                 },
                 new FaqEntry
                 {
-                    Question = "Can I request a custom order?",
-                    Answer = "For custom requests, reach out to us directly using the contact details below and we'll do our best to help.",
+                    Question = "Може ли подарок по моја желба?", QuestionEn = "Can you make something custom?", QuestionSq = "A mund të bëni diçka sipas dëshirës sime?",
+                    Answer = "Секако. Пишете ни на Instagram или јавете се и заедно ќе осмислиме подарок по ваша желба: бои, натпис, тема или посебна прилика.",
+                    AnswerEn = "Of course. Message us on Instagram or call us, and together we'll plan a gift your way: colours, lettering, a theme or a special occasion.",
+                    AnswerSq = "Sigurisht. Na shkruani në Instagram ose na telefononi dhe së bashku do të krijojmë një dhuratë sipas dëshirës suaj: ngjyra, mbishkrim, temë ose rast të veçantë.",
                     SortOrder = 5,
                 });
             await db.SaveChangesAsync();

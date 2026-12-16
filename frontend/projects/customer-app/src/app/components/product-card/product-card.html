@@ -3,7 +3,7 @@
   [class.hidden-duplicate]="hidden"
   [attr.aria-hidden]="hidden ? 'true' : null"
   [attr.tabindex]="hidden ? -1 : null"
-  [routerLink]="['/', translation.currentLocale(), 'product', product.id]"
+  [routerLink]="['/', translation.currentLocale(), 'product', product.slug || product.id]"
 >
   <div class="thumb" [class.dimmed]="product.soldOut">
     <span class="thumb-image" [style.background-image]="imageUrl ? 'url(' + imageUrl + ')' : null"></span>

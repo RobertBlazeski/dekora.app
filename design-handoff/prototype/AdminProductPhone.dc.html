@@ -1,0 +1,399 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Dekora admin: product</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,400;0,500;1,400&family=Instrument+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+a{color:#8E1330}a:hover{color:#6B0E24}
+.ad-in{width:100%;box-sizing:border-box;height:44px;border-radius:12px;border:1px solid #D6C6BC;background:#FFFDF9;padding:0 12px;font-family:'Instrument Sans',sans-serif;font-size:15px;color:#2B1E21;outline:none;transition:border-color .2s,box-shadow .2s}
+.ad-in:focus{border-color:#8E1330;box-shadow:0 0 0 3px rgba(142,19,48,.12)}
+.ad-card{background:#FFFDF9;border:1px solid #E8DCD2;border-radius:20px}
+.ad-nav{transition:background .2s,color .2s}
+.ad-nav:hover{background:#F3E3DE}
+.ad-row{transition:background .2s}
+.ad-row:hover{background:#FBF4EE}
+.ad-btn{transition:transform .15s,box-shadow .2s}
+.ad-btn:active{transform:scale(.97)}
+@keyframes adIn{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
+@keyframes adSlide{from{opacity:0;transform:translateX(24px)}to{opacity:1;transform:none}}
+@keyframes adPulse{0%,100%{box-shadow:0 0 0 0 rgba(142,19,48,.45)}50%{box-shadow:0 0 0 6px rgba(142,19,48,0)}}
+@keyframes adBar{from{transform:scaleY(0)}to{transform:scaleY(1)}}
+.ad-in-anim{animation:adIn .5s cubic-bezier(.2,.8,.2,1) both}
+.ad-slide{animation:adSlide .45s cubic-bezier(.2,.8,.2,1) both}
+.ad-pulse{animation:adPulse 1.8s ease-in-out infinite}
+.ad-bar{transform-origin:bottom;animation:adBar .9s cubic-bezier(.2,.8,.2,1) both}
+.ad-x::-webkit-scrollbar{display:none}
+.ad-tabs{display:none}
+@media (max-width:760px){
+  .ad-side{display:none!important}
+  .ad-tabs{display:flex;position:sticky;bottom:0;z-index:15;flex:1 1 100%;background:rgba(251,246,241,.96);backdrop-filter:blur(8px);border-top:1px solid #E8DCD2;padding:6px 4px calc(6px + env(safe-area-inset-bottom))}
+  .ad-top{display:flex!important}
+  .ad-hide-s{display:none!important}
+  .ad-stack{grid-template-columns:18px minmax(0,1fr) auto!important}
+}
+@keyframes pbIn{from{opacity:0;transform:translateY(24px) scale(.96)}to{opacity:1;transform:none}}@keyframes pbFade{from{opacity:0}to{opacity:1}}@keyframes pbPop{0%{transform:scale(0)}70%{transform:scale(1.15)}100%{transform:scale(1)}}@keyframes pbDraw{from{stroke-dashoffset:30}to{stroke-dashoffset:0}}@keyframes pbConf{0%{transform:translateY(0) rotate(0);opacity:1}100%{transform:translateY(420px) rotate(var(--r));opacity:0}}.pb-scrim{animation:pbFade .3s ease}.pb-card{animation:pbIn .5s cubic-bezier(.16,1,.3,1)}.pb-check{animation:pbPop .5s .15s cubic-bezier(.3,1.5,.5,1) both}.pb-tick{stroke-dasharray:30;animation:pbDraw .45s .45s ease-out both}.pb-conf{animation:pbConf 1.6s .2s cubic-bezier(.3,.6,.5,1) both}
+</style>
+</helmet>
+<div style="position:relative;display:flex;flex-wrap:wrap;min-height:100vh;background:#F7F1EA;color:#2B1E21;font-family:'Instrument Sans',sans-serif">
+  <aside class="ad-side" style="flex:1 1 230px;max-width:100%;box-sizing:border-box;padding:22px 16px;border-right:1px solid #E8DCD2;display:flex;flex-direction:column;gap:4px;background:#FBF6F1">
+    <div style="display:flex;align-items:center;gap:10px;padding:0 8px 18px">
+      <img src="../assets/logos/dekora_emblem.png" alt="" style="width:40px;height:40px">
+      <img src="../assets/logos/dekora_wordmark.png" alt="dekora" style="height:24px">
+    </div>
+    <nav class="ad-x" style="display:flex;flex-wrap:wrap;gap:4px">
+      <a class="ad-nav" href="AdminDashPhone.dc.html" style="flex:1 1 200px;display:flex;align-items:center;gap:12px;min-height:44px;padding:0 12px;border-radius:12px;text-decoration:none;font-size:14px;color:#2B1E21"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12l9-8 9 8M5 10v10h14V10"/></svg>Overview</a>
+      <a class="ad-nav" href="AdminOrdersDeskPhone.dc.html" style="flex:1 1 200px;display:flex;align-items:center;gap:12px;min-height:44px;padding:0 12px;border-radius:12px;text-decoration:none;font-size:14px;color:#2B1E21"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 6h16l-1.5 12h-13zM9 6V4h6v2"/></svg>Orders<span style="margin-left:auto;min-width:20px;height:20px;border-radius:10px;background:#8E1330;color:#F7F1EA;font-size:12px;font-weight:600;display:flex;align-items:center;justify-content:center;padding:0 6px">[N]</span></a>
+      <a class="ad-nav" href="AdminProductsDeskPhone.dc.html" style="flex:1 1 200px;display:flex;align-items:center;gap:12px;min-height:44px;padding:0 12px;border-radius:12px;text-decoration:none;font-size:14px;background:#8E1330;color:#F7F1EA"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7l8-4 8 4-8 4zM4 7v10l8 4 8-4V7"/></svg>Products</a>
+      <a class="ad-nav" href="AdminStorefrontPhone.dc.html" style="flex:1 1 200px;display:flex;align-items:center;gap:12px;min-height:44px;padding:0 12px;border-radius:12px;text-decoration:none;font-size:14px;color:#2B1E21"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 9l2-5h14l2 5M4 9v11h16V9M9 20v-6h6v6"/></svg>Storefront</a>
+      <a class="ad-nav" href="AdminPeoplePhone.dc.html" style="flex:1 1 200px;display:flex;align-items:center;gap:12px;min-height:44px;padding:0 12px;border-radius:12px;text-decoration:none;font-size:14px;color:#2B1E21"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM2 21c0-4 3-6 6-6s6 2 6 6M17 11l1.5 3 3.5.5-2.5 2.5.5 3.5-3-1.5"/></svg>Customers & reviews</a>
+      <a class="ad-nav" href="AdminSettingsPhone.dc.html" style="flex:1 1 200px;display:flex;align-items:center;gap:12px;min-height:44px;padding:0 12px;border-radius:12px;text-decoration:none;font-size:14px;color:#2B1E21"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6zM19 12l2-1-1-3-2 .5-1.5-1.5.5-2-3-1-1 2h-2l-1-2-3 1 .5 2L7 7.5 5 7 4 10l2 1v2l-2 1 1 3 2-.5 1.5 1.5-.5 2 3 1 1-2h2l1 2 3-1-.5-2 1.5-1.5 2 .5 1-3-2-1z"/></svg>Settings</a>
+    </nav>
+    <div style="margin-top:auto;padding:18px 8px 0;display:flex;flex-direction:column;gap:10px;font-size:13px">
+      <a href="Home.dc.html" style="text-decoration:none">View shop →</a>
+      <span style="color:#6E5F61">Signed in as [OWNER NAME]</span>
+    </div>
+  </aside>
+  <main style="flex:999 1 560px;min-width:0;box-sizing:border-box;padding:28px clamp(16px,3vw,40px) 60px">
+    <div class="ad-top" style="display:none;align-items:center;justify-content:space-between;margin:-12px 0 16px">
+      <img src="../assets/logos/dekora_wordmark.png" alt="dekora" style="height:22px">
+      <a href="Home.dc.html" style="font-size:13px;text-decoration:none">View shop →</a>
+    </div>
+    <a href="AdminProductsDeskPhone.dc.html" style="font-size:13px;text-decoration:none">← Products</a>
+    <div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:12px;margin-top:6px">
+      <h1 style="margin:0;font-family:'Playfair Display',serif;font-weight:400;font-size:36px">New <i>product</i></h1>
+      <div style="display:flex;gap:6px;align-items:center;font-size:13px;color:#6E5F61">Start from
+        <sc-for list="{{starts}}" as="t" hint-placeholder-count="2"><button onClick="{{t.pick}}" style="{{t.style}}">{{t.label}}</button></sc-for>
+      </div>
+    </div>
+
+    <div class="ad-x" style="display:flex;gap:6px;overflow-x:auto;scrollbar-width:none;margin-top:16px;padding-bottom:2px">
+      <sc-for list="{{stepper}}" as="sp" hint-placeholder-count="6"><button onClick="{{sp.go}}" style="{{sp.style}}"><span style="{{sp.dot}}">{{sp.n}}</span>{{sp.label}}</button></sc-for>
+    </div>
+    <div style="height:4px;border-radius:2px;background:#EFE5DB;margin-top:10px"><div style="height:4px;border-radius:2px;background:#8E1330;transition:width .4s cubic-bezier(.2,.8,.2,1);width:{{progress}}"></div></div>
+
+    <div style="display:flex;flex-wrap:wrap;gap:0 16px;align-items:flex-start">
+    <div style="flex:3 1 460px;min-width:0">
+      <sc-if value="{{st0}}" hint-placeholder-val="{{ true }}"><div class="ad-slide">
+    <section class="ad-card" style="padding:20px;margin-top:14px">
+      <p style="font-family:'Playfair Display',serif;font-size:24px;margin:0">Photos</p>
+      <p style="margin:4px 0 0;font-size:13px;color:#6E5F61">The first photo is the main one. Use ◀ ▶ to change the order. Square or portrait photos look best; Crop fixes the rest.</p>
+      <div style="display:grid;grid-template-columns:repeat(auto-fill, minmax(110px, 1fr));gap:10px;margin-top:12px">
+        <sc-for list="{{photos}}" as="ph" hint-placeholder-count="3">
+          <div class="ad-in-anim"><div style="position:relative;aspect-ratio:4 / 5;border-radius:16px;background:{{ph.tint}}"><span style="{{ph.badge}}">{{ph.label}}</span></div>
+            <div style="display:flex;gap:4px;margin-top:6px"><button aria-label="Move left" onClick="{{ph.left}}" style="flex:1;height:40px;border-radius:10px;border:1px solid #E8DCD2;background:#FFFDF9;cursor:pointer">◀</button><button aria-label="Crop" style="flex:1;height:40px;border-radius:10px;border:1px solid #E8DCD2;background:#FFFDF9;font-family:inherit;font-size:12px;cursor:pointer">Crop</button><button aria-label="Move right" onClick="{{ph.right}}" style="flex:1;height:40px;border-radius:10px;border:1px solid #E8DCD2;background:#FFFDF9;cursor:pointer">▶</button><button aria-label="Remove photo" onClick="{{ph.del}}" style="flex:1;height:40px;border-radius:10px;border:1px solid #E8DCD2;background:#FFFDF9;cursor:pointer">×</button></div></div>
+        </sc-for>
+        <button style="aspect-ratio:4 / 5;border-radius:16px;border:1.5px dashed #C9A9A6;background:#FFFDF9;color:#8E1330;font-family:inherit;font-size:13px;cursor:pointer;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px"><span style="font-size:26px;line-height:1">+</span>Add photos</button>
+      </div>
+    </section>
+
+    <section class="ad-card" style="padding:20px;margin-top:14px">
+      <p style="font-family:'Playfair Display',serif;font-size:24px;margin:0">Name <i>&amp; description</i></p>
+      <label for="pn" style="display:block;font-size:12px;color:#6E5F61;margin:12px 0 4px">Name (Macedonian)</label><input id="pn" class="ad-in" value="Букет црвени рози" onInput="{{typeName}}">
+      <sc-if value="{{nameMissing}}" hint-placeholder-val="{{ false }}"><p class="ad-in-anim" style="margin:6px 0 0;font-size:13px;color:#8E1330">Give the product a name to continue.</p></sc-if>
+      <label for="pd" style="display:block;font-size:12px;color:#6E5F61;margin:12px 0 4px">Description</label><textarea id="pd" class="ad-in" style="height:90px;padding:10px 12px;resize:vertical">Рачно завиткан букет со свежи црвени рози.</textarea>
+      <div style="display:flex;flex-wrap:wrap;gap:6px;margin-top:10px">
+        <span style="min-height:32px;padding:0 12px;border-radius:999px;background:#F3E3DE;color:#8E1330;font-size:12px;display:flex;align-items:center">EN · Red rose bouquet ✓ edit</span>
+        <span style="min-height:32px;padding:0 12px;border-radius:999px;background:#F3E3DE;color:#8E1330;font-size:12px;display:flex;align-items:center">AL · Buqetë me trëndafila të kuq ✓ edit</span>
+      </div>
+      <p style="margin:6px 0 0;font-size:12px;color:#9C8E90">Translated automatically. Tap to correct a word.</p>
+      <label for="ptag" style="display:block;font-size:12px;color:#6E5F61;margin:12px 0 4px">Search words (optional, comma between)</label><input id="ptag" class="ad-in" placeholder="roses, red, love, valentine">
+    </section>
+
+      </div></sc-if>
+      <sc-if value="{{st1}}" hint-placeholder-val="{{ false }}"><div class="ad-slide">
+    <section class="ad-card" style="padding:20px;margin-top:14px">
+      <p style="font-family:'Playfair Display',serif;font-size:24px;margin:0">Category</p>
+      <p style="display:block;font-size:12px;color:#6E5F61;margin:12px 0 4px">What is it?</p>
+      <div style="display:flex;flex-wrap:wrap;gap:6px">
+        <sc-for list="{{types}}" as="c" hint-placeholder-count="5"><button onClick="{{c.pick}}" style="{{c.style}}">{{c.label}}</button></sc-for>
+        <button onClick="{{openNewType}}" style="height:42px;padding:0 14px;border-radius:12px;border:1px dashed #8E1330;background:transparent;color:#8E1330;font-family:inherit;font-size:14px;cursor:pointer">+ New category</button>
+      </div>
+      <sc-if value="{{newType}}" hint-placeholder-val="{{ false }}">
+        <div class="ad-in-anim" style="display:flex;flex-wrap:wrap;gap:8px;margin-top:10px;padding:12px;border-radius:14px;background:#FBF4EE">
+          <label for="nt" style="flex:1 1 100%;font-size:13px">Name of the new category, in Macedonian</label>
+          <input id="nt" class="ad-in" placeholder="e.g. Свеќи" onInput="{{typeNt}}" style="flex:1 1 200px;width:auto">
+          <button onClick="{{createType}}" style="height:44px;padding:0 16px;border-radius:12px;border:0;background:#8E1330;color:#F7F1EA;font-family:inherit;font-size:14px;cursor:pointer">Create</button>
+          <span style="flex:1 1 100%;font-size:12px;color:#6E5F61">It appears in the shop menu right away, translated to EN and AL.</span>
+        </div>
+      </sc-if>
+      <p style="display:block;font-size:12px;color:#6E5F61;margin:12px 0 4px">Occasions (pick any)</p>
+      <div style="display:flex;flex-wrap:wrap;gap:6px">
+        <sc-for list="{{occs}}" as="c" hint-placeholder-count="6"><button onClick="{{c.pick}}" style="{{c.style}}">{{c.label}}</button></sc-for>
+        <button onClick="{{addOcc}}" style="height:42px;padding:0 14px;border-radius:12px;border:1px dashed #8E1330;background:transparent;color:#8E1330;font-family:inherit;font-size:14px;cursor:pointer">+ New occasion</button>
+      </div>
+    </section>
+
+      </div></sc-if>
+      <sc-if value="{{st2}}" hint-placeholder-val="{{ false }}"><div class="ad-slide">
+    <section class="ad-card" style="padding:20px;margin-top:14px">
+      <p style="font-family:'Playfair Display',serif;font-size:24px;margin:0">Price <i>&amp; sizes</i></p>
+      <div style="display:flex;align-items:center;gap:12px;min-height:56px;margin-top:8px">
+        <span style="flex:1"><span style="display:block;font-size:15px;font-weight:600">Comes in different sizes</span><span style="font-size:12px;color:#6E5F61">Off = one price, no size buttons on the product page.</span></span>
+        <button onClick="{{toggleSizes}}" aria-label="Sizes on or off" style="{{sizesSw.track}}"><span style="{{sizesSw.knob}}"></span></button>
+      </div>
+      <sc-if value="{{noSizes}}" hint-placeholder-val="{{ false }}">
+        <div class="ad-in-anim"><label for="p0" style="display:block;font-size:12px;color:#6E5F61;margin:12px 0 4px">Price (ден)</label><input id="p0" class="ad-in" type="number" placeholder="[PRICE]" style="max-width:200px"></div>
+      </sc-if>
+      <sc-if value="{{hasSizes}}" hint-placeholder-val="{{ true }}">
+        <div class="ad-in-anim">
+          <sc-for list="{{sizes}}" as="z" hint-placeholder-count="3">
+            <div style="display:flex;gap:8px;align-items:center;margin-top:8px"><input aria-label="Size name" class="ad-in" value="{{z.name}}" style="flex:2"><input aria-label="Price" class="ad-in" type="number" placeholder="Price ден" style="flex:1"><input aria-label="Sale price for this size" class="ad-in" type="number" placeholder="Sale ден" style="flex:1"><button aria-label="Remove size" onClick="{{z.del}}" style="flex:none;width:44px;height:44px;border-radius:12px;border:1px solid #E8DCD2;background:transparent;color:#6E5F61;font-size:18px;cursor:pointer">×</button></div>
+          </sc-for>
+          <p style="margin:6px 0 0;font-size:12px;color:#6E5F61">Each price is the full price for that size. Fill “Sale” to put just that size on sale.</p>
+          <button onClick="{{addSize}}" style="margin-top:8px;height:40px;padding:0 12px;border-radius:12px;border:1px dashed #C9A9A6;background:transparent;color:#8E1330;font-family:inherit;font-size:13px;cursor:pointer">+ Add size</button>
+        </div>
+      </sc-if>
+
+      <div style="display:flex;align-items:center;gap:12px;min-height:56px;margin-top:14px;border-top:1px solid #F0E6DE;padding-top:8px">
+        <span style="flex:1"><span style="display:block;font-size:15px;font-weight:600">Customer chooses how many</span><span style="font-size:12px;color:#6E5F61">For things like “10 roses”. Price = amount × price per piece, plus a fixed fee.</span></span>
+        <button onClick="{{toggleCalc}}" aria-label="Quantity calculator on or off" style="{{calcSw.track}}"><span style="{{calcSw.knob}}"></span></button>
+      </div>
+      <sc-if value="{{calc}}" hint-placeholder-val="{{ false }}">
+        <div class="ad-in-anim" style="padding:12px;border-radius:14px;background:#FBF4EE">
+          <div style="display:grid;grid-template-columns:repeat(auto-fit, minmax(120px, 1fr));gap:10px">
+            <div><label for="cu1" style="display:block;font-size:12px;color:#6E5F61;margin:12px 0 4px">Price per piece (ден)</label><input id="cu1" class="ad-in" type="number" value="60"></div>
+            <div><label for="cu2" style="display:block;font-size:12px;color:#6E5F61;margin:12px 0 4px">Piece is called</label><input id="cu2" class="ad-in" value="rose"></div>
+            <div><label for="cu3" style="display:block;font-size:12px;color:#6E5F61;margin:12px 0 4px">Fixed fee (ден)</label><input id="cu3" class="ad-in" type="number" value="150"></div>
+          </div>
+          <p style="margin:10px 0 0;font-size:13px">Example: 10 roses × 60 + 150 wrapping = <b style="color:#8E1330">750 ден</b></p>
+        </div>
+      </sc-if>
+      <div style="display:flex;align-items:center;gap:12px;min-height:56px;margin-top:14px;border-top:1px solid #F0E6DE;padding-top:8px">
+        <span style="flex:1"><span style="display:block;font-size:15px;font-weight:600">Put this product on sale</span><span style="font-size:12px;color:#6E5F61">Only this product. Shop-wide sales are in Storefront.</span></span>
+        <button onClick="{{toggleSale}}" aria-label="Sale on or off" style="{{saleSw.track}}"><span style="{{saleSw.knob}}"></span></button>
+      </div>
+      <sc-if value="{{sale}}" hint-placeholder-val="{{ false }}">
+        <div class="ad-in-anim" style="padding:12px;border-radius:14px;background:#FBF4EE">
+          <div style="display:flex;gap:4px;background:#F3E9E1;border-radius:12px;padding:4px;max-width:300px"><sc-for list="{{saleKinds}}" as="k" hint-placeholder-count="2"><button onClick="{{k.pick}}" style="{{k.style}}">{{k.label}}</button></sc-for></div>
+          <div style="display:grid;grid-template-columns:repeat(auto-fit, minmax(140px, 1fr));gap:10px">
+            <div><label for="sv" style="display:block;font-size:12px;color:#6E5F61;margin:12px 0 4px">{{saleLabel}}</label><input id="sv" class="ad-in" type="number" placeholder="{{salePh}}"></div>
+            <div><label for="se" style="display:block;font-size:12px;color:#6E5F61;margin:12px 0 4px">Ends (optional)</label><input id="se" class="ad-in" type="date"></div>
+          </div>
+          <p style="margin:10px 0 0;font-size:13px">Customers see: <s style="color:#9C8E90">[PRICE] ден</s> <b style="color:#8E1330">[SALE PRICE] ден</b></p>
+        </div>
+      </sc-if>
+    </section>
+
+      </div></sc-if>
+      <sc-if value="{{st3}}" hint-placeholder-val="{{ false }}"><div class="ad-slide">
+    <section class="ad-card" style="padding:20px;margin-top:14px">
+      <p style="font-family:'Playfair Display',serif;font-size:24px;margin:0">Colour <i>choices</i></p>
+      <p style="margin:4px 0 0;font-size:13px;color:#6E5F61">Each group is one question for the customer, like “Ribbon colour”. Tap a colour to mark it sold out, × to remove it.</p>
+      <sc-for list="{{groups}}" as="g" hint-placeholder-count="2">
+        <div style="margin-top:14px;padding:14px;border-radius:16px;border:1px solid #E8DCD2">
+          <div style="display:flex;gap:8px;align-items:center"><input aria-label="Group name" class="ad-in" value="{{g.name}}" style="flex:1;font-weight:600"><button onClick="{{g.del}}" style="flex:none;height:44px;padding:0 12px;border-radius:12px;border:1px solid #E8DCD2;background:transparent;color:#6E5F61;font-family:inherit;font-size:13px;cursor:pointer">Remove group</button></div>
+          <div style="display:flex;flex-wrap:wrap;gap:8px;margin-top:10px">
+            <sc-for list="{{g.cols}}" as="c" hint-placeholder-count="3">
+              <span class="ad-in-anim" style="{{c.chip}}"><button onClick="{{c.out}}" style="display:flex;align-items:center;gap:8px;border:0;background:transparent;padding:0;font-family:inherit;font-size:13px;color:inherit;cursor:pointer"><span style="width:22px;height:22px;border-radius:11px;background:{{c.hex}};border:1px solid rgba(0,0,0,.12)"></span><span style="{{c.ts}}">{{c.name}}</span></button><button aria-label="Remove colour" onClick="{{c.del}}" style="width:28px;height:28px;border:0;background:transparent;color:#9C8E90;font-size:16px;cursor:pointer">×</button></span>
+            </sc-for>
+            <button onClick="{{g.open}}" style="height:40px;padding:0 12px;border-radius:999px;border:1px dashed #8E1330;background:transparent;color:#8E1330;font-family:inherit;font-size:13px;cursor:pointer">+ Add colour</button>
+          </div>
+          <sc-if value="{{g.picking}}" hint-placeholder-val="{{ false }}">
+            <div class="ad-in-anim" style="margin-top:12px;padding:14px;border-radius:14px;background:#FBF4EE">
+              <p style="margin:0 0 8px;font-size:13px;font-weight:600">Your colour gallery</p>
+              <div style="display:flex;flex-wrap:wrap;gap:10px">
+                <sc-for list="{{gallery}}" as="gc" hint-placeholder-count="8">
+                  <button onClick="{{gc.add}}" style="width:64px;display:flex;flex-direction:column;align-items:center;gap:4px;border:0;background:transparent;font-family:inherit;font-size:12px;color:#2B1E21;cursor:pointer;opacity:{{gc.op}}"><span style="width:40px;height:40px;border-radius:20px;background:{{gc.hex}};border:1px solid rgba(0,0,0,.12);box-shadow:{{gc.ring}}"></span>{{gc.name}}</button>
+                </sc-for>
+              </div>
+              <p style="margin:14px 0 6px;font-size:13px;font-weight:600">Not in the gallery? Add a new colour</p>
+              <div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center">
+                <input aria-label="Pick colour" type="color" value="{{newHex}}" onInput="{{typeHex}}" style="width:52px;height:44px;border:1px solid #D6C6BC;border-radius:12px;background:#FFFDF9;padding:3px;cursor:pointer">
+                <input aria-label="Colour name" class="ad-in" placeholder="Colour name, e.g. Wine red" onInput="{{typeCn}}" style="flex:1 1 180px;width:auto">
+                <button onClick="{{saveColour}}" style="height:44px;padding:0 14px;border-radius:12px;border:0;background:#8E1330;color:#F7F1EA;font-family:inherit;font-size:13px;cursor:pointer">Add &amp; save to gallery</button>
+              </div>
+              <button onClick="{{closePicker}}" style="margin-top:10px;height:40px;padding:0 12px;border-radius:12px;border:1px solid #D6C6BC;background:transparent;font-family:inherit;font-size:13px;cursor:pointer">Done</button>
+            </div>
+          </sc-if>
+        </div>
+      </sc-for>
+      <div style="display:flex;flex-wrap:wrap;gap:6px;margin-top:12px;align-items:center"><span style="font-size:13px;color:#6E5F61">Add a group:</span>
+        <sc-for list="{{groupIdeas}}" as="gi" hint-placeholder-count="4"><button onClick="{{gi.add}}" style="height:40px;padding:0 12px;border-radius:999px;border:1px solid #E8DCD2;background:#FFFDF9;font-family:inherit;font-size:13px;cursor:pointer">+ {{gi.name}}</button></sc-for>
+      </div>
+      <sc-if value="{{toast}}" hint-placeholder-val="{{ false }}"><div class="ad-in-anim" style="margin-top:12px;padding:10px 14px;border-radius:12px;background:#8E1330;color:#F7F1EA;font-size:13px">✓ {{toastText}}</div></sc-if>
+    </section>
+
+      </div></sc-if>
+      <sc-if value="{{st4}}" hint-placeholder-val="{{ false }}"><div class="ad-slide">
+    <section class="ad-card" style="padding:20px;margin-top:14px">
+      <p style="font-family:'Playfair Display',serif;font-size:24px;margin:0">Personalisation</p>
+      <p style="margin:4px 0 0;font-size:13px;color:#6E5F61">Price follows Storefront: free until 14 Feb, then 100 ден.</p>
+      <p style="display:block;font-size:12px;color:#6E5F61;margin:12px 0 4px">Lettering</p>
+      <div style="display:flex;flex-wrap:wrap;gap:6px"><sc-for list="{{letters}}" as="l" hint-placeholder-count="3"><button onClick="{{l.pick}}" style="{{l.style}}">{{l.label}}</button></sc-for></div>
+      <div style="display:flex;align-items:center;gap:12px;min-height:56px;margin-top:8px">
+        <span style="flex:1;font-size:15px">Offer a handwritten card</span>
+        <button onClick="{{toggleCard}}" aria-label="Card on or off" style="{{cardSw.track}}"><span style="{{cardSw.knob}}"></span></button>
+      </div>
+      <div style="display:flex;align-items:center;gap:12px;min-height:56px">
+        <span style="flex:1"><span style="display:block;font-size:15px">Let the customer describe what they want</span><span style="font-size:12px;color:#6E5F61">A text box, e.g. “Barcelona design, blue card”. You see it on the order.</span></span>
+        <button onClick="{{toggleDescr}}" aria-label="Description box on or off" style="{{descrSw.track}}"><span style="{{descrSw.knob}}"></span></button>
+      </div>
+    </section>
+
+    <section class="ad-card" style="padding:20px;margin-top:14px">
+      <p style="font-family:'Playfair Display',serif;font-size:24px;margin:0">Extras <i>to offer</i></p>
+      <p style="margin:4px 0 0;font-size:13px;color:#6E5F61">Shown under “Add a little extra” and in the bag. Write the name in Macedonian; it is translated for you.</p>
+      <sc-for list="{{extras}}" as="x" hint-placeholder-count="3">
+        <div class="ad-in-anim" style="display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding:10px 0;border-bottom:1px solid #F0E6DE">
+          <input aria-label="Extra name" class="ad-in" value="{{x.name}}" style="flex:2 1 160px;width:auto"><input aria-label="Extra price" class="ad-in" type="number" value="{{x.price}}" style="flex:1 1 90px;width:auto">
+          <button onClick="{{x.del}}" aria-label="Remove extra" style="width:44px;height:44px;border-radius:12px;border:1px solid #E8DCD2;background:transparent;cursor:pointer">×</button>
+          <button onClick="{{x.ask}}" style="flex:1 1 100%;display:flex;align-items:center;gap:8px;border:0;background:transparent;padding:0;font-family:inherit;font-size:13px;color:#4E4042;cursor:pointer;text-align:left"><span style="{{x.box}}">{{x.mark}}</span>Ask the customer what to write on it (e.g. a name)</button>
+        </div>
+      </sc-for>
+      <button onClick="{{addExtra}}" style="margin-top:10px;height:40px;padding:0 12px;border-radius:12px;border:1px dashed #C9A9A6;background:transparent;color:#8E1330;font-family:inherit;font-size:13px;cursor:pointer">+ Add extra</button>
+    </section>
+      </div></sc-if>
+      <sc-if value="{{st5}}" hint-placeholder-val="{{ false }}"><div class="ad-slide">
+    <section class="ad-card" style="padding:20px;margin-top:14px">
+      <p style="font-family:'Playfair Display',serif;font-size:24px;margin:0">Check <i>&amp; publish</i></p>
+      <p style="margin:4px 0 0;font-size:13px;color:#6E5F61">Tap Edit next to anything to go back and change it.</p>
+      <sc-for list="{{summary}}" as="r" hint-placeholder-count="5">
+        <div style="display:flex;align-items:center;gap:12px;min-height:56px;border-bottom:1px solid #F0E6DE"><span style="flex:1;min-width:0"><span style="display:block;font-size:12px;color:#6E5F61">{{r.k}}</span><span style="display:block;font-size:14px;font-weight:600">{{r.v}}</span></span><button onClick="{{r.go}}" style="height:40px;padding:0 12px;border-radius:10px;border:1px solid #E8DCD2;background:transparent;font-family:inherit;font-size:12px;cursor:pointer">Edit</button></div>
+      </sc-for>
+    </section>
+    <section class="ad-card" style="padding:20px;margin-top:14px">
+      <p style="font-family:'Playfair Display',serif;font-size:24px;margin:0">Where it <i>shows</i></p>
+        <sc-for list="{{flags}}" as="f" hint-placeholder-count="4">
+          <div style="display:flex;align-items:center;gap:12px;min-height:54px;border-bottom:1px solid #F0E6DE"><span style="flex:1"><span style="display:block;font-size:14px;font-weight:600">{{f.label}}</span><span style="font-size:12px;color:#6E5F61">{{f.sub}}</span></span><button onClick="{{f.pick}}" aria-label="{{f.label}}" style="{{f.track}}"><span style="{{f.knob}}"></span></button></div>
+        </sc-for>      <div style="display:flex;flex-wrap:wrap;gap:8px;margin-top:16px">
+        <button class="ad-btn" onClick="{{publish}}" style="flex:2 1 200px;height:54px;border-radius:14px;border:0;background:#8E1330;color:#F7F1EA;font-family:inherit;font-size:16px;font-weight:600;cursor:pointer">{{pubLabel}}</button>
+        <button style="flex:1 1 140px;height:54px;border-radius:14px;border:1px solid #D6C6BC;background:transparent;font-family:inherit;font-size:14px;cursor:pointer">Save as draft</button>
+      </div>
+
+    </section>
+      </div></sc-if>
+      <sc-if value="{{showNav}}" hint-placeholder-val="{{ true }}">
+        <div style="position:sticky;bottom:0;z-index:5;display:flex;gap:8px;margin-top:14px;padding:12px 0;background:linear-gradient(rgba(247,241,234,0),#F7F1EA 30%)">
+          <button onClick="{{back}}" style="{{backStyle}}">Back</button>
+          <button class="ad-btn" onClick="{{next}}" style="flex:2;height:52px;border-radius:14px;border:0;background:#8E1330;color:#F7F1EA;font-family:inherit;font-size:15px;font-weight:600;cursor:pointer">{{nextLabel}}</button>
+        </div>
+      </sc-if>
+    </div>
+
+    <aside class="ad-hide-s" style="flex:1 1 260px;min-width:0;position:sticky;top:16px">
+      <section class="ad-card" style="padding:20px;margin-top:14px">
+        <p style="margin:0 0 10px;font-size:12px;letter-spacing:.12em;text-transform:uppercase;color:#8E1330">Live preview</p>
+        <div style="aspect-ratio:4 / 5;border-radius:18px;background:#D9C3B8;position:relative"><sc-if value="{{sale}}" hint-placeholder-val="{{ false }}"><span style="position:absolute;left:10px;top:10px;font-size:12px;padding:4px 9px;border-radius:999px;background:#8E1330;color:#F7F1EA">Sale</span></sc-if></div>
+        <p style="margin:10px 0 0;font-family:'Playfair Display',serif;font-size:20px">{{previewName}}</p>
+        <p style="margin:2px 0 0;font-size:14px;color:#6E5F61">{{previewPrice}}</p>
+        <div style="display:flex;flex-wrap:wrap;gap:4px;margin-top:8px"><sc-for list="{{previewDots}}" as="pd" hint-placeholder-count="3"><span style="width:18px;height:18px;border-radius:9px;background:{{pd.hex}};border:1px solid rgba(0,0,0,.12)"></span></sc-for></div>
+        <a href="Main.dc.html" style="display:block;margin-top:12px;font-size:13px">Open full product page →</a>
+      </section>
+    </aside>
+    </div>
+    <sc-if value="{{pubDone}}" hint-placeholder-val="{{ false }}">
+      <div class="pb-scrim" style="position:fixed;inset:0;z-index:80;background:rgba(43,30,33,.5);display:flex;align-items:center;justify-content:center;padding:18px">
+        <div class="pb-card" role="dialog" aria-label="Product published" style="position:relative;width:100%;max-width:420px;background:#F7F1EA;border-radius:28px;padding:26px 22px 20px;text-align:center;overflow:hidden">
+          <sc-for list="{{confetti}}" as="c" hint-placeholder-count="14"><span class="pb-conf" style="position:absolute;top:-10px;left:{{c.x}};width:8px;height:12px;border-radius:2px;background:{{c.col}};animation-delay:{{c.d}};--r:{{c.r}}"></span></sc-for>
+          <div class="pb-check" style="width:72px;height:72px;margin:0 auto;border-radius:36px;background:#8E1330;display:flex;align-items:center;justify-content:center"><svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="#F7F1EA" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path class="pb-tick" d="M5 12.5l4.5 4.5L19 7"/></svg></div>
+          <p style="margin:16px 0 0;font-family:'Playfair Display',serif;font-size:32px;line-height:1.1">It's <i>live</i>!</p>
+          <p style="margin:6px 0 0;font-size:14px;color:#6E5F61">Customers can see and order it now, in Macedonian, English and Albanian.</p>
+          <div style="display:flex;gap:12px;align-items:center;margin:18px 0 0;padding:10px;border-radius:18px;background:#FFFDF9;border:1px solid #E8DCD2;text-align:left">
+            <span style="width:56px;height:68px;border-radius:12px;background:#D9C3B8;flex:none"></span>
+            <span style="flex:1;min-width:0"><span style="display:block;font-family:'Playfair Display',serif;font-size:18px">{{previewName}}</span><span style="display:block;font-size:13px;color:#6E5F61">{{previewPrice}} · {{pubCat}}</span><span style="display:inline-block;margin-top:4px;font-size:12px;padding:3px 9px;border-radius:999px;background:#F3E3DE;color:#8E1330">Live in the shop</span></span>
+          </div>
+          <a href="Main.dc.html" style="margin-top:16px;height:52px;border-radius:14px;background:#8E1330;color:#F7F1EA;text-decoration:none;display:flex;align-items:center;justify-content:center;gap:8px;font-size:15px;font-weight:600">See it in the shop →</a>
+          <div style="display:flex;gap:8px;margin-top:8px">
+            <button onClick="{{again}}" style="flex:1;height:46px;border-radius:12px;border:1px solid #D6C6BC;background:transparent;font-family:inherit;font-size:14px;color:#2B1E21;cursor:pointer">Add another</button>
+            <a href="AdminProductsDeskPhone.dc.html" style="flex:1;height:46px;border-radius:12px;border:1px solid #D6C6BC;display:flex;align-items:center;justify-content:center;font-size:14px;color:#2B1E21;text-decoration:none">All products</a>
+          </div>
+        </div>
+      </div>
+    </sc-if>
+  </main>
+  <nav class="ad-tabs" aria-label="Sections">
+    <a href="AdminDashPhone.dc.html" style="position:relative;flex:1;min-width:0;min-height:48px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;border-radius:12px;text-decoration:none;font-size:12px;color:#6E5F61;"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12l9-8 9 8M5 10v10h14V10"/></svg>Home</a>
+    <a href="AdminOrdersDeskPhone.dc.html" style="position:relative;flex:1;min-width:0;min-height:48px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;border-radius:12px;text-decoration:none;font-size:12px;color:#6E5F61;"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 6h16l-1.5 12h-13zM9 6V4h6v2"/></svg>Orders<span style="position:absolute;top:2px;right:calc(50% - 16px);width:8px;height:8px;border-radius:4px;background:#8E1330"></span></a>
+    <a href="AdminProductsDeskPhone.dc.html" style="position:relative;flex:1;min-width:0;min-height:48px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;border-radius:12px;text-decoration:none;font-size:12px;color:#8E1330;background:#F3E3DE;"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7l8-4 8 4-8 4zM4 7v10l8 4 8-4V7"/></svg>Products</a>
+    <a href="AdminStorefrontPhone.dc.html" style="position:relative;flex:1;min-width:0;min-height:48px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;border-radius:12px;text-decoration:none;font-size:12px;color:#6E5F61;"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 9l2-5h14l2 5M4 9v11h16V9M9 20v-6h6v6"/></svg>Shop</a>
+    <a href="AdminPeoplePhone.dc.html" style="position:relative;flex:1;min-width:0;min-height:48px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;border-radius:12px;text-decoration:none;font-size:12px;color:#6E5F61;"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM2 21c0-4 3-6 6-6s6 2 6 6M17 11l1.5 3 3.5.5-2.5 2.5.5 3.5-3-1.5"/></svg>People</a>
+    <a href="AdminSettingsPhone.dc.html" style="position:relative;flex:1;min-width:0;min-height:48px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;border-radius:12px;text-decoration:none;font-size:12px;color:#6E5F61;"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6zM19 12l2-1-1-3-2 .5-1.5-1.5.5-2-3-1-1 2h-2l-1-2-3 1 .5 2L7 7.5 5 7 4 10l2 1v2l-2 1 1 3 2-.5 1.5 1.5-.5 2 3 1 1-2h2l1 2 3-1-.5-2 1.5-1.5 2 .5 1-3-2-1z"/></svg>Settings</a>
+  </nav>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+  constructor(p){ super(p); this.state = { start:0, types:['Bouquets','Balloons','Gift boxes','Weddings','Events'], type:0, newType:false, nt:'',
+    occs:["Valentine's",'Birthdays','Anniversary','New baby','Graduation','Just because'], occ:{0:true,2:true},
+    sizes:true, sizeList:['Small','Medium','Large'], sale:false, saleKind:0,
+    gallery:[['Burgundy','#8E1330'],['Blush','#F3D5D0'],['Gold','#C9A36A'],['Pearl white','#FBF7F1'],['Kraft','#C8A27C'],['Black','#2B1E21'],['Red','#C21E35'],['Lilac','#CDB8DA']],
+    groups:[{name:'Ribbon colour', cols:[0,2,1], out:{2:true}},{name:'Wrapping paper', cols:[3,4,5], out:{}}], picking:-1, newHex:'#7A2E4B', cn:'',
+    letter:0, card:true, descr:false, calc:false, step:0, name:'Букет црвени рози', tried:false, photos:[0,1,2], xs:[['Хелиум балон',150,true],['Чоколади',200,false],['Плишано мече',350,false]], flags:[true,false,true,false,false], pub:false, toast:'' }; }
+  setTimer(t){ clearTimeout(this._t); this._t = setTimeout(()=>this.setState({toast:''}), 2600); }
+  renderVals() {
+    const s = this.state;
+    const chip = (on) => 'min-height:42px;padding:0 14px;border-radius:12px;font-family:inherit;font-size:14px;cursor:pointer;transition:all .2s;' + (on ? 'background:#8E1330;color:#F7F1EA;border:1px solid #8E1330' : 'background:#FFFDF9;color:#2B1E21;border:1px solid #E8DCD2');
+    const sw = (on) => ({ track:'flex:none;width:50px;height:30px;border-radius:15px;border:0;position:relative;cursor:pointer;transition:background .25s;background:' + (on ? '#8E1330' : '#E3D6CC'), knob:'position:absolute;top:4px;width:22px;height:22px;border-radius:11px;background:#FFFDF9;box-shadow:0 1px 3px rgba(0,0,0,.15);transition:left .25s cubic-bezier(.3,1.4,.5,1);left:' + (on ? '24px' : '4px') });
+    const setGroups = (fn) => { const g = s.groups.map(x=>({ ...x, cols:[...x.cols], out:{ ...x.out } })); fn(g); this.setState({groups:g}); };
+    const tints = ['#D9C3B8','#E6D6CC','#CFB5AA'];
+    return {
+      starts: ['Blank','Copy a product'].map((l,i)=>({ label:l, pick:()=>this.setState({start:i}), style:'height:40px;padding:0 12px;border-radius:999px;font-family:inherit;font-size:13px;cursor:pointer;' + (s.start===i ? 'background:#F3E3DE;color:#8E1330;border:1px solid #C9A9A6' : 'background:transparent;color:#4E4042;border:1px solid #E8DCD2') })),
+      photos: s.photos.map((pi,i)=>({ label: i===0 ? 'Main photo' : 'Photo ' + (i+1), tint:tints[pi % 3], badge:'position:absolute;left:8px;bottom:8px;font-size:12px;padding:3px 8px;border-radius:999px;' + (i===0 ? 'background:#8E1330;color:#F7F1EA' : 'background:rgba(255,253,249,.92);color:#2B1E21'),
+        left:()=>{ if(!i) return; const a=[...s.photos]; [a[i-1],a[i]]=[a[i],a[i-1]]; this.setState({photos:a}); },
+        right:()=>{ if(i===s.photos.length-1) return; const a=[...s.photos]; [a[i+1],a[i]]=[a[i],a[i+1]]; this.setState({photos:a}); },
+        del:()=>this.setState({photos: s.photos.filter((_,j)=>j!==i)}) })),
+      typeName: (e) => this.setState({name: e && e.target ? e.target.value : s.name}),
+      nameMissing: s.tried && !(s.name||'').trim(),
+      types: s.types.map((l,i)=>({ label:l, pick:()=>this.setState({type:i}), style:chip(s.type===i) })),
+      newType: s.newType, openNewType: () => this.setState({newType:true}),
+      typeNt: (e) => this.setState({nt: e && e.target ? e.target.value : ''}),
+      createType: () => { const n = (s.nt || '').trim() || 'Candles'; const t = [...s.types, n]; this.setState({types:t, type:t.length-1, newType:false, nt:'', toast:'Category “' + n + '” created and translated'}); this.setTimer(); },
+      occs: s.occs.map((l,i)=>({ label:l, pick:()=>this.setState({occ:{ ...s.occ, [i]: !s.occ[i] }}), style:chip(!!s.occ[i]) })),
+      addOcc: () => { const o=[...s.occs,'Mother’s Day']; this.setState({occs:o, occ:{ ...s.occ, [o.length-1]:true }}); },
+      toggleSizes: () => this.setState({sizes: !s.sizes}), sizesSw: sw(s.sizes), hasSizes: s.sizes, noSizes: !s.sizes,
+      sizes: s.sizeList.map((n,i)=>({ name:n, del:()=>this.setState({sizeList: s.sizeList.filter((_,j)=>j!==i)}) })),
+      addSize: () => this.setState({sizeList:[...s.sizeList,'Extra large']}),
+      toggleSale: () => this.setState({sale: !s.sale}), saleSw: sw(s.sale), sale: s.sale,
+      saleKinds: ['% off','New price'].map((l,i)=>({ label:l, pick:()=>this.setState({saleKind:i}), style:'flex:1;height:40px;border:0;border-radius:9px;font-family:inherit;font-size:13px;cursor:pointer;' + (s.saleKind===i ? 'background:#FFFDF9;color:#8E1330;box-shadow:0 1px 3px rgba(0,0,0,.08)' : 'background:transparent;color:#6E5F61') })),
+      saleLabel: s.saleKind===0 ? 'Discount %' : 'Sale price (ден)', salePh: s.saleKind===0 ? '15' : '[PRICE]',
+      groups: s.groups.map((g,gi)=>({ name:g.name, picking: s.picking===gi,
+        open: () => this.setState({picking: s.picking===gi ? -1 : gi}),
+        del: () => this.setState({groups: s.groups.filter((_,j)=>j!==gi), picking:-1}),
+        cols: g.cols.map((ci)=>{ const out = !!g.out[ci]; const [name,hex] = s.gallery[ci]; return { name: out ? name + ' · sold out' : name, hex,
+          chip:'display:flex;align-items:center;gap:2px;min-height:40px;padding:0 4px 0 10px;border-radius:999px;' + (out ? 'background:transparent;border:1px dashed #C9A9A6;color:#9C8E90' : 'background:#FFFDF9;border:1px solid #D6C6BC;color:#2B1E21'),
+          ts: out ? 'text-decoration:line-through' : '',
+          out: () => setGroups(x=>{ x[gi].out[ci] = !out; }), del: () => setGroups(x=>{ x[gi].cols = x[gi].cols.filter(c=>c!==ci); }) }; }) })),
+      gallery: s.gallery.map(([name,hex],ci)=>{ const g = s.groups[s.picking]; const has = g && g.cols.includes(ci); return { name, hex, op: has ? .4 : 1, ring: has ? '0 0 0 2px #F7F1EA, 0 0 0 3.5px #8E1330' : 'none',
+        add: () => { if (!g || has) return; setGroups(x=>{ x[s.picking].cols.push(ci); }); } }; }),
+      newHex: s.newHex, typeHex: (e) => this.setState({newHex: e && e.target ? e.target.value : s.newHex}), typeCn: (e) => this.setState({cn: e && e.target ? e.target.value : ''}),
+      saveColour: () => { const n = (s.cn || '').trim() || 'Wine red'; const gal = [...s.gallery, [n, s.newHex]]; const ci = gal.length-1; const g = s.groups.map(x=>({ ...x, cols:[...x.cols], out:{ ...x.out } })); if (g[s.picking]) g[s.picking].cols.push(ci); this.setState({gallery:gal, groups:g, cn:'', toast:'“' + n + '” added and saved to your colour gallery'}); this.setTimer(); },
+      closePicker: () => this.setState({picking:-1}),
+      groupIdeas: ['Balloon colours','Box colour','Flower colour','Custom group'].map(n=>({ name:n, add:()=>{ const g=[...s.groups, {name:n==='Custom group' ? 'New group' : n, cols:[], out:{}}]; this.setState({groups:g, picking:g.length-1}); } })),
+      toast: !!s.toast, toastText: s.toast,
+      letters: ['On the ribbon','On the balloon','No lettering'].map((l,i)=>({ label:l, pick:()=>this.setState({letter:i}), style:chip(s.letter===i) })),
+      toggleCard: () => this.setState({card: !s.card}), cardSw: sw(s.card),
+      extras: s.xs.map(([name,price,ask],i)=>({ name, price, mark: ask ? '✓' : '', box:'flex:none;width:22px;height:22px;border-radius:7px;display:flex;align-items:center;justify-content:center;font-size:13px;color:#F7F1EA;' + (ask ? 'background:#8E1330;border:1px solid #8E1330' : 'background:#FFFDF9;border:1.5px solid #C9A9A6'),
+        ask:()=>{ const x=s.xs.map(r=>[...r]); x[i][2]=!x[i][2]; this.setState({xs:x}); }, del:()=>this.setState({xs: s.xs.filter((_,j)=>j!==i)}) })),
+      addExtra: () => this.setState({xs:[...s.xs, ['Ново',0,false]]}),
+      toggleDescr: () => this.setState({descr: !s.descr}), descrSw: sw(s.descr),
+      toggleCalc: () => this.setState({calc: !s.calc}), calcSw: sw(s.calc), calc: s.calc,
+      flags: [['Visible in the shop','Off = hidden, only you can see it'],['Sold out','Customers can ask to be told when it is back'],['Top pick','In “Top picks” on the home page'],['Trending','In “Trending now”'],['Most ordered','Can be chosen as the big hero product']].map(([label,sub],i)=>({ label, sub, ...sw(s.flags[i]), pick:()=>{ const f=[...s.flags]; f[i]=!f[i]; this.setState({flags:f}); } })),
+      publish: () => this.setState({pub:true}), pubLabel: s.pub ? 'Published ✓' : 'Publish', pubDone: s.pub,
+      again: () => this.setState({pub:false, step:0, name:'', tried:false}),
+      pubCat: s.types[s.type],
+      confetti: Array.from({length:14},(_,i)=>({ x: (6+i*6.6)+'%', col: ['#8E1330','#C9A36A','#F3D5D0','#B8925A'][i%4], d: (i*45)+'ms', r: ((i%2?1:-1)*(200+i*25))+'deg' })),
+      ...(()=>{ const N=['Photos & name','Category','Price & sizes','Colours','Personal touches','Check & publish'];
+        const go=(i)=>{ if (i>0 && !(s.name||'').trim()) { this.setState({tried:true, step:0}); return; } this.setState({step:i}); };
+        const o = { stepper: N.map((l,i)=>({ n: i<s.step ? '✓' : i+1, label:l, go:()=>go(i),
+            style:'flex:none;display:flex;align-items:center;gap:8px;height:44px;padding:0 14px 0 6px;border-radius:999px;font-family:inherit;font-size:13px;cursor:pointer;transition:all .2s;' + (i===s.step ? 'background:#8E1330;color:#F7F1EA;border:1px solid #8E1330' : 'background:#FFFDF9;color:' + (i<s.step ? '#8E1330' : '#6E5F61') + ';border:1px solid #E8DCD2'),
+            dot:'width:30px;height:30px;border-radius:15px;display:flex;align-items:center;justify-content:center;font-size:12px;' + (i===s.step ? 'background:#F7F1EA;color:#8E1330' : i<s.step ? 'background:#F3E3DE;color:#8E1330' : 'background:#F3E9E1;color:#6E5F61') })),
+          progress: Math.round((s.step+1)/N.length*100) + '%', showNav: s.step < N.length-1,
+          back: () => this.setState({step: Math.max(0, s.step-1)}), backStyle: 'flex:1;height:52px;border-radius:14px;border:1px solid #D6C6BC;background:#FFFDF9;font-family:inherit;font-size:15px;cursor:pointer;' + (s.step===0 ? 'visibility:hidden' : ''),
+          next: () => go(s.step+1), nextLabel: 'Next: ' + (N[s.step+1] || ''),
+          previewName: (s.name||'').trim() || 'Product name', previewPrice: s.sizes ? 'from [PRICE] ден' : '[PRICE] ден',
+          previewDots: (s.groups[0] ? s.groups[0].cols : []).map(ci=>({ hex: s.gallery[ci][1] })),
+          summary: [['Name', (s.name||'').trim() || '—',0],['Category', s.types[s.type],1],['Sizes', s.sizes ? s.sizeList.join(', ') : 'One price',2],['Colours', s.groups.map(g=>g.name + ' (' + g.cols.length + ')').join(' · ') || 'None',3],['Personal touches', ['Ribbon lettering','Balloon lettering','No lettering'][s.letter] + (s.card ? ' · card' : '') + ' · ' + s.xs.length + ' extras',4]].map(([k,v,st])=>({ k, v, go:()=>this.setState({step:st}) })) };
+        for (let i=0;i<6;i++) o['st'+i] = s.step===i; return o; })()
+    };
+  }
+}
+</script>
+</body>
+</html>

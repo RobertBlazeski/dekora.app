@@ -1,19 +1,17 @@
 @if (notifications.toastQueue().length > 0) {
-  <div class="toast-stack">
-    @for (order of notifications.toastQueue(); track order.id; let i = $index) {
-      <button
-        type="button"
-        class="toast-card"
-        [style.--stack-index]="i"
-        (click)="open(order.id)"
-      >
-        <span class="toast-icon">🎉</span>
-        <span class="toast-body">
-          <strong>New order {{ order.orderNumber }}</strong>
-          <span>{{ order.customerName }} · {{ order.subtotal }} ден</span>
+  <div class="toast-stack" aria-live="polite">
+    @for (order of notifications.toastQueue().slice(0, 3); track order.id; let i = $index) {
+      <div class="ot ad-in-anim" [style.animation-delay]="i * 80 + 'ms'" role="button" tabindex="0" (click)="open(order.id)" (keydown.enter)="open(order.id)">
+        <span class="dot ad-pulse"></span>
+        <span class="body">
+          <b>New order {{ order.orderNumber }}</b> · {{ order.customerName }} · {{ order.total }} ден
+          <small>Tap to open</small>
         </span>
-        <button type="button" class="toast-dismiss" (click)="dismiss($event, order.id)" aria-label="Dismiss">✕</button>
-      </button>
+        <button type="button" class="x" (click)="dismiss($event, order.id)" aria-label="Dismiss">×</button>
+      </div>
+    }
+    @if (notifications.toastQueue().length > 3) {
+      <p class="more">+{{ notifications.toastQueue().length - 3 }} more new orders</p>
     }
   </div>
 }

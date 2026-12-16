@@ -14,6 +14,7 @@ export const serverRoutes: ServerRoute[] = [
   { path: ':lang/terms', renderMode: RenderMode.Server },
   { path: ':lang/privacy', renderMode: RenderMode.Server },
   { path: ':lang/refund-policy', renderMode: RenderMode.Server },
+  { path: ':lang/track', renderMode: RenderMode.Server },
 
   // Client-only state (cart contents, auth session) or forms with no SEO value — no benefit
   // to rendering these on the server, so ship them as a plain client-rendered SPA route.
@@ -25,6 +26,7 @@ export const serverRoutes: ServerRoute[] = [
   { path: ':lang/reset-password', renderMode: RenderMode.Client },
   { path: ':lang/profile', renderMode: RenderMode.Client },
   { path: ':lang/wishlist', renderMode: RenderMode.Client },
+  { path: ':lang/order-confirmed', renderMode: RenderMode.Client },
 
   { path: '**', renderMode: RenderMode.Server },
 ];

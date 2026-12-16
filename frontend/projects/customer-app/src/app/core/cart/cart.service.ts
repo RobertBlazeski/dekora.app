@@ -4,6 +4,14 @@ import { CartItem } from './cart.model';
 
 const STORAGE_KEY = 'dekora.cart';
 
+// crypto.randomUUID only exists on secure pages (https / localhost). On plain http — e.g. the
+// shop opened from a phone over Wi-Fi — it's undefined, which made "Add to bag" silently fail.
+function newLineId(): string {
+  const c = globalThis.crypto as Crypto | undefined;
+  if (c && typeof c.randomUUID === 'function') return c.randomUUID();
+  return `line-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 10)}`;
+}
+
 @Injectable({ providedIn: 'root' })
 export class CartService {
   private readonly isBrowser = isPlatformBrowser(inject(PLATFORM_ID));
@@ -15,7 +23,7 @@ export class CartService {
   readonly subtotal = computed(() => this.items().reduce((sum, i) => sum + i.unitPrice * i.quantity, 0));
 
   addItem(item: Omit<CartItem, 'id'>): void {
-    const newItem: CartItem = { ...item, id: crypto.randomUUID() };
+    const newItem: CartItem = { ...item, id: newLineId() };
     this.items.update((items) => [...items, newItem]);
     this.persist();
   }
@@ -28,6 +36,11 @@ export class CartService {
   updateQuantity(id: string, quantity: number): void {
     if (quantity < 1) return;
     this.items.update((items) => items.map((i) => (i.id === id ? { ...i, quantity } : i)));
+    this.persist();
+  }
+
+  updateItem(id: string, patch: Partial<Omit<CartItem, 'id'>>): void {
+    this.items.update((items) => items.map((i) => (i.id === id ? { ...i, ...patch } : i)));
     this.persist();
   }
 

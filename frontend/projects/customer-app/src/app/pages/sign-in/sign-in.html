@@ -1,0 +1,62 @@
+<div class="si">
+  <div class="dk-seg" role="tablist">
+    <button type="button" role="tab" class="dk-seg__btn" [class.dk-seg__btn--on]="mode() !== 'new'" [attr.aria-selected]="mode() !== 'new'" (click)="setMode('in')">{{ 'ui.si.tabIn' | translate }}</button>
+    <button type="button" role="tab" class="dk-seg__btn" [class.dk-seg__btn--on]="mode() === 'new'" [attr.aria-selected]="mode() === 'new'" (click)="setMode('new')">{{ 'ui.si.tabNew' | translate }}</button>
+  </div>
+
+  @for (m of [mode()]; track m) {
+    <h1 class="title cu-a"><dk-em [text]="titleKey() | translate" /></h1>
+    <p class="sub cu-a">{{ subKey() | translate }}</p>
+    @if (mode() === 'new') {
+      <p class="bonus cu-a"><img src="brand/dekora-coin.svg" alt="" width="22" height="22" /> {{ 'ui.coins.welcome' | translate: { n: shop.coinRules().signup } }}</p>
+    }
+
+    <form class="cu-a" (submit)="$event.preventDefault(); submit()" novalidate>
+      @if (m === 'new') {
+        <label class="cu-lab" for="sn">{{ 'ui.co.fullName' | translate }}</label>
+        <input id="sn" class="cu-in" autocomplete="name" [value]="name()" (input)="name.set(val($event))" />
+        <label class="cu-lab" for="sp">{{ 'ui.co.phone' | translate }} <span class="faint">· {{ 'ui.co.optional' | translate }}</span></label>
+        <input id="sp" class="cu-in" type="tel" autocomplete="tel" placeholder="07x xxx xxx" [value]="phone()" (input)="phone.set(val($event))" />
+      }
+      <label class="cu-lab" for="se">{{ 'ui.co.email' | translate }}</label>
+      <input id="se" class="cu-in" type="email" autocomplete="email" [value]="email()" (input)="email.set(val($event))" />
+      @if (m !== 'reset') {
+        <label class="cu-lab" for="sw">{{ 'ui.si.password' | translate }}</label>
+        <div class="pw">
+          <input id="sw" class="cu-in" [type]="showPw() ? 'text' : 'password'" [attr.autocomplete]="m === 'new' ? 'new-password' : 'current-password'" [value]="password()" (input)="password.set(val($event))" />
+          <button type="button" class="eye" (click)="showPw.set(!showPw())" [attr.aria-label]="(showPw() ? 'ui.si.hide' : 'ui.si.show') | translate">{{ (showPw() ? 'ui.si.hide' : 'ui.si.show') | translate }}</button>
+        </div>
+        @if (m === 'new') {
+          <ul class="rules">
+            <li [class.ok]="rules().length">{{ 'ui.si.rLength' | translate }}</li>
+            <li [class.ok]="rules().letter">{{ 'ui.si.rLetter' | translate }}</li>
+            <li [class.ok]="rules().digit">{{ 'ui.si.rDigit' | translate }}</li>
+          </ul>
+        }
+      }
+      @if (tried() && invalid(); as e) {
+        <p class="dk-field-error">{{ e | translate }}</p>
+      }
+      @for (e of errors(); track e) {
+        <p class="dk-field-error">{{ e }}</p>
+      }
+      <button type="submit" class="dk-btn dk-btn--block dk-btn--lg go" [disabled]="busy()">{{ (busy() ? 'ui.si.wait' : btnKey()) | translate }}</button>
+    </form>
+
+    @if (sent()) {
+      <p class="sent cu-a" role="status">{{ 'ui.si.sent' | translate }}</p>
+    }
+    @if (m === 'in') {
+      <button type="button" class="dk-link-btn" (click)="setMode('reset')">{{ 'ui.si.forgot' | translate }}</button>
+    }
+    @if (m === 'reset') {
+      <button type="button" class="dk-link-btn" (click)="setMode('in')">{{ 'ui.si.backToIn' | translate }}</button>
+    }
+  }
+
+  <div class="why">
+    <span class="why-coin"><dk-coin [size]="34" motion="spin" /></span>
+    <b>{{ 'ui.si.why' | translate }}</b> {{ 'ui.si.whyText' | translate }}
+  </div>
+  <p class="guest"><a [routerLink]="['/', translation.currentLocale(), 'shop']">{{ 'ui.si.guest' | translate }}</a></p>
+</div>

@@ -23,8 +23,12 @@ export class ProductsApi {
     return this.http.get<ProductListItem[]>(`${environment.apiUrl}/products`, { params: httpParams });
   }
 
-  getById(id: string): Observable<ProductDetail> {
-    return this.http.get<ProductDetail>(`${environment.apiUrl}/products/${id}`);
+  /** Accepts the product id or its readable slug ("buket-blagodaram"). */
+  getById(idOrSlug: string): Observable<ProductDetail> {
+    const isId = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(idOrSlug);
+    return this.http.get<ProductDetail>(
+      isId ? `${environment.apiUrl}/products/${idOrSlug}` : `${environment.apiUrl}/products/by-slug/${encodeURIComponent(idOrSlug)}`,
+    );
   }
 
   getTrending(take = 12): Observable<ProductListItem[]> {

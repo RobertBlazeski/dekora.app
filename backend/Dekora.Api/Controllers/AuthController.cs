@@ -20,7 +20,8 @@ public class AuthController(
     IJwtTokenService jwtTokenService,
     IEmailSender emailSender,
     IOptions<FrontendOptions> frontendOptions,
-    ILogger<AuthController> logger) : ControllerBase
+    ILogger<AuthController> logger,
+    ShopSettingsService shopSettings) : ControllerBase
 {
     [HttpPost("register")]
     public async Task<ActionResult<AuthResponse>> Register(RegisterRequest request)
@@ -33,7 +34,9 @@ public class AuthController(
             UserName = request.Email,
             Email = request.Email,
             FullName = request.FullName,
-            PhoneNumber = request.Phone
+            PhoneNumber = request.Phone,
+            // Welcome coins for creating an account (Settings › Coins).
+            Points = (await shopSettings.GetAsync()).SignupBonusCoins,
         };
 
         var result = await userManager.CreateAsync(user, request.Password);
@@ -125,7 +128,7 @@ public class AuthController(
         if (user is null) return Unauthorized();
 
         var roles = await userManager.GetRolesAsync(user);
-        return Ok(new MeResponse(user.Id, user.FullName, user.Email!, user.PhoneNumber, user.Points, roles.ToList()));
+        return Ok(new MeResponse(user.Id, user.FullName, user.Email!, user.PhoneNumber, user.Points, roles.ToList(), AccessOf(user)));
     }
 
     // Lets an existing admin add another one — there's no other way to get the Admin role
@@ -138,7 +141,7 @@ public class AuthController(
         var admins = await userManager.GetUsersInRoleAsync(Roles.Admin);
         return Ok(admins
             .OrderBy(u => u.FullName)
-            .Select(u => new AdminAccountDto(u.Id, u.FullName, u.Email!))
+            .Select(u => new AdminAccountDto(u.Id, u.FullName, u.Email!, AccessOf(u)))
             .ToList());
     }
 
@@ -154,6 +157,7 @@ public class AuthController(
             UserName = request.Email,
             Email = request.Email,
             FullName = request.FullName,
+            AdminAccess = NormalizeAccess(request.Access),
         };
 
         var result = await userManager.CreateAsync(user, request.Password);
@@ -163,14 +167,46 @@ public class AuthController(
 
         await userManager.AddToRoleAsync(user, Roles.Admin);
 
-        return Ok(new AdminAccountDto(user.Id, user.FullName, user.Email!));
+        return Ok(new AdminAccountDto(user.Id, user.FullName, user.Email!, AccessOf(user)));
     }
+
+    // Team roles: everything (owner), products (orders + products), orders (orders only).
+    [HttpPatch("admins/{id:guid}")]
+    [Authorize(Roles = Roles.Admin)]
+    public async Task<ActionResult<AdminAccountDto>> SetAccess(Guid id, SetAdminAccessRequest request)
+    {
+        if (id == User.GetUserId()) return Problem("You can't change your own access.", statusCode: 400);
+        var user = await userManager.FindByIdAsync(id.ToString());
+        if (user is null || !await userManager.IsInRoleAsync(user, Roles.Admin)) return NotFound();
+        user.AdminAccess = NormalizeAccess(request.Access);
+        await userManager.UpdateAsync(user);
+        return Ok(new AdminAccountDto(user.Id, user.FullName, user.Email!, AccessOf(user)));
+    }
+
+    // Removes someone from the team (their account stays, as a customer account).
+    [HttpDelete("admins/{id:guid}")]
+    [Authorize(Roles = Roles.Admin)]
+    public async Task<IActionResult> RemoveAdmin(Guid id)
+    {
+        if (id == User.GetUserId()) return Problem("You can't remove yourself.", statusCode: 400);
+        var user = await userManager.FindByIdAsync(id.ToString());
+        if (user is null || !await userManager.IsInRoleAsync(user, Roles.Admin)) return NotFound();
+        var owners = (await userManager.GetUsersInRoleAsync(Roles.Admin)).Count(u => AccessOf(u) == "everything");
+        if (AccessOf(user) == "everything" && owners <= 1) return Problem("The shop needs at least one person with full access.", statusCode: 400);
+        await userManager.RemoveFromRoleAsync(user, Roles.Admin);
+        user.AdminAccess = null;
+        await userManager.UpdateAsync(user);
+        return NoContent();
+    }
+
+    private static string AccessOf(ApplicationUser u) => u.AdminAccess is "orders" or "products" ? u.AdminAccess : "everything";
+    private static string? NormalizeAccess(string? a) => a is "orders" or "products" ? a : null;
 
     private async Task<AuthResponse> BuildAuthResponse(ApplicationUser user)
     {
         var roles = await userManager.GetRolesAsync(user);
         var token = jwtTokenService.CreateToken(user, roles);
-        var me = new MeResponse(user.Id, user.FullName, user.Email!, user.PhoneNumber, user.Points, roles.ToList());
+        var me = new MeResponse(user.Id, user.FullName, user.Email!, user.PhoneNumber, user.Points, roles.ToList(), AccessOf(user));
         return new AuthResponse(token, me);
     }
 }

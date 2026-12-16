@@ -1,0 +1,180 @@
+<div class="dev">
+  <dk-countdown-strip message="Valentine's early orders · 20% off" [endsAt]="countdownEnd" />
+  <dk-countdown-strip message="Rolling 24h countdown (no end date)" />
+
+  <div class="wrap">
+    <p class="dk-eyebrow">Phase 1 · design system</p>
+    <h1 class="dk-h1">Component <i>gallery</i></h1>
+    <p class="dk-muted lead">Every shared piece in every state. Compare with the prototype in design-handoff/website-preview.</p>
+
+    <!-- Buttons -->
+    <section>
+      <h2 class="dk-h2">Buttons</h2>
+      <div class="stack">
+        <button class="dk-btn dk-btn--cta dk-btn--block dk-btn--split">Add to bag · 2,450 ден <span aria-hidden="true">→</span></button>
+        <button class="dk-btn dk-btn--lg dk-btn--block">Sign in</button>
+        <div class="row">
+          <button class="dk-btn">Primary 44</button>
+          <button class="dk-btn dk-btn--secondary">Secondary</button>
+          <button class="dk-btn dk-btn--outline">Outline</button>
+          <button class="dk-btn dk-btn--dashed">+ Add size</button>
+          <button class="dk-btn" disabled>Disabled</button>
+        </div>
+        <div class="on-burgundy row">
+          <a class="dk-btn dk-btn--cream dk-btn--split grow" href="#">Shop Valentine's <span aria-hidden="true">→</span></a>
+          <a class="dk-btn dk-btn--ghost-light" href="#">DM us</a>
+        </div>
+        <button class="dk-link-btn">Forgot password?</button>
+      </div>
+    </section>
+
+    <!-- Chips & pills -->
+    <section>
+      <h2 class="dk-h2">Chips &amp; <i>pills</i></h2>
+      <div class="row scroll no-scrollbar">
+        @for (n of ['Valentine\'s', 'Bouquets', 'Balloons', 'Gift boxes', 'Weddings']; track n; let i = $index) {
+          <button class="dk-pill" [class.dk-pill--on]="chip() === i" (click)="chip.set(i)">{{ n }}</button>
+        }
+      </div>
+      <div class="row">
+        <button class="dk-chip dk-chip--on">Selected</button>
+        <button class="dk-chip">Default</button>
+        <button class="dk-chip dk-chip--light">Light selected</button>
+        <button class="dk-chip dk-chip--round">Round</button>
+      </div>
+      <div class="row">
+        <span class="dk-tag">Ribbon text</span>
+        <span class="dk-tag dk-tag--strong">Free until 14 Feb</span>
+        <span class="dk-tag dk-tag--sale">−20%</span>
+      </div>
+    </section>
+
+    <!-- Segmented, switch -->
+    <section>
+      <h2 class="dk-h2">Segmented &amp; <i>switch</i></h2>
+      <div class="dk-seg">
+        @for (l of ['Sign in', 'New here?']; track l; let i = $index) {
+          <button class="dk-seg__btn" [class.dk-seg__btn--on]="seg() === i" (click)="seg.set(i)">{{ l }}</button>
+        }
+      </div>
+      <div class="row mt">
+        <button class="dk-switch" role="switch" [attr.aria-checked]="sw1()" (click)="sw1.set(!sw1())" aria-label="Customer switch"></button>
+        <button class="dk-switch dk-switch--lg" role="switch" [attr.aria-checked]="sw2()" (click)="sw2.set(!sw2())" aria-label="Owner switch"></button>
+        <span class="dk-muted">customer 44×26 · owner 50×30 (spring knob)</span>
+      </div>
+    </section>
+
+    <!-- Where / radio cards / date chips -->
+    <section>
+      <h2 class="dk-h2">Checkout <i>pickers</i></h2>
+      <div class="row">
+        @for (l of ['Tetovo', 'Another city']; track l; let i = $index) {
+          <button class="where" [class.where--on]="(i === 0) === where()" (click)="where.set(i === 0)">{{ l }}</button>
+        }
+      </div>
+      <div class="mt">
+        @for (m of [['As soon as possible', 'Arrives in 3–7 days'], ['Preferred date', 'We plan the shipment around your day']]; track m[0]; let i = $index) {
+          <button class="dk-radio-card" [class.dk-radio-card--on]="mode() === i" (click)="mode.set(i)">
+            <span class="dk-radio-card__dot"></span>
+            <span><span class="dk-radio-card__title">{{ m[0] }}</span><span class="dk-radio-card__hint">{{ m[1] }}</span></span>
+          </button>
+        }
+      </div>
+      <div class="row scroll no-scrollbar dates">
+        @for (d of days; track d[1]; let i = $index) {
+          <button
+            class="dk-date-chip"
+            [class.dk-date-chip--on]="day() === i"
+            [class.dk-date-chip--off]="d[2] === 'No delivery'"
+            [attr.aria-disabled]="d[2] === 'No delivery'"
+            (click)="d[2] !== 'No delivery' && day.set(i)"
+          >
+            <span class="dk-date-chip__wd">{{ d[0] }}</span><span class="dk-date-chip__n">{{ d[1] }}</span><span class="dk-date-chip__tag">{{ d[2] }}</span>
+          </button>
+        }
+      </div>
+    </section>
+
+    <!-- Inputs -->
+    <section>
+      <h2 class="dk-h2">Inputs</h2>
+      <label class="cu-lab" for="d1">Email (customer 50)</label><input id="d1" class="cu-in" type="email" placeholder="you@example.com" />
+      <label class="ck-lab" for="d2">Phone (checkout)</label><input id="d2" class="ck-in" type="tel" placeholder="07x xxx xxx" />
+      <label class="ck-lab" for="d3">Owner input (44)</label><input id="d3" class="ad-in" />
+      <label class="ck-lab" for="d4">Textarea</label><textarea id="d4" class="ck-in" placeholder="Anything else we should know?"></textarea>
+    </section>
+
+    <!-- Hearts & coins -->
+    <section>
+      <h2 class="dk-h2">Save heart &amp; <i>coin</i></h2>
+      <div class="row">
+        <div class="photo-demo"><span class="corner"><dk-save-heart [saved]="heart1()" (toggled)="heart1.set($event)" /></span></div>
+        <div class="photo-demo"><span class="corner"><dk-save-heart [saved]="heart2()" [size]="40" [iconSize]="17" (toggled)="heart2.set($event)" /></span></div>
+        <dk-save-heart variant="plain" [size]="44" [iconSize]="20" [saved]="heartPlain()" (toggled)="heartPlain.set($event)" />
+      </div>
+      <div class="row mt coins">
+        <dk-coin [size]="18" /> <dk-coin [size]="22" /> <dk-coin [size]="28" />
+        <dk-coin [size]="42" motion="spin" /> <dk-coin [size]="38" motion="drop" /> <dk-coin [size]="56" motion="spin" />
+      </div>
+      <p class="coinline"><dk-coin [size]="18" /> You'll earn <b>+24 Dekora coins</b> with this order</p>
+    </section>
+
+    <!-- Lettering -->
+    <section>
+      <h2 class="dk-h2">Lettering <i>preview</i></h2>
+      <label class="cu-lab" for="nm">Try it: type a name</label>
+      <input id="nm" class="hm-in-demo" maxlength="18" placeholder="Ana" (input)="onName($event)" />
+      <div class="lettering">
+        <dk-ribbon-preview class="ribbon" [text]="'Happy Valentine’s, ' + (name().trim() || 'Ana')" />
+        <dk-balloon-preview class="balloon" [text]="name().trim() || 'Ana'" />
+      </div>
+      <dk-ribbon-preview [flat]="true" [height]="40" [fontSize]="19" [text]="name().trim() || 'Ana'" />
+    </section>
+
+    <!-- Product cards -->
+    <section>
+      <h2 class="dk-h2">Product <i>cards</i></h2>
+      <div class="grid2">
+        <dk-product-card name="Red rose bouquet" link="/" price="from 1,800 ден" tag="Bestseller" />
+        <dk-product-card name="Love gift box" link="/" price="2,100 ден" oldPrice="2,600 ден" tag="−20%" tagTone="sale" [saved]="true" />
+        <dk-product-card name="Blush peonies" link="/" price="from 1,450 ден" [soldOut]="true" soldOutLabel="Sold out" />
+        <dk-product-card name="Heart balloon set" link="/" price="from 990 ден" tag="New" />
+      </div>
+    </section>
+  </div>
+
+  <section class="full">
+    <div class="wrap"><h2 class="dk-h2">Top <i>picks</i> marquee</h2></div>
+    <dk-marquee [items]="picks">
+      <ng-template let-p>
+        <dk-product-card variant="rail" [name]="p.name" link="/" price="1,800 ден" [tag]="p.tag || null" [saved]="p.saved" />
+      </ng-template>
+    </dk-marquee>
+  </section>
+
+  <div class="wrap">
+    <section>
+      <h2 class="dk-h2">Stepper, sheet, <i>empty</i></h2>
+      <div class="row">
+        <dk-qty-stepper [value]="qty()" (valueChange)="qty.set($event)" />
+        <button class="dk-btn dk-btn--outline" (click)="sheetOpen.set(true)">Open bottom sheet</button>
+      </div>
+      <dk-empty-state art="gift">
+        <span title>Nothing here <i>yet</i></span>
+        <span hint>Your bag is waiting for something lovely.</span>
+        <a class="dk-btn dk-btn--cta dk-btn--block" href="#">Browse gifts</a>
+      </dk-empty-state>
+      <dk-empty-state art="ribbon">
+        <span title>This ribbon <i>came undone</i></span>
+        <span hint>The page you're looking for isn't here.</span>
+      </dk-empty-state>
+    </section>
+  </div>
+
+  <dk-bottom-sheet [open]="sheetOpen()" label="Example sheet" (closed)="sheetOpen.set(false)">
+    <h2 class="dk-h2"><i>Wrapped</i> &amp; in your bag</h2>
+    <div class="sheet-line sh-line"></div>
+    <p class="sh-item dk-muted">Slides up .5s (sheet easing); down .3s ease-in. Scrim fades. Escape or tap outside closes.</p>
+    <button class="dk-btn dk-btn--cta dk-btn--block sh-item2" (click)="sheetOpen.set(false)">Keep shopping</button>
+  </dk-bottom-sheet>
+</div>

@@ -1,18 +1,53 @@
-<section class="page-placeholder">
-  <h1>{{ 'wishlist.title' | translate }}</h1>
-</section>
+<div class="wl">
+  <h1 class="title"><dk-em [text]="'ui.wl.title' | translate" /></h1>
+  <p class="hint">{{ 'ui.wl.hint' | translate }}</p>
 
-@if (wishlistedProducts().length === 0) {
-  <div class="empty-wishlist">
-    <svg viewBox="0 0 24 24" width="48" height="48">
-      <path d="M11.645 20.91l-.007-.003-.022-.012a15.247 15.247 0 01-.383-.218 25.18 25.18 0 01-4.244-3.17C4.688 15.36 2.25 12.174 2.25 8.25 2.25 5.322 4.714 3 7.688 3A5.5 5.5 0 0112 5.052 5.5 5.5 0 0116.313 3c2.973 0 5.437 2.322 5.437 5.25 0 3.925-2.438 7.111-4.739 9.256a25.175 25.175 0 01-4.244 3.17 15.247 15.247 0 01-.383.219l-.022.012-.007.004-.003.001a.752.752 0 01-.704 0l-.003-.001z" />
-    </svg>
-    <p>{{ 'wishlist.empty' | translate }}</p>
-  </div>
-} @else {
-  <div class="product-grid">
-    @for (product of wishlistedProducts(); track product.id; let i = $index) {
-      <app-product-card [product]="product" appRevealOnScroll [appRevealOnScrollDelay]="(i % 8) * 45" />
+  @if (loaded() && !items().length) {
+    <dk-empty-state art="heart">
+      <span title><dk-em [text]="'ui.wl.emptyTitle' | translate" /></span>
+      <span hint>{{ 'ui.wl.emptyHint' | translate }}</span>
+      <a class="dk-btn dk-btn--block dk-btn--lg" [routerLink]="link('shop')">{{ 'ui.bag.browse' | translate }}</a>
+    </dk-empty-state>
+  }
+
+  <div class="grid">
+    @for (p of items(); track p.id; let i = $index) {
+      <div class="card cu-a" [style.animation-delay]="i * 45 + 'ms'">
+        <a class="ph" [routerLink]="link('product', p.slug || p.id)" [attr.aria-label]="name(p)">
+          @if (img(p.primaryImageUrl); as src) {
+            <img [src]="src" alt="" loading="lazy" [class.faded]="!wishlist.has(p.id)" />
+          }
+          <span class="heart">
+            <dk-save-heart [saved]="wishlist.has(p.id)" [size]="40" [iconSize]="17" [labelSave]="'ui.common.save' | translate" [labelSaved]="'ui.common.saved' | translate" (toggled)="toggle(p)" />
+          </span>
+          @if (p.soldOut) {
+            <span class="sold">{{ 'ui.common.soldOut' | translate }}</span>
+          }
+        </a>
+        <p class="name">{{ name(p) }}</p>
+        @if (!wishlist.has(p.id)) {
+          <p class="removed cu-a">{{ 'ui.wl.removed' | translate }}</p>
+        }
+        <p class="price">{{ price(p) }}</p>
+        @if (p.soldOut) {
+          @if (asked().has(p.id)) {
+            <p class="done cu-a">{{ 'ui.wl.willTell' | translate }}</p>
+          } @else if (askFor() === p.id) {
+            <form class="ask cu-a" (submit)="$event.preventDefault(); submitContact(p.id)">
+              <label class="sr-only" [for]="'c-' + p.id">{{ 'ui.wl.contact' | translate }}</label>
+              <input [id]="'c-' + p.id" class="pin" [placeholder]="'ui.wl.contact' | translate" [value]="contact()" (input)="contact.set(val($event))" />
+              <button type="submit" class="dk-btn dk-btn--block">{{ 'ui.wl.notify' | translate }}</button>
+              @if (askError()) {
+                <p class="dk-field-error">{{ 'ui.wl.contactErr' | translate }}</p>
+              }
+            </form>
+          } @else {
+            <button type="button" class="cta" (click)="tellMe(p)">{{ 'ui.wl.tellMe' | translate }}</button>
+          }
+        } @else {
+          <a class="cta" [routerLink]="link('product', p.slug || p.id)">{{ 'ui.wl.choose' | translate }}</a>
+        }
+      </div>
     }
   </div>
-}
+</div>

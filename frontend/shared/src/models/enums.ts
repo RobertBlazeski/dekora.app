@@ -14,3 +14,5 @@ export type OrderStatus =
   | 'Cancelled';
 
 export type PaymentMethod = 'PayAtDelivery' | 'Card';
+
+export type DeliveryMethod = 'ElsAsap' | 'ElsPreferredDate' | 'ElsOfficePickup' | 'TetovoPickup';
