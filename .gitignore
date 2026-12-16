@@ -493,3 +493,5 @@ $RECYCLE.BIN/
 # Owner's raw photo drop folder (sources for seeding / hero) — not source code
 /Images/
 
+.neon
+.env.local
