@@ -21,7 +21,7 @@ public class ShopSettings
     // Owner's rules (Dec 2026): 1 coin per 10 ден spent, 1 coin = 1 ден, usable from 300 coins,
     // +20 for creating an account, +30 for an approved review.
     public int CoinsPer100Den { get; set; } = 10;
-    public decimal CoinValueDen { get; set; } = 1m;
+    public decimal CoinValueDen { get; set; } = 0.5m;
     public int CoinsForReview { get; set; } = 30;
     public int CoinsMinimumToSpend { get; set; } = 300;
     public int SignupBonusCoins { get; set; } = 20;

@@ -384,7 +384,7 @@
       "shopValentines": "Shop Valentine's",
       "kindWords": "Kind *words*",
       "coinsTitle": "Collect *Dekora coins*",
-      "coinsSub": "Every order and review earns coins. Spend them like money on your next gift.",
+      "coinsSub": "Every order and review earns coins. Use them for money off your next gift.",
       "coinsBalance": "You have {{n}} coins. Every order and review earns more.",
       "coinsJoin": "Join",
       "coinsSee": "My coins",
@@ -746,7 +746,7 @@
       "leaveReview": "Leave a review · +{{n}} coins",
       "coins": "coins",
       "sCancelled": "Cancelled",
-      "redeemNote": "Spend coins at checkout from {{min}} coins · 1 coin = {{v}} ден",
+      "redeemNote": "Spend coins at checkout once you have {{min}} · {{min}} coins = {{w}} ден off",
       "signOut": "Sign out"
     },
     "seo": {
@@ -784,7 +784,7 @@
     },
     "coins": {
       "perLine": "coin for every {{per}} ден you spend",
-      "valueLine": "off your next gift, from {{min}} coins",
+      "valueLine": "coins = {{worth}} ден off your next gift",
       "signupLine": "for a new account",
       "reviewLine": "for a review",
       "welcome": "+{{n}} coins as a welcome gift"

@@ -102,7 +102,7 @@
               <p class="past-total">{{ den(o.total) }} ден · {{ o.pointsEarned ? '+' + o.pointsEarned + ' ' + ('ui.ac.coins' | translate) : '' }}</p>
             </div>
           }
-          <p class="redeem-note"><dk-coin [size]="18" /> {{ 'ui.ac.redeemNote' | translate: { min: coinMin(), v: coinValue() } }}</p>
+          <p class="redeem-note"><dk-coin [size]="18" /> {{ 'ui.ac.redeemNote' | translate: { min: coinMin(), w: coinMin() * coinValue() } }}</p>
         </section>
 
         <!-- Links -->

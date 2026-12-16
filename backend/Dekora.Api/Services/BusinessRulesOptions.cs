@@ -9,6 +9,6 @@ public class BusinessRulesOptions
     public decimal DeliveryFee { get; set; } = 170m;
     public decimal PointsEarnRate { get; set; } = 0.05m;
     public int PointsRedemptionMinimum { get; set; } = 300;
-    public decimal PointsRedemptionValue { get; set; } = 0.6m;
+    public decimal PointsRedemptionValue { get; set; } = 0.5m;
     public int ShippingMaxBusinessDays { get; set; } = 3;
 }

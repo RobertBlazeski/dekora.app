@@ -15,12 +15,12 @@
     "faqAndContact": "Pyetje të shpeshta & kontakt",
     "terms": "Kushtet e Shërbimit",
     "privacy": "Politika e Privatësisë",
-    "refundPolicy": "Politika e Rimbursimit"
+    "refundPolicy": "Politika e kthimit"
   },
   "consentBanner": {
     "message": "Duke përdorur Dekora, ju pajtoheni me",
     "and": "dhe",
-    "accept": "E kuptova"
+    "accept": "Në rregull"
   },
   "home": {
     "title": "Dekora",
@@ -257,7 +257,7 @@
     "noOrders": "Ende pa porosi.",
     "signOut": "Dilni",
     "loginPrompt": "Identifikohu për të parë profilin tënd.",
-    "pointsRedeemNote": "{{minimum}} pikë = {{amount}} ден ulje",
+    "pointsRedeemNote": "{{minimum}} monedha = {{amount}} ден zbritje",
     "leaveReview": "Lër një vlerësim",
     "submitReview": "Dërgo",
     "cancel": "Anulo",
@@ -291,7 +291,7 @@
     },
     "nav": {
       "shop": "Dyqani",
-      "trackOrder": "Gjurmo porosinë",
+      "trackOrder": "Ndiq porosinë",
       "faqContact": "Pyetje dhe kontakt",
       "signIn": "Hyr",
       "account": "Llogaria ime",
@@ -304,7 +304,7 @@
       "allGifts": "Të gjitha dhuratat",
       "you": "Ju",
       "saved": "Dhuratat e ruajtura",
-      "track": "Gjurmo porosinë time",
+      "track": "Ndiq porosinë time",
       "account": "Llogaria dhe monedhat",
       "signIn": "Hyr",
       "help": "Ndihmë dhe kontakt",
@@ -384,7 +384,7 @@
       "shopValentines": "Dhurata për Shën Valentinin",
       "kindWords": "Fjalë të *ngrohta*",
       "coinsTitle": "Mblidhni *monedha Dekora*",
-      "coinsSub": "Çdo porosi dhe vlerësim sjell monedha. Përdorini si para për dhuratën e radhës.",
+      "coinsSub": "Çdo porosi dhe vlerësim sjell monedha. Përdorini për zbritje në dhuratën e radhës.",
       "coinsBalance": "Keni {{n}} monedha. Çdo porosi dhe vlerësim sjell të tjera.",
       "coinsJoin": "Bashkohu",
       "coinsSee": "Monedhat e mia",
@@ -562,7 +562,7 @@
       "preferred": "Data e preferuar",
       "preferredHint": "E planifikojmë dërgesën sipas ditës suaj",
       "noDelivery": "Pa dërgesë",
-      "officePickup": "Nga zyra",
+      "officePickup": "Marrje në zyrë",
       "satNote": "E shtunë: merreni në zyrën më të afërt të ELS Kargo. Dërgesa në shtëpi bëhet nga e hëna deri të premten.",
       "valNote": "Për Shën Valentinin, e premtja 12 shkurt është dita e fundit e dërgesës në shtëpi. Planifikojmë sipas datës suaj, por korrieri mund të vonohet, prandaj porositni herët.",
       "dateNote": "Planifikojmë sipas datës suaj, por korrieri mund të vonohet një ditë. Pa dërgesa të dielën.",
@@ -582,8 +582,8 @@
       "free": "Falas",
       "tetovoLine": "Marrje në Tetovë · ju telefonojmë",
       "elsAsapLine": "ELS Kargo · 3–7 ditë",
-      "elsDateLine": "ELS Kargo · synojmë {{d}}",
-      "elsOfficeLine": "ELS Kargo · nga zyra {{d}}",
+      "elsDateLine": "ELS Kargo · deri më {{d}}",
+      "elsOfficeLine": "ELS Kargo · marrje në zyrë më {{d}}",
       "coinsLine": "Monedha ({{n}})",
       "toPayDelivery": "Për të paguar në dorëzim",
       "toPayPickup": "Për të paguar në marrje",
@@ -620,7 +620,7 @@
       "bodyDate": "Do t'ju telefonojmë së shpejti për konfirmim. Pastaj niset me ELS Kargo për të arritur deri më {{date}}, dhe i paguani korrierit në dorëzim.",
       "bodyOffice": "Do t'ju telefonojmë së shpejti për konfirmim. Pastaj niset me ELS Kargo dhe ju pret në zyrën më të afërt më {{date}}. Paguani me para në dorë atje.",
       "bodyTetovo": "Do t'ju telefonojmë së shpejti për të rregulluar marrjen në Tetovë. Paguani me para në dorë kur ta merrni.",
-      "track": "Mund ta gjurmoni me numrin e porosisë",
+      "track": "Mund ta ndiqni me numrin e porosisë",
       "trackAnd": "dhe telefonin.",
       "coinsEarned": "Monedha të fituara",
       "coinsWhen": "Gati për t'u përdorur sapo dhurata të dorëzohet.",
@@ -629,7 +629,7 @@
       "reviewHint3": ". Do t'jua kujtojmë.",
       "card": "Kartolina",
       "byHand": "E shkruar me dorë",
-      "trackBtn": "Gjurmo porosinë",
+      "trackBtn": "Ndiq porosinë",
       "createAccount": "Krijoni llogari për të ruajtur monedhat",
       "backToShop": "Kthehu te dyqani",
       "noOrder": "Porosia u mor. Mund ta ndiqni kurdo me numrin e porosisë dhe telefonin."
@@ -656,7 +656,7 @@
       "tPickedUp": "*E marrë*",
       "tCancelled": "Porosia u *anulua*",
       "lineTetovo": "Do t'ju telefonojmë për të rregulluar marrjen në Tetovë. Paguani",
-      "lineDate": "Synojmë",
+      "lineDate": "Pritet deri më",
       "lineOffice": "Gati në zyrën e ELS Kargo më",
       "lineAsap": "ELS Kargo zakonisht dorëzon për 3–7 ditë.",
       "payCourier": "Paguani",
@@ -719,7 +719,7 @@
       "message": "Na shkruani",
       "call": "Telefononi",
       "where": "Nga Tetova · vetëm online · zakonisht përgjigjemi brenda pak orësh",
-      "track": "Gjurmo një porosi",
+      "track": "Ndiq një porosi",
       "questions": "Mirë të *dini*"
     },
     "lg": {
@@ -736,7 +736,7 @@
       "onTheWay": "në rrugë · vijnë kur dhurata të dorëzohet",
       "onItsWay": "Në *rrugë*",
       "aimTetovo": "Marrje në Tetovë · do t'ju telefonojmë",
-      "aimDate": "Synojmë {{d}} · ELS Kargo · pagesë në dorëzim",
+      "aimDate": "Pritet deri më {{d}} · ELS Kargo · pagesë në dorëzim",
       "aimAsap": "ELS Kargo · 3–7 ditë · pagesë në dorëzim",
       "waitingTitle": "{{n}} dhurata presin *fjalët tuaja*",
       "waitingSub": "Fitoni +{{n}} monedha për çdo vlerësim. Prekni yjet për të filluar.",
@@ -746,7 +746,7 @@
       "leaveReview": "Lini një vlerësim · +{{n}} monedha",
       "coins": "monedha",
       "sCancelled": "Anuluar",
-      "redeemNote": "Monedhat përdoren gjatë pagesës nga {{min}} monedha · 1 monedhë = {{v}} ден",
+      "redeemNote": "Monedhat i përdorni gjatë pagesës kur të keni {{min}} · {{min}} monedha = {{w}} ден zbritje",
       "signOut": "Dil"
     },
     "seo": {
@@ -784,7 +784,7 @@
     },
     "coins": {
       "perLine": "monedhë për çdo {{per}} ден që shpenzoni",
-      "valueLine": "zbritje në dhuratën e radhës, nga {{min}} monedha",
+      "valueLine": "monedha = {{worth}} ден zbritje për dhuratën e radhës",
       "signupLine": "për llogari të re",
       "reviewLine": "për një vlerësim",
       "welcome": "+{{n}} monedha si dhuratë mirëseardhjeje"

@@ -307,7 +307,7 @@
     }
     <ul class="coins-rules">
         <li><b>1</b> {{ 'ui.coins.perLine' | translate: { per: shop.coinRules().per } }}</li>
-        <li><b>1 = {{ shop.coinRules().value }} ден</b> {{ 'ui.coins.valueLine' | translate: { min: shop.coinRules().min } }}</li>
+        <li><b>{{ shop.coinRules().min }}</b> {{ 'ui.coins.valueLine' | translate: { worth: shop.coinRules().min * shop.coinRules().value } }}</li>
         <li><b>+{{ shop.coinRules().signup }}</b> {{ 'ui.coins.signupLine' | translate }} · <b>+{{ shop.coinRules().review }}</b> {{ 'ui.coins.reviewLine' | translate }}</li>
       </ul>
   </section>
