@@ -29,14 +29,20 @@
                 "input": "projects/customer-app/public"
               }
             ],
-            "styles": ["projects/customer-app/src/styles.scss"],
+            "styles": [
+              "projects/customer-app/src/styles.scss"
+            ],
             "stylePreprocessorOptions": {
-              "includePaths": ["shared/styles"]
+              "includePaths": [
+                "shared/styles"
+              ]
             },
             "server": "projects/customer-app/src/main.server.ts",
             "outputMode": "server",
             "security": {
-              "allowedHosts": ["localhost"]
+              "allowedHosts": [
+                "localhost"
+              ]
             },
             "ssr": {
               "entry": "projects/customer-app/src/server.ts"
@@ -68,6 +74,25 @@
                   "with": "projects/customer-app/src/environments/environment.development.ts"
                 }
               ]
+            },
+            "spa": {
+              "budgets": [
+                {
+                  "type": "initial",
+                  "maximumWarning": "800kB",
+                  "maximumError": "1.2MB"
+                },
+                {
+                  "type": "anyComponentStyle",
+                  "maximumWarning": "20kB",
+                  "maximumError": "32kB"
+                }
+              ],
+              "outputHashing": "all",
+              "outputMode": "static",
+              "server": false,
+              "ssr": false,
+              "prerender": false
             }
           },
           "defaultConfiguration": "production"
@@ -112,9 +137,13 @@
                 "input": "projects/admin-app/public"
               }
             ],
-            "styles": ["projects/admin-app/src/styles.scss"],
+            "styles": [
+              "projects/admin-app/src/styles.scss"
+            ],
             "stylePreprocessorOptions": {
-              "includePaths": ["shared/styles"]
+              "includePaths": [
+                "shared/styles"
+              ]
             }
           },
           "configurations": {

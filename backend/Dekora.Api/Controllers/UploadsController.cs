@@ -11,9 +11,8 @@ namespace Dekora.Api.Controllers;
 // Every upload is decoded, resized down to a sane max dimension, and re-encoded as a
 // consistent-quality JPEG — the owner can upload a photo straight off their phone (often
 // several MB, huge dimensions) and it still serves fast, without them needing to resize or
-// compress anything themselves first. Files are stored on local disk under wwwroot/uploads
-// (see docker-compose.yml for the persistent volume) and served back by UseStaticFiles — no
-// external storage service needed for a catalog this size.
+// compress anything themselves first. Photos are stored in the database (StoredImage) and served
+// at /uploads/{name} by ImagesController — no disk or external storage service needed.
 //
 // Uses SkiaSharp (MIT-licensed, no revenue-based restrictions) rather than SixLabors.ImageSharp
 // — ImageSharp 3+ requires either a paid commercial license or registering under its free-tier
@@ -21,7 +20,7 @@ namespace Dekora.Api.Controllers;
 [ApiController]
 [Route("api/uploads")]
 [Authorize(Roles = Roles.Admin)]
-public class UploadsController(IWebHostEnvironment env, IOptions<ImageStorageOptions> options, ILogger<UploadsController> logger)
+public class UploadsController(Data.DekoraDbContext db, IOptions<ImageStorageOptions> options, ILogger<UploadsController> logger)
     : ControllerBase
 {
     private static readonly HashSet<string> AllowedContentTypes = ["image/jpeg", "image/png", "image/webp"];
@@ -40,12 +39,7 @@ public class UploadsController(IWebHostEnvironment env, IOptions<ImageStorageOpt
         if (!AllowedContentTypes.Contains(file.ContentType))
             return Problem("Only JPEG, PNG or WebP images are allowed.", statusCode: 400);
 
-        var webRoot = env.WebRootPath ?? Path.Combine(env.ContentRootPath, "wwwroot");
-        var uploadsDir = Path.Combine(webRoot, "uploads");
-        Directory.CreateDirectory(uploadsDir);
-
         var fileName = $"{Guid.NewGuid():N}.jpg";
-        var filePath = Path.Combine(uploadsDir, fileName);
 
         try
         {
@@ -62,8 +56,9 @@ public class UploadsController(IWebHostEnvironment env, IOptions<ImageStorageOpt
             using var image = SKImage.FromBitmap(toEncode);
             using var data = image.Encode(SKEncodedImageFormat.Jpeg, config.JpegQuality);
 
-            await using var outputStream = System.IO.File.Create(filePath);
-            data.SaveTo(outputStream);
+            // Stored in the database (served by ImagesController at /uploads/{fileName}).
+            db.StoredImages.Add(new Entities.StoredImage { FileName = fileName, ContentType = "image/jpeg", Data = data.ToArray() });
+            await db.SaveChangesAsync(cancellationToken);
         }
         catch (Exception ex)
         {

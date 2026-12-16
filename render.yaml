@@ -1,0 +1,53 @@
+# Render Blueprint for the Dekora API (free test hosting). Render › New › Blueprint › this repo.
+# The database is separate (Neon, free): paste its connection URL into DATABASE_URL.
+# See DEPLOYMENT.md › "Free test deployment".
+services:
+  - type: web
+    name: dekora-api
+    runtime: docker
+    plan: free
+    region: frankfurt
+    branch: redesign
+    rootDir: backend/Dekora.Api
+    dockerfilePath: ./Dockerfile
+    healthCheckPath: /api/business-rules
+    envVars:
+      - key: ASPNETCORE_ENVIRONMENT
+        value: Production
+      # The Docker image listens on 8080; this tells Render to send traffic there.
+      - key: PORT
+        value: "8080"
+      # Neon › Connection details › connection string (postgresql://…?sslmode=require)
+      - key: DATABASE_URL
+        sync: false
+      - key: Jwt__Key
+        generateValue: true
+      - key: Jwt__Issuer
+        value: Dekora.Api
+      - key: Jwt__Audience
+        value: Dekora.Clients
+      # The two Netlify addresses (shop and owner dashboard), e.g. https://dekora-shop.netlify.app
+      - key: Cors__AllowedOrigins__0
+        sync: false
+      - key: Cors__AllowedOrigins__1
+        sync: false
+      # Used in email links
+      - key: Frontend__BaseUrl
+        sync: false
+      - key: Frontend__AdminBaseUrl
+        sync: false
+      # Optional: real emails (e.g. Brevo SMTP). Leave EMAIL_ENABLED false to only log them.
+      - key: Email__Enabled
+        value: "false"
+      - key: Email__SmtpHost
+        sync: false
+      - key: Email__SmtpPort
+        value: "587"
+      - key: Email__Username
+        sync: false
+      - key: Email__Password
+        sync: false
+      - key: Email__FromAddress
+        sync: false
+      - key: Email__FromName
+        value: Dekora

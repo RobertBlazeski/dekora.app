@@ -6,4 +6,5 @@ const host = typeof window !== 'undefined' ? window.location.hostname : 'localho
 export const environment = {
   production: false,
   apiUrl: `http://${host}:5297/api`,
+  siteUrl: 'https://dekora.mk',
 };

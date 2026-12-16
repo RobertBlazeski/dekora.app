@@ -1,4 +1,5 @@
 import { DOCUMENT } from '@angular/common';
+import { environment } from '../../environments/environment';
 import { Injectable, effect, inject } from '@angular/core';
 import { Meta, Title } from '@angular/platform-browser';
 import { ActivatedRouteSnapshot, NavigationEnd, Router } from '@angular/router';
@@ -7,8 +8,8 @@ import { SUPPORTED_LOCALES } from '../i18n/locale';
 import { TranslationService } from '../i18n/translation.service';
 import { ShopSettingsStore } from './shop-settings.store';
 
-/** The live shop address; used for canonical links, sitemaps and social previews. */
-export const SITE_URL = 'https://dekora.mk';
+/** The live shop address; used for canonical links and social previews (set at build time). */
+export const SITE_URL = (environment.siteUrl.startsWith('http') ? environment.siteUrl : 'https://dekora.mk').replace(/\/$/, '');
 
 const OG_LOCALE: Record<string, string> = { mk: 'mk_MK', en: 'en_US', sq: 'sq_AL' };
 const DEFAULT_IMAGE = '/brand/hero-valentine.jpg';

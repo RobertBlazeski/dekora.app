@@ -6,13 +6,10 @@
 # dotenv files
 .env
 
-# Local dev-tool state (machine-specific, not project source)
-# Visual-check output
+# Screenshot comparison output
 visual-check/
 
-# Product photos uploaded through the admin dashboard (see UploadsController) — these are
-# runtime data, not source, and in production live in a separate Docker volume
-# (see docker-compose.yml's uploads-data volume). Keep the folder itself tracked.
+# Photos from older local uploads (photos now live in the database). Keep the folder tracked.
 /backend/Dekora.Api/wwwroot/uploads/*
 !/backend/Dekora.Api/wwwroot/uploads/.gitkeep
 

@@ -38,7 +38,7 @@ builder.Services.AddSwaggerGen(options =>
 });
 
 builder.Services.AddDbContext<DekoraDbContext>(options =>
-    options.UseNpgsql(builder.Configuration.GetConnectionString("Default")));
+    options.UseNpgsql(ResolveConnectionString(builder.Configuration)));
 
 builder.Services
     .AddIdentity<ApplicationUser, IdentityRole<Guid>>(options =>
@@ -167,6 +167,8 @@ using (var scope = app.Services.CreateScope())
     var db = scope.ServiceProvider.GetRequiredService<DekoraDbContext>();
     await db.Database.MigrateAsync();
     await SlugAssigner.BackfillAsync(db);
+    await ImageImporter.ImportFromDiskAsync(db, app.Environment.WebRootPath ?? Path.Combine(app.Environment.ContentRootPath, "wwwroot"),
+        scope.ServiceProvider.GetRequiredService<ILogger<Program>>());
     await DbSeeder.SeedAsync(scope.ServiceProvider);
 }
 
@@ -254,4 +256,25 @@ static bool IsPrivateDevOrigin(string origin)
     return b.Length == 4 && (b[0] == 10
         || (b[0] == 172 && b[1] >= 16 && b[1] <= 31)
         || (b[0] == 192 && b[1] == 168));
+}
+
+// Hosted databases (Neon, Render, Railway…) hand out a URL like
+// postgresql://user:pass@host/db?sslmode=require. If DATABASE_URL is set, use it; otherwise the
+// usual ConnectionStrings:Default.
+static string ResolveConnectionString(IConfiguration config)
+{
+    var url = Environment.GetEnvironmentVariable("DATABASE_URL");
+    if (string.IsNullOrWhiteSpace(url)) return config.GetConnectionString("Default") ?? "";
+    var uri = new Uri(url);
+    var userInfo = uri.UserInfo.Split(':', 2);
+    var b = new Npgsql.NpgsqlConnectionStringBuilder
+    {
+        Host = uri.Host,
+        Port = uri.Port > 0 ? uri.Port : 5432,
+        Database = uri.AbsolutePath.TrimStart('/'),
+        Username = Uri.UnescapeDataString(userInfo[0]),
+        Password = userInfo.Length > 1 ? Uri.UnescapeDataString(userInfo[1]) : "",
+        SslMode = Npgsql.SslMode.Require,
+    };
+    return b.ConnectionString;
 }

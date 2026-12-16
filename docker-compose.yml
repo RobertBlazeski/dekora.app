@@ -32,8 +32,6 @@ services:
       Email__FromAddress: ${SMTP_FROM_ADDRESS:-no-reply@dekora.mk}
       Email__FromName: Dekora
       Telegram__BotToken: ${TELEGRAM_BOT_TOKEN:-}
-    volumes:
-      - uploads-data:/app/wwwroot/uploads
     depends_on: [postgres]
     networks: [internal]
 
@@ -86,4 +84,3 @@ volumes:
   postgres-data:
   caddy-data:
   caddy-config:
-  uploads-data:

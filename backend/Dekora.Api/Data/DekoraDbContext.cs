@@ -30,6 +30,7 @@ public class DekoraDbContext(DbContextOptions<DekoraDbContext> options)
     public DbSet<DmLead> DmLeads => Set<DmLead>();
     public DbSet<LegalPage> LegalPages => Set<LegalPage>();
     public DbSet<CoinAdjustment> CoinAdjustments => Set<CoinAdjustment>();
+    public DbSet<StoredImage> StoredImages => Set<StoredImage>();
 
     protected override void OnModelCreating(ModelBuilder builder)
     {
@@ -42,6 +43,7 @@ public class DekoraDbContext(DbContextOptions<DekoraDbContext> options)
 
         builder.Entity<LegalPage>(e => e.HasIndex(l => l.Key).IsUnique());
         builder.Entity<CoinAdjustment>(e => e.HasIndex(c => c.CustomerId));
+        builder.Entity<StoredImage>(e => { e.HasIndex(i => i.FileName).IsUnique(); e.Property(i => i.FileName).HasMaxLength(100); });
 
         builder.Entity<Product>(e =>
         {

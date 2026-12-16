@@ -1,157 +1,216 @@
 # Deploying Dekora
 
-Docker Compose stack: Postgres + the API + both Angular apps, behind Caddy for automatic
-HTTPS. This has been reviewed carefully but **not execution-tested** (no Docker available in
-the environment it was written in) — treat the first deploy as a test run, not a sure thing.
+There are two ways to run Dekora online:
 
-## Before you start
+| | Free test deployment | Production |
+|---|---|---|
+| For | Letting people try the shop and give feedback | The real launch on `dekora.mk` |
+| Shop + owner dashboard | Netlify (browser-rendered) | Own server, Docker (shop server-rendered for SEO) |
+| API | Render (free web service) | Same server, Docker |
+| Database | Neon (free PostgreSQL) | Same server, PostgreSQL in Docker |
+| Cost | Free | Server rental (e.g. Hetzner CX23) |
+| Search engines | Hidden (`noindex`) | Indexed, with sitemap |
 
-- A Hetzner server (see sizing note in chat — CX23 is a reasonable starting point).
-- Two DNS records already pointed at the server's IP: your main domain (e.g. `dekora.mk`) and
-  an admin subdomain (e.g. `admin.dekora.mk`). Caddy needs both resolving correctly *before*
-  it starts, or it can't provision Let's Encrypt certificates.
-- An SSH key pair, added when you create the server (Hetzner prompts for this at creation).
+Product photos are stored in the database in both setups, so a database backup contains everything.
 
-## 1. Create the server
+---
 
-In the Hetzner Cloud console: create a server, CX23, Ubuntu 24.04, add your SSH public key.
-Note the IP address once it's up.
+## Part A · Free test deployment
 
-## 2. Point DNS
+You need free accounts on **GitHub** (the code), **Neon** (database), **Render** (API) and **Netlify**
+(the two websites). Sign in to Render and Netlify with GitHub so they can see the repository.
 
-At your domain registrar / DNS provider, add two A records pointing at the server's IP:
-- `dekora.mk` → server IP
-- `admin.dekora.mk` → server IP
+The code is deployed from the `redesign` branch.
 
-DNS propagation can take a few minutes to a few hours — confirm with `ping dekora.mk` from
-your own machine before continuing.
+### A1. Database on Neon
 
-## 3. Install Docker on the server
+1. [neon.tech](https://neon.tech) → **Create project**. Name: `dekora`. Pick the newest PostgreSQL
+   version offered and the region closest to Macedonia (Frankfurt).
+2. On the project dashboard, open **Connect** and copy the **connection string**. It looks like
+   `postgresql://neondb_owner:xxxx@ep-xxxx.eu-central-1.aws.neon.tech/neondb?sslmode=require`.
+   Keep it private, it is the database password.
 
-SSH in (`ssh root@<server-ip>`), then:
+### A2. Copy the local shop data into Neon (products, photos, settings, owner account)
+
+On the computer where the shop runs locally (PostgreSQL installed), in PowerShell from the repo folder:
+
+```powershell
+.\scripts\copy-db-to-cloud.ps1 -TargetUrl "PASTE-THE-NEON-CONNECTION-STRING"
+```
+
+It ends with `Done. Products in the cloud database: 16` (or however many products there are).
+Do this **before** step A3, while the Neon database is still empty.
+
+> Skipping this step gives an empty shop. Then create the first owner account as described in
+> Part B, step B8 (run the SQL in Neon's **SQL Editor**).
+
+### A3. API on Render
+
+1. [render.com](https://render.com) → **New** → **Blueprint** → choose this repository.
+   Render reads `render.yaml` and proposes a web service called `dekora-api`.
+2. It asks for the values marked "sync: false". For now fill in:
+   - `DATABASE_URL`: the Neon connection string from A1.
+   - `Cors__AllowedOrigins__0`, `Cors__AllowedOrigins__1`, `Frontend__BaseUrl`, `Frontend__AdminBaseUrl`:
+     type `https://example.com` for now; you'll replace them in A6 once the Netlify addresses exist.
+   - Email fields: leave empty (emails are then only written to the log).
+3. **Apply**. The first build takes ~5–10 minutes. When it says **Live**, open
+   `https://dekora-api.onrender.com/api/products` (your address is shown at the top of the service).
+   You should see the product list as JSON.
+
+Note: on the free plan the API falls asleep after 15 minutes without visitors; the next visit then
+waits ~50 seconds. Step A7 keeps it awake.
+
+### A4. The shop on Netlify
+
+1. [netlify.com](https://netlify.com) → **Add new project** → **Import an existing project** → GitHub →
+   this repository.
+2. Settings:
+   - **Branch to deploy:** `redesign`
+   - **Base directory:** `frontend`
+   - **Build command:** `bash scripts/netlify-build.sh shop`
+   - **Publish directory:** `frontend/dist/customer-app/browser` (if the field already shows
+     `frontend/` in front, type only `dist/customer-app/browser`)
+3. **Environment variables** (same screen, "Add environment variables"):
+   - `API_URL` = `https://dekora-api.onrender.com/api` (your Render address + `/api`)
+   - `TEST_SITE` = `true`
+4. **Deploy**. When it's done, Netlify shows an address like `https://amazing-name-123.netlify.app`.
+   Optional: **Site configuration → Change site name** to e.g. `dekora-shop` →
+   `https://dekora-shop.netlify.app`.
+5. Add one more variable, `SITE_URL` = the shop's address (e.g. `https://dekora-shop.netlify.app`),
+   then **Deploys → Trigger deploy → Deploy site**.
+
+### A5. The owner dashboard on Netlify
+
+Same as A4, as a second project:
+
+- **Build command:** `bash scripts/netlify-build.sh admin`
+- **Publish directory:** `frontend/dist/admin-app/browser` (or `dist/admin-app/browser` after the shown `frontend/`)
+- Variables: `API_URL` (same as the shop) and `SITE_URL` (the shop's address, used by "View shop").
+- Optional site name: `dekora-admin` → `https://dekora-admin.netlify.app`.
+
+### A6. Connect the API to the two sites
+
+Render → `dekora-api` → **Environment**, set:
+
+- `Cors__AllowedOrigins__0` = the shop address (`https://dekora-shop.netlify.app`)
+- `Cors__AllowedOrigins__1` = the dashboard address (`https://dekora-admin.netlify.app`)
+- `Frontend__BaseUrl` = the shop address
+- `Frontend__AdminBaseUrl` = the dashboard address
+
+**Save changes** (Render restarts the API). No trailing `/` on any of them.
+
+### A7. Keep the API awake (optional, recommended)
+
+[cron-job.org](https://cron-job.org) (free) → **Create cronjob** → URL
+`https://dekora-api.onrender.com/api/business-rules`, every **10 minutes**. The free Render plan
+includes enough hours to stay awake all month.
+
+### A8. Check it
+
+- Open the shop address on your phone and on a computer, switch languages, add something to the bag.
+- Open the dashboard address and sign in with the owner account.
+- Place a test order and see it appear in the dashboard. Delete test orders afterwards
+  (cancel → delete for good).
+
+### Updating the test site
+
+Push to the `redesign` branch on GitHub: Netlify and Render rebuild automatically.
+
+### Real emails (optional)
+
+Create a free [Brevo](https://brevo.com) account → **SMTP & API** → SMTP key. In Render's environment:
+`Email__Enabled=true`, `Email__SmtpHost=smtp-relay.brevo.com`, `Email__SmtpPort=587`,
+`Email__Username` (your Brevo login), `Email__Password` (the SMTP key),
+`Email__FromAddress` (a sender verified in Brevo).
+
+---
+
+## Part B · Production on your own server (Docker)
+
+Docker Compose runs PostgreSQL, the API and both Angular apps behind Caddy (automatic HTTPS,
+compression, security headers, `www` redirect).
+
+### B1. Server and DNS
+
+- A Linux server (e.g. Hetzner CX23, Ubuntu 24.04) with your SSH key.
+- DNS A records pointing at the server's IP: `dekora.mk`, `www.dekora.mk` and `admin.dekora.mk`.
+  Caddy needs them resolving before it starts, to get certificates.
+
+### B2. Docker and a firewall
 
 ```bash
 curl -fsSL https://get.docker.com | sh
+ufw allow OpenSSH && ufw allow 80 && ufw allow 443 && ufw enable
+adduser deploy && usermod -aG docker,sudo deploy
 ```
 
-## 4. Basic server hardening (do this before opening it to the world)
+Also turn off password SSH login (`PasswordAuthentication no` in `/etc/ssh/sshd_config`).
+
+### B3. Code and secrets
 
 ```bash
-# Firewall: only SSH, HTTP, HTTPS
-ufw allow OpenSSH
-ufw allow 80
-ufw allow 443
-ufw enable
-
-# Create a non-root user for day-to-day use instead of operating as root
-adduser deploy
-usermod -aG docker,sudo deploy
+git clone <repo-url> /opt/dekora && cd /opt/dekora
+cp .env.example .env && nano .env
 ```
 
-Also worth doing in the Hetzner console: enable their Cloud Firewall as a second layer, and
-disable password-based SSH login (key-only) in `/etc/ssh/sshd_config`
-(`PasswordAuthentication no`, then `systemctl restart sshd`).
+- `POSTGRES_PASSWORD`: a strong random password.
+- `JWT_KEY`: `openssl rand -base64 48`.
+- `CUSTOMER_DOMAIN` / `ADMIN_DOMAIN`: e.g. `dekora.mk` / `admin.dekora.mk`.
+- `EMAIL_ENABLED` and `SMTP_*`: needed for order emails and password reset (see "Real emails" above).
+- `TELEGRAM_BOT_TOKEN` (optional): new-order messages on Telegram (create a bot with @BotFather).
 
-## 5. Get the code onto the server
-
-```bash
-git clone <your-repo-url> /opt/dekora
-cd /opt/dekora
-```
-
-(This assumes the project is pushed to a git remote — it isn't yet, since this repo was never
-initialized. Set that up first if you haven't.)
-
-## 6. Configure secrets
-
-```bash
-cp .env.example .env
-nano .env
-```
-
-Fill in:
-- `POSTGRES_PASSWORD` — a strong random password, **not** the `5939` used in local dev.
-- `JWT_KEY` — generate with `openssl rand -base64 48`.
-- `CUSTOMER_DOMAIN` / `ADMIN_DOMAIN` — the two domains from step 2.
-- `EMAIL_ENABLED` / `SMTP_*` (optional but recommended) — without these, password-reset emails
-  and new-order notification emails are only written to the API's logs, never actually sent.
-  Any SMTP provider works — a transactional email service (SendGrid, Mailgun, Amazon SES's SMTP
-  endpoint) is more reliable than a personal mailbox for this. Set `EMAIL_ENABLED=true` once
-  filled in.
-- `TELEGRAM_BOT_TOKEN` (optional) — lets the owner get an instant Telegram message for every
-  new order. Free, no business verification: message [@BotFather](https://t.me/BotFather) on
-  Telegram, run `/newbot`, and use the token it gives you. The *destination* chat is then set
-  from the admin dashboard's Notifications page, not here — see step 10.
-
-## 7. Build and start
+### B4. Start
 
 ```bash
 docker compose up -d --build
-```
-
-First run will take a few minutes (builds the .NET API, the Angular SSR app, and the Angular
-admin app from source). Watch for errors:
-
-```bash
 docker compose logs -f
 ```
 
-The API applies EF migrations and seeds default data automatically on startup — no manual
-migration step needed.
+The API applies database migrations and default data by itself on startup.
 
-## 8. Verify
+### B5. Move the data (optional)
 
-- `https://dekora.mk` should load the storefront (Caddy auto-provisions the certificate on
-  first request — the very first load may take a few extra seconds).
-- `https://admin.dekora.mk` should load the admin shell.
-- `https://dekora.mk/api/products` should return `[]` (empty catalog, but a valid response).
+To start with the products from the test deployment, restore a dump of the Neon database into the
+server's PostgreSQL before the first start, or use `scripts/copy-db-to-cloud.ps1` against a
+reachable database.
 
-## 9. Create the first admin account
+### B6. Check
 
-There's no public "become admin" endpoint by design. Register a normal account through the
-API, then promote it directly in the database — this direct-DB step is only needed once, to
-bootstrap the very first admin:
+- `https://dekora.mk` (shop), `https://admin.dekora.mk` (dashboard)
+- `https://dekora.mk/api/products`, `https://dekora.mk/sitemap.xml`, `https://dekora.mk/robots.txt`
+
+### B7. Search engines
+
+1. Google Search Console: add `https://dekora.mk`, choose "HTML tag", paste only the code into the
+   dashboard (**Settings → Instagram, ads & Google**), save, then **Verify**.
+2. Submit `https://dekora.mk/sitemap.xml` under **Sitemaps**.
+3. Create a Google Business Profile for "Dekora · Tetovo".
+
+### B8. First owner account (only on an empty database)
+
+Register a normal account in the shop, then make it an owner once:
 
 ```bash
 docker compose exec postgres psql -U dekora -d dekora -c "
 INSERT INTO \"AspNetUserRoles\" (\"UserId\", \"RoleId\")
 SELECT u.\"Id\", r.\"Id\" FROM \"AspNetUsers\" u, \"AspNetRoles\" r
-WHERE u.\"Email\" = 'your-email@example.com' AND r.\"Name\" = 'Admin';
-"
+WHERE u.\"Email\" = 'your-email@example.com' AND r.\"Name\" = 'Admin';"
 ```
 
-Once that first admin can sign in, add anyone else (a second staff member, a family member
-helping run the shop) from the admin dashboard's **Notifications** page → **Team access**
-section — no more direct database access needed after this one-time bootstrap.
+Add other people later from the dashboard: **Settings → Order alerts & team → Team & sign-in**.
 
-## 10. Turn on order notifications
-
-In the admin dashboard's Notifications page, toggle on whichever channels you configured:
-- **Email** — enter the address that should receive new-order emails.
-- **Telegram** — message your bot once (search for it by the username you gave @BotFather),
-  then open `https://api.telegram.org/bot<your-token>/getUpdates` in a browser and copy the
-  numeric `chat.id` from the JSON response into the field — Telegram's API needs that ID, not
-  the @handle.
-- **WhatsApp** — the toggle and number are there for later, but nothing sends yet: the WhatsApp
-  Business API requires a Meta/Twilio account with phone-number verification, which is a signup
-  process only the business owner can complete. Wiring in a real provider once that account
-  exists is a small, contained change (see `CompositeNotificationSender`).
-
-## Updating after a code change
+### Updating
 
 ```bash
-cd /opt/dekora
-git pull
-docker compose up -d --build
+cd /opt/dekora && git pull && docker compose up -d --build
 ```
 
-## Backups
+### Backups
 
-Postgres data lives in the `postgres-data` Docker volume. At minimum, cron a nightly dump:
+Everything (including photos) is in PostgreSQL. Nightly dump, e.g. with cron:
 
 ```bash
-docker compose exec -T postgres pg_dump -U dekora dekora > /root/backups/dekora-$(date +%F).sql
+docker compose exec -T postgres pg_dump -U dekora -Fc dekora > /root/backups/dekora-$(date +%F).dump
 ```
 
-Hetzner's snapshot feature (paid, per-snapshot) is a good second layer for whole-server
-recovery, but isn't a substitute for application-level backups.
+Copy the dumps off the server (another machine or cloud storage) regularly.

@@ -44,11 +44,23 @@ export class App {
     const router = inject(Router);
     const injector = inject(Injector);
     let lastPath = router.url.split(/[?#]/)[0];
+    // Links in the footer and the menus always mean "take me there", even when only the shop
+    // category changes (e.g. Bouquets → Gift boxes from the footer while already on Bouquets).
+    let fromNav = false;
+    document.addEventListener(
+      'click',
+      (ev) => {
+        const link = (ev.target as Element | null)?.closest?.('a[href]');
+        fromNav = !!link?.closest('footer, nav.drawer, .more-menu, .mega, .pills, .search');
+      },
+      true,
+    );
     router.events.pipe(filter((e): e is NavigationEnd => e instanceof NavigationEnd)).subscribe((e) => {
       const [path] = e.urlAfterRedirects.split(/[?#]/);
       const hasFragment = e.urlAfterRedirects.includes('#');
-      const changed = path !== lastPath;
+      const changed = path !== lastPath || fromNav;
       lastPath = path;
+      fromNav = false;
       if (!changed || hasFragment) return;
       const toTop = () => window.scrollTo({ top: 0, left: 0, behavior: 'instant' as ScrollBehavior });
       toTop();

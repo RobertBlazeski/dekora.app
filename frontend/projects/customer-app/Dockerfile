@@ -9,7 +9,7 @@ COPY . .
 
 ARG API_URL
 ARG APP_DOMAIN
-RUN sed -i "s|__API_URL__|${API_URL}|g" projects/customer-app/src/environments/environment.ts
+RUN sed -i "s|__API_URL__|${API_URL}|g; s|__SITE_URL__|https://${APP_DOMAIN}|g" projects/customer-app/src/environments/environment.ts
 # The SSR server's SSRF host guard defaults to ["localhost"] (see angular.json) — Caddy
 # forwards the real Host header, so without this every production request gets rejected.
 RUN sed -i "s|\"allowedHosts\": \[\"localhost\"\]|\"allowedHosts\": [\"localhost\", \"${APP_DOMAIN}\"]|" angular.json
