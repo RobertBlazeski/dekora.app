@@ -16,6 +16,7 @@ namespace Dekora.Api.Controllers;
 public class HomepageContentController(DekoraDbContext db, ShopSettingsService shopSettings, ITextTranslator translator) : ControllerBase
 {
     private static readonly TimeSpan DefaultPromoCycleLength = TimeSpan.FromDays(1);
+    private static readonly HashSet<string> CampaignColors = ["burgundy", "rose", "blush", "sage", "lavender", "sand", "forest", "navy"];
 
     [HttpGet]
     public async Task<ActionResult<HomepageContentDto>> Get()
@@ -62,13 +63,21 @@ public class HomepageContentController(DekoraDbContext db, ShopSettingsService s
         var sub = AutoTranslate.FillAsync(translator, request.BannerSubtitle, request.BannerSubtitleEn, request.BannerSubtitleSq, ct);
         var cta = AutoTranslate.FillAsync(translator, request.BannerCtaLabel, request.BannerCtaLabelEn, request.BannerCtaLabelSq, ct);
         var promo = AutoTranslate.FillAsync(translator, request.PromoBannerText, request.PromoBannerTextEn, request.PromoBannerTextSq, ct);
-        await Task.WhenAll(title, sub, cta, promo);
+        var cEye = AutoTranslate.FillAsync(translator, request.CampaignEyebrow, request.CampaignEyebrowEn, request.CampaignEyebrowSq, ct);
+        var cTitle = AutoTranslate.FillAsync(translator, request.CampaignTitle, request.CampaignTitleEn, request.CampaignTitleSq, ct);
+        var cText = AutoTranslate.FillAsync(translator, request.CampaignText, request.CampaignTextEn, request.CampaignTextSq, ct);
+        var cCta = AutoTranslate.FillAsync(translator, request.CampaignCtaLabel, request.CampaignCtaLabelEn, request.CampaignCtaLabelSq, ct);
+        await Task.WhenAll(title, sub, cta, promo, cEye, cTitle, cText, cCta);
         request = request with
         {
             BannerTitleEn = title.Result.En, BannerTitleSq = title.Result.Sq,
             BannerSubtitleEn = sub.Result.En, BannerSubtitleSq = sub.Result.Sq,
             BannerCtaLabelEn = cta.Result.En, BannerCtaLabelSq = cta.Result.Sq,
             PromoBannerTextEn = promo.Result.En, PromoBannerTextSq = promo.Result.Sq,
+            CampaignEyebrowEn = cEye.Result.En, CampaignEyebrowSq = cEye.Result.Sq,
+            CampaignTitleEn = cTitle.Result.En, CampaignTitleSq = cTitle.Result.Sq,
+            CampaignTextEn = cText.Result.En, CampaignTextSq = cText.Result.Sq,
+            CampaignCtaLabelEn = cCta.Result.En, CampaignCtaLabelSq = cCta.Result.Sq,
         };
 
         var content = await db.HomepageContent.FirstOrDefaultAsync();
@@ -96,6 +105,23 @@ public class HomepageContentController(DekoraDbContext db, ShopSettingsService s
         content.PromoBannerLink = request.PromoBannerLink;
         content.PromoBannerEndsAt = request.PromoBannerEndsAt;
         content.FeaturedProductId = request.FeaturedProductId;
+        content.CampaignEnabled = request.CampaignEnabled;
+        content.CampaignEyebrow = request.CampaignEyebrow;
+        content.CampaignEyebrowEn = request.CampaignEyebrowEn;
+        content.CampaignEyebrowSq = request.CampaignEyebrowSq;
+        content.CampaignTitle = request.CampaignTitle;
+        content.CampaignTitleEn = request.CampaignTitleEn;
+        content.CampaignTitleSq = request.CampaignTitleSq;
+        content.CampaignText = request.CampaignText;
+        content.CampaignTextEn = request.CampaignTextEn;
+        content.CampaignTextSq = request.CampaignTextSq;
+        content.CampaignCtaLabel = request.CampaignCtaLabel;
+        content.CampaignCtaLabelEn = request.CampaignCtaLabelEn;
+        content.CampaignCtaLabelSq = request.CampaignCtaLabelSq;
+        content.CampaignLink = request.CampaignLink;
+        content.CampaignStartsAt = request.CampaignStartsAt;
+        content.CampaignEndsAt = request.CampaignEndsAt;
+        content.CampaignColor = CampaignColors.Contains(request.CampaignColor) ? request.CampaignColor : "burgundy";
 
         // A newly-set custom end time takes over the countdown immediately; clearing it (or
         // letting it lapse) hands back to the rolling default cycle, freshly restarted from now.
@@ -132,6 +158,12 @@ public class HomepageContentController(DekoraDbContext db, ShopSettingsService s
             c.BannerImageUrl,
             c.BannerCtaLabel, c.BannerCtaLabelEn, c.BannerCtaLabelSq, c.BannerCtaLink,
             c.PromoBannerEnabled, c.PromoBannerText, c.PromoBannerTextEn, c.PromoBannerTextSq, c.PromoBannerLink,
-            c.PromoBannerEndsAt, effectivePromoBannerEndsAt, featured);
+            c.PromoBannerEndsAt, effectivePromoBannerEndsAt, featured,
+            c.CampaignEnabled,
+            c.CampaignEyebrow, c.CampaignEyebrowEn, c.CampaignEyebrowSq,
+            c.CampaignTitle, c.CampaignTitleEn, c.CampaignTitleSq,
+            c.CampaignText, c.CampaignTextEn, c.CampaignTextSq,
+            c.CampaignCtaLabel, c.CampaignCtaLabelEn, c.CampaignCtaLabelSq,
+            c.CampaignLink, c.CampaignStartsAt, c.CampaignEndsAt, c.CampaignColor);
     }
 }

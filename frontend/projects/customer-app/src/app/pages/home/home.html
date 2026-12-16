@@ -253,19 +253,23 @@
     </section>
   }
 
-  <!-- 10 · Valentine block -->
-  @if (valentineActive()) {
-    <section class="sec val" appRevealOnScroll>
-      <svg class="val-ribbon" width="260" height="100" viewBox="0 0 260 100" fill="none" aria-hidden="true"><path d="M4 80 C60 10 100 100 150 52 C170 32 180 18 192 36 C202 52 182 62 172 48 C162 34 196 16 226 36 C244 48 254 60 258 68" stroke="#F7F1EA" stroke-width="2" stroke-linecap="round" /></svg>
-      <p class="val-eyebrow">{{ 'ui.home.valEyebrow' | translate }}</p>
-      <h2 class="val-title"><dk-em [text]="'ui.home.valTitle' | translate" /></h2>
-      <p class="val-copy">{{ 'ui.home.valCopy' | translate }}</p>
-      <div class="val-clock" role="timer" [attr.aria-label]="'ui.home.valTimer' | translate">
+  <!-- 10 · Countdown section (owner-edited: Valentine's, Mother's Day…) -->
+  @if (campaign(); as cp) {
+    <section class="sec val" appRevealOnScroll [style]="cp.style">
+      <svg class="val-ribbon" width="260" height="100" viewBox="0 0 260 100" fill="none" aria-hidden="true"><path d="M4 80 C60 10 100 100 150 52 C170 32 180 18 192 36 C202 52 182 62 172 48 C162 34 196 16 226 36 C244 48 254 60 258 68" stroke="currentColor" stroke-width="2" stroke-linecap="round" /></svg>
+      @if (cp.eyebrow) {
+        <p class="val-eyebrow">{{ cp.eyebrow }}</p>
+      }
+      <h2 class="val-title"><dk-em [text]="cp.title" /></h2>
+      @if (cp.text) {
+        <p class="val-copy">{{ cp.text }}</p>
+      }
+      <div class="val-clock" role="timer" [attr.aria-label]="'ui.home.campTimer' | translate">
         @for (c of clock(); track c.l) {
           <div class="val-box"><p class="val-v">{{ c.v }}</p><p class="val-l">{{ c.l | translate }}</p></div>
         }
       </div>
-      <a class="dk-btn dk-btn--block dk-btn--split val-cta" [routerLink]="link('shop')">{{ 'ui.home.shopValentines' | translate }} <span aria-hidden="true">→</span></a>
+      <a class="dk-btn dk-btn--block dk-btn--split val-cta" [routerLink]="cp.path" [queryParams]="cp.query">{{ cp.cta }} <span aria-hidden="true">→</span></a>
     </section>
   }
 

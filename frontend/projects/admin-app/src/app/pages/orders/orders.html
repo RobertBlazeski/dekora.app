@@ -93,7 +93,7 @@
                 <p class="make-name">{{ it.productNameSnapshot }} <span class="ad-muted">× {{ it.quantity }}</span></p>
                 <div class="opts">
                   @if (it.selectedSize) {
-                    <span class="opt">Size · {{ it.selectedSize }}</span>
+                    <span class="opt">Size · {{ it.selectedSize }}@if (it.selectedSizeDetail) { · <b>{{ it.selectedSizeDetail }}</b>}</span>
                   }
                   @for (c of it.selectedColors; track c) {
                     <span class="opt">{{ c }}</span>
@@ -200,7 +200,7 @@
           <p>{{ o.isTetovo ? 'Tetovo pickup · arrange by phone' : o.deliveryAddress + ', ' + o.deliveryCity + ' · ' + when(o) }}</p>
           @for (it of o.items; track it.id) {
             <div class="slip-item">
-              <p><b>{{ it.quantity }} × {{ it.productNameSnapshot }}</b> {{ it.selectedSize }} {{ it.selectedColors.join(', ') }}</p>
+              <p><b>{{ it.quantity }} × {{ it.productNameSnapshot }}</b> {{ it.selectedSize }}{{ it.selectedSizeDetail ? ' · ' + it.selectedSizeDetail : '' }} {{ it.selectedColors.join(', ') }}</p>
               @if (parse(it.customText).lettering; as l) { <p class="slip-big">Lettering: “{{ l }}”</p> }
               @if (parse(it.customText).card; as c) { <p class="slip-big">Card: “{{ c }}”</p> }
             </div>
@@ -274,7 +274,7 @@
               <label class="ad-lab">Size</label>
               <select class="ad-in" [ngModel]="l.selectedSize" (ngModelChange)="updateLine(i, { selectedSize: $event })">
                 @for (s of l.availableSizes; track s) {
-                  <option [value]="s">{{ s }}</option>
+                  <option [value]="s">{{ s }}{{ l.sizeDetails[s] ? ' · ' + l.sizeDetails[s] : '' }}</option>
                 }
               </select>
             </div>

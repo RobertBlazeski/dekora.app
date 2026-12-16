@@ -22,7 +22,24 @@ public record HomepageContentDto(
     // current tick of the rolling 1-day default cycle. This is what the storefront counts down
     // to; PromoBannerEndsAt (above) is only the owner's raw, editable setting.
     DateTimeOffset EffectivePromoBannerEndsAt,
-    FeaturedProductDto? FeaturedProduct);
+    FeaturedProductDto? FeaturedProduct,
+    bool CampaignEnabled = false,
+    string? CampaignEyebrow = null,
+    string? CampaignEyebrowEn = null,
+    string? CampaignEyebrowSq = null,
+    string? CampaignTitle = null,
+    string? CampaignTitleEn = null,
+    string? CampaignTitleSq = null,
+    string? CampaignText = null,
+    string? CampaignTextEn = null,
+    string? CampaignTextSq = null,
+    string? CampaignCtaLabel = null,
+    string? CampaignCtaLabelEn = null,
+    string? CampaignCtaLabelSq = null,
+    string? CampaignLink = null,
+    DateTimeOffset? CampaignStartsAt = null,
+    DateTimeOffset? CampaignEndsAt = null,
+    string CampaignColor = "burgundy");
 
 public record UpdateHomepageContentRequest(
     string BannerTitle,
@@ -42,7 +59,24 @@ public record UpdateHomepageContentRequest(
     string? PromoBannerTextSq,
     string? PromoBannerLink,
     DateTimeOffset? PromoBannerEndsAt,
-    Guid? FeaturedProductId);
+    Guid? FeaturedProductId,
+    bool CampaignEnabled = false,
+    string? CampaignEyebrow = null,
+    string? CampaignEyebrowEn = null,
+    string? CampaignEyebrowSq = null,
+    string? CampaignTitle = null,
+    string? CampaignTitleEn = null,
+    string? CampaignTitleSq = null,
+    string? CampaignText = null,
+    string? CampaignTextEn = null,
+    string? CampaignTextSq = null,
+    string? CampaignCtaLabel = null,
+    string? CampaignCtaLabelEn = null,
+    string? CampaignCtaLabelSq = null,
+    string? CampaignLink = null,
+    DateTimeOffset? CampaignStartsAt = null,
+    DateTimeOffset? CampaignEndsAt = null,
+    string CampaignColor = "burgundy");
 
 // A trimmed-down product summary just for the hero — the customer app needs the display name,
 // image, and the same "lowest price" figure the shop listings use so the price tag is never

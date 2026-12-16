@@ -68,6 +68,8 @@ export interface OrderItem {
   imageUrl: string | null;
   quantity: number;
   selectedSize: string | null;
+  /** What the size holds, e.g. "15 рози" (from the size description when ordered). */
+  selectedSizeDetail: string | null;
   selectedColors: string[];
   customText: string | null;
   selectedExtras: string[];

@@ -103,7 +103,8 @@ public class CompositeNotificationSender(
     private static IReadOnlyList<string> ItemOptionParts(OrderItem item)
     {
         var parts = new List<string>();
-        if (!string.IsNullOrWhiteSpace(item.SelectedSize)) parts.Add(item.SelectedSize);
+        if (!string.IsNullOrWhiteSpace(item.SelectedSize))
+            parts.Add(string.IsNullOrWhiteSpace(item.SelectedSizeDetail) ? item.SelectedSize : $"{item.SelectedSize} · {item.SelectedSizeDetail}");
         parts.AddRange(item.SelectedColors);
 
         // ExtraCustomTexts entries are formatted "{ExtraName}: {text}" — when one exists for an

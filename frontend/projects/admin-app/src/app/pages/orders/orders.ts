@@ -38,6 +38,8 @@ interface ManualLine {
   quantity: number;
   selectedSize: string | null;
   availableSizes: string[];
+  /** Size name → what it holds (e.g. "15 рози"). */
+  sizeDetails: Record<string, string>;
   lettering: string;
   card: string;
 }
@@ -360,6 +362,7 @@ export class Orders {
     this.productSearch.set('');
     this.productsApi.getById(p.id).subscribe((d) => {
       const sizes = d.sizesEnabled ? d.sizes.map((s) => s.name) : [];
+      const sizeDetails = Object.fromEntries(d.sizes.map((s) => [s.name, s.description ?? '']));
       this.lines.update((ls) => [
         ...ls,
         {
@@ -369,6 +372,7 @@ export class Orders {
           quantity: 1,
           selectedSize: preset?.size && sizes.includes(preset.size) ? preset.size : sizes[0] ?? null,
           availableSizes: sizes,
+          sizeDetails,
           lettering: preset?.lettering ?? '',
           card: preset?.card ? ' ' : '',
         },

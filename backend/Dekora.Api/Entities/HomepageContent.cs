@@ -44,4 +44,25 @@ public class HomepageContent
     // it's simply restarted from "now" the next time anyone reads the homepage content. Not
     // exposed to the API directly — only the computed effective end time is.
     public DateTimeOffset? PromoBannerCycleAnchor { get; set; }
+
+    // The coloured countdown section on the home page (e.g. Valentine's, Mother's Day). Shown
+    // while enabled, from CampaignStartsAt (or now) until CampaignEndsAt, which it counts down to.
+    public bool CampaignEnabled { get; set; }
+    public string? CampaignEyebrow { get; set; }
+    public string? CampaignEyebrowEn { get; set; }
+    public string? CampaignEyebrowSq { get; set; }
+    public string? CampaignTitle { get; set; }
+    public string? CampaignTitleEn { get; set; }
+    public string? CampaignTitleSq { get; set; }
+    public string? CampaignText { get; set; }
+    public string? CampaignTextEn { get; set; }
+    public string? CampaignTextSq { get; set; }
+    public string? CampaignCtaLabel { get; set; }
+    public string? CampaignCtaLabelEn { get; set; }
+    public string? CampaignCtaLabelSq { get; set; }
+    public string? CampaignLink { get; set; }
+    public DateTimeOffset? CampaignStartsAt { get; set; }
+    public DateTimeOffset? CampaignEndsAt { get; set; }
+    // One of the ready-made swatches (burgundy, rose, blush, sage, lavender, sand, forest, navy).
+    public string CampaignColor { get; set; } = "burgundy";
 }

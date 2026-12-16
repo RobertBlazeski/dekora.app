@@ -2,7 +2,7 @@ import { DatePipe, NgTemplateOutlet } from '@angular/common';
 import { Component, DestroyRef, ElementRef, computed, effect, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { forkJoin, of } from 'rxjs';
-import { Category, HomepageContent, ProductListItem, ShopSettings, UpdateHomepageContentRequest, resolveAssetUrl } from '@dekora/shared';
+import { CAMPAIGN_PALETTES, Category, HomepageContent, ProductListItem, ShopSettings, UpdateHomepageContentRequest, campaignStyle, resolveAssetUrl } from '@dekora/shared';
 import { EmText } from '@dekora/ui';
 import { environment } from '../../../environments/environment';
 import { ImageCropper } from '../../components/image-cropper/image-cropper';
@@ -25,13 +25,30 @@ interface Banner {
   promoLink: string;
   promoEndsAt: string | null;
   featuredId: string | null;
+  /** Countdown section (Valentine's, Mother's Day…). */
+  cOn: boolean;
+  cEyebrow: string;
+  cTitle: string;
+  cText: string;
+  cCta: string;
+  cLink: string;
+  cStarts: string | null;
+  cEnds: string | null;
+  cColor: string;
   /** English / Albanian, filled in on save; the owner can correct them. */
   tr: Record<TrField, { en: string | null; sq: string | null }>;
 }
 
-type TrField = 'title' | 'sub' | 'cta' | 'promoText';
+type TrField = 'title' | 'sub' | 'cta' | 'promoText' | 'cEyebrow' | 'cTitle' | 'cText' | 'cCta';
 
-type Section = 'sale' | 'personal' | 'strip' | 'banner' | 'hero' | 'picks' | 'tiles';
+/** Menu: category order, hidden ones and the featured one. */
+interface Menu {
+  order: string[];
+  hidden: string[];
+  featuredId: string | null;
+}
+
+type Section = 'sale' | 'personal' | 'strip' | 'campaign' | 'banner' | 'hero' | 'picks' | 'tiles' | 'menu';
 
 /** What the shop shows when a field is left empty (customer app i18n defaults, Macedonian). */
 const DEFAULTS = {
@@ -76,9 +93,10 @@ export class Homepage {
   protected readonly categories = signal<Category[]>([]);
   /** Top picks in home-page order (product ids). */
   protected readonly picks = signal<string[]>([]);
+  protected readonly menu = signal<Menu>({ order: [], hidden: [], featuredId: null });
 
   private savedJson = '';
-  private readonly json = computed(() => JSON.stringify([this.banner(), this.settings(), this.picks()]));
+  private readonly json = computed(() => JSON.stringify([this.banner(), this.settings(), this.picks(), this.menu()]));
   protected readonly dirty = computed(() => this.loaded() && this.json() !== this.savedJson);
   protected readonly saving = signal(false);
   protected readonly toast = signal<string | null>(null);
@@ -109,6 +127,7 @@ export class Homepage {
         this.settings.set(settings);
         this.products.set(products);
         this.categories.set(categories);
+        this.menu.set(menuOf(categories));
         this.picks.set(pickOrder(products));
         this.savedJson = this.json();
         this.loaded.set(true);
@@ -286,6 +305,107 @@ export class Homepage {
     this.patchBanner({ promoEndsAt: d.toISOString() });
   }
 
+  // ---------- countdown section ----------
+  protected readonly palettes = CAMPAIGN_PALETTES;
+  protected readonly campStyle = computed(() => campaignStyle(this.banner().cColor));
+  protected readonly campState = computed<'off' | 'scheduled' | 'live' | 'ended' | 'incomplete'>(() => {
+    const b = this.banner();
+    if (!b.cOn) return 'off';
+    if (!b.cTitle.trim() || !b.cEnds) return 'incomplete';
+    const t = this.now();
+    if (b.cStarts && t < Date.parse(b.cStarts)) return 'scheduled';
+    if (t >= Date.parse(b.cEnds)) return 'ended';
+    return 'live';
+  });
+  protected setCampStart(v: string): void {
+    this.patchBanner({ cStarts: v ? new Date(`${v}T00:00:00`).toISOString() : null });
+  }
+  protected setCampEnd(v: string): void {
+    this.patchBanner({ cEnds: v ? new Date(v).toISOString() : null });
+  }
+  protected readonly campClock = computed(() => {
+    const end = this.banner().cEnds;
+    const ms = end ? Math.max(0, Date.parse(end) - this.now()) : 0;
+    return [
+      { v: String(Math.floor(ms / DAY)), l: 'дена' },
+      { v: pad(Math.floor((ms % DAY) / 3_600_000)), l: 'часа' },
+      { v: pad(Math.floor((ms % 3_600_000) / 60_000)), l: 'мин' },
+      { v: pad(Math.floor((ms % 60_000) / 1000)), l: 'сек' },
+    ];
+  });
+  /** Ready-made events: fill in the dates (and a starting text) in one tap. */
+  protected readonly campPresets = computed(() => {
+    const t = new Date(this.now());
+    const next = (m: number, d: number) => {
+      const y = t.getFullYear() + (t.getMonth() > m || (t.getMonth() === m && t.getDate() >= d) ? 1 : 0);
+      return new Date(y, m, d);
+    };
+    return [
+      { label: "Valentine's (14 Feb)", day: next(1, 14), eyebrow: 'Ден на вљубените · нарачајте рано', title: 'Колку порано нарачате, толку *помирен* е 14 февруари.', color: 'burgundy' },
+      { label: "Women's Day (8 Mar)", day: next(2, 8), eyebrow: '8 Март · нарачајте рано', title: 'Цвеќе за *секоја* жена во вашиот живот.', color: 'rose' },
+      { label: "Mother's Day (May)", day: secondSundayOfMay(t), eyebrow: 'Ден на мајката · нарачајте рано', title: 'За онаа што *сè* ви дала.', color: 'blush' },
+      { label: 'New Year (31 Dec)', day: next(11, 31), eyebrow: 'Нова година · нарачајте рано', title: 'Подароци за *празничните* денови.', color: 'forest' },
+    ];
+  });
+  /** Sets dates so delivery still makes it: countdown to 2 days before (ELS needs time), never a Sunday. */
+  protected applyCampPreset(p: { day: Date; eyebrow: string; title: string; color: string }): void {
+    const last = new Date(p.day);
+    last.setDate(last.getDate() - 2);
+    if (last.getDay() === 0) last.setDate(last.getDate() - 2);
+    const start = new Date(p.day);
+    start.setDate(start.getDate() - 45);
+    const b = this.banner();
+    this.patchBanner({
+      cOn: true,
+      cStarts: start.getTime() > this.now() ? start.toISOString() : null,
+      cEnds: last.toISOString(),
+      cColor: p.color,
+      cEyebrow: b.cEyebrow.trim() && !this.isPresetText(b.cEyebrow) ? b.cEyebrow : p.eyebrow,
+      cTitle: b.cTitle.trim() && !this.isPresetText(b.cTitle) ? b.cTitle : p.title,
+    });
+  }
+  private isPresetText(s: string): boolean {
+    return this.campPresets().some((p) => p.eyebrow === s || p.title === s);
+  }
+
+  // ---------- menu ----------
+  protected readonly menuCats = computed(() => {
+    const byId = new Map(this.categories().map((c) => [c.id, c]));
+    return this.menu().order.map((id) => byId.get(id)).filter((c): c is Category => !!c);
+  });
+  protected menuGroup(type: boolean): Category[] {
+    return this.menuCats().filter((c) => c.isProductType === type);
+  }
+  protected isHidden(c: Category): boolean {
+    return this.menu().hidden.includes(c.id) && this.menu().featuredId !== c.id;
+  }
+  protected toggleHidden(c: Category): void {
+    this.menu.update((m) => ({ ...m, hidden: m.hidden.includes(c.id) ? m.hidden.filter((x) => x !== c.id) : [...m.hidden, c.id] }));
+  }
+  protected setFeatured(id: string | null): void {
+    this.menu.update((m) => ({ ...m, featuredId: id, hidden: id ? m.hidden.filter((x) => x !== id) : m.hidden }));
+  }
+  /** Moves a category up or down within its own group (types or occasions). */
+  protected moveCat(c: Category, d: -1 | 1): void {
+    const group = this.menuGroup(c.isProductType);
+    const i = group.indexOf(c);
+    const other = group[i + d];
+    if (!other) return;
+    this.menu.update((m) => {
+      const order = [...m.order];
+      const a = order.indexOf(c.id);
+      const b = order.indexOf(other.id);
+      [order[a], order[b]] = [order[b], order[a]];
+      return { ...m, order };
+    });
+  }
+  protected readonly menuFeatured = computed(() => this.menuCats().find((c) => c.id === this.menu().featuredId) ?? null);
+  protected readonly menuPreview = computed(() => {
+    const f = this.menu().featuredId;
+    const shown = this.menuCats().filter((c) => c.id !== f && !this.isHidden(c));
+    return { types: shown.filter((c) => c.isProductType), occasions: shown.filter((c) => !c.isProductType) };
+  });
+
   // ---------- personalisation ----------
   protected readonly personalFree = computed(() => {
     const until = this.settings()?.personalisationFreeUntil;
@@ -368,10 +488,11 @@ export class Homepage {
   protected discard(): void {
     const c = this.loadedContent;
     if (!c) return;
-    const saved = JSON.parse(this.savedJson) as [Banner, ShopSettings, string[]];
+    const saved = JSON.parse(this.savedJson) as [Banner, ShopSettings, string[], Menu];
     this.banner.set(saved[0]);
     this.settings.set(saved[1]);
     this.picks.set(saved[2]);
+    this.menu.set(saved[3]);
   }
 
   protected save(): void {
@@ -397,6 +518,10 @@ export class Homepage {
     const sub = tr('sub', b.sub, c.bannerSubtitle);
     const cta = tr('cta', b.cta, c.bannerCtaLabel);
     const promo = tr('promoText', b.promoText, c.promoBannerText);
+    const cEye = tr('cEyebrow', b.cEyebrow, c.campaignEyebrow);
+    const cTitle = tr('cTitle', b.cTitle, c.campaignTitle);
+    const cText = tr('cText', b.cText, c.campaignText);
+    const cCta = tr('cCta', b.cCta, c.campaignCtaLabel);
     const request: UpdateHomepageContentRequest = {
       bannerTitle: b.title.trim(),
       bannerTitleEn: title.en,
@@ -416,9 +541,26 @@ export class Homepage {
       promoBannerLink: b.promoLink || null,
       promoBannerEndsAt: b.promoEndsAt,
       featuredProductId: b.featuredId,
+      campaignEnabled: b.cOn,
+      campaignEyebrow: b.cEyebrow.trim() || null,
+      campaignEyebrowEn: cEye.en,
+      campaignEyebrowSq: cEye.sq,
+      campaignTitle: b.cTitle.trim() || null,
+      campaignTitleEn: cTitle.en,
+      campaignTitleSq: cTitle.sq,
+      campaignText: b.cText.trim() || null,
+      campaignTextEn: cText.en,
+      campaignTextSq: cText.sq,
+      campaignCtaLabel: b.cCta.trim() || null,
+      campaignCtaLabelEn: cCta.en,
+      campaignCtaLabelSq: cCta.sq,
+      campaignLink: b.cLink || null,
+      campaignStartsAt: b.cStarts,
+      campaignEndsAt: b.cEnds,
+      campaignColor: b.cColor,
     };
     // Sale name: same rule.
-    const saved = JSON.parse(this.savedJson || '[null,null,[]]') as [Banner, ShopSettings | null, string[]];
+    const saved = JSON.parse(this.savedJson || '[null,null,[],null]') as [Banner, ShopSettings | null, string[], Menu | null];
     // A new Macedonian name gets fresh translations, unless the owner corrected one by hand.
     const old = saved[1];
     const nameChanged = !old || old.saleName.trim() !== s.saleName.trim();
@@ -434,11 +576,16 @@ export class Homepage {
       content: this.homepageApi.update(request),
       settings: this.settingsApi.update(settingsBody),
       picks: this.savePicks(),
+      menu: JSON.stringify(saved[3]) === JSON.stringify(this.menu()) ? of(null) : this.categoriesApi.updateMenu(this.menu()),
     }).subscribe({
       next: ({ content, settings }) => {
         this.loadedContent = content;
         this.banner.set(fromContent(content));
         this.settings.set(settings);
+        const m = this.menu();
+        this.categories.update((l) =>
+          l.map((c) => ({ ...c, sortOrder: m.order.indexOf(c.id), isFeatured: m.featuredId === c.id, showInMenu: m.featuredId === c.id || !m.hidden.includes(c.id) })),
+        );
         this.savedJson = this.json();
         this.saving.set(false);
         this.flash('Saved. The shop shows it now ✓');
@@ -455,6 +602,10 @@ export class Homepage {
     if (s.saleEnabled && (s.salePercent < 1 || s.salePercent > 90)) return 'The sale discount must be between 1 and 90%.';
     if (s.saleStartsAt && s.saleEndsAt && Date.parse(s.saleEndsAt) <= Date.parse(s.saleStartsAt)) return 'The sale must end after it starts.';
     if (s.promoEnabled && !(s.promoCode ?? '').trim()) return 'Type the promo code customers should use.';
+    const b = this.banner();
+    if (b.cOn && !b.cTitle.trim()) return 'Give the countdown section a title, or switch it off.';
+    if (b.cOn && !b.cEnds) return 'Pick when the countdown section ends.';
+    if (b.cOn && b.cStarts && b.cEnds && Date.parse(b.cEnds) <= Date.parse(b.cStarts)) return 'The countdown section must end after it starts.';
     return null;
   }
 
@@ -486,7 +637,8 @@ function emptyBanner(): Banner {
   const none = { en: null, sq: null };
   return {
     title: '', sub: '', cta: '', ctaLink: '/shop', imageUrl: null, promoOn: false, promoText: '', promoLink: '', promoEndsAt: null, featuredId: null,
-    tr: { title: none, sub: none, cta: none, promoText: none },
+    cOn: false, cEyebrow: '', cTitle: '', cText: '', cCta: '', cLink: '/shop', cStarts: null, cEnds: null, cColor: 'burgundy',
+    tr: { title: none, sub: none, cta: none, promoText: none, cEyebrow: none, cTitle: none, cText: none, cCta: none },
   };
 }
 
@@ -495,18 +647,31 @@ function fromContent(c: HomepageContent): Banner {
     title: c.bannerTitle ?? '',
     sub: c.bannerSubtitle ?? '',
     cta: c.bannerCtaLabel ?? '',
-    ctaLink: c.bannerCtaLink ?? '/shop',
+    ctaLink: sameLink(c.bannerCtaLink ?? '/shop'),
     imageUrl: c.bannerImageUrl,
     promoOn: c.promoBannerEnabled,
     promoText: c.promoBannerText ?? '',
-    promoLink: c.promoBannerLink ?? '',
+    promoLink: sameLink(c.promoBannerLink ?? ''),
     promoEndsAt: c.promoBannerEndsAt,
     featuredId: c.featuredProduct?.id ?? null,
+    cOn: c.campaignEnabled,
+    cEyebrow: c.campaignEyebrow ?? '',
+    cTitle: c.campaignTitle ?? '',
+    cText: c.campaignText ?? '',
+    cCta: c.campaignCtaLabel ?? '',
+    cLink: sameLink(c.campaignLink ?? '/shop'),
+    cStarts: c.campaignStartsAt,
+    cEnds: c.campaignEndsAt,
+    cColor: c.campaignColor || 'burgundy',
     tr: {
       title: { en: c.bannerTitleEn, sq: c.bannerTitleSq },
       sub: { en: c.bannerSubtitleEn, sq: c.bannerSubtitleSq },
       cta: { en: c.bannerCtaLabelEn, sq: c.bannerCtaLabelSq },
       promoText: { en: c.promoBannerTextEn, sq: c.promoBannerTextSq },
+      cEyebrow: { en: c.campaignEyebrowEn, sq: c.campaignEyebrowSq },
+      cTitle: { en: c.campaignTitleEn, sq: c.campaignTitleSq },
+      cText: { en: c.campaignTextEn, sq: c.campaignTextSq },
+      cCta: { en: c.campaignCtaLabelEn, sq: c.campaignCtaLabelSq },
     },
   };
 }
@@ -517,4 +682,34 @@ function pickOrder(products: ProductListItem[]): string[] {
     .filter((p) => p.isTrending)
     .sort((a, b) => (a.trendingOrder ?? 1e9) - (b.trendingOrder ?? 1e9))
     .map((p) => p.id);
+}
+
+function menuOf(categories: Category[]): Menu {
+  const sorted = [...categories].sort((a, b) => a.sortOrder - b.sortOrder);
+  return {
+    order: sorted.map((c) => c.id),
+    hidden: sorted.filter((c) => c.showInMenu === false && !c.isFeatured).map((c) => c.id),
+    featuredId: sorted.find((c) => c.isFeatured)?.id ?? null,
+  };
+}
+
+/** Second Sunday of May, this year or next if it has passed. */
+function secondSundayOfMay(now: Date): Date {
+  for (const y of [now.getFullYear(), now.getFullYear() + 1]) {
+    const d = new Date(y, 4, 1);
+    d.setDate(1 + ((7 - d.getDay()) % 7) + 7);
+    if (d.getTime() > now.getTime()) return d;
+  }
+  return new Date(now.getFullYear() + 1, 4, 14);
+}
+
+/** Links are compared with the dropdown options, which encode the category name. */
+function sameLink(v: string): string {
+  return v.replace(/([?&]category=)([^&#]*)/, (_m, k: string, name: string) => {
+    try {
+      return k + encodeURIComponent(decodeURIComponent(name));
+    } catch {
+      return k + name;
+    }
+  });
 }

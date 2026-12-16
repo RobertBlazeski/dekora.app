@@ -73,6 +73,7 @@ public record OrderItemDto(
     string? ImageUrl,
     int Quantity,
     string? SelectedSize,
+    string? SelectedSizeDetail,
     IReadOnlyList<string> SelectedColors,
     string? CustomText,
     IReadOnlyList<string> SelectedExtras,

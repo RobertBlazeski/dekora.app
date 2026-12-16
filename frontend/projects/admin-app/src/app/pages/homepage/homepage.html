@@ -219,10 +219,91 @@
           </div>
         </section>
 
-        <!-- ============ 4 · Banner ============ -->
-        <section id="sec-banner" class="ad-card sec ad-in-anim" style="animation-delay: 180ms" [class.sec--on]="focus() === 'banner'" (focusin)="focus.set('banner')" (mouseenter)="focus.set('banner')">
+        <!-- ============ 4 · Countdown section ============ -->
+        <section id="sec-campaign" class="ad-card sec ad-in-anim" style="animation-delay: 150ms" [class.sec--on]="focus() === 'campaign'" (focusin)="focus.set('campaign')" (mouseenter)="focus.set('campaign')">
           <div class="sec-head">
             <span class="sec-n">4</span>
+            <div class="sec-t">
+              <h2>Countdown <i>section</i></h2>
+              <p>The coloured block on the home page that counts down to an occasion: Valentine's, 8 March, Mother's Day, New Year…</p>
+            </div>
+            <button type="button" class="ad-switch ad-switch--lg" [class.on]="banner().cOn" role="switch" [attr.aria-checked]="banner().cOn" aria-label="Countdown section on" (click)="patchBanner({ cOn: !banner().cOn })"></button>
+          </div>
+
+          <div class="state state--{{ campState() === 'incomplete' ? 'off' : campState() }}">
+            @switch (campState()) {
+              @case ('off') { <span class="dot"></span>Off. Customers don't see it. }
+              @case ('incomplete') { <span class="dot"></span>Add a title and an end date to show it. }
+              @case ('scheduled') { <span class="dot"></span>Shows from {{ banner().cStarts | date: 'EEE d MMM' }} · in {{ left(banner().cStarts) }} }
+              @case ('live') { <span class="dot dot--pulse"></span>On the home page now · ends in {{ left(banner().cEnds) }} }
+              @case ('ended') { <span class="dot"></span>Ended {{ banner().cEnds | date: 'd MMM' }}. Pick a new date or occasion below. }
+            }
+          </div>
+
+          <div class="sec-body" [class.sec-body--dim]="!banner().cOn">
+            <span class="ad-lab">Quick start <small>sets the dates and a colour; your text is kept</small></span>
+            <div class="ad-chips presets">
+              @for (p of campPresets(); track p.label) {
+                <button type="button" class="ad-chip ad-chip--light" (click)="applyCampPreset(p)">{{ p.label }}</button>
+              }
+            </div>
+
+            <label class="ad-lab" for="c-eye">Small line on top <small>optional</small></label>
+            <input id="c-eye" class="ad-in" maxlength="60" placeholder="Ден на мајката · нарачајте рано" [ngModel]="banner().cEyebrow" (ngModelChange)="patchBanner({ cEyebrow: $event })" />
+            <ng-container *ngTemplateOutlet="trBox; context: { f: 'cEyebrow', mk: banner().cEyebrow }" />
+
+            <label class="ad-lab" for="c-title">Title <small>put *stars* around a word to make it italic</small></label>
+            <input id="c-title" class="ad-in" maxlength="90" placeholder="За онаа што *сè* ви дала." [ngModel]="banner().cTitle" (ngModelChange)="patchBanner({ cTitle: $event })" />
+            <ng-container *ngTemplateOutlet="trBox; context: { f: 'cTitle', mk: banner().cTitle }" />
+
+            <label class="ad-lab" for="c-text">Text <small>optional · {{ banner().cText.length }}/220</small></label>
+            <textarea id="c-text" class="ad-in" rows="3" maxlength="220" placeholder="Испраќаме со ELS Kargo за 3–7 дена, затоа нарачајте навреме." [ngModel]="banner().cText" (ngModelChange)="patchBanner({ cText: $event })"></textarea>
+            <ng-container *ngTemplateOutlet="trBox; context: { f: 'cText', mk: banner().cText }" />
+
+            <div class="ad-field-row">
+              <div>
+                <label class="ad-lab" for="c-cta">Button text</label>
+                <input id="c-cta" class="ad-in" maxlength="40" placeholder="Види ги подароците" [ngModel]="banner().cCta" (ngModelChange)="patchBanner({ cCta: $event })" />
+                <ng-container *ngTemplateOutlet="trBox; context: { f: 'cCta', mk: banner().cCta }" />
+              </div>
+              <div>
+                <label class="ad-lab" for="c-link">Button goes to</label>
+                <select id="c-link" class="ad-in" [ngModel]="banner().cLink" (ngModelChange)="patchBanner({ cLink: $event })">
+                  @for (o of linkOptions(); track o.value) {
+                    <option [value]="o.value">{{ o.label }}</option>
+                  }
+                </select>
+              </div>
+            </div>
+
+            <div class="ad-field-row">
+              <div>
+                <label class="ad-lab" for="c-start">Shows from <small>empty = now</small></label>
+                <input id="c-start" class="ad-in" type="date" [ngModel]="dateValue(banner().cStarts)" (ngModelChange)="setCampStart($event)" />
+              </div>
+              <div>
+                <label class="ad-lab" for="c-end">Counts down to <small>then it hides</small></label>
+                <input id="c-end" class="ad-in" type="datetime-local" [ngModel]="localDateTime(banner().cEnds)" (ngModelChange)="setCampEnd($event)" />
+              </div>
+            </div>
+
+            <span class="ad-lab">Colour</span>
+            <div class="swatches" role="radiogroup" aria-label="Colour">
+              @for (p of palettes; track p.key) {
+                <button type="button" class="swatch" role="radio" [attr.aria-checked]="banner().cColor === p.key" [class.swatch--on]="banner().cColor === p.key" [style.background]="p.bg" [style.color]="p.ink" (click)="patchBanner({ cColor: p.key })">
+                  <span class="sw-aa">Aa</span>
+                  <span class="sw-l">{{ p.label }}</span>
+                </button>
+              }
+            </div>
+            <p class="note note--soft">Write in Macedonian. English and Albanian are translated automatically when you save.</p>
+          </div>
+        </section>
+
+        <!-- ============ 5 · Banner ============ -->
+        <section id="sec-banner" class="ad-card sec ad-in-anim" style="animation-delay: 180ms" [class.sec--on]="focus() === 'banner'" (focusin)="focus.set('banner')" (mouseenter)="focus.set('banner')">
+          <div class="sec-head">
+            <span class="sec-n">5</span>
             <div class="sec-t">
               <h2>Home page <i>banner</i></h2>
               <p>The big photo and headline people see first. Leave a text empty to use the standard Dekora wording.</p>
@@ -274,7 +355,7 @@
         <!-- ============ 5 · Hero product ============ -->
         <section id="sec-hero" class="ad-card sec ad-in-anim" style="animation-delay: 240ms" [class.sec--on]="focus() === 'hero'" (focusin)="focus.set('hero')" (mouseenter)="focus.set('hero')">
           <div class="sec-head">
-            <span class="sec-n">5</span>
+            <span class="sec-n">6</span>
             <div class="sec-t">
               <h2>Hero <i>product</i></h2>
               <p>The big “{{ defaults.heroLine }}” card under the banner. It uses the product's own photo and price.</p>
@@ -303,7 +384,7 @@
         <!-- ============ 6 · Top picks ============ -->
         <section id="sec-picks" class="ad-card sec ad-in-anim" style="animation-delay: 300ms" [class.sec--on]="focus() === 'picks'" (focusin)="focus.set('picks')" (mouseenter)="focus.set('picks')">
           <div class="sec-head">
-            <span class="sec-n">6</span>
+            <span class="sec-n">7</span>
             <div class="sec-t">
               <h2>Top <i>picks</i></h2>
               <p>The moving row on the home page, in this order. Same as ★ in Products.</p>
@@ -349,7 +430,7 @@
         <!-- ============ 7 · Category photos ============ -->
         <section id="sec-tiles" class="ad-card sec ad-in-anim" style="animation-delay: 360ms" [class.sec--on]="focus() === 'tiles'" (focusin)="focus.set('tiles')" (mouseenter)="focus.set('tiles')">
           <div class="sec-head">
-            <span class="sec-n">7</span>
+            <span class="sec-n">8</span>
             <div class="sec-t">
               <h2>Category <i>photos</i></h2>
               <p>Tap a tile to pick which product photo represents it. These save straight away.</p>
@@ -395,6 +476,41 @@
                 </div>
               }
             }
+          }
+        </section>
+
+        <!-- ============ 9 · Menu ============ -->
+        <section id="sec-menu" class="ad-card sec ad-in-anim" style="animation-delay: 420ms" [class.sec--on]="focus() === 'menu'" (focusin)="focus.set('menu')" (mouseenter)="focus.set('menu')">
+          <div class="sec-head">
+            <span class="sec-n">9</span>
+            <div class="sec-t">
+              <h2>Menu <i>categories</i></h2>
+              <p>What the phone menu, the computer menu and the home page pills offer. The featured one goes first with its own design. Hidden ones still work in the shop.</p>
+            </div>
+          </div>
+
+          <span class="ad-lab">Featured at the top</span>
+          <div class="ad-chips">
+            <button type="button" class="ad-chip" [class.ad-chip--on]="!menu().featuredId" (click)="setFeatured(null)">None</button>
+            @for (c of menuCats(); track c.id) {
+              <button type="button" class="ad-chip" [class.ad-chip--on]="menu().featuredId === c.id" (click)="setFeatured(c.id)">♥ {{ c.name }}</button>
+            }
+          </div>
+
+          @for (group of [{ t: 'By type', type: true }, { t: 'By occasion', type: false }]; track group.t) {
+            <h3 class="grp">{{ group.t }}</h3>
+            <ol class="mlist">
+              @for (c of menuGroup(group.type); track c.id; let first = $first; let last = $last) {
+                <li class="mrow" [class.mrow--off]="isHidden(c)" [class.mrow--feat]="menu().featuredId === c.id">
+                  <span class="m-n">{{ c.name }}@if (menu().featuredId === c.id) { <small>featured</small>} @else if (isHidden(c)) { <small>hidden</small>}</span>
+                  <span class="pk-acts">
+                    <button type="button" aria-label="Move up" [disabled]="first" (click)="moveCat(c, -1)">↑</button>
+                    <button type="button" aria-label="Move down" [disabled]="last" (click)="moveCat(c, 1)">↓</button>
+                  </span>
+                  <button type="button" class="ad-switch" [class.on]="!isHidden(c)" role="switch" [attr.aria-checked]="!isHidden(c)" [attr.aria-label]="'Show ' + c.name + ' in the menu'" [disabled]="menu().featuredId === c.id" (click)="toggleHidden(c)"></button>
+                </li>
+              }
+            </ol>
           }
         </section>
       </div>
@@ -468,6 +584,24 @@
               </span>
             </button>
 
+            @if (banner().cOn && banner().cTitle.trim()) {
+              <button type="button" class="p-camp hot" data-sec="campaign" [class.glow]="focus() === 'campaign'" [class.p-camp--off]="campState() !== 'live'" [style]="campStyle()" (click)="goTo('campaign')">
+                @if (banner().cEyebrow.trim()) {
+                  <span class="pc-eye">{{ banner().cEyebrow }}</span>
+                }
+                <span class="pc-title"><dk-em [text]="banner().cTitle" /></span>
+                @if (banner().cText.trim()) {
+                  <span class="pc-text">{{ banner().cText }}</span>
+                }
+                <span class="pc-clock">
+                  @for (c of campClock(); track c.l) {
+                    <span class="pc-box"><b>{{ c.v }}</b><small>{{ c.l }}</small></span>
+                  }
+                </span>
+                <span class="pc-cta">{{ banner().cCta.trim() || 'Види ги подароците' }} →</span>
+              </button>
+            }
+
             <button type="button" class="p-tiles hot" data-sec="tiles" [class.glow]="focus() === 'tiles'" (click)="goTo('tiles')">
               <span class="p-h">Купи по <i>вид</i></span>
               <span class="p-tgrid">
@@ -487,6 +621,23 @@
                   <s>{{ den(s.personalisationPrice) }} ден</s> Бесплатно до {{ s.personalisationFreeUntil | date: 'd.M' }}
                 } @else {
                   +{{ den(s.personalisationPrice) }} ден за натпис
+                }
+              </span>
+            </button>
+
+            <button type="button" class="p-menu hot" data-sec="menu" [class.glow]="focus() === 'menu'" (click)="goTo('menu')">
+              <span class="p-h">Мени <i>на телефон</i></span>
+              @if (menuFeatured(); as f) {
+                <span class="pm-feat"><span aria-hidden="true">♥</span><b>{{ f.name }}</b><span aria-hidden="true">→</span></span>
+              }
+              <span class="pm-grid">
+                @for (c of menuPreview().types; track c.id) {
+                  <span class="pm-cell">{{ c.name }}</span>
+                }
+              </span>
+              <span class="pm-occ">
+                @for (c of menuPreview().occasions; track c.id) {
+                  <span class="pm-chip">{{ c.name }}</span>
                 }
               </span>
             </button>

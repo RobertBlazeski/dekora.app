@@ -1,7 +1,7 @@
 import { HttpClient } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
 import { Observable } from 'rxjs';
-import { Category, CreateCategoryRequest, UpdateCategoryRequest } from '@dekora/shared';
+import { Category, CreateCategoryRequest, UpdateCategoryMenuRequest, UpdateCategoryRequest } from '@dekora/shared';
 import { environment } from '../../../environments/environment';
 
 @Injectable({ providedIn: 'root' })
@@ -23,6 +23,11 @@ export class CategoriesApi {
   // Pass null to clear whichever product currently showcases this category's homepage tile.
   delete(id: string): Observable<void> {
     return this.http.delete<void>(`${environment.apiUrl}/categories/${id}`);
+  }
+
+  /** Menu order, hidden categories and the featured one, in one go. */
+  updateMenu(request: UpdateCategoryMenuRequest): Observable<void> {
+    return this.http.put<void>(`${environment.apiUrl}/categories/menu`, request);
   }
 
   setShowcase(id: string, productId: string | null): Observable<Category> {

@@ -10,6 +10,16 @@ export interface Category {
   // The homepage tile photo for this category — null until the owner explicitly picks a product
   // to represent it (see CategoriesApi.setShowcase); never guessed automatically.
   sampleImageUrl: string | null;
+  /** Offered in the menu (phone drawer, computer menu, home pills). */
+  showInMenu: boolean;
+  /** The one category featured first in the menu, with its own design. */
+  isFeatured: boolean;
+}
+
+export interface UpdateCategoryMenuRequest {
+  order: string[];
+  hidden: string[];
+  featuredId: string | null;
 }
 
 export interface CreateCategoryRequest {

@@ -456,6 +456,7 @@ public class OrdersController(
 
             decimal unitPrice;
             string? sizeSnapshot = itemRequest.SelectedSize;
+            string? sizeDetail = null;
 
             if (product.CustomSizeEnabled && itemRequest.CustomSizeQuantity is > 0)
             {
@@ -472,6 +473,7 @@ public class OrdersController(
                     if (size is null)
                         return new ItemBuildResult([], 0, $"'{itemRequest.SelectedSize}' is not a valid size for '{product.Name}'.", 400);
                     unitPrice = ActiveSale.EffectiveDiscount(size.Price, size.DiscountedPrice, product, sale) ?? size.Price;
+                    sizeDetail = string.IsNullOrWhiteSpace(size.Description) ? null : size.Description.Trim();
                 }
             }
 
@@ -514,6 +516,7 @@ public class OrdersController(
                 ProductNameSnapshot = product.Name,
                 Quantity = itemRequest.Quantity,
                 SelectedSize = sizeSnapshot,
+                SelectedSizeDetail = sizeDetail,
                 SelectedColors = selectedColorSnapshots,
                 CustomText = itemRequest.CustomText,
                 SelectedExtras = selectedExtras,
@@ -549,7 +552,7 @@ public class OrdersController(
         o.Subtotal, o.DeliveryFee, o.PointsDiscount, o.Total, o.PointsEarned, o.PointsSpent,
         o.PaymentMethod, o.Status, o.Note, o.IsManualEntry, o.CreatedAt, o.StatusUpdatedAt,
         o.Items.Select(i => new OrderItemDto(
-            i.Id, i.ProductId, i.ProductNameSnapshot, i.SelectedImageUrl ?? images.GetValueOrDefault(i.ProductId), i.Quantity, i.SelectedSize,
+            i.Id, i.ProductId, i.ProductNameSnapshot, i.SelectedImageUrl ?? images.GetValueOrDefault(i.ProductId), i.Quantity, i.SelectedSize, i.SelectedSizeDetail,
             i.SelectedColors, i.CustomText, i.SelectedExtras, i.ExtraCustomTexts, i.UnitPrice, i.LineTotal)).ToList(),
         o.DeliveryMethod, o.PreferredDate, o.IsTetovo, ReadChecklist(o.MakeChecklistJson),
         o.PromoCode, o.PromoDiscount, o.PersonalisationFee);

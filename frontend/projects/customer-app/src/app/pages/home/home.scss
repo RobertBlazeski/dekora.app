@@ -535,8 +535,8 @@
 // ---------- Valentine ----------
 .val {
   margin: 48px 14px 0;
-  background: #8e1330;
-  color: #f7f1ea;
+  background: var(--cp-bg, #8e1330);
+  color: var(--cp-ink, #f7f1ea);
   border-radius: 28px;
   padding: 28px 20px 22px;
   position: relative;
@@ -553,7 +553,7 @@
   font-size: 12px;
   letter-spacing: 0.16em;
   text-transform: uppercase;
-  color: #f0c9bf;
+  color: var(--cp-soft, #f0c9bf);
 }
 .val-title {
   margin: 0;
@@ -567,7 +567,7 @@
   margin: 14px 0 18px;
   font-size: 15px;
   line-height: 1.55;
-  color: #f3dcd5;
+  color: var(--cp-copy, #f3dcd5);
 }
 .val-clock {
   display: grid;
@@ -576,7 +576,7 @@
   margin-bottom: 16px;
 }
 .val-box {
-  background: rgba(247, 241, 234, 0.12);
+  background: var(--cp-box, rgba(247, 241, 234, 0.12));
   border-radius: 14px;
   padding: 10px 0;
   text-align: center;
@@ -592,17 +592,18 @@
   font-size: 12px;
   letter-spacing: 0.12em;
   text-transform: uppercase;
-  color: #f0c9bf;
+  color: var(--cp-soft, #f0c9bf);
 }
 .val-cta {
   height: 50px;
-  background: #f7f1ea;
-  border-color: #f7f1ea;
-  color: #8e1330;
+  background: var(--cp-btn-bg, #f7f1ea);
+  border-color: var(--cp-btn-bg, #f7f1ea);
+  color: var(--cp-btn-ink, #8e1330);
   &:hover {
-    background: #fffdf9;
-    border-color: #fffdf9;
-    color: #6b0e24;
+    filter: brightness(1.06);
+    background: var(--cp-btn-bg, #f7f1ea);
+    border-color: var(--cp-btn-bg, #f7f1ea);
+    color: var(--cp-btn-ink, #8e1330);
   }
 }
 

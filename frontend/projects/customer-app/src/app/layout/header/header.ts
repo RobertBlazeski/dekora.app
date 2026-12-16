@@ -84,12 +84,11 @@ export class Header {
   protected readonly isHome = computed(() => this.path() === '');
 
   protected readonly categories = signal<Category[]>([]);
-  protected readonly occasions = computed(() => this.categories().filter((c) => !c.isProductType));
-  protected readonly types = computed(() => this.categories().filter((c) => c.isProductType));
-  /** The current campaign (Valentine's) — featured only if such a category exists. */
-  protected readonly featured = computed(
-    () => this.occasions().find((c) => /valentin|вљубен|shën valentin/i.test([c.name, c.nameEn ?? '', c.nameSq ?? ''].join(' '))) ?? null,
-  );
+  /** Storefront › Menu decides what's offered here; the featured one goes first, with its own design. */
+  private readonly menuCats = computed(() => this.categories().filter((c) => c.showInMenu !== false || c.isFeatured));
+  protected readonly featured = computed(() => this.menuCats().find((c) => c.isFeatured) ?? null);
+  protected readonly occasions = computed(() => this.menuCats().filter((c) => !c.isProductType));
+  protected readonly types = computed(() => this.menuCats().filter((c) => c.isProductType && c !== this.featured()));
   protected readonly otherOccasions = computed(() => this.occasions().filter((c) => c !== this.featured()));
   /** Home pills: campaign first, then product types, then the other occasions. */
   protected readonly pills = computed(() => {

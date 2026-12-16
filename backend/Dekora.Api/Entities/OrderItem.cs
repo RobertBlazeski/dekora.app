@@ -14,6 +14,9 @@ public class OrderItem
     public int Quantity { get; set; }
 
     public string? SelectedSize { get; set; }
+    // What that size holds, copied from the size's description when ordered (e.g. "15 рози"), so
+    // the owner sees "Мал · 15 рози" even if the product is edited later.
+    public string? SelectedSizeDetail { get; set; }
     // Snapshot strings formatted "{GroupName}: {ColorName}" — one per color group the product
     // defined (e.g. "Box color: Blush", "Rose color: Ivory"). Flat list rather than fixed
     // fields since the set of color groups is owner-defined per product, not fixed.

@@ -5,6 +5,7 @@ import {
   HomepageContent,
   ProductListItem,
   ReviewAdmin,
+  campaignStyle,
   resolveAssetUrl,
   resolveLocalizedText,
   resolveProductName,
@@ -27,9 +28,6 @@ import { WishlistService } from '../../core/wishlist/wishlist.service';
 import { TranslatePipe } from '../../i18n/translate.pipe';
 import { TranslationService } from '../../i18n/translation.service';
 
-/** Valentine's 2027: Friday 12 February is the last home-delivery day (14 Feb is a Sunday). */
-const VALENTINE_LAST_DELIVERY = '2027-02-12T00:00:00';
-const VALENTINE_BLOCK_FROM = '2026-12-01T00:00:00';
 
 type OccKind = 'love' | 'birthday' | 'anniversary' | 'thanks' | 'surprise' | 'mother' | 'graduation' | 'baby' | 'wedding' | 'flower';
 const OCC_MATCH: [OccKind, RegExp][] = [
@@ -149,13 +147,28 @@ export class Home {
     return n > 24 ? 15 : n > 18 ? 18 : 22;
   });
 
-  // ---------- Valentine block ----------
-  protected readonly valentineActive = computed(() => {
-    const now = this.now();
-    return now >= new Date(VALENTINE_BLOCK_FROM).getTime() && now < new Date(VALENTINE_LAST_DELIVERY).getTime();
+  // ---------- Countdown section (Storefront › Countdown section) ----------
+  /** The owner's seasonal section (Valentine's, Mother's Day…): shown from its start until its end. */
+  protected readonly campaign = computed(() => {
+    const c = this.content();
+    if (!c?.campaignEnabled || !c.campaignEndsAt || !c.campaignTitle) return null;
+    const now = this.valNow();
+    if (c.campaignStartsAt && now < Date.parse(c.campaignStartsAt)) return null;
+    if (now >= Date.parse(c.campaignEndsAt)) return null;
+    const l = this.locale();
+    const link = splitLink(this.localPath(c.campaignLink?.trim() || '/shop'));
+    return {
+      eyebrow: c.campaignEyebrow ? resolveLocalizedText(l, c.campaignEyebrow, c.campaignEyebrowEn, c.campaignEyebrowSq) : '',
+      title: resolveLocalizedText(l, c.campaignTitle, c.campaignTitleEn, c.campaignTitleSq),
+      text: c.campaignText ? resolveLocalizedText(l, c.campaignText, c.campaignTextEn, c.campaignTextSq) : '',
+      cta: c.campaignCtaLabel ? resolveLocalizedText(l, c.campaignCtaLabel, c.campaignCtaLabelEn, c.campaignCtaLabelSq) : this.t('ui.home.campCta'),
+      path: link.path,
+      query: link.query,
+      style: campaignStyle(c.campaignColor),
+    };
   });
-  private readonly valCd = injectCountdown(() => VALENTINE_LAST_DELIVERY);
-  private now = () => Date.now();
+  private readonly valCd = injectCountdown(() => this.content()?.campaignEndsAt ?? null);
+  private readonly valNow = () => Date.now();
   protected readonly clock = computed(() => {
     const c = this.valCd();
     return [

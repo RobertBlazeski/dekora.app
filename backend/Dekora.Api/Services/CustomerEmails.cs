@@ -122,7 +122,7 @@ public class CustomerEmails(IEmailSender sender, IOptions<FrontendOptions> front
     private string OrderBox(string locale, Order o)
     {
         var t = T[locale];
-        var items = string.Join("", o.Items.Select(i => $"<li>{H(i.ProductNameSnapshot)} × {i.Quantity}</li>"));
+        var items = string.Join("", o.Items.Select(i => $"<li>{H(i.ProductNameSnapshot)}{SizeOf(i)} × {i.Quantity}</li>"));
         return $"""
             <div style="margin:18px 0 0;padding:14px 16px;border-radius:14px;background:#F7F1EA">
               <p style="margin:0 0 6px;font-size:13px;color:#6E5F61">{H(t["order"])} <b style="color:#2B1E21">{H(o.OrderNumber)}</b></p>
@@ -193,4 +193,9 @@ public class CustomerEmails(IEmailSender sender, IOptions<FrontendOptions> front
         }
         if (waiting.Count > 0) await db.SaveChangesAsync();
     }
+
+    private static string SizeOf(Entities.OrderItem i) =>
+        string.IsNullOrWhiteSpace(i.SelectedSize) ? ""
+        : string.IsNullOrWhiteSpace(i.SelectedSizeDetail) ? $" · {H(i.SelectedSize)}"
+        : $" · {H(i.SelectedSize)} ({H(i.SelectedSizeDetail)})";
 }

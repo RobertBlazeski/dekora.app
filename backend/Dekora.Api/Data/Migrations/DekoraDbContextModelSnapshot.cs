@@ -146,6 +146,9 @@ namespace Dekora.Api.Data.Migrations
                         .ValueGeneratedOnAdd()
                         .HasColumnType("uuid");
 
+                    b.Property<bool>("IsFeatured")
+                        .HasColumnType("boolean");
+
                     b.Property<bool>("IsProductType")
                         .HasColumnType("boolean");
 
@@ -158,6 +161,9 @@ namespace Dekora.Api.Data.Migrations
 
                     b.Property<string>("NameSq")
                         .HasColumnType("text");
+
+                    b.Property<bool>("ShowInMenu")
+                        .HasColumnType("boolean");
 
                     b.Property<int>("SortOrder")
                         .HasColumnType("integer");
@@ -367,6 +373,58 @@ namespace Dekora.Api.Data.Migrations
                         .HasColumnType("text");
 
                     b.Property<string>("BannerTitleSq")
+                        .HasColumnType("text");
+
+                    b.Property<string>("CampaignColor")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.Property<string>("CampaignCtaLabel")
+                        .HasColumnType("text");
+
+                    b.Property<string>("CampaignCtaLabelEn")
+                        .HasColumnType("text");
+
+                    b.Property<string>("CampaignCtaLabelSq")
+                        .HasColumnType("text");
+
+                    b.Property<bool>("CampaignEnabled")
+                        .HasColumnType("boolean");
+
+                    b.Property<DateTimeOffset?>("CampaignEndsAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("CampaignEyebrow")
+                        .HasColumnType("text");
+
+                    b.Property<string>("CampaignEyebrowEn")
+                        .HasColumnType("text");
+
+                    b.Property<string>("CampaignEyebrowSq")
+                        .HasColumnType("text");
+
+                    b.Property<string>("CampaignLink")
+                        .HasColumnType("text");
+
+                    b.Property<DateTimeOffset?>("CampaignStartsAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("CampaignText")
+                        .HasColumnType("text");
+
+                    b.Property<string>("CampaignTextEn")
+                        .HasColumnType("text");
+
+                    b.Property<string>("CampaignTextSq")
+                        .HasColumnType("text");
+
+                    b.Property<string>("CampaignTitle")
+                        .HasColumnType("text");
+
+                    b.Property<string>("CampaignTitleEn")
+                        .HasColumnType("text");
+
+                    b.Property<string>("CampaignTitleSq")
                         .HasColumnType("text");
 
                     b.Property<Guid?>("FeaturedProductId")
@@ -620,6 +678,9 @@ namespace Dekora.Api.Data.Migrations
                         .HasColumnType("text");
 
                     b.Property<string>("SelectedSize")
+                        .HasColumnType("text");
+
+                    b.Property<string>("SelectedSizeDetail")
                         .HasColumnType("text");
 
                     b.Property<decimal>("UnitPrice")

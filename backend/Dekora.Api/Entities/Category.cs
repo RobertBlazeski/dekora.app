@@ -17,4 +17,9 @@ public class Category
     // rather than one long ranked list where a product-type category always loses to whichever
     // occasion happens to sort first. Editable any time via CategoriesController.Update.
     public bool IsProductType { get; set; }
+
+    // Menu (phone drawer, computer menu, home pills): hidden categories still work in the shop,
+    // they just aren't offered there. At most one is featured: it goes first, with its own design.
+    public bool ShowInMenu { get; set; } = true;
+    public bool IsFeatured { get; set; }
 }

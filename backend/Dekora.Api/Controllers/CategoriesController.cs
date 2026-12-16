@@ -160,6 +160,25 @@ public class CategoriesController(DekoraDbContext db, ITextTranslator translator
         return Ok(ToDto(category, sampleImageUrl));
     }
 
+    // Storefront › Menu: order, visibility and the featured category, saved in one go.
+    [HttpPut("menu")]
+    [Authorize(Roles = Roles.Admin)]
+    public async Task<IActionResult> UpdateMenu(UpdateCategoryMenuRequest request)
+    {
+        var all = await db.Categories.ToListAsync();
+        var position = request.Order.Select((id, i) => (id, i)).ToDictionary(x => x.id, x => x.i);
+        var hidden = request.Hidden.ToHashSet();
+        foreach (var c in all)
+        {
+            if (position.TryGetValue(c.Id, out var i)) c.SortOrder = i;
+            c.IsFeatured = request.FeaturedId == c.Id;
+            // The featured category is always shown.
+            c.ShowInMenu = c.IsFeatured || !hidden.Contains(c.Id);
+        }
+        await db.SaveChangesAsync();
+        return NoContent();
+    }
+
     private static CategoryDto ToDto(Category c, string? sampleImageUrl) =>
-        new(c.Id, c.Name, c.NameEn, c.NameSq, c.SortOrder, c.IsProductType, sampleImageUrl);
+        new(c.Id, c.Name, c.NameEn, c.NameSq, c.SortOrder, c.IsProductType, sampleImageUrl, c.ShowInMenu, c.IsFeatured);
 }

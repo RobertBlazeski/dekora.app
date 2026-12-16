@@ -309,7 +309,7 @@
       "signIn": "Sign in",
       "help": "Help & contact",
       "messageUs": "Message us on Instagram",
-      "featSub": "Our Valentine's gifts",
+      "featSub": "In the spotlight now",
       "savedShort": "Saved",
       "trackShort": "Track",
       "accountShort": "Account",
@@ -398,7 +398,9 @@
       "preferDmCta": "Message us on Instagram",
       "heroSubDefault": "Satin rose bouquets, gift boxes and eternal roses, made by hand and personalised with their name.",
       "heroFreeLettering": "Free lettering until {{date}}",
-      "mostOrdered": "Most ordered"
+      "mostOrdered": "Most ordered",
+      "campCta": "See the gifts",
+      "campTimer": "Time left"
     },
     "shop": {
       "eyebrow": "Shop · {{n}} pieces",

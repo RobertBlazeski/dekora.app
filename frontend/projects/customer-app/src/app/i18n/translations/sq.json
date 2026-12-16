@@ -309,7 +309,7 @@
       "signIn": "Hyr",
       "help": "Ndihmë dhe kontakt",
       "messageUs": "Na shkruani në Instagram",
-      "featSub": "Dhuratat tona për Shën Valentin",
+      "featSub": "Në qendër tani",
       "savedShort": "Të ruajtura",
       "trackShort": "Ndiq",
       "accountShort": "Llogaria",
@@ -398,7 +398,9 @@
       "preferDmCta": "Na shkruani në Instagram",
       "heroSubDefault": "Buqeta me trëndafila sateni, kuti dhuratash dhe trëndafila të përjetshëm, të punuara me dorë dhe me emrin e tyre.",
       "heroFreeLettering": "Mbishkrim falas deri më {{date}}",
-      "mostOrdered": "Më i porosituri"
+      "mostOrdered": "Më i porosituri",
+      "campCta": "Shiko dhuratat",
+      "campTimer": "Koha e mbetur"
     },
     "shop": {
       "eyebrow": "Dyqani · {{n}} artikuj",
