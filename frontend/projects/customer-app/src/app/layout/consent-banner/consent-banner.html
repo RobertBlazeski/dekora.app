@@ -1,5 +1,5 @@
 @if (visible()) {
-  <div class="consent-banner" role="region" aria-label="Site policies notice">
+  <div class="consent-banner" role="region" [attr.aria-label]="'ui.common.policiesNotice' | translate">
     <p>
       {{ 'consentBanner.message' | translate }}
       <a [routerLink]="['/', translation.currentLocale(), 'terms']">{{ 'footer.terms' | translate }}</a>,

@@ -17,10 +17,23 @@ public class Order
     public string Phone { get; set; } = string.Empty;
     public string Email { get; set; } = string.Empty;
 
+    // Language the customer ordered in (mk / en / sq), for their emails.
+    public string Locale { get; set; } = "mk";
+
     // A plain name picked from the owner-managed DeliveryCity list — stored denormalized (like
     // Product.Categories) so renaming/removing a city later never rewrites past orders.
     public string DeliveryCity { get; set; } = string.Empty;
     public string DeliveryAddress { get; set; } = string.Empty;
+
+    // Redesign delivery rules (ELS Kargo 3–7 days, no Sundays, Saturday = office pickup, Tetovo =
+    // pickup by phone arrangement with no fee). Existing orders default to ELS ASAP.
+    public DeliveryMethod DeliveryMethod { get; set; } = DeliveryMethod.ElsAsap;
+    public DateOnly? PreferredDate { get; set; }
+    public bool IsTetovo { get; set; }
+
+    // Owner "To make" tick-off state per item line ("{itemId}:lettering", ":card", ":extras",
+    // ":item"), saved so a helper can carry on where someone else stopped. JSON object text.
+    public string MakeChecklistJson { get; set; } = "{}";
 
     public decimal Subtotal { get; set; }
     public decimal DeliveryFee { get; set; }
@@ -29,6 +42,13 @@ public class Order
 
     public int PointsEarned { get; set; }
     public int PointsSpent { get; set; }
+
+    // Promo code used at checkout and what it took off the products (on top of any sale).
+    public string? PromoCode { get; set; }
+    public decimal PromoDiscount { get; set; }
+
+    // Lettering / card charges included in Subtotal (0 while personalisation is free).
+    public decimal PersonalisationFee { get; set; }
 
     public PaymentMethod PaymentMethod { get; set; }
     public OrderStatus Status { get; set; } = OrderStatus.PendingConfirmation;

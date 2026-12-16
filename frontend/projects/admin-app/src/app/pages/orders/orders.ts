@@ -1,33 +1,55 @@
 import { DatePipe } from '@angular/common';
 import { Component, computed, effect, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
-import { ActivatedRoute } from '@angular/router';
-import { CreateManualOrderRequest, DeliveryCity, Order, OrderItem, OrderStatus, OrderSummary, PaymentMethod, ProductListItem, resolveAssetUrl } from '@dekora/shared';
+import { ActivatedRoute, Router } from '@angular/router';
+import {
+  CreateManualOrderRequest,
+  DeliveryCity,
+  Order,
+  OrderItem,
+  OrderStatus,
+  OrderSummary,
+  PaymentMethod,
+  ProductListItem,
+  resolveAssetUrl,
+} from '@dekora/shared';
 import { environment } from '../../../environments/environment';
 import { DeliveryCitiesApi } from '../../core/api/delivery-cities.api';
 import { OrdersApi } from '../../core/api/orders.api';
 import { ProductsApi } from '../../core/api/products.api';
 import { OrderNotifications } from '../../core/orders/order-notifications.service';
 
-const ORDER_STATUSES: OrderStatus[] = [
-  'PendingConfirmation',
-  'Confirmed',
-  'Preparing',
-  'Shipped',
-  'Delivered',
-  'Cancelled',
-];
+type Tab = 'all' | 'new' | 'wrapping' | 'sent' | 'delivered' | 'cancelled';
+type Filter = 'asap' | 'date' | 'office' | 'tetovo';
 
-interface ManualOrderLine {
+const TAB_STATUSES: Record<Tab, OrderStatus[]> = {
+  all: ['PendingConfirmation', 'Confirmed', 'Preparing', 'Shipped', 'Delivered'],
+  new: ['PendingConfirmation', 'Confirmed'],
+  wrapping: ['Preparing'],
+  sent: ['Shipped'],
+  delivered: ['Delivered'],
+  cancelled: ['Cancelled'],
+};
+
+interface ManualLine {
   productId: string;
   productName: string;
   imageUrl: string | null;
   quantity: number;
   selectedSize: string | null;
   availableSizes: string[];
+  lettering: string;
+  card: string;
 }
 
-function emptyManualForm() {
+interface ParsedText {
+  lettering: string | null;
+  letteringOn: 'ribbon' | 'balloon';
+  card: string | null;
+  note: string | null;
+}
+
+function emptyForm() {
   return {
     customerName: '',
     phone: '',
@@ -35,11 +57,15 @@ function emptyManualForm() {
     deliveryCity: '',
     deliveryAddress: '',
     note: '',
+    source: 'Instagram DM',
+    delivery: 'asap' as 'asap' | 'date' | 'tetovo',
+    date: '',
     paymentMethod: 'PayAtDelivery' as PaymentMethod,
     initialStatus: 'PendingConfirmation' as OrderStatus,
   };
 }
 
+/** Orders (prototype AdminOrdersDesk.dc.html). */
 @Component({
   selector: 'app-orders',
   imports: [DatePipe, FormsModule],
@@ -47,218 +73,389 @@ function emptyManualForm() {
   styleUrl: './orders.scss',
 })
 export class Orders {
-  private readonly ordersApi = inject(OrdersApi);
+  private readonly api = inject(OrdersApi);
   private readonly productsApi = inject(ProductsApi);
-  private readonly deliveryCitiesApi = inject(DeliveryCitiesApi);
+  private readonly citiesApi = inject(DeliveryCitiesApi);
   private readonly notifications = inject(OrderNotifications);
   private readonly route = inject(ActivatedRoute);
+  private readonly router = inject(Router);
 
-  protected readonly statuses = ORDER_STATUSES;
+  protected readonly tabs: { key: Tab; label: string }[] = [
+    { key: 'all', label: 'All' },
+    { key: 'new', label: 'New' },
+    { key: 'wrapping', label: 'In the making' },
+    { key: 'sent', label: 'Sent / ready' },
+    { key: 'delivered', label: 'Delivered' },
+    { key: 'cancelled', label: 'Cancelled' },
+  ];
+  protected readonly filters: { key: Filter; label: string }[] = [
+    { key: 'asap', label: 'ASAP' },
+    { key: 'date', label: 'Preferred date' },
+    { key: 'office', label: 'ELS office pickup' },
+    { key: 'tetovo', label: 'Tetovo pickup' },
+  ];
+
+  protected readonly all = signal<OrderSummary[]>([]);
+  protected readonly tab = signal<Tab>((this.route.snapshot.queryParamMap.get('tab') as Tab) || 'all');
+  protected readonly filter = signal<Filter | null>((this.route.snapshot.queryParamMap.get('filter') as Filter) || null);
   protected readonly search = signal('');
-  protected readonly statusFilter = signal<OrderStatus | ''>('');
-  protected readonly orders = signal<OrderSummary[]>([]);
 
-  protected readonly selectedOrder = signal<Order | null>(null);
-  protected readonly updatingStatus = signal(false);
+  protected readonly counts = computed(() => {
+    const c = {} as Record<Tab, number>;
+    for (const t of this.tabs) c[t.key] = this.all().filter((o) => TAB_STATUSES[t.key].includes(o.status)).length;
+    return c;
+  });
+  protected readonly list = computed(() => {
+    const q = this.search().trim().toLowerCase();
+    const f = this.filter();
+    return this.all().filter((o) => {
+      if (!TAB_STATUSES[this.tab()].includes(o.status)) return false;
+      if (f === 'tetovo' && !o.isTetovo) return false;
+      if (f === 'asap' && (o.isTetovo || o.deliveryMethod !== 'ElsAsap')) return false;
+      if (f === 'date' && o.deliveryMethod !== 'ElsPreferredDate') return false;
+      if (f === 'office' && o.deliveryMethod !== 'ElsOfficePickup') return false;
+      if (q) {
+        const hay = `${o.orderNumber} ${o.customerName} ${o.phone ?? ''} ${o.firstItemName ?? ''}`.toLowerCase();
+        if (!hay.includes(q)) return false;
+      }
+      return true;
+    });
+  });
 
-  // Manual order entry — for phone/in-person sales the owner wants included in income totals.
-  protected readonly manualFormOpen = signal(false);
-  protected readonly manualForm = signal(emptyManualForm());
-  protected readonly manualLines = signal<ManualOrderLine[]>([]);
-  protected readonly manualProductSearch = signal('');
-  protected readonly allProducts = signal<ProductListItem[]>([]);
-  protected readonly manualSaving = signal(false);
-  protected readonly manualError = signal<string | null>(null);
+  // ---------- detail ----------
+  protected readonly selected = signal<Order | null>(null);
+  protected readonly busy = signal(false);
+  protected readonly confirmCancel = signal(false);
+  protected readonly confirmDelete = signal(false);
+  protected readonly copied = signal<string | null>(null);
+  protected readonly checklist = signal<Record<string, boolean>>({});
 
-  protected readonly deliveryCities = signal<DeliveryCity[]>([]);
-  protected readonly newCityName = signal('');
+  protected readonly steps = computed(() => {
+    const o = this.selected();
+    const tet = !!o?.isTetovo;
+    return [
+      { status: 'PendingConfirmation' as OrderStatus, label: 'New' },
+      { status: 'Preparing' as OrderStatus, label: 'Making' },
+      { status: 'Shipped' as OrderStatus, label: tet ? 'Ready for pickup' : 'Handed to ELS' },
+      { status: 'Delivered' as OrderStatus, label: tet ? 'Picked up' : 'Delivered' },
+    ];
+  });
+  protected readonly stepIndex = computed(() => {
+    const s = this.selected()?.status;
+    return s === 'Confirmed' ? 0 : this.steps().findIndex((x) => x.status === s);
+  });
 
-  protected readonly productSearchResults = computed(() => {
-    const term = this.manualProductSearch().trim().toLowerCase();
-    if (!term) return [];
-    return this.allProducts()
-      .filter(
-        (p) =>
-          p.name.toLowerCase().includes(term) ||
-          (p.nameEn?.toLowerCase().includes(term) ?? false) ||
-          (p.nameSq?.toLowerCase().includes(term) ?? false),
-      )
+  // ---------- new order ----------
+  protected readonly formOpen = signal(false);
+  protected readonly form = signal(emptyForm());
+  protected readonly lines = signal<ManualLine[]>([]);
+  protected readonly productSearch = signal('');
+  protected readonly products = signal<ProductListItem[]>([]);
+  protected readonly saving = signal(false);
+  protected readonly formError = signal<string | null>(null);
+  protected readonly cities = signal<DeliveryCity[]>([]);
+  protected readonly dmLink = signal('');
+  protected readonly dmResult = signal<string | null>(null);
+  protected readonly productResults = computed(() => {
+    const t = this.productSearch().trim().toLowerCase();
+    if (!t) return [];
+    return this.products()
+      .filter((p) => [p.name, p.nameEn ?? '', p.nameSq ?? ''].some((n) => n.toLowerCase().includes(t)))
       .slice(0, 8);
   });
 
-  private searchDebounce: ReturnType<typeof setTimeout> | undefined;
-
   constructor() {
-    effect(() => {
-      const search = this.search();
-      const status = this.statusFilter();
-      this.ordersApi.getAll(status || undefined, search || undefined).subscribe((orders) => this.orders.set(orders));
-    });
-
-    // Coming from the toast stack or a "you missed this order" link elsewhere.
+    this.reload();
     const openId = this.route.snapshot.queryParamMap.get('open');
-    if (openId) this.openDetails(openId);
-
-    this.deliveryCitiesApi.getAll().subscribe((cities) => this.deliveryCities.set(cities));
-  }
-
-  protected addCity(): void {
-    const name = this.newCityName().trim();
-    if (!name) return;
-
-    this.deliveryCitiesApi.create({ name }).subscribe((city) => {
-      this.deliveryCities.update((list) => [...list, city].sort((a, b) => a.sortOrder - b.sortOrder));
-      this.updateManualField('deliveryCity', city.name);
-      this.newCityName.set('');
+    if (openId) this.open(openId);
+    if (this.route.snapshot.queryParamMap.get('new')) this.openForm();
+    this.citiesApi.getAll().subscribe({ next: (c) => this.cities.set(c), error: () => {} });
+    // Refresh the list whenever a new order arrives (badge count changes).
+    effect(() => {
+      this.notifications.unviewedCount();
+      this.reload();
     });
   }
 
-  protected onSearchInput(value: string): void {
-    clearTimeout(this.searchDebounce);
-    this.searchDebounce = setTimeout(() => this.search.set(value), 300);
+  private reload(): void {
+    this.api.getAll().subscribe({ next: (o) => this.all.set(o), error: () => {} });
   }
 
-  protected openDetails(orderId: string): void {
-    this.ordersApi.getById(orderId).subscribe((order) => {
-      this.selectedOrder.set(order);
-      this.notifications.markViewedLocally(orderId);
-      // Refresh the list in the background so its "unread" state matches immediately.
-      this.ordersApi.getAll(this.statusFilter() || undefined, this.search() || undefined).subscribe((orders) => this.orders.set(orders));
-    });
+  // ---------- helpers ----------
+  protected img(u: string | null): string | null {
+    return resolveAssetUrl(environment.apiUrl, u);
   }
-
-  protected closeDetails(): void {
-    this.selectedOrder.set(null);
+  protected den(n: number): string {
+    return Math.round(n).toLocaleString('en-US');
   }
-
-  protected updateStatus(status: OrderStatus): void {
-    const order = this.selectedOrder();
-    if (!order) return;
-
-    this.updatingStatus.set(true);
-    this.ordersApi.updateStatus(order.id, status).subscribe(() => {
-      this.selectedOrder.set({ ...order, status });
-      this.updatingStatus.set(false);
-      // Refresh the list in the background so the table/cards reflect the new status too.
-      this.ordersApi.getAll(this.statusFilter() || undefined, this.search() || undefined).subscribe((orders) => this.orders.set(orders));
-    });
-  }
-
-  protected deleteOrder(): void {
-    const order = this.selectedOrder();
-    if (!order) return;
-
-    const confirmed = confirm(`Delete order ${order.orderNumber} permanently? This can't be undone.`);
-    if (!confirmed) return;
-
-    this.ordersApi.delete(order.id).subscribe(() => {
-      this.selectedOrder.set(null);
-      this.ordersApi.getAll(this.statusFilter() || undefined, this.search() || undefined).subscribe((orders) => this.orders.set(orders));
-    });
-  }
-
-  protected openManualForm(): void {
-    this.manualForm.set(emptyManualForm());
-    this.manualLines.set([]);
-    this.manualProductSearch.set('');
-    this.manualError.set(null);
-    this.manualFormOpen.set(true);
-    if (this.allProducts().length === 0) {
-      this.productsApi.getAll().subscribe((products) => this.allProducts.set(products));
+  protected statusLabel(s: OrderStatus, tetovo?: boolean): string {
+    switch (s) {
+      case 'PendingConfirmation':
+      case 'Confirmed':
+        return 'New';
+      case 'Preparing':
+        return 'In the making';
+      case 'Shipped':
+        return tetovo ? 'Ready for pickup' : 'Handed to ELS';
+      case 'Delivered':
+        return tetovo ? 'Picked up' : 'Delivered';
+      default:
+        return 'Cancelled';
     }
   }
-
-  protected closeManualForm(): void {
-    this.manualFormOpen.set(false);
+  protected statusCls(s: OrderStatus): string {
+    return { PendingConfirmation: 'new', Confirmed: 'new', Preparing: 'wrap', Shipped: 'sent', Delivered: 'done', Cancelled: 'off' }[s];
+  }
+  protected when(o: { isTetovo?: boolean; deliveryMethod?: string; preferredDate?: string | null }): string {
+    if (o.isTetovo) return 'Tetovo pickup';
+    if (o.preferredDate) {
+      const d = new Date(o.preferredDate + 'T12:00:00').toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short' });
+      return o.deliveryMethod === 'ElsOfficePickup' ? `ELS office ${d}` : d;
+    }
+    return 'ASAP';
+  }
+  protected source(o: OrderSummary | Order): string {
+    return o.isManualEntry ? 'Added by hand' : 'Website';
+  }
+  protected setTab(t: Tab): void {
+    this.tab.set(t);
+  }
+  protected toggleFilter(f: Filter): void {
+    this.filter.set(this.filter() === f ? null : f);
   }
 
-  protected updateManualField<K extends keyof ReturnType<typeof emptyManualForm>>(
-    field: K,
-    value: ReturnType<typeof emptyManualForm>[K],
-  ): void {
-    this.manualForm.update((f) => ({ ...f, [field]: value }));
+  /** Splits the order line's text into lettering, card and note (see storefront personalisation). */
+  protected parse(text: string | null): ParsedText {
+    const out: ParsedText = { lettering: null, letteringOn: 'ribbon', card: null, note: null };
+    if (!text) return out;
+    const rest: string[] = [];
+    for (const line of text.split('\n')) {
+      const m = line.match(/^(Натпис на (лентата|балонот)|Ribbon|Balloon)[^:]*:\s*[“"](.*)[”"]\s*$/i);
+      const c = line.match(/^(Честитка|Card)[^:]*:\s*[“"](.*)[”"]\s*$/i);
+      if (m) {
+        out.lettering = m[3];
+        out.letteringOn = /балон|balloon/i.test(m[1]) ? 'balloon' : 'ribbon';
+      } else if (c) out.card = c[2];
+      else if (line.trim()) rest.push(line.trim());
+    }
+    out.note = rest.length ? rest.join('\n') : null;
+    return out;
+  }
+  protected bareExtras(item: OrderItem): string[] {
+    const named = new Set(item.extraCustomTexts.map((t) => t.split(':')[0].trim()));
+    return item.selectedExtras.filter((n) => !named.has(n));
+  }
+  protected extrasText(item: OrderItem): string {
+    return [...this.bareExtras(item), ...item.extraCustomTexts].join(', ');
+  }
+  protected colorSwatch(c: string): string {
+    return c.split(':').pop()?.trim() ?? c;
   }
 
-  protected addProductLine(product: ProductListItem): void {
-    this.manualProductSearch.set('');
-    if (this.manualLines().some((l) => l.productId === product.id)) return;
+  // ---------- detail actions ----------
+  protected open(id: string): void {
+    this.confirmCancel.set(false);
+    this.confirmDelete.set(false);
+    this.api.getById(id).subscribe((o) => {
+      this.selected.set(o);
+      this.checklist.set(o.makeChecklist ?? {});
+      this.notifications.markViewedLocally(id);
+      this.reload();
+    });
+  }
+  protected close(): void {
+    this.selected.set(null);
+  }
+  protected setStatus(status: OrderStatus): void {
+    const o = this.selected();
+    if (!o || this.busy()) return;
+    this.busy.set(true);
+    this.api.updateStatus(o.id, status).subscribe({
+      next: () => {
+        this.selected.set({ ...o, status });
+        this.busy.set(false);
+        this.reload();
+      },
+      error: () => this.busy.set(false),
+    });
+  }
+  protected toggleConfirmed(): void {
+    const o = this.selected();
+    if (!o) return;
+    if (o.status === 'PendingConfirmation') this.setStatus('Confirmed');
+    else if (o.status === 'Confirmed') this.setStatus('PendingConfirmation');
+  }
+  protected tick(key: string): void {
+    const o = this.selected();
+    if (!o) return;
+    const next = { ...this.checklist(), [key]: !this.checklist()[key] };
+    this.checklist.set(next);
+    this.api.updateChecklist(o.id, next).subscribe({ error: () => {} });
+  }
+  protected cancelOrder(): void {
+    this.confirmCancel.set(false);
+    this.setStatus('Cancelled');
+  }
+  protected restore(): void {
+    this.setStatus('PendingConfirmation');
+  }
+  protected deleteForGood(): void {
+    const o = this.selected();
+    if (!o) return;
+    this.api.delete(o.id).subscribe(() => {
+      this.selected.set(null);
+      this.reload();
+    });
+  }
+  protected tel(p: string): string {
+    return 'tel:' + p.replace(/[^\d+]/g, '');
+  }
+  protected viber(p: string): string {
+    let d = p.replace(/[^\d+]/g, '');
+    if (d.startsWith('0')) d = '+389' + d.slice(1);
+    return 'viber://chat?number=' + encodeURIComponent(d);
+  }
+  protected async copy(kind: 'els' | 'review'): Promise<void> {
+    const o = this.selected();
+    if (!o) return;
+    let text = '';
+    if (kind === 'els') {
+      text = [o.customerName, o.phone, `${o.deliveryAddress}, ${o.deliveryCity}`, `Наплата: ${this.den(o.total)} ден`, `Нарачка ${o.orderNumber}`].join('\n');
+    } else {
+      const first = o.customerName.split(/\s+/)[0];
+      const url = `${environment.shopUrl}/product/${o.items[0]?.productId}?review=5`;
+      text = `Здраво ${first}, се надеваме дека подарокот им се допадна! Дали би ни оставиле неколку зборови? ${url}`;
+    }
+    try {
+      await navigator.clipboard.writeText(text);
+    } catch {
+      /* clipboard blocked */
+    }
+    this.copied.set(kind);
+    setTimeout(() => this.copied.set(null), 1800);
+  }
+  protected print(): void {
+    window.print();
+  }
 
-    this.productsApi.getById(product.id).subscribe((detail) => {
-      this.manualLines.update((lines) => [
-        ...lines,
+  // ---------- new order ----------
+  protected openForm(): void {
+    this.form.set(emptyForm());
+    this.lines.set([]);
+    this.productSearch.set('');
+    this.formError.set(null);
+    this.dmLink.set('');
+    this.dmResult.set(null);
+    this.formOpen.set(true);
+    if (!this.products().length) this.productsApi.getAll().subscribe((p) => this.products.set(p));
+  }
+  protected closeForm(): void {
+    this.formOpen.set(false);
+    if (this.route.snapshot.queryParamMap.get('new')) this.router.navigate([], { queryParams: {}, replaceUrl: true });
+  }
+  protected setField<K extends keyof ReturnType<typeof emptyForm>>(k: K, v: ReturnType<typeof emptyForm>[K]): void {
+    this.form.update((f) => ({ ...f, [k]: v }));
+  }
+  protected addLine(p: ProductListItem, preset?: { size?: string | null; lettering?: string; card?: boolean }): void {
+    this.productSearch.set('');
+    this.productsApi.getById(p.id).subscribe((d) => {
+      const sizes = d.sizesEnabled ? d.sizes.map((s) => s.name) : [];
+      this.lines.update((ls) => [
+        ...ls,
         {
-          productId: detail.id,
-          productName: detail.name,
-          imageUrl: detail.images[0]?.url ?? null,
+          productId: d.id,
+          productName: d.name,
+          imageUrl: d.images[0]?.url ?? null,
           quantity: 1,
-          selectedSize: detail.sizesEnabled && detail.sizes.length > 0 ? detail.sizes[0].name : null,
-          availableSizes: detail.sizesEnabled ? detail.sizes.map((s) => s.name) : [],
+          selectedSize: preset?.size && sizes.includes(preset.size) ? preset.size : sizes[0] ?? null,
+          availableSizes: sizes,
+          lettering: preset?.lettering ?? '',
+          card: preset?.card ? ' ' : '',
         },
       ]);
     });
   }
-
-  protected removeLine(productId: string): void {
-    this.manualLines.update((lines) => lines.filter((l) => l.productId !== productId));
+  protected updateLine(i: number, patch: Partial<ManualLine>): void {
+    this.lines.update((ls) => ls.map((l, j) => (j === i ? { ...l, ...patch } : l)));
   }
-
-  protected updateLineQuantity(productId: string, quantity: number): void {
-    this.manualLines.update((lines) =>
-      lines.map((l) => (l.productId === productId ? { ...l, quantity: Math.max(1, quantity) } : l)),
-    );
+  protected removeLine(i: number): void {
+    this.lines.update((ls) => ls.filter((_, j) => j !== i));
   }
-
-  protected updateLineSize(productId: string, size: string): void {
-    this.manualLines.update((lines) => lines.map((l) => (l.productId === productId ? { ...l, selectedSize: size } : l)));
+  /** Reads a Dekora deep link from a DM: /{lang}/product/{id}?size=…&c.Group=…&text=…&card=1 */
+  protected fillFromLink(): void {
+    const raw = this.dmLink().trim();
+    const m = raw.match(/product\/([0-9a-f-]{36})(\?[^\s]*)?/i);
+    if (!m) {
+      this.dmResult.set("That doesn't look like a Dekora product link.");
+      return;
+    }
+    if (!this.products().length) {
+      this.productsApi.getAll().subscribe((p) => {
+        this.products.set(p);
+        this.fillFromLink();
+      });
+      return;
+    }
+    const product = this.products().find((p) => p.id === m[1]);
+    if (!product) {
+      this.dmResult.set('That product is no longer in the shop.');
+      return;
+    }
+    const q = new URLSearchParams(m[2] ?? '');
+    this.addLine(product, { size: q.get('size'), lettering: q.get('text') ?? '', card: q.get('card') === '1' });
+    const bits = [q.get('size'), ...[...q.entries()].filter(([k]) => k.startsWith('c.')).map(([k, v]) => `${k.slice(2)}: ${v}`)].filter(Boolean);
+    this.dmResult.set(`✓ Added ${product.name}${bits.length ? ' · ' + bits.join(' · ') : ''}${q.get('text') ? ' · “' + q.get('text') + '”' : ''}`);
+    this.dmLink.set('');
   }
-
-  protected submitManualOrder(): void {
-    const f = this.manualForm();
-    if (!f.customerName.trim() || this.manualLines().length === 0) return;
-
-    const request: CreateManualOrderRequest = {
-      customerName: f.customerName,
+  protected submit(): void {
+    const f = this.form();
+    if (!f.customerName.trim()) {
+      this.formError.set('Add the customer name.');
+      return;
+    }
+    if (!this.lines().length) {
+      this.formError.set('Add at least one product.');
+      return;
+    }
+    const tetovo = f.delivery === 'tetovo';
+    const delivery =
+      f.delivery === 'tetovo' ? 'Tetovo pickup (arrange by phone)' : f.delivery === 'date' && f.date ? `ELS · preferred date ${f.date}` : 'ELS · as soon as possible';
+    const note = [`Came from: ${f.source}`, delivery, f.note.trim()].filter(Boolean).join('\n');
+    const req: CreateManualOrderRequest = {
+      customerName: f.customerName.trim(),
       phone: f.phone || null,
       email: f.email || null,
-      deliveryCity: f.deliveryCity || null,
-      deliveryAddress: f.deliveryAddress || null,
-      note: f.note || null,
+      deliveryCity: tetovo ? 'Тетово' : f.deliveryCity || null,
+      deliveryAddress: tetovo ? null : f.deliveryAddress || null,
+      note,
       paymentMethod: f.paymentMethod,
       initialStatus: f.initialStatus,
-      items: this.manualLines().map((l) => ({
+      items: this.lines().map((l) => ({
         productId: l.productId,
         quantity: l.quantity,
         selectedSize: l.selectedSize,
         selectedColors: null,
-        customText: null,
+        customText:
+          [l.lettering.trim() ? `Натпис на лентата: “${l.lettering.trim()}”` : '', l.card.trim() ? `Честитка: “${l.card.trim()}”` : '']
+            .filter(Boolean)
+            .join('\n') || null,
         selectedExtras: null,
         customSizeQuantity: null,
       })),
     };
-
-    this.manualSaving.set(true);
-    this.manualError.set(null);
-    this.ordersApi.createManual(request).subscribe({
-      next: () => {
-        this.manualSaving.set(false);
-        this.manualFormOpen.set(false);
-        this.ordersApi.getAll(this.statusFilter() || undefined, this.search() || undefined).subscribe((orders) => this.orders.set(orders));
+    this.saving.set(true);
+    this.formError.set(null);
+    this.api.createManual(req).subscribe({
+      next: (o) => {
+        this.saving.set(false);
+        this.closeForm();
+        this.reload();
+        this.open(o.id);
       },
       error: (err) => {
-        this.manualSaving.set(false);
-        this.manualError.set(err?.error?.detail ?? 'Could not save this order.');
+        this.saving.set(false);
+        this.formError.set(err?.error?.detail ?? 'Could not save this order.');
       },
     });
-  }
-
-  protected resolveUrl(url: string | null): string | null {
-    return resolveAssetUrl(environment.apiUrl, url);
-  }
-
-  // extraCustomTexts entries are formatted "{ExtraName}: {text}" — once one exists for an extra,
-  // its bare name from selectedExtras is redundant to also show.
-  protected bareExtras(item: OrderItem): string[] {
-    const namesWithText = new Set(item.extraCustomTexts.map((t) => t.split(':')[0].trim()));
-    return item.selectedExtras.filter((name) => !namesWithText.has(name));
   }
 }

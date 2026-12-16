@@ -1,4 +1,4 @@
-import { OrderStatus, PaymentMethod } from './enums';
+import { DeliveryMethod, OrderStatus, PaymentMethod } from './enums';
 
 export interface SelectedColorChoice {
   groupName: string;
@@ -20,6 +20,9 @@ export interface CreateOrderItemRequest {
   // The photo the customer had selected on the product page — must match one of that product's
   // own image URLs exactly or the server discards it (see OrdersController.BuildOrderItemsAsync).
   imageUrl?: string | null;
+  /** So the server can charge for personalisation once it's no longer free. */
+  lettering?: string | null;
+  hasCard?: boolean;
 }
 
 export interface CreateOrderRequest {
@@ -34,6 +37,13 @@ export interface CreateOrderRequest {
   paymentMethod: PaymentMethod;
   pointsToRedeem: number;
   items: CreateOrderItemRequest[];
+  // Redesign delivery: Tetovo = pickup by phone arrangement (no fee); else ELS ASAP or a date.
+  isTetovo?: boolean;
+  deliveryMethod?: DeliveryMethod | null;
+  preferredDate?: string | null; // yyyy-MM-dd
+  promoCode?: string | null;
+  /** Language for the customer's emails. */
+  locale?: string;
 }
 
 // The owner logging a phone/in-person sale from the admin dashboard — everything but the name
@@ -88,6 +98,13 @@ export interface Order {
   createdAt: string;
   statusUpdatedAt: string;
   items: OrderItem[];
+  deliveryMethod?: DeliveryMethod;
+  preferredDate?: string | null;
+  isTetovo?: boolean;
+  makeChecklist?: Record<string, boolean> | null;
+  promoCode?: string | null;
+  promoDiscount?: number;
+  personalisationFee?: number;
 }
 
 export interface OrderSummary {
@@ -102,4 +119,27 @@ export interface OrderSummary {
   isManualEntry: boolean;
   isViewed: boolean;
   createdAt: string;
+  deliveryCity?: string;
+  deliveryMethod?: DeliveryMethod;
+  preferredDate?: string | null;
+  isTetovo?: boolean;
+  firstItemName?: string;
+  itemCount?: number;
+  phone?: string;
+}
+
+// Public "Where's my gift?" lookup (GET /api/orders/track).
+export interface TrackedOrder {
+  orderNumber: string;
+  status: OrderStatus;
+  deliveryMethod: DeliveryMethod;
+  preferredDate: string | null;
+  isTetovo: boolean;
+  deliveryCity: string;
+  total: number;
+  createdAt: string;
+  statusUpdatedAt: string;
+  firstItemName: string;
+  firstItemImageUrl: string | null;
+  itemCount: number;
 }

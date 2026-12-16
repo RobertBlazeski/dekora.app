@@ -1,37 +1,207 @@
-import { Component, computed, inject, signal } from '@angular/core';
+import { DatePipe } from '@angular/common';
+import { Component, computed, effect, inject, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
-import { AnalyticsOverview, DailySales, OrderSummary } from '@dekora/shared';
+import {
+  AnalyticsOverview,
+  CategorySales,
+  DailyMetric,
+  DailySales,
+  OrderSummary,
+  ProductListItem,
+  ShopSettings,
+  TopProduct,
+  resolveAssetUrl,
+} from '@dekora/shared';
+import { environment } from '../../../environments/environment';
 import { AnalyticsApi } from '../../core/api/analytics.api';
 import { OrdersApi } from '../../core/api/orders.api';
+import { ProductsApi } from '../../core/api/products.api';
+import { ReviewsApi } from '../../core/api/reviews.api';
+import { ShopSettingsApi } from '../../core/api/shop-settings.api';
+import { AuthService } from '../../core/auth/auth.service';
+import { OrderNotifications } from '../../core/orders/order-notifications.service';
 
+type Metric = 'sales' | 'orders' | 'visitors';
+type Range = '7d' | '30d';
+
+const fmt = (n: number) => Math.round(n).toLocaleString('en-US');
+
+/** Overview (prototype AdminDash.dc.html) — absorbs the old Analytics page. */
 @Component({
   selector: 'app-overview',
-  imports: [RouterLink],
+  imports: [RouterLink, DatePipe],
   templateUrl: './overview.html',
   styleUrl: './overview.scss',
 })
 export class Overview {
-  private readonly analyticsApi = inject(AnalyticsApi);
-  private readonly ordersApi = inject(OrdersApi);
+  private readonly analytics = inject(AnalyticsApi);
+  protected readonly auth = inject(AuthService);
+  protected readonly notifications = inject(OrderNotifications);
 
   protected readonly overview = signal<AnalyticsOverview | null>(null);
-  protected readonly salesPerDay = signal<DailySales[]>([]);
-  protected readonly pendingOrders = signal<OrderSummary[]>([]);
+  protected readonly sales30 = signal<DailySales[]>([]);
+  protected readonly metrics = signal<DailyMetric[]>([]);
+  protected readonly byCategory = signal<CategorySales[]>([]);
+  protected readonly top = signal<TopProduct[]>([]);
+  protected readonly orders = signal<OrderSummary[]>([]);
+  protected readonly products = signal<ProductListItem[]>([]);
+  protected readonly reviewsWaiting = signal(0);
+  protected readonly dmLeads = signal<number | null>(null);
+  protected readonly shop = signal<ShopSettings | null>(null);
+  private readonly settingsApi = inject(ShopSettingsApi);
+  protected readonly saleSaving = signal(false);
+  protected readonly saleState = computed(() => {
+    const s = this.shop();
+    if (!s?.saleEnabled) return 'off';
+    const t = Date.now();
+    if (s.saleStartsAt && t < Date.parse(s.saleStartsAt)) return 'scheduled';
+    if (s.saleEndsAt && t >= Date.parse(s.saleEndsAt)) return 'ended';
+    return 'live';
+  });
 
-  protected readonly maxDailyRevenue = computed(() => Math.max(1, ...this.salesPerDay().map((d) => d.revenue)));
-  protected readonly weeklyTotal = computed(() => this.salesPerDay().reduce((sum, d) => sum + d.revenue, 0));
+  protected readonly metric = signal<Metric>('sales');
+  protected readonly range = signal<Range>('7d');
+  protected readonly chartKey = signal(0);
+
+  protected readonly firstName = computed(() => (this.auth.currentUser()?.fullName ?? '').split(/\s+/)[0]);
+  protected readonly greeting = computed(() => {
+    const h = new Date().getHours();
+    return h < 12 ? 'Good morning' : h < 18 ? 'Good afternoon' : 'Good evening';
+  });
+  protected readonly today = new Date().toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long' });
+
+  // ---------- KPIs ----------
+  protected readonly thisWeek = computed(() => this.sumDays(this.sales30(), 0, 7));
+  protected readonly lastWeek = computed(() => this.sumDays(this.sales30(), 7, 14));
+  protected readonly weekDelta = computed(() => {
+    const last = this.lastWeek();
+    if (!last) return null;
+    return Math.round(((this.thisWeek() - last) / last) * 100);
+  });
+  protected readonly toShip = computed(() => this.orders().filter((o) => ['PendingConfirmation', 'Confirmed', 'Preparing'].includes(o.status)).length);
+  protected readonly conversion = computed(() => {
+    const m = this.metrics().slice(-7);
+    const v = m.reduce((s, d) => s + d.visitorCount, 0);
+    const o = m.reduce((s, d) => s + d.orderCount, 0);
+    return v ? Math.round((o / v) * 1000) / 10 : 0;
+  });
+
+  protected readonly kpis = computed(() => {
+    const o = this.overview();
+    const d = this.weekDelta();
+    return [
+      { label: 'Sales today', value: o ? fmt(o.salesToday) + ' ден' : '—', sub: 'without delivery fees', accent: true },
+      { label: 'This week', value: fmt(this.thisWeek()) + ' ден', sub: d === null ? 'last 7 days' : `${d >= 0 ? '▲' : '▼'} ${Math.abs(d)}% vs last week`, accent: false },
+      { label: 'Orders to ship', value: String(this.toShip()), sub: 'new + in the making', accent: this.toShip() > 0 },
+      { label: 'Visitors today', value: o ? fmt(o.visitorsToday) : '—', sub: 'people on the shop', accent: false },
+      { label: 'Visitors who order', value: this.conversion() + '%', sub: 'last 7 days', accent: false },
+      { label: 'Average order', value: o ? fmt(o.averageOrderValue) + ' ден' : '—', sub: 'all time', accent: false },
+      { label: 'Customers', value: o ? fmt(o.totalCustomers) : '—', sub: 'with an account', accent: false },
+      { label: 'Instagram DM taps', value: this.dmLeads() === null ? '—' : fmt(this.dmLeads()!), sub: 'last 7 days, from product pages', accent: false },
+    ];
+  });
+
+  // ---------- Needs attention ----------
+  protected readonly attention = computed(() => {
+    const os = this.orders();
+    return [
+      { text: "New orders you haven't opened", n: this.notifications.unviewedCount(), to: '/orders', q: { tab: 'new' } as Record<string, string> | null, pulse: true },
+      { text: 'Orders that need a confirmation call', n: os.filter((o) => o.status === 'PendingConfirmation').length, to: '/orders', q: { tab: 'new' }, pulse: false },
+      { text: 'Orders to hand to ELS Kargo', n: os.filter((o) => o.status === 'Preparing' && !o.isTetovo).length, to: '/orders', q: { tab: 'wrapping' }, pulse: false },
+      { text: 'Tetovo pickups to arrange (call them)', n: os.filter((o) => o.isTetovo && ['PendingConfirmation', 'Confirmed', 'Preparing'].includes(o.status)).length, to: '/orders', q: { filter: 'tetovo' }, pulse: false },
+      { text: 'Products sold out', n: this.products().filter((p) => p.soldOut).length, to: '/products', q: null, pulse: false },
+      { text: 'Reviews waiting for approval', n: this.reviewsWaiting(), to: '/reviews', q: null, pulse: this.reviewsWaiting() > 0 },
+    ];
+  });
+
+  // ---------- Chart ----------
+  protected readonly bars = computed(() => {
+    const days = this.range() === '7d' ? 7 : 30;
+    const sales = new Map(this.sales30().map((d) => [d.date.slice(0, 10), d]));
+    const vis = new Map(this.metrics().map((d) => [d.date.slice(0, 10), d]));
+    const out: { key: string; label: string; value: number; today: boolean }[] = [];
+    for (let i = days - 1; i >= 0; i--) {
+      const dt = new Date();
+      dt.setDate(dt.getDate() - i);
+      const key = dt.toISOString().slice(0, 10);
+      const s = sales.get(key);
+      const m = vis.get(key);
+      const value = this.metric() === 'sales' ? s?.revenue ?? 0 : this.metric() === 'orders' ? s?.orderCount ?? 0 : m?.visitorCount ?? 0;
+      out.push({
+        key,
+        label: days === 7 ? dt.toLocaleDateString('en-GB', { weekday: 'short' }) : i % 5 === 0 ? String(dt.getDate()) : '',
+        value,
+        today: i === 0,
+      });
+    }
+    return out;
+  });
+  protected readonly maxBar = computed(() => Math.max(1, ...this.bars().map((b) => b.value)));
+  protected readonly chartTotal = computed(() => {
+    const t = this.bars().reduce((s, b) => s + b.value, 0);
+    return this.metric() === 'sales' ? fmt(t) + ' ден' : fmt(t);
+  });
+
+  protected readonly maxCat = computed(() => Math.max(1, ...this.byCategory().map((c) => c.revenue)));
 
   constructor() {
-    this.analyticsApi.getOverview().subscribe((overview) => this.overview.set(overview));
-    this.analyticsApi.getSalesPerDay('7d').subscribe((data) => this.salesPerDay.set(data));
-    this.ordersApi.getAll('PendingConfirmation').subscribe((orders) => this.pendingOrders.set(orders.slice(0, 5)));
+    this.analytics.getOverview().subscribe({ next: (o) => this.overview.set(o), error: () => {} });
+    this.analytics.getSalesPerDay('30d').subscribe({ next: (d) => this.sales30.set(d), error: () => {} });
+    this.analytics.getDaily('30d').subscribe({ next: (d) => this.metrics.set(d), error: () => {} });
+    inject(OrdersApi).getAll().subscribe({ next: (o) => this.orders.set(o), error: () => {} });
+    inject(ProductsApi).getAll().subscribe({ next: (p) => this.products.set(p), error: () => {} });
+    inject(ReviewsApi).getStats().subscribe({ next: (s) => this.reviewsWaiting.set(s.waiting ?? 0), error: () => {} });
+    this.settingsApi.dmLeadCount(7).subscribe({ next: (n) => this.dmLeads.set(n), error: () => {} });
+    this.settingsApi.get().subscribe({ next: (s) => this.shop.set(s), error: () => {} });
+    effect(() => {
+      const r = this.range();
+      this.analytics.getSalesByCategory(r).subscribe({ next: (c) => this.byCategory.set(c), error: () => {} });
+      this.analytics.getTopProducts(r, 5).subscribe({ next: (t) => this.top.set(t), error: () => {} });
+    });
   }
 
-  protected dayLabel(dateStr: string): string {
-    return new Date(dateStr).toLocaleDateString(undefined, { weekday: 'short' });
+  /** Sale on/off straight from the Overview card. */
+  protected toggleSale(): void {
+    const s = this.shop();
+    if (!s || this.saleSaving()) return;
+    const next = { ...s, saleEnabled: !s.saleEnabled };
+    if (next.saleEnabled && !next.saleName.trim()) return; // needs a name: set it up in Storefront first
+    this.shop.set(next);
+    this.saleSaving.set(true);
+    this.settingsApi.update(next).subscribe({
+      next: (saved) => {
+        this.shop.set(saved);
+        this.saleSaving.set(false);
+      },
+      error: () => {
+        this.shop.set(s);
+        this.saleSaving.set(false);
+      },
+    });
   }
 
-  protected isToday(dateStr: string): boolean {
-    return new Date(dateStr).toDateString() === new Date().toDateString();
+  protected setMetric(m: Metric): void {
+    this.metric.set(m);
+    this.chartKey.update((k) => k + 1);
+  }
+  protected setRange(r: Range): void {
+    this.range.set(r);
+    this.chartKey.update((k) => k + 1);
+  }
+  protected fmt(n: number): string {
+    return fmt(n);
+  }
+  protected productImage(id: string): string | null {
+    const p = this.products().find((x) => x.id === id);
+    return resolveAssetUrl(environment.apiUrl, p?.primaryImageUrl ?? null);
+  }
+  private sumDays(list: DailySales[], fromAgo: number, toAgo: number): number {
+    const now = new Date();
+    return list
+      .filter((d) => {
+        const ago = Math.floor((now.getTime() - new Date(d.date).getTime()) / 86_400_000);
+        return ago >= fromAgo && ago < toAgo;
+      })
+      .reduce((s, d) => s + d.revenue, 0);
   }
 }

@@ -1,0 +1,27 @@
+{
+  "customerBase": "http://localhost:4200/mk",
+  "adminBase": "http://localhost:4201",
+  "pages": {
+    "Home":        { "app": "customer", "build": "/",                "widths": [390] },
+    "Shop":        { "app": "customer", "build": "/shop",            "widths": [390] },
+    "Main":        { "app": "customer", "build": "/product/SAMPLE_PRODUCT_ID", "widths": [390] },
+    "Cart":        { "app": "customer", "build": "/cart",            "widths": [390] },
+    "Checkout":    { "app": "customer", "build": "/checkout",        "widths": [390] },
+    "Success":     { "app": "customer", "build": "/checkout/success","widths": [390] },
+    "Track":       { "app": "customer", "build": "/track",           "widths": [390] },
+    "Account":     { "app": "customer", "build": "/profile",         "widths": [390] },
+    "Wishlist":    { "app": "customer", "build": "/wishlist",        "widths": [390] },
+    "SignIn":      { "app": "customer", "build": "/login",           "widths": [390] },
+    "FAQ":         { "app": "customer", "build": "/faq",             "widths": [390] },
+    "Legal":       { "app": "customer", "build": "/refund-policy",   "widths": [390] },
+    "NotFound":    { "app": "customer", "build": "/this-page-does-not-exist", "widths": [390] },
+    "AdminLogin":        { "app": "admin", "build": "/login",          "widths": [390, 1280] },
+    "AdminDash":         { "app": "admin", "build": "/overview",       "widths": [390, 1280] },
+    "AdminOrdersDesk":   { "app": "admin", "build": "/orders",         "widths": [390, 1280] },
+    "AdminProductsDesk": { "app": "admin", "build": "/products",       "widths": [390, 1280] },
+    "AdminProduct":      { "app": "admin", "build": "/products/new",   "widths": [390, 1280] },
+    "AdminStorefront":   { "app": "admin", "build": "/storefront",     "widths": [390, 1280] },
+    "AdminPeople":       { "app": "admin", "build": "/customers",      "widths": [390, 1280] },
+    "AdminSettings":     { "app": "admin", "build": "/settings",       "widths": [390, 1280] }
+  }
+}

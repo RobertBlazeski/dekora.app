@@ -15,3 +15,5 @@ export * from './models/delivery-city.model';
 export * from './utils/asset-url';
 export * from './utils/product-name';
 export * from './utils/localized-text';
+export * from './models/shop-settings.model';
+export * from './legal/legal-content';

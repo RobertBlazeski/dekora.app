@@ -1,7 +1,9 @@
-import { Component, ElementRef, computed, inject, signal, viewChild } from '@angular/core';
-import { ActivatedRoute, RouterLink } from '@angular/router';
+import { DOCUMENT, isPlatformBrowser } from '@angular/common';
+import { Component, ElementRef, PLATFORM_ID, computed, effect, inject, signal, viewChild } from '@angular/core';
+import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import {
   Category,
+  ProductColorGroup,
   ProductDetail as ProductDetailModel,
   ProductExtra,
   ProductListItem,
@@ -11,413 +13,658 @@ import {
   resolveLocalizedText,
   resolveProductName,
 } from '@dekora/shared';
+import { BalloonPreview, BottomSheet, FreeDelivery, Coin, EmText, Marquee, ProductCard, RibbonPreview, SaveHeart } from '@dekora/ui';
 import { environment } from '../../../environments/environment';
+import { BusinessRulesApi } from '../../core/api/business-rules.api';
+import { ShopSettingsStore } from '../../core/shop-settings.store';
+import { QuickAddService } from '../../core/cart/quick-add.service';
+import { CoinProgress } from '../../components/coin-progress/coin-progress';
+import { SITE_URL, SeoService } from '../../core/seo.service';
 import { CategoriesApi } from '../../core/api/categories.api';
 import { ProductsApi } from '../../core/api/products.api';
 import { ReviewsApi } from '../../core/api/reviews.api';
-import { BusinessRulesApi } from '../../core/api/business-rules.api';
 import { AuthService } from '../../core/auth/auth.service';
+import { INSTAGRAM_DM_URL } from '../../core/brand';
 import { CartService } from '../../core/cart/cart.service';
-import { FlyToCartService } from '../../core/cart/fly-to-cart.service';
 import { WishlistService } from '../../core/wishlist/wishlist.service';
-import { WishlistToastService } from '../../core/wishlist/wishlist-toast.service';
-import { ProductCarousel } from '../../components/product-carousel/product-carousel';
-import { ProductCard } from '../../components/product-card/product-card';
-import { RevealOnScrollDirective } from '../../core/reveal/reveal-on-scroll.directive';
+import {
+  LetteringType,
+  buildPersonalNote,
+  inferLetteringType,
+} from '../../core/personalisation';
 import { TranslatePipe } from '../../i18n/translate.pipe';
 import { TranslationService } from '../../i18n/translation.service';
+import { formatDen } from '../home/home';
 
 type SizeMode = 'none' | 'fixed' | 'custom';
+type ReviewStep = 'form' | 'sending' | 'done';
 
+const TINTS = ['#D9C3B8', '#E6D6CC', '#CFB5AA', '#EADDD3', '#D3BCB1', '#E2CFC6', '#CDB3A8', '#E9DCD3'];
+const REVIEW_TAGS = ['ui.pd.tagWrapping', 'ui.pd.tagOnTime', 'ui.pd.tagLoved', 'ui.pd.tagLettering'];
+const STAR_WORDS = ['', 'ui.pd.star1', 'ui.pd.star2', 'ui.pd.star3', 'ui.pd.star4', 'ui.pd.star5'];
+
+/** Product page (prototype Main.dc.html). */
 @Component({
   selector: 'app-product-detail',
-  imports: [TranslatePipe, ProductCarousel, ProductCard, RouterLink, RevealOnScrollDirective],
+  imports: [TranslatePipe, RouterLink, Coin, EmText, Marquee, ProductCard, SaveHeart, BottomSheet, RibbonPreview, BalloonPreview, FreeDelivery, CoinProgress],
   templateUrl: './product-detail.html',
   styleUrl: './product-detail.scss',
 })
 export class ProductDetail {
   private readonly route = inject(ActivatedRoute);
+  private readonly router = inject(Router);
+  private readonly doc = inject(DOCUMENT);
+  private readonly isBrowser = isPlatformBrowser(inject(PLATFORM_ID));
   private readonly productsApi = inject(ProductsApi);
-  private readonly categoriesApi = inject(CategoriesApi);
   private readonly reviewsApi = inject(ReviewsApi);
-  private readonly businessRulesApi = inject(BusinessRulesApi);
   private readonly cart = inject(CartService);
-  private readonly flyToCart = inject(FlyToCartService);
-  private readonly mainImageRef = viewChild<ElementRef<HTMLElement>>('mainImage');
   protected readonly auth = inject(AuthService);
   protected readonly wishlist = inject(WishlistService);
-  private readonly wishlistToast = inject(WishlistToastService);
   protected readonly translation = inject(TranslationService);
+  protected readonly cartSvc = this.cart;
+
+  private readonly addBtn = viewChild<ElementRef<HTMLElement>>('addBtn');
+  private readonly reviewsEl = viewChild<ElementRef<HTMLElement>>('reviewsSection');
+
+  protected readonly tints = TINTS;
+  protected readonly shop = inject(ShopSettingsStore);
+  private readonly quickAdd = inject(QuickAddService);
+  protected readonly reviewCoins = this.shop.reviewCoins;
+  /** Personalisation price and limits from the owner's Storefront settings. */
+  protected readonly personal = this.shop.personal;
 
   protected readonly product = signal<ProductDetailModel | null>(null);
   protected readonly categories = signal<Category[]>([]);
   protected readonly reviews = signal<Review[]>([]);
   protected readonly alsoOrdered = signal<ProductListItem[]>([]);
-  protected readonly alsoOrderedLoading = signal(true);
   protected readonly trending = signal<ProductListItem[]>([]);
-  protected readonly trendingLoading = signal(true);
-  protected readonly alsoOrderedSkeletonSlots = Array.from({ length: 4 }, (_, i) => i);
-  protected readonly pointsEarnRate = signal(0.05);
+  protected readonly coinRate = signal(0.05);
+  /** "Make it a set": only gifts that can actually be ordered. */
+  protected readonly setAddons = computed(() => this.alsoOrdered().filter((p) => !p.soldOut).slice(0, 6));
 
-  protected readonly displayName = computed(() => {
-    const p = this.product();
-    return p ? resolveProductName(this.translation.currentLocale(), p) : '';
-  });
-
-  protected readonly displayDescription = computed(() => {
-    const p = this.product();
-    if (!p) return '';
-    return resolveLocalizedText(this.translation.currentLocale(), p.description, p.descriptionEn, p.descriptionSq);
-  });
-
-  // Open review system — anyone can leave a review, no login or purchase required.
-  protected readonly reviewPopupOpen = signal(false);
-  protected readonly hoverRating = signal(0);
-  protected readonly reviewRating = signal(0);
-  protected readonly reviewText = signal('');
-  protected readonly reviewerName = signal('');
-  protected readonly submittingReview = signal(false);
-  protected readonly reviewSubmitted = signal(false);
-
-  protected readonly selectedImageUrl = signal<string | null>(null);
+  // ---------- selection ----------
+  protected readonly photoIndex = signal(0);
   protected readonly sizeMode = signal<SizeMode>('none');
   protected readonly selectedSizeName = signal<string | null>(null);
-  protected readonly customSizeQuantity = signal(1);
-  // Keyed by color group name — one selection per group the product actually defines.
+  protected readonly customSizeQuantity = signal(10);
   protected readonly selectedColorByGroup = signal<Record<string, string>>({});
   protected readonly selectedExtraNames = signal<Set<string>>(new Set());
-  // Keyed by extra name — only meaningful for extras with customTextEnabled. Kept even if the
-  // extra gets unchecked and rechecked, so the customer doesn't lose what they typed.
   protected readonly selectedExtraTexts = signal<Record<string, string>>({});
-  protected readonly customText = signal('');
-  protected readonly quantity = signal(1);
-  protected readonly justAdded = signal(false);
+  protected readonly lettering = signal('');
+  protected readonly cardOpen = signal(false);
+  protected readonly cardMessage = signal('');
+  protected readonly note = signal('');
+
+  // ---------- add-to-bag choreography ----------
+  protected readonly flying = signal(false);
+  protected readonly flyVector = signal({ x: 171, y: -494, left: 159, top: 640 });
+  protected readonly bagSheet = signal(false);
+  protected readonly lastAdded = signal<{ name: string; summary: string; lettering: string; price: number; image: string | null } | null>(null);
+  protected readonly wrappedAddons = signal<Set<string>>(new Set());
+  protected readonly addonBusy = signal<string | null>(null);
+
+  // ---------- DM ----------
+  protected readonly dmOpen = signal(false);
+  protected readonly dmMessage = signal('');
+  protected readonly dmCopied = signal(false);
+
+  // ---------- reviews ----------
+  protected readonly reviewOpen = signal(false);
+  protected readonly reviewStep = signal<ReviewStep>('form');
+  protected readonly stars = signal(5);
+  protected readonly starAnim = signal(0);
+  protected readonly reviewText = signal('');
+  protected readonly reviewTags = signal<string[]>([]);
+  protected readonly reviewName = signal('');
+  protected readonly reviewError = signal(false);
+  protected readonly mine = signal<{ stars: number; text: string; tags: string[] } | null>(null);
+  protected readonly starList = [1, 2, 3, 4, 5];
+  protected readonly tagKeys = REVIEW_TAGS;
+  protected readonly sparks = Array.from({ length: 10 }, (_, i) => ({ a: i * 36 + 'deg', d: 0.8 + (i % 3) * 0.03 + 's', gold: i % 2 === 0 }));
+  protected readonly fallingCoins = [
+    { x: '-60px', d: '1.20s' },
+    { x: '40px', d: '1.36s' },
+    { x: '-20px', d: '1.52s' },
+    { x: '70px', d: '1.68s' },
+    { x: '-45px', d: '1.84s' },
+  ];
+
+  // ---------- derived ----------
+  protected readonly locale = this.translation.currentLocale;
+  protected readonly name = computed(() => {
+    const p = this.product();
+    return p ? resolveProductName(this.locale(), p) : '';
+  });
+  /** Name with the last word in italic (prototype: "Red rose *bouquet*"). */
+  protected readonly nameEm = computed(() => {
+    const words = this.name().trim().split(/\s+/);
+    if (words.length < 2) return this.name();
+    const last = words.pop();
+    return `${words.join(' ')} *${last}*`;
+  });
+  protected readonly description = computed(() => {
+    const p = this.product();
+    return p ? resolveLocalizedText(this.locale(), p.description, p.descriptionEn, p.descriptionSq) : '';
+  });
+  protected readonly categoryLabel = computed(() => {
+    const p = this.product();
+    if (!p) return '';
+    const cats = this.categories();
+    const first = p.categories.map((n) => cats.find((c) => c.name === n)).find((c) => c?.isProductType) ?? cats.find((c) => c.name === p.categories[0]);
+    return first ? resolveProductName(this.locale(), first) : p.categories[0] ?? '';
+  });
+  protected readonly images = computed(() => this.product()?.images ?? []);
+  protected readonly photoUrl = computed(() => this.img(this.images()[this.photoIndex()]?.url ?? null));
+
+  protected readonly letteringType = computed<LetteringType>(() => {
+    const p = this.product();
+    if (!p) return 'none';
+    // The owner's choice in the product wizard wins; older products fall back to their type.
+    return p.letteringType ?? inferLetteringType(p, this.categories());
+  });
+  /** Whether this product offers the handwritten card (owner's switch in the wizard). */
+  protected readonly cardEnabled = computed(() => this.product()?.cardEnabled !== false);
+  protected readonly letterMax = computed(() => (this.letteringType() === 'balloon' ? this.personal().balloonMaxLetters : this.personal().ribbonMaxLetters));
+  protected readonly lettersLeft = computed(() => this.letterMax() - this.lettering().length);
+  protected readonly personalFree = this.shop.personalFree;
+  protected readonly personalFee = computed(() => {
+    if (this.personalFree()) return 0;
+    let fee = 0;
+    if (this.letteringType() !== 'none' && this.lettering().trim()) fee += this.personal().price;
+    if (this.cardEnabled() && this.cardOpen() && this.cardMessage().trim()) fee += this.personal().price;
+    return fee;
+  });
 
   protected readonly averageRating = computed(() => {
     const list = this.reviews();
-    if (list.length === 0) return 0;
-    return Math.round((list.reduce((sum, r) => sum + r.rating, 0) / list.length) * 10) / 10;
+    if (!list.length) return 0;
+    return Math.round((list.reduce((s, r) => s + r.rating, 0) / list.length) * 10) / 10;
   });
 
-  // Drives a fractional star fill (e.g. 4.75 → 95%) via a clipped overlay in the template,
-  // rather than rounding to a whole star.
-  protected readonly starFillPercent = computed(() => Math.max(0, Math.min(100, (this.averageRating() / 5) * 100)));
-
-  // The regular (non-discounted) price for whatever's currently selected — used both to decide
-  // if the current selection is on sale and to show the crossed-out price.
   protected readonly regularUnitPrice = computed(() => {
     const p = this.product();
     if (!p) return 0;
-    if (this.sizeMode() === 'fixed') {
-      const size = p.sizes.find((s) => s.name === this.selectedSizeName());
-      return size?.price ?? p.basePrice;
-    }
+    if (this.sizeMode() === 'fixed') return p.sizes.find((s) => s.name === this.selectedSizeName())?.price ?? p.basePrice;
     return p.basePrice;
   });
-
+  /** Base/size price after its own sale, before extras. */
+  protected readonly basePrice = computed(() => {
+    const p = this.product();
+    if (!p) return 0;
+    if (this.sizeMode() === 'custom') return (p.customSizeUnitPrice ?? 0) * this.customSizeQuantity() + (p.customSizeBaseFee ?? 0);
+    const size = p.sizes.find((s) => s.name === this.selectedSizeName());
+    if (this.sizeMode() === 'fixed' && size) return size.discountedPrice ?? size.price;
+    return p.discountedPrice ?? p.basePrice;
+  });
+  protected readonly isDiscounted = computed(() => this.sizeMode() !== 'custom' && this.basePrice() < this.regularUnitPrice());
+  protected readonly discountPercent = computed(() =>
+    this.isDiscounted() ? Math.round((1 - this.basePrice() / this.regularUnitPrice()) * 100) : 0,
+  );
   protected readonly unitPrice = computed(() => {
     const p = this.product();
     if (!p) return 0;
-
-    let price: number;
-    if (this.sizeMode() === 'custom') {
-      price = (p.customSizeUnitPrice ?? 0) * this.customSizeQuantity() + (p.customSizeBaseFee ?? 0);
-    } else {
-      const size = p.sizes.find((s) => s.name === this.selectedSizeName());
-      if (this.sizeMode() === 'fixed' && size) {
-        price = size.discountedPrice ?? size.price;
-      } else {
-        price = p.discountedPrice ?? p.basePrice;
-      }
-    }
-
-    for (const extraName of this.selectedExtraNames()) {
-      const extra = p.extras.find((x) => x.name === extraName);
-      if (extra) price += extra.price;
-    }
-
-    return price;
+    let price = this.basePrice();
+    for (const n of this.selectedExtraNames()) price += p.extras.find((x) => x.name === n)?.price ?? 0;
+    return price + this.personalFee();
   });
-
-  // Only the base/size price counts toward "is this discounted" — extras never are.
-  protected readonly isCurrentSelectionDiscounted = computed(() => {
-    if (this.sizeMode() === 'custom') return false;
-    const p = this.product();
-    if (!p) return false;
-    if (this.sizeMode() === 'fixed') {
-      const size = p.sizes.find((s) => s.name === this.selectedSizeName());
-      return size?.discountedPrice != null && size.discountedPrice < size.price;
-    }
-    return p.discountedPrice != null && p.discountedPrice < p.basePrice;
-  });
-
-  protected readonly currentDiscountPercent = computed(() => {
-    if (!this.isCurrentSelectionDiscounted()) return 0;
-    const regular = this.regularUnitPrice();
-    const discounted =
-      this.sizeMode() === 'fixed'
-        ? this.product()?.sizes.find((s) => s.name === this.selectedSizeName())?.discountedPrice
-        : this.product()?.discountedPrice;
-    if (!discounted || regular === 0) return 0;
-    return Math.round((1 - discounted / regular) * 100);
-  });
-
-  // The custom-size price on its own, before extras — shown as the live "quantity × unit price
-  // + wrapping/box" breakdown next to the quantity field, since folding extras into that number
-  // would make it not add up with what the breakdown itself claims to be calculating.
-  protected readonly customSizeSubtotal = computed(() => {
-    const p = this.product();
-    if (!p) return 0;
-    return (p.customSizeUnitPrice ?? 0) * this.customSizeQuantity() + (p.customSizeBaseFee ?? 0);
-  });
-
-  protected readonly lineTotal = computed(() => this.unitPrice() * this.quantity());
-  protected readonly pointsForThisOrder = computed(() => Math.round(this.lineTotal() * this.pointsEarnRate()));
+  protected readonly coinsEarned = computed(() => Math.round(this.unitPrice() * this.coinRate()));
 
   protected readonly selectedColorSoldOut = computed(() => {
     const p = this.product();
     if (!p) return false;
-    const selections = this.selectedColorByGroup();
-    return p.colorGroups.some((group) => {
-      const chosenName = selections[group.name];
-      if (!chosenName) return false;
-      return group.colors.find((c) => c.name === chosenName)?.soldOut ?? false;
-    });
+    const sel = this.selectedColorByGroup();
+    return p.colorGroups.some((g) => g.colors.find((c) => c.name === sel[g.name])?.soldOut);
   });
-
-  protected readonly canAddToCart = computed(() => {
+  protected readonly canAdd = computed(() => {
     const p = this.product();
     if (!p || p.soldOut || this.selectedColorSoldOut()) return false;
-    if (p.sizesEnabled && this.sizeMode() === 'fixed' && !this.selectedSizeName()) return false;
+    if (this.sizeMode() === 'fixed' && !this.selectedSizeName()) return false;
     if (this.sizeMode() === 'custom' && this.customSizeQuantity() < 1) return false;
     return true;
   });
 
-  constructor() {
-    this.businessRulesApi.get().subscribe((rules) => this.pointsEarnRate.set(rules.pointsEarnRate));
-    this.categoriesApi.getAll().subscribe((categories) => this.categories.set(categories));
+  protected readonly summary = computed(() => {
+    const p = this.product();
+    if (!p) return '';
+    const bits: string[] = [];
+    if (this.sizeMode() === 'fixed' && this.selectedSizeName()) bits.push(this.selectedSizeName()!);
+    if (this.sizeMode() === 'custom') bits.push(`${this.customSizeQuantity()} × ${p.customSizeUnitLabel ?? ''}`.trim());
+    for (const [g, c] of Object.entries(this.selectedColorByGroup())) bits.push(`${g}: ${c}`);
+    for (const x of this.selectedExtraNames()) bits.push(this.extraName(p.extras.find((e) => e.name === x)!));
+    if (this.cardOpen() && this.cardMessage().trim()) bits.push(this.t('ui.pd.cardShort'));
+    return bits.join(' · ');
+  });
 
-    // Subscribed, not a one-time snapshot read — clicking a different product from a "trending"/
-    // "also ordered" rail on this same page navigates within the same route (just a different
-    // :id), which Angular reuses this component instance for rather than recreating it. A
-    // snapshot read only ever sees the id this component was first created with, so the page
-    // would silently keep showing the original product forever while the URL quietly changed
-    // underneath it — this is what used to make those rail clicks look like they scrolled to
-    // the top and did nothing.
+  protected readonly deepLink = computed(() => {
+    const p = this.product();
+    if (!p) return '';
+    const params = new URLSearchParams();
+    if (this.sizeMode() === 'fixed' && this.selectedSizeName()) params.set('size', this.selectedSizeName()!);
+    if (this.sizeMode() === 'custom') params.set('qty', String(this.customSizeQuantity()));
+    for (const [g, c] of Object.entries(this.selectedColorByGroup())) params.set(`c.${g}`, c);
+    if (this.lettering().trim()) params.set('text', this.lettering().trim());
+    if (this.cardOpen()) params.set('card', '1');
+    const qs = params.toString();
+    return `https://dekora.mk/${this.locale()}/product/${p.id}${qs ? '?' + qs : ''}`;
+  });
+
+  constructor() {
+    inject(BusinessRulesApi).get().subscribe({ next: (r) => this.coinRate.set(r.pointsEarnRate), error: () => {} });
+    inject(CategoriesApi).getAll().subscribe({ next: (c) => this.categories.set(c), error: () => {} });
+    this.productsApi.getTrending(12).subscribe({ next: (p) => this.trending.set(p), error: () => {} });
+    // Same route, new :id (rails link to other products) — reload rather than reuse stale state.
+    this.seoEffect();
     this.route.paramMap.subscribe((params) => {
-      const productId = params.get('id');
-      if (productId) this.loadProduct(productId);
+      const id = params.get('id');
+      if (id) this.load(id);
     });
   }
 
-  private loadProduct(productId: string): void {
-    // Every selection is specific to whichever product is currently loaded — carrying any of it
-    // over to a newly-navigated-to product could show a color/size/extra as "selected" that the
-    // customer never actually chose for this product.
+  /** Title, description, photo and schema.org Product data (price, stock, rating) for Google. */
+  private seoEffect(): void {
+    const seo = inject(SeoService);
+    effect(() => {
+      const p = this.product();
+      if (!p) return;
+      const name = this.name();
+      const slug = p.slug || p.id;
+      const prices = p.sizesEnabled && p.sizes.length ? p.sizes.map((s) => s.discountedPrice ?? s.price) : [p.discountedPrice ?? p.basePrice];
+      const low = Math.min(...prices);
+      const high = Math.max(...prices);
+      const images = p.images.map((i) => this.img(i.url)).filter((u): u is string => !!u);
+      const reviews = this.reviews();
+      const cat = this.categoryLabel();
+      const catRaw = p.categories[0];
+      const url = `${SITE_URL}/${this.locale()}/product/${slug}`;
+      const desc = this.description() || this.translation.translate('ui.seo.productDesc', { name });
+      seo.set({
+        title: cat ? `${name} · ${cat}` : name,
+        description: desc,
+        path: `product/${slug}`,
+        image: images[0] ?? null,
+        type: 'product',
+        jsonLd: [
+          {
+            '@context': 'https://schema.org',
+            '@type': 'Product',
+            name,
+            description: desc,
+            image: images,
+            sku: p.id,
+            category: cat || undefined,
+            brand: { '@type': 'Brand', name: 'Dekora' },
+            offers: {
+              '@type': prices.length > 1 ? 'AggregateOffer' : 'Offer',
+              priceCurrency: 'MKD',
+              ...(prices.length > 1 ? { lowPrice: low, highPrice: high, offerCount: prices.length } : { price: low }),
+              availability: p.soldOut ? 'https://schema.org/OutOfStock' : 'https://schema.org/InStock',
+              url,
+              seller: { '@type': 'Organization', name: 'Dekora' },
+              shippingDetails: {
+                '@type': 'OfferShippingDetails',
+                shippingRate: { '@type': 'MonetaryAmount', value: this.shop.deliveryFee(), currency: 'MKD' },
+                shippingDestination: { '@type': 'DefinedRegion', addressCountry: 'MK' },
+                deliveryTime: {
+                  '@type': 'ShippingDeliveryTime',
+                  handlingTime: { '@type': 'QuantitativeValue', minValue: 1, maxValue: 3, unitCode: 'DAY' },
+                  transitTime: { '@type': 'QuantitativeValue', minValue: 1, maxValue: 4, unitCode: 'DAY' },
+                },
+              },
+            },
+            ...(reviews.length
+              ? {
+                  aggregateRating: { '@type': 'AggregateRating', ratingValue: this.averageRating(), reviewCount: reviews.length },
+                  review: reviews.slice(0, 5).map((r) => ({
+                    '@type': 'Review',
+                    author: { '@type': 'Person', name: r.reviewerName },
+                    datePublished: r.createdAt.slice(0, 10),
+                    reviewRating: { '@type': 'Rating', ratingValue: r.rating, bestRating: 5 },
+                    reviewBody: r.text || undefined,
+                  })),
+                }
+              : {}),
+          },
+          seo.breadcrumbLd([
+            { name: 'Dekora', path: '' },
+            ...(catRaw && cat ? [{ name: cat, path: `shop?category=${encodeURIComponent(catRaw)}` }] : []),
+            { name, path: `product/${slug}` },
+          ]),
+        ],
+      });
+    });
+  }
+
+  private load(id: string): void {
     this.product.set(null);
-    this.selectedImageUrl.set(null);
+    this.photoIndex.set(0);
     this.sizeMode.set('none');
     this.selectedSizeName.set(null);
-    this.customSizeQuantity.set(1);
+    this.customSizeQuantity.set(10);
     this.selectedColorByGroup.set({});
     this.selectedExtraNames.set(new Set());
     this.selectedExtraTexts.set({});
-    this.customText.set('');
-    this.quantity.set(1);
-    this.justAdded.set(false);
-    this.reviewPopupOpen.set(false);
+    this.lettering.set('');
+    this.cardOpen.set(false);
+    this.cardMessage.set('');
+    this.note.set('');
+    this.mine.set(null);
+    this.bagSheet.set(false);
+    this.wrappedAddons.set(new Set());
 
-    this.productsApi.getById(productId).subscribe((product) => {
-      this.product.set(product);
-      this.selectedImageUrl.set(product.images[0]?.url ?? null);
-      if (product.sizesEnabled) {
-        this.sizeMode.set('fixed');
-        // Sizes come back cheapest-first, so this pre-selects the lowest price rather than
-        // leaving the customer looking at "Add to cart" with nothing chosen yet.
-        this.selectedSizeName.set(product.sizes[0]?.name ?? null);
-      } else if (product.customSizeEnabled) {
-        this.sizeMode.set('custom');
-      }
-    });
-
-    this.reviewsApi.getForProduct(productId).subscribe((reviews) => this.reviews.set(reviews));
-
-    this.alsoOrderedLoading.set(true);
-    this.productsApi.getAlsoOrdered(productId).subscribe((products) => {
-      this.alsoOrdered.set(products);
-      this.alsoOrderedLoading.set(false);
-    });
-
-    this.trendingLoading.set(true);
-    this.productsApi.getTrending().subscribe((products) => {
-      this.trending.set(products);
-      this.trendingLoading.set(false);
+    this.reviews.set([]);
+    this.productsApi.getById(id).subscribe({
+      next: (p) => {
+        this.product.set(p);
+        // By the real id: the address may be the readable slug.
+        this.reviewsApi.getForProduct(p.id).subscribe({ next: (r) => this.reviews.set(r), error: () => {} });
+        this.productsApi.getAlsoOrdered(p.id, 4).subscribe({ next: (a) => this.alsoOrdered.set(a), error: () => {} });
+        if (p.sizesEnabled && p.sizes.length) {
+          this.sizeMode.set('fixed');
+          // Pre-select the cheapest size (old behaviour), so the price shown is the "from" price.
+          const cheapest = [...p.sizes].sort((a, b) => (a.discountedPrice ?? a.price) - (b.discountedPrice ?? b.price))[0];
+          this.selectedSizeName.set(cheapest.name);
+        } else if (p.customSizeEnabled) {
+          this.sizeMode.set('custom');
+        }
+        // Default colour per group: first one in stock.
+        const sel: Record<string, string> = {};
+        for (const g of p.colorGroups) {
+          const c = g.colors.find((x) => !x.soldOut);
+          if (c) sel[g.name] = c.name;
+        }
+        this.selectedColorByGroup.set(sel);
+        this.applyDeepLink(p);
+        if (this.isBrowser) this.doc.defaultView?.scrollTo({ top: 0 });
+        // From Account › "Gifts waiting for your words": open the review sheet with that rating.
+        const preset = Number(this.route.snapshot.queryParamMap.get('review'));
+        if (this.isBrowser && preset >= 1 && preset <= 5) {
+          this.stars.set(preset);
+          setTimeout(() => this.openReview(), 400);
+        }
+      },
+      error: () => this.router.navigate(['/', this.locale(), 'not-found'], { skipLocationChange: true }),
     });
   }
 
-  protected resolveUrl(url: string | null | undefined): string | null {
+  /** `?size=…&c.Group=…&text=…&card=1&qty=…` pre-selects options (DM deep links). */
+  private applyDeepLink(p: ProductDetailModel): void {
+    const q = this.route.snapshot.queryParamMap;
+    const size = q.get('size');
+    if (size && p.sizes.some((s) => s.name === size)) this.selectSize(size);
+    const qty = Number(q.get('qty'));
+    if (qty > 0 && p.customSizeEnabled) this.customSizeQuantity.set(qty);
+    const sel = { ...this.selectedColorByGroup() };
+    for (const g of p.colorGroups) {
+      const c = q.get(`c.${g.name}`);
+      if (c && g.colors.some((x) => x.name === c && !x.soldOut)) sel[g.name] = c;
+    }
+    this.selectedColorByGroup.set(sel);
+    const text = q.get('text');
+    if (text) this.lettering.set(text.slice(0, this.letterMax()));
+    if (q.get('card') === '1') this.cardOpen.set(true);
+  }
+
+  // ---------- helpers ----------
+  protected t(key: string, params?: Record<string, string | number>): string {
+    return this.translation.translate(key, params);
+  }
+  protected den(n: number): string {
+    return formatDen(n);
+  }
+  protected img(url: string | null | undefined): string | null {
     return resolveAssetUrl(environment.apiUrl, url ?? null);
   }
-
-  // Prefers the category's own nameEn/nameSq (settable from the admin dashboard) over the
-  // original 5 categories' hardcoded i18n keys, matching the same fallback chain the shop and
-  // homepage use — without this the breadcrumb would show a raw, untranslated i18n key for any
-  // category the owner added later.
-  protected categoryLabel(name: string): string {
-    const category = this.categories().find((c) => c.name === name);
-    if (category) {
-      const resolved = resolveProductName(this.translation.currentLocale(), category);
-      if (resolved !== category.name) return resolved;
-    }
-
-    const translated = this.translation.translate('categories.' + name);
-    return translated === 'categories.' + name ? name : translated;
+  protected link(...parts: (string | number)[]): (string | number)[] {
+    return ['/', this.locale(), ...parts];
+  }
+  protected listName(p: ProductListItem): string {
+    return resolveProductName(this.locale(), p);
+  }
+  protected extraName(x: ProductExtra): string {
+    return x ? resolveProductName(this.locale(), x) : '';
+  }
+  protected starString(n: number): string {
+    const r = Math.round(n);
+    return '★'.repeat(r) + '☆'.repeat(5 - r);
+  }
+  protected when(r: Review): string {
+    return new Date(r.createdAt).toLocaleDateString(this.locale() === 'sq' ? 'sq-AL' : this.locale() === 'mk' ? 'mk-MK' : 'en-GB', {
+      day: 'numeric',
+      month: 'short',
+      year: 'numeric',
+    });
+  }
+  protected groupSelection(g: ProductColorGroup): string {
+    return this.selectedColorByGroup()[g.name] ?? '';
   }
 
-  // The rating line under the title (and the "Write a review" button) both open the same popup —
-  // open to anyone, no login or purchase required.
-  protected openReviewPopup(): void {
-    this.reviewRating.set(0);
-    this.reviewText.set('');
-    this.reviewerName.set(this.auth.currentUser()?.fullName ?? '');
-    this.reviewPopupOpen.set(true);
+  // ---------- selection actions ----------
+  protected pickPhoto(i: number): void {
+    this.photoIndex.set(i);
   }
-
-  protected closeReviewPopup(): void {
-    this.reviewPopupOpen.set(false);
-  }
-
-  protected submitReview(): void {
-    const productId = this.route.snapshot.paramMap.get('id');
-    if (!productId || this.reviewRating() < 1) return;
-
-    this.submittingReview.set(true);
-    this.reviewsApi
-      .create({
-        productId,
-        rating: this.reviewRating(),
-        text: this.reviewText(),
-        reviewerName: this.reviewerName().trim() || null,
-      })
-      .subscribe({
-        next: (review) => {
-          this.reviews.update((list) => [review, ...list]);
-          this.reviewSubmitted.set(true);
-          this.submittingReview.set(false);
-          this.reviewPopupOpen.set(false);
-        },
-        error: () => {
-          this.submittingReview.set(false);
-        },
-      });
-  }
-
-  // "Just now" for a review submitted this session, otherwise a short relative time.
-  protected reviewDateLabel(review: Review): string {
-    const seconds = Math.max(0, (Date.now() - new Date(review.createdAt).getTime()) / 1000);
-    if (seconds < 60) return 'Just now';
-    const minutes = Math.floor(seconds / 60);
-    if (minutes < 60) return `${minutes}m ago`;
-    const hours = Math.floor(minutes / 60);
-    if (hours < 24) return `${hours}h ago`;
-    const days = Math.floor(hours / 24);
-    if (days < 30) return `${days}d ago`;
-    const months = Math.floor(days / 30);
-    if (months < 12) return `${months}mo ago`;
-    return `${Math.floor(months / 12)}y ago`;
-  }
-
-  protected selectImage(url: string): void {
-    this.selectedImageUrl.set(url);
-  }
-
   protected selectSize(name: string): void {
     this.selectedSizeName.set(name);
     this.sizeMode.set('fixed');
   }
-
-  protected selectColor(groupName: string, colorName: string): void {
-    this.selectedColorByGroup.update((current) => {
-      const next = { ...current };
-      if (next[groupName] === colorName) delete next[groupName];
-      else next[groupName] = colorName;
-      return next;
-    });
-    const image = this.product()?.images.find((i) => i.colorTag === colorName);
-    if (image) this.selectedImageUrl.set(image.url);
+  protected changeQty(delta: number): void {
+    this.customSizeQuantity.update((n) => Math.max(1, Math.min(999, n + delta)));
   }
-
+  protected onQtyInput(e: Event): void {
+    const n = Math.floor(Number((e.target as HTMLInputElement).value));
+    this.customSizeQuantity.set(Number.isFinite(n) && n > 0 ? Math.min(999, n) : 1);
+  }
+  protected selectColor(g: ProductColorGroup, colorName: string, soldOut: boolean): void {
+    if (soldOut) return;
+    this.selectedColorByGroup.update((cur) => ({ ...cur, [g.name]: colorName }));
+    const i = this.images().findIndex((im) => im.colorTag === colorName);
+    if (i >= 0) this.photoIndex.set(i);
+  }
   protected toggleExtra(name: string): void {
     const next = new Set(this.selectedExtraNames());
     if (next.has(name)) next.delete(name);
     else next.add(name);
     this.selectedExtraNames.set(next);
   }
-
-  // Extras reuse the same name/nameEn/nameSq shape as the product itself — resolveProductName
-  // only cares about that shape, not that it's normally called with a whole product.
-  protected extraDisplayName(extra: ProductExtra): string {
-    return resolveProductName(this.translation.currentLocale(), extra);
+  protected setExtraText(name: string, e: Event): void {
+    const v = (e.target as HTMLInputElement).value;
+    this.selectedExtraTexts.update((cur) => ({ ...cur, [name]: v }));
   }
-
-  protected setExtraText(extraName: string, text: string): void {
-    this.selectedExtraTexts.update((current) => ({ ...current, [extraName]: text }));
+  protected onLettering(e: Event): void {
+    this.lettering.set((e.target as HTMLInputElement).value.slice(0, this.letterMax()));
   }
-
-  protected setSizeMode(mode: SizeMode): void {
-    this.sizeMode.set(mode);
+  protected onCard(e: Event): void {
+    this.cardMessage.set((e.target as HTMLTextAreaElement).value);
   }
-
-  protected toggleWishlist(): void {
+  protected onNote(e: Event): void {
+    this.note.set((e.target as HTMLTextAreaElement).value);
+  }
+  protected toggleSaved(saved: boolean): void {
     const p = this.product();
-    if (!p) return;
-    const wasWishlisted = this.wishlist.has(p.id);
-    this.wishlist.toggle(p.id);
-    this.wishlistToast.show(this.displayName(), !wasWishlisted);
+    if (p && saved !== this.wishlist.has(p.id)) this.wishlist.toggle(p.id);
   }
 
-  protected addToCart(): void {
+  // ---------- add to bag: the parcel ----------
+  protected add(): void {
     const p = this.product();
-    if (!p || !this.canAddToCart()) return;
+    if (!p || !this.canAdd() || this.flying()) return;
 
-    const selectedColors: SelectedColorChoice[] = Object.entries(this.selectedColorByGroup()).map(
-      ([groupName, colorName]) => ({ groupName, colorName }),
-    );
+    const btn = this.addBtn()?.nativeElement.getBoundingClientRect();
+    const bag = this.doc.querySelector('app-header .bag')?.getBoundingClientRect();
+    if (btn && bag) {
+      const left = btn.left + btn.width / 2 - 36;
+      const top = btn.top - 88;
+      // Measured at runtime from the button to the bag icon (prototype: 171px, −494px on 390×844).
+      this.flyVector.set({ left, top, x: bag.left + bag.width / 2 - (left + 36), y: bag.top + bag.height / 2 - (top + 44) - 120 });
+    }
 
-    const mainImageEl = this.mainImageRef()?.nativeElement;
-    if (mainImageEl) this.flyToCart.fly(mainImageEl, this.resolveUrl(this.selectedImageUrl()));
+    const reduce = this.isBrowser && this.doc.defaultView?.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    this.flying.set(!reduce);
+    const commit = () => {
+      this.flying.set(false);
+      this.commitToBag(p);
+    };
+    if (reduce) {
+      commit();
+      this.bagSheet.set(true);
+    } else {
+      setTimeout(commit, 1560);
+      setTimeout(() => this.bagSheet.set(true), 1900);
+    }
+  }
 
+  private commitToBag(p: ProductDetailModel): void {
+    const selectedColors: SelectedColorChoice[] = Object.entries(this.selectedColorByGroup()).map(([groupName, colorName]) => ({ groupName, colorName }));
+    const imageUrl = this.images()[this.photoIndex()]?.url ?? p.images[0]?.url ?? null;
+    const lettering = this.letteringType() !== 'none' ? this.lettering().trim() : '';
+    const card = this.cardEnabled() && this.cardOpen() ? this.cardMessage().trim() : '';
     this.cart.addItem({
       productId: p.id,
-      productName: this.displayName(),
-      imageUrl: this.selectedImageUrl(),
+      productName: this.name(),
+      imageUrl,
       unitPrice: this.unitPrice(),
-      quantity: this.quantity(),
-      selectedSize:
-        this.sizeMode() === 'custom'
-          ? `Custom (${this.customSizeQuantity()} x ${p.customSizeUnitLabel ?? ''})`
-          : this.selectedSizeName(),
+      quantity: 1,
+      selectedSize: this.sizeMode() === 'custom' ? `Custom (${this.customSizeQuantity()} x ${p.customSizeUnitLabel ?? ''})` : this.selectedSizeName(),
       selectedColors,
-      customText: this.customText().trim() || null,
-      // Kept as the extra's plain base name (never the localized display name or any decorated
-      // text) — the server looks up each entry against Product.Extras[].Name exactly, both to
-      // validate it and to price it. Any per-extra custom text travels separately, in
-      // extraCustomTexts below.
+      // Until the API has lettering/card fields (redesign Phase 2), they travel in CustomText so
+      // the owner sees them on the order exactly as typed.
+      customText: buildPersonalNote(this.letteringType(), lettering, card, this.note()),
       selectedExtras: [...this.selectedExtraNames()],
-      // Uses the extra's plain base name (matching SelectedExtras/ProductNameSnapshot/colors),
-      // not the localized display name — order records always stay in the base language
-      // regardless of which locale the customer was browsing in.
       extraCustomTexts: [...this.selectedExtraNames()]
-        .map((name) => {
-          const extra = p.extras.find((x) => x.name === name);
-          const text = extra?.customTextEnabled ? this.selectedExtraTexts()[name]?.trim() : '';
-          return text ? `${name}: ${text}` : null;
+        .map((n) => {
+          const x = p.extras.find((e) => e.name === n);
+          const text = x?.customTextEnabled ? this.selectedExtraTexts()[n]?.trim() : '';
+          return text ? `${n}: ${text}` : null;
         })
-        .filter((text): text is string => text !== null),
+        .filter((s): s is string => s !== null),
       customSizeQuantity: this.sizeMode() === 'custom' ? this.customSizeQuantity() : null,
+      lettering: lettering || null,
+      letteringType: lettering ? this.letteringType() : null,
+      cardMessage: card || null,
+      personalNote: this.note().trim() || null,
     });
+    this.lastAdded.set({ name: this.name(), summary: this.summary(), lettering, price: this.unitPrice(), image: this.img(imageUrl) });
+  }
 
-    this.justAdded.set(true);
-    setTimeout(() => this.justAdded.set(false), 2000);
+  /** "Make it a set": tapping wraps the add-on and adds it to the bag (cheapest size). */
+  protected toggleAddon(item: ProductListItem): void {
+    const wrapped = new Set(this.wrappedAddons());
+    if (wrapped.has(item.id)) {
+      const line = [...this.cart.cartItems()].reverse().find((l) => l.productId === item.id);
+      if (line) this.cart.removeItem(line.id);
+      wrapped.delete(item.id);
+      this.wrappedAddons.set(wrapped);
+      return;
+    }
+    if (this.addonBusy()) return;
+    this.addonBusy.set(item.id);
+    this.quickAdd.add(item.id).subscribe({
+      next: () => {
+        wrapped.add(item.id);
+        this.wrappedAddons.set(new Set(wrapped));
+        this.addonBusy.set(null);
+      },
+      error: () => this.addonBusy.set(null),
+    });
+  }
+
+  protected goCheckout(): void {
+    this.bagSheet.set(false);
+    this.router.navigate(this.link('checkout'));
+  }
+  protected goBag(): void {
+    this.bagSheet.set(false);
+    this.router.navigate(this.link('cart'));
+  }
+
+  // ---------- DM ----------
+  protected openDm(): void {
+    const p = this.product();
+    if (p) this.shop.logDmLead(p.id);
+    this.dmCopied.set(false);
+    this.dmOpen.set(true);
+  }
+  protected onDmMessage(e: Event): void {
+    this.dmMessage.set((e.target as HTMLTextAreaElement).value);
+  }
+  protected async copyDm(): Promise<void> {
+    const lines = [
+      this.shop.dmGreeting() || this.t('ui.pd.dmHello'),
+      `${this.name()}${this.summary() ? ' — ' + this.summary() : ''}`,
+      this.lettering().trim() ? `${this.t(this.letteringType() === 'balloon' ? 'ui.pd.balloonLabel' : 'ui.pd.ribbonLabel')}: “${this.lettering().trim()}”` : '',
+      this.cardOpen() && this.cardMessage().trim() ? `${this.t('ui.pd.cardShort')}: “${this.cardMessage().trim()}”` : '',
+      this.dmMessage().trim(),
+      this.deepLink(),
+    ].filter(Boolean);
+    const text = lines.join('\n');
+    try {
+      await navigator.clipboard.writeText(text);
+    } catch {
+      // Clipboard can be blocked; Instagram still opens and the summary stays on screen.
+    }
+    this.dmCopied.set(true);
+    setTimeout(() => {
+      this.doc.defaultView?.open(INSTAGRAM_DM_URL, '_blank', 'noopener');
+      this.dmOpen.set(false);
+      this.dmCopied.set(false);
+    }, 900);
+  }
+
+  // ---------- reviews ----------
+  protected openReview(): void {
+    this.reviewStep.set('form');
+    this.reviewError.set(false);
+    this.reviewName.set(this.auth.currentUser()?.fullName ?? '');
+    this.reviewOpen.set(true);
+  }
+  protected closeReview(): void {
+    this.reviewOpen.set(false);
+  }
+  protected pickStar(n: number): void {
+    this.stars.set(n);
+    this.starAnim.update((k) => k + 1);
+  }
+  protected starClass(n: number): string {
+    return n <= this.stars() && this.starAnim() ? (this.starAnim() % 2 ? 'rv-starA' : 'rv-starB') : '';
+  }
+  protected starWord(): string {
+    return STAR_WORDS[this.stars()];
+  }
+  protected toggleTag(k: string): void {
+    this.reviewTags.update((tags) => (tags.includes(k) ? tags.filter((x) => x !== k) : [...tags, k]));
+  }
+  protected onReviewText(e: Event): void {
+    this.reviewText.set((e.target as HTMLTextAreaElement).value.slice(0, 600));
+  }
+  protected onReviewName(e: Event): void {
+    this.reviewName.set((e.target as HTMLInputElement).value);
+  }
+  protected submitReview(): void {
+    const p = this.product();
+    if (!p || this.reviewStep() !== 'form') return;
+    const tags = this.reviewTags().map((k) => this.t(k));
+    const text = [this.reviewText().trim(), tags.length ? tags.join(' · ') : ''].filter(Boolean).join('\n');
+    const first = (this.reviewName().trim() || this.auth.currentUser()?.fullName || '').split(/\s+/)[0] || null;
+    this.reviewStep.set('sending');
+    this.reviewError.set(false);
+    this.reviewsApi.create({ productId: p.id, rating: this.stars(), text, reviewerName: first }).subscribe({
+      next: () => {
+        // Hold "Sending…" a beat so the thank-you lands as a moment, not a flicker.
+        setTimeout(() => {
+          this.mine.set({ stars: this.stars(), text: this.reviewText().trim(), tags });
+          this.reviewStep.set('done');
+        }, 500);
+      },
+      error: () => {
+        this.reviewStep.set('form');
+        this.reviewError.set(true);
+      },
+    });
+  }
+  protected seeMine(): void {
+    this.reviewOpen.set(false);
+    setTimeout(() => this.reviewsEl()?.nativeElement.scrollIntoView({ behavior: 'smooth', block: 'start' }), 360);
+  }
+  protected scrollToReviews(): void {
+    this.reviewsEl()?.nativeElement.scrollIntoView({ behavior: 'smooth', block: 'start' });
   }
 }

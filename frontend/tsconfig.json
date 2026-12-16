@@ -13,7 +13,8 @@
     "resolveJsonModule": true,
     "experimentalDecorators": true,
     "paths": {
-      "@dekora/shared": ["./shared/src/index.ts"]
+      "@dekora/shared": ["./shared/src/index.ts"],
+      "@dekora/ui": ["./shared/ui/index.ts"]
     },
     "importHelpers": true,
     "target": "ES2022",

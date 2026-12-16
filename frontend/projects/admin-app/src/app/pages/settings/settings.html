@@ -1,0 +1,213 @@
+<div class="ad-page">
+  <div class="ad-head">
+    <h1 class="ad-h1"><i>Settings</i></h1>
+  </div>
+  <div class="layout">
+    <nav class="secs" aria-label="Settings sections">
+      @for (s of sections; track s.key) {
+        <button type="button" class="sec" [class.sec--on]="section() === s.key" (click)="pick(s.key)">
+          <b>{{ s.label }}</b>
+          <small>{{ s.hint }}</small>
+        </button>
+      }
+    </nav>
+
+    <div class="body">
+      @switch (section()) {
+        @case ('delivery') {
+          @if (shop(); as s) {
+            <section class="ad-card pad ad-in-anim">
+              <p class="ad-h2">Delivery · <i>ELS Kargo</i></p>
+              <div class="ad-field-row">
+                <div>
+                  <label class="ad-lab" for="fee">One delivery fee for every city</label>
+                  <span class="unit"><input id="fee" class="ad-in" type="number" min="0" step="10" [ngModel]="s.deliveryFee" (ngModelChange)="patch({ deliveryFee: num($event) })" /><span>ден</span></span>
+                </div>
+                <div>
+                  <label class="ad-lab" for="free-over">Free delivery over <small>optional</small></label>
+                  <span class="unit"><input id="free-over" class="ad-in" type="number" min="0" step="100" placeholder="Never free" [ngModel]="s.freeDeliveryOver" (ngModelChange)="patch({ freeDeliveryOver: $event ? num($event) : null })" /><span>ден</span></span>
+                </div>
+              </div>
+              <div class="facts">
+                <div class="fact"><span>Tetovo</span><b>Pickup arranged by phone · no fee</b></div>
+              </div>
+
+              <p class="ad-lab">Days <small>tap a day to change it</small></p>
+              <div class="days">
+                @for (d of weekdayNames; track d; let i = $index) {
+                  <button type="button" class="day day--btn" [class.day--off]="s.weekdays[i] === 'none'" [class.day--office]="s.weekdays[i] === 'office'" (click)="cycleDay(i)">
+                    <b>{{ d }}</b><small>{{ dayLabel[s.weekdays[i]] }}</small>
+                  </button>
+                }
+                <div class="day day--off day--locked" title="Sunday is always closed">
+                  <b>Sun</b><small>No delivery 🔒</small>
+                </div>
+              </div>
+
+              <p class="ad-lab">Closed dates <small>holidays, days off; customers can't pick them</small></p>
+              <div class="closed">
+                @for (d of s.closedDates; track d) {
+                  <span class="cd cu-a">{{ closedLabel(d) }}<button type="button" (click)="removeClosed(d)" [attr.aria-label]="'Remove ' + d">×</button></span>
+                }
+                <span class="cd-add">
+                  <input class="ad-in" type="date" aria-label="Closed date" [ngModel]="newClosed()" (ngModelChange)="newClosed.set($event)" />
+                  <button type="button" class="ad-b ad-b--sm" [disabled]="!newClosed()" (click)="addClosed()">+ Add date</button>
+                </span>
+              </div>
+              <p class="note">Sunday is always "No delivery". Office pickup means the customer collects it from their nearest ELS office that day. Checkout and the server both follow these days.</p>
+            </section>
+
+            <section class="ad-card pad ad-in-anim">
+              <p class="ad-h2">Dekora <i>coins</i></p>
+              <div class="ad-field-row">
+                <div>
+                  <label class="ad-lab" for="c100">Coins per 100 ден spent</label>
+                  <input id="c100" class="ad-in" type="number" min="0" [ngModel]="s.coinsPer100Den" (ngModelChange)="patch({ coinsPer100Den: num($event) })" />
+                </div>
+                <div>
+                  <label class="ad-lab" for="cval">Value of 1 coin</label>
+                  <span class="unit"><input id="cval" class="ad-in" type="number" min="0" step="0.1" [ngModel]="s.coinValueDen" (ngModelChange)="patch({ coinValueDen: num($event) })" /><span>ден</span></span>
+                </div>
+                <div>
+                  <label class="ad-lab" for="cmin">Minimum to spend</label>
+                  <input id="cmin" class="ad-in" type="number" min="0" step="10" [ngModel]="s.coinsMinimumToSpend" (ngModelChange)="patch({ coinsMinimumToSpend: num($event) })" />
+                </div>
+                <div>
+                  <label class="ad-lab" for="crev">Coins for a review</label>
+                  <input id="crev" class="ad-in" type="number" min="0" [ngModel]="s.coinsForReview" (ngModelChange)="patch({ coinsForReview: num($event) })" />
+                </div>
+                <div>
+                  <label class="ad-lab" for="csign">Welcome coins for a new account</label>
+                  <input id="csign" class="ad-in" type="number" min="0" [ngModel]="s.signupBonusCoins ?? 20" (ngModelChange)="patch({ signupBonusCoins: num($event) })" />
+                </div>
+              </div>
+              <p class="preview">
+                A 2 000 ден order earns <b>{{ (2000 * s.coinsPer100Den) / 100 }} coins</b>, worth <b>{{ ((2000 * s.coinsPer100Den) / 100) * s.coinValueDen }} ден</b>.
+                Coins can be used from <b>{{ s.coinsMinimumToSpend }}</b> ({{ s.coinsMinimumToSpend * s.coinValueDen }} ден off).
+                New account <b>+{{ s.signupBonusCoins ?? 20 }}</b> · review <b>+{{ s.coinsForReview }}</b> once you approve it.
+              </p>
+            </section>
+
+            <div class="save-row" [class.save-row--on]="dirty() || savedFlash() || saveError()">
+              @if (saveError(); as e) {
+                <span class="save-err">{{ e }}</span>
+              } @else {
+                <span>{{ savedFlash() ? 'Saved. The shop uses it now.' : 'You have unsaved changes' }}</span>
+              }
+              <button type="button" class="ad-b ad-b--primary" [disabled]="saving() || !dirty()" (click)="saveShop()">{{ saving() ? 'Saving…' : savedFlash() ? 'Saved ✓' : 'Save changes' }}</button>
+            </div>
+          } @else {
+            <section class="ad-card pad"><p class="ad-muted">Loading…</p></section>
+          }
+        }
+        @case ('marketing') {
+          @if (shop(); as s) {
+            <section class="ad-card pad ad-in-anim">
+              <p class="ad-h2">Instagram <i>DMs</i></p>
+              <label class="ad-lab" for="dm">First line of the DM message <small>customers copy it from a product page; write it in Macedonian</small></label>
+              <input id="dm" class="ad-in" placeholder="Здраво Dekora! Би сакал/а да го нарачам ова:" [ngModel]="s.dmGreeting ?? ''" (ngModelChange)="patch({ dmGreeting: $event, dmGreetingEn: null, dmGreetingSq: null })" />
+              @if (s.dmGreetingEn || s.dmGreetingSq) {
+                <p class="tr">EN · {{ s.dmGreetingEn }} &nbsp;·&nbsp; AL · {{ s.dmGreetingSq }}</p>
+              } @else {
+                <p class="tr">English and Albanian are translated when you save. Empty = the standard greeting.</p>
+              }
+            </section>
+
+            <section class="ad-card pad ad-in-anim">
+              <p class="ad-h2">Google <i>&amp; ads</i></p>
+              <p class="ad-muted small">Paste the codes when you have the accounts. Each one switches on by itself; leave a field empty to keep it off. Analytics and the Pixel only load after a visitor accepts the notice banner.</p>
+              <div class="ad-field-row">
+                <div>
+                  <label class="ad-lab" for="gsv">Google Search Console code</label>
+                  <input id="gsv" class="ad-in" placeholder="e.g. a1B2c3D4…" [ngModel]="s.googleSiteVerification ?? ''" (ngModelChange)="patch({ googleSiteVerification: $event })" />
+                </div>
+                <div>
+                  <label class="ad-lab" for="ga">Google Analytics ID</label>
+                  <input id="ga" class="ad-in" placeholder="G-XXXXXXXXXX" [ngModel]="s.googleAnalyticsId ?? ''" (ngModelChange)="patch({ googleAnalyticsId: $event })" />
+                </div>
+                <div>
+                  <label class="ad-lab" for="px">Meta Pixel ID</label>
+                  <input id="px" class="ad-in" inputmode="numeric" placeholder="e.g. 123456789012345" [ngModel]="s.metaPixelId ?? ''" (ngModelChange)="patch({ metaPixelId: $event })" />
+                </div>
+              </div>
+              <ol class="steps">
+                <li><b>Search Console</b> (search.google.com/search-console): add <i>dekora.mk</i> as a URL-prefix property, choose “HTML tag”, copy only the <i>content="…"</i> code here and save, then press Verify. After that, submit <i>https://dekora.mk/sitemap.xml</i> under Sitemaps.</li>
+                <li><b>Google Business Profile</b>: create one for “Dekora · Tetovo” with the same phone and Instagram. It is the biggest single help for appearing in local searches like “букети Тетово”.</li>
+                <li><b>Analytics</b>: create a GA4 property, copy the Measurement ID (G-…). Orders are counted as purchases.</li>
+                <li><b>Meta Pixel</b>: from Meta Events Manager, for Instagram/Facebook ads. Orders are counted as purchases.</li>
+              </ol>
+            </section>
+
+            <div class="save-row" [class.save-row--on]="dirty() || savedFlash() || saveError()">
+              @if (saveError(); as e) {
+                <span class="save-err">{{ e }}</span>
+              } @else {
+                <span>{{ savedFlash() ? 'Saved. The shop uses it now.' : 'You have unsaved changes' }}</span>
+              }
+              <button type="button" class="ad-b ad-b--primary" [disabled]="saving() || !dirty()" (click)="saveShop()">{{ saving() ? 'Saving…' : savedFlash() ? 'Saved ✓' : 'Save changes' }}</button>
+            </div>
+          }
+        }
+        @case ('legal') {
+          <section class="ad-card pad ad-in-anim">
+            <p class="ad-h2">Legal <i>pages</i></p>
+            <div class="ad-chips legal-tabs">
+              @for (d of legalDocs; track d.key) {
+                <button type="button" class="ad-chip" [class.ad-chip--on]="legalKey() === d.key" (click)="pickLegal(d.key)">{{ d.label }}</button>
+              }
+            </div>
+            <p class="ad-muted small">
+              Write in Macedonian. The first paragraph is the introduction; start a line with <b>## </b> for a heading; leave an empty line between paragraphs. English and Albanian are translated when you save.
+              @if (legalRow(); as r) {
+                <br />Your own text, last saved {{ r.updatedAt.slice(0, 10) }}.
+              } @else {
+                <br />Showing the standard text. Change anything and save to use your own.
+              }
+            </p>
+            <textarea class="ad-in legal-text" rows="18" [ngModel]="legalText()" (ngModelChange)="legalText.set($event)" aria-label="Legal page text"></textarea>
+            <div class="legal-acts">
+              <button type="button" class="ad-b ad-b--primary" [disabled]="legalSaving()" (click)="saveLegal()">{{ legalSaving() ? 'Saving & translating…' : 'Save & translate' }}</button>
+              @if (legalRow()) {
+                <button type="button" class="ad-b" [disabled]="legalSaving()" (click)="saveLegal(true)">Use the standard text</button>
+              }
+              @for (d of legalDocs; track d.key) {
+                @if (d.key === legalKey()) {
+                  <a class="ad-b ad-b--outline" [href]="shopUrl + '/mk/' + d.path" target="_blank" rel="noopener">See it in the shop ↗</a>
+                }
+              }
+              @if (legalMsg(); as m) {<span class="legal-msg">{{ m }}</span>}
+            </div>
+          </section>
+        }
+        @case ('alerts') {
+          <div class="embed ad-in-anim"><app-notifications /></div>
+        }
+        @case ('contact') {
+          <div class="embed ad-in-anim"><app-faq /></div>
+        }
+        @case ('colours') {
+          <section class="ad-card pad ad-in-anim">
+            <p class="ad-h2">Colour <i>gallery</i></p>
+            <p class="ad-muted small">Saved colours appear in the product editor's colour picker.</p>
+            <div class="swatches">
+              @for (c of colors(); track c.id) {
+                <div class="swatch">
+                  <span class="sw" [style.background]="c.hexValue"></span>
+                  <span class="sw-name">{{ c.name }}</span>
+                  <button type="button" class="sw-x" (click)="removeColor(c)" [attr.aria-label]="'Remove ' + c.name">×</button>
+                </div>
+              } @empty {
+                <p class="ad-muted">No saved colours yet.</p>
+              }
+            </div>
+            <div class="add">
+              <input type="color" class="picker" [ngModel]="newHex()" (ngModelChange)="newHex.set($event)" aria-label="Colour" />
+              <input class="ad-in" placeholder="Colour name, e.g. Burgundy" [ngModel]="newName()" (ngModelChange)="newName.set($event)" (keydown.enter)="addColor()" />
+              <button type="button" class="ad-b ad-b--primary" (click)="addColor()">+ Add colour</button>
+            </div>
+          </section>
+        }
+      }
+    </div>
+  </div>
+</div>

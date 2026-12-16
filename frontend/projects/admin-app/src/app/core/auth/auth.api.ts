@@ -1,7 +1,7 @@
 import { HttpClient } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
 import { Observable } from 'rxjs';
-import { AdminAccount, AuthResponse, CreateAdminRequest, LoginRequest } from '@dekora/shared';
+import { AdminAccess, AdminAccount, AuthResponse, CreateAdminRequest, LoginRequest } from '@dekora/shared';
 import { environment } from '../../../environments/environment';
 
 @Injectable({ providedIn: 'root' })
@@ -14,6 +14,14 @@ export class AuthApi {
 
   getAdmins(): Observable<AdminAccount[]> {
     return this.http.get<AdminAccount[]>(`${environment.apiUrl}/auth/admins`);
+  }
+
+  setAccess(id: string, access: AdminAccess): Observable<AdminAccount> {
+    return this.http.patch<AdminAccount>(`${environment.apiUrl}/auth/admins/${id}`, { access });
+  }
+
+  removeAdmin(id: string): Observable<void> {
+    return this.http.delete<void>(`${environment.apiUrl}/auth/admins/${id}`);
   }
 
   createAdmin(request: CreateAdminRequest): Observable<AdminAccount> {

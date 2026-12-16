@@ -24,6 +24,84 @@ const angularApp = new AngularNodeAppEngine();
  * ```
  */
 
+// ---------- SEO: sitemap.xml and robots.txt ----------
+// SITE_URL = the public shop address; API_URL = where this server can reach the API.
+const SITE_URL = (process.env['SITE_URL'] || 'https://dekora.mk').replace(/\/$/, '');
+const API_URL = (process.env['API_URL'] || 'http://localhost:5297/api').replace(/\/$/, '');
+const LOCALES = ['mk', 'en', 'sq'];
+
+let sitemapCache: { xml: string; at: number } | null = null;
+
+function xmlEscape(s: string): string {
+  return s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+}
+
+async function buildSitemap(): Promise<string> {
+  const get = async <T>(path: string): Promise<T[]> => {
+    try {
+      const r = await fetch(`${API_URL}${path}`);
+      return r.ok ? ((await r.json()) as T[]) : [];
+    } catch {
+      return [];
+    }
+  };
+  const [products, categories] = await Promise.all([
+    get<{ id: string; slug?: string | null; primaryImageUrl?: string | null; name: string }>('/products'),
+    get<{ name: string }>('/categories'),
+  ]);
+  const pages: { path: string; priority: string; changefreq: string; image?: string; title?: string }[] = [
+    { path: '', priority: '1.0', changefreq: 'daily' },
+    { path: '/shop', priority: '0.9', changefreq: 'daily' },
+    ...categories.map((c) => ({ path: `/shop?category=${encodeURIComponent(c.name)}`, priority: '0.8', changefreq: 'weekly' })),
+    ...products.map((p) => ({
+      path: `/product/${p.slug || p.id}`,
+      priority: '0.8',
+      changefreq: 'weekly',
+      // Uploads are served from the shop's own address (Caddy proxies /uploads to the API).
+      image: p.primaryImageUrl ? (/^https?:/.test(p.primaryImageUrl) ? p.primaryImageUrl : `${SITE_URL}${p.primaryImageUrl}`) : undefined,
+      title: p.name,
+    })),
+    { path: '/faq', priority: '0.5', changefreq: 'monthly' },
+    { path: '/track', priority: '0.3', changefreq: 'yearly' },
+    { path: '/terms', priority: '0.2', changefreq: 'yearly' },
+    { path: '/privacy', priority: '0.2', changefreq: 'yearly' },
+    { path: '/refund-policy', priority: '0.2', changefreq: 'yearly' },
+  ];
+  const urls = pages.flatMap((pg) =>
+    LOCALES.map((l) => {
+      const alts = LOCALES.map((a) => `    <xhtml:link rel="alternate" hreflang="${a}" href="${xmlEscape(`${SITE_URL}/${a}${pg.path}`)}"/>`).join(String.fromCharCode(10));
+      const img = pg.image
+        ? `
+    <image:image><image:loc>${xmlEscape(pg.image)}</image:loc>${pg.title ? `<image:title>${xmlEscape(pg.title)}</image:title>` : ''}</image:image>`
+        : '';
+      return `  <url>
+    <loc>${xmlEscape(`${SITE_URL}/${l}${pg.path}`)}</loc>
+${alts}
+    <xhtml:link rel="alternate" hreflang="x-default" href="${xmlEscape(`${SITE_URL}/mk${pg.path}`)}"/>
+    <changefreq>${pg.changefreq}</changefreq>
+    <priority>${pg.priority}</priority>${img}
+  </url>`;
+    }),
+  );
+  return `<?xml version="1.0" encoding="UTF-8"?>
+<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:xhtml="http://www.w3.org/1999/xhtml" xmlns:image="http://www.google.com/schemas/sitemap-image/1.1">
+${urls.join(String.fromCharCode(10))}
+</urlset>
+`;
+}
+
+app.get('/sitemap.xml', async (_req, res) => {
+  // Rebuilt at most once an hour so new products appear without a deploy.
+  if (!sitemapCache || Date.now() - sitemapCache.at > 3_600_000) sitemapCache = { xml: await buildSitemap(), at: Date.now() };
+  res.type('application/xml').set('Cache-Control', 'public, max-age=3600').send(sitemapCache.xml);
+});
+
+app.get('/robots.txt', (_req, res) => {
+  const privatePaths = ['cart', 'checkout', 'order-confirmed', 'profile', 'wishlist', 'login', 'signup', 'forgot-password', 'reset-password'];
+  const lines = ['User-agent: *', 'Allow: /', ...LOCALES.flatMap((l) => privatePaths.map((p) => `Disallow: /${l}/${p}`)), 'Disallow: /dev/', '', `Sitemap: ${SITE_URL}/sitemap.xml`, ''];
+  res.type('text/plain').send(lines.join(String.fromCharCode(10)));
+});
+
 /**
  * Serve static files from /browser
  */

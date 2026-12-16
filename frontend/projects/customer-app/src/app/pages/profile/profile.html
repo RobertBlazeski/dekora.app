@@ -1,56 +1,127 @@
-@if (!auth.isLoggedIn()) {
-  <section class="page-placeholder">
-    <h1>{{ 'profile.title' | translate }}</h1>
-    <p>{{ 'profilePage.loginPrompt' | translate }}</p>
-    <a class="login-link" [routerLink]="['/', translation.currentLocale(), 'login']">{{ 'nav.signIn' | translate }}</a>
-  </section>
-} @else {
-  <section class="profile-page">
-    <div class="greeting-row">
-      <div>
-        <h1>Hi, {{ auth.currentUser()?.fullName }}</h1>
-        <p class="email">{{ auth.currentUser()?.email }}</p>
-      </div>
-      <button type="button" class="sign-out" (click)="auth.logout()">{{ 'profilePage.signOut' | translate }}</button>
-    </div>
+@if (auth.currentUser(); as u) {
+  <div class="ac">
+    <p class="eyebrow">{{ 'ui.ac.eyebrow' | translate }}</p>
+    <h1 class="title">{{ 'ui.ac.hello' | translate }} <i>{{ firstName() }}</i></h1>
 
-    <div class="points-card">
-      <span class="label">{{ 'profilePage.points' | translate }}</span>
-      <strong class="balance">{{ auth.currentUser()?.points }}</strong>
-      <span class="redeem-note">
-        {{ 'profilePage.pointsRedeemNote' | translate: { minimum: pointsRedemptionMinimum(), amount: pointsRedemptionAmount() } }}
-      </span>
-    </div>
+    <div class="grid">
+      <div class="col">
+        <!-- Coins card -->
+        <section id="coins" class="coins cu-a">
+          <span class="coin-top"><dk-coin [size]="52" motion="spin" /></span>
+          <p class="coins-cap">{{ 'ui.pd.dekoraCoins' | translate }}</p>
+          <p class="coins-n">{{ balance() }}</p>
+          <p class="coins-worth">{{ 'ui.ac.worth' | translate: { d: worth() } }}</p>
+          <div class="cbar"><div class="cbar-fill ac-fill" [style.width.%]="progress()"></div></div>
+          <p class="coins-next">{{ toNext() > 0 ? ('ui.ac.toNext' | translate: { n: toNext() }) : ('ui.ac.ready' | translate: { min: coinMin() }) }}</p>
+          @if (pending() > 0) {
+            <span class="on-way ck-pour"><dk-coin [size]="18" /> <b>+{{ pending() }}</b> {{ 'ui.ac.onTheWay' | translate }}</span>
+          }
+        </section>
 
-    <h2>{{ 'profilePage.orderHistory' | translate }}</h2>
-
-    @if (orders().length === 0) {
-      <p class="no-orders">{{ 'profilePage.noOrders' | translate }}</p>
-    } @else {
-      <div class="order-list">
-        @for (order of orders(); track order.id) {
-          <div class="order-card">
-            <div class="order-top">
-              <div>
-                <p class="order-number">{{ order.orderNumber }}</p>
-                <p class="order-date">{{ order.createdAt | date: 'mediumDate' }}</p>
+        <!-- On its way -->
+        @if (current(); as o) {
+          <section class="sec cu-a">
+            <h2 class="sec-title"><dk-em [text]="'ui.ac.onItsWay' | translate" /></h2>
+            <div class="card">
+              <div class="ord-top">
+                @if (img(o.items[0]?.imageUrl ?? null); as src) {
+                  <img class="ord-ph" [src]="src" alt="" />
+                }
+                <div>
+                  <p class="ord-name">{{ o.items[0]?.productNameSnapshot }}@if (o.items.length > 1) { <span class="muted"> +{{ o.items.length - 1 }}</span>}</p>
+                  <p class="ord-meta">{{ o.orderNumber }} · {{ aim(o) }}</p>
+                </div>
               </div>
-              <span class="status" [class]="'status-' + order.status">{{ 'orderStatus.' + order.status | translate }}</span>
+              <div class="tracker">
+                @for (s of steps(o); track s; let i = $index) {
+                  <div class="tstep" [class.done]="i < step(o)" [class.now]="i === step(o)">
+                    <span class="tdot" [class.ac-live]="i === step(o)"></span>
+                    <span class="tlab">{{ s | translate }}</span>
+                  </div>
+                }
+              </div>
             </div>
+          </section>
+        }
 
-            <p class="items-summary">{{ order.items[0]?.productNameSnapshot }}@if (order.items.length > 1) {
-                +{{ order.items.length - 1 }}
-              }</p>
-            <p class="order-total">{{ order.total }} ден</p>
-
-            @if (order.status === 'Delivered' && order.items[0]) {
-              <a class="leave-review" [routerLink]="['/', translation.currentLocale(), 'product', order.items[0].productId]">
-                {{ 'profilePage.leaveReview' | translate }}
-              </a>
+        <!-- Gifts waiting for your words -->
+        @if (toReview().length) {
+          <section class="waiting cu-a">
+            <p class="w-title"><dk-em [text]="'ui.ac.waitingTitle' | translate: { n: toReview().length }" /></p>
+            <p class="w-sub">{{ 'ui.ac.waitingSub' | translate: { n: reviewCoins } }}</p>
+            @for (r of toReview(); track r.item.productId) {
+              <div class="w-row">
+                <span class="w-ph">
+                  @if (img(r.item.imageUrl); as src) {
+                    <img [src]="src" alt="" />
+                  }
+                </span>
+                <span class="w-name">{{ r.item.productNameSnapshot }}</span>
+                <span class="w-stars">
+                  @for (n of [1, 2, 3, 4, 5]; track n) {
+                    <a [routerLink]="link('product', r.item.productId)" [queryParams]="reviewQuery(n)" [attr.aria-label]="'ui.common.starsOf5' | translate: { n: n }">★</a>
+                  }
+                </span>
+              </div>
             }
-          </div>
+          </section>
         }
       </div>
-    }
-  </section>
+
+      <div class="col">
+        <!-- Past gifts -->
+        <section class="sec">
+          <h2 class="sec-title"><dk-em [text]="'ui.ac.past' | translate" /></h2>
+          @if (loaded() && !past().length && !current()) {
+            <p class="muted">{{ 'ui.ac.noOrders' | translate }} <a [routerLink]="link('shop')">{{ 'ui.bag.browse' | translate }}</a></p>
+          }
+          @for (o of past(); track o.id) {
+            <div class="past">
+              <div class="past-top">
+                <span class="past-num">{{ o.orderNumber }} · {{ date(o.createdAt) }}</span>
+                <span class="pill" [class.pill--muted]="o.status === 'Cancelled'">{{ statusKey(o) | translate }}</span>
+              </div>
+              @for (it of o.items; track it.id) {
+                <div class="past-item">
+                  <span class="past-ph">
+                    @if (img(it.imageUrl); as src) {
+                      <img [src]="src" alt="" loading="lazy" />
+                    }
+                  </span>
+                  <span class="past-body">
+                    <span class="past-name">{{ it.productNameSnapshot }} × {{ it.quantity }}</span>
+                    <span class="past-acts">
+                      <a [routerLink]="link('product', it.productId)">{{ 'ui.ac.orderAgain' | translate }}</a>
+                      @if (o.status === 'Delivered') {
+                        <a [routerLink]="link('product', it.productId)" [queryParams]="reviewQuery(5)">{{ 'ui.ac.leaveReview' | translate: { n: reviewCoins } }}</a>
+                      }
+                    </span>
+                  </span>
+                </div>
+              }
+              <p class="past-total">{{ den(o.total) }} ден · {{ o.pointsEarned ? '+' + o.pointsEarned + ' ' + ('ui.ac.coins' | translate) : '' }}</p>
+            </div>
+          }
+          <p class="redeem-note"><dk-coin [size]="18" /> {{ 'ui.ac.redeemNote' | translate: { min: coinMin(), v: coinValue() } }}</p>
+        </section>
+
+        <!-- Links -->
+        <section class="links">
+          <a [routerLink]="link('wishlist')">{{ 'ui.menu.saved' | translate }} <span aria-hidden="true">→</span></a>
+          <a [routerLink]="link('track')">{{ 'ui.menu.track' | translate }} <span aria-hidden="true">→</span></a>
+          <a [routerLink]="link('faq')">{{ 'ui.menu.help' | translate }} <span aria-hidden="true">→</span></a>
+          <div class="lang-row">
+            <span>{{ 'ui.footer.language' | translate }}</span>
+            <span class="langs">
+              @for (l of locales; track l) {
+                <button type="button" [class.on]="translation.currentLocale() === l" (click)="switchLanguage(l)">{{ localeLabel[l] }}</button>
+              }
+            </span>
+          </div>
+          <button type="button" class="signout" (click)="signOut()">{{ 'ui.ac.signOut' | translate }}</button>
+          <p class="who">{{ u.email }}</p>
+        </section>
+      </div>
+    </div>
+  </div>
 }

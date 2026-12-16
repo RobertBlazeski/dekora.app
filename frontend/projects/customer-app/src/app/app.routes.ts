@@ -1,9 +1,14 @@
 import { Routes } from '@angular/router';
 import { DEFAULT_LOCALE } from './i18n/locale';
 import { localeGuard } from './i18n/locale.guard';
+import { environment } from '../environments/environment';
 
 export const routes: Routes = [
   { path: '', pathMatch: 'full', redirectTo: DEFAULT_LOCALE },
+  // Hidden design-system gallery (redesign Phase 1): development only, never in the live shop.
+  ...(environment.production
+    ? []
+    : [{ path: 'dev/components', loadComponent: () => import('./pages/dev-components/dev-components').then((m) => m.DevComponents) }]),
   {
     path: ':lang',
     canActivate: [localeGuard],
@@ -17,20 +22,25 @@ export const routes: Routes = [
         path: 'product/:id',
         loadComponent: () => import('./pages/product-detail/product-detail').then((m) => m.ProductDetail),
       },
-      { path: 'cart', loadComponent: () => import('./pages/cart/cart').then((m) => m.Cart) },
-      { path: 'checkout', loadComponent: () => import('./pages/checkout/checkout').then((m) => m.Checkout) },
-      { path: 'login', loadComponent: () => import('./pages/login/login').then((m) => m.Login) },
-      { path: 'signup', loadComponent: () => import('./pages/signup/signup').then((m) => m.Signup) },
+      { path: 'cart', loadComponent: () => import('./pages/cart/cart').then((m) => m.Cart), data: { private: 'ui.seo.bag' } },
+      { path: 'checkout', loadComponent: () => import('./pages/checkout/checkout').then((m) => m.Checkout), data: { private: 'ui.seo.checkout' } },
       {
-        path: 'forgot-password',
-        loadComponent: () => import('./pages/forgot-password/forgot-password').then((m) => m.ForgotPassword),
+        path: 'order-confirmed',
+        loadComponent: () => import('./pages/order-confirmed/order-confirmed').then((m) => m.OrderConfirmed),
+        data: { private: 'ui.seo.thanks' },
       },
+      { path: 'track', loadComponent: () => import('./pages/track/track').then((m) => m.Track) },
+      { path: 'not-found', loadComponent: () => import('./pages/not-found/not-found').then((m) => m.NotFound), data: { private: 'ui.seo.notFound' } },
+      { path: 'login', loadComponent: () => import('./pages/sign-in/sign-in').then((m) => m.SignIn), data: { mode: 'in', private: 'ui.seo.signIn' } },
+      { path: 'signup', loadComponent: () => import('./pages/sign-in/sign-in').then((m) => m.SignIn), data: { mode: 'new', private: 'ui.seo.signUp' } },
+      { path: 'forgot-password', loadComponent: () => import('./pages/sign-in/sign-in').then((m) => m.SignIn), data: { mode: 'reset', private: 'ui.seo.reset' } },
       {
         path: 'reset-password',
         loadComponent: () => import('./pages/reset-password/reset-password').then((m) => m.ResetPassword),
+        data: { private: 'ui.seo.reset' },
       },
-      { path: 'profile', loadComponent: () => import('./pages/profile/profile').then((m) => m.Profile) },
-      { path: 'wishlist', loadComponent: () => import('./pages/wishlist/wishlist').then((m) => m.Wishlist) },
+      { path: 'profile', loadComponent: () => import('./pages/profile/profile').then((m) => m.Profile), data: { private: 'ui.seo.account' } },
+      { path: 'wishlist', loadComponent: () => import('./pages/wishlist/wishlist').then((m) => m.Wishlist), data: { private: 'ui.seo.saved' } },
       { path: 'faq', loadComponent: () => import('./pages/faq/faq').then((m) => m.Faq) },
       {
         path: 'terms',
@@ -47,7 +57,7 @@ export const routes: Routes = [
         loadComponent: () => import('./pages/legal/legal-page/legal-page').then((m) => m.LegalPage),
         data: { doc: 'refund' },
       },
-      { path: '**', redirectTo: '' },
+      { path: '**', loadComponent: () => import('./pages/not-found/not-found').then((m) => m.NotFound), data: { private: 'ui.seo.notFound' } },
     ],
   },
   { path: '**', redirectTo: DEFAULT_LOCALE },

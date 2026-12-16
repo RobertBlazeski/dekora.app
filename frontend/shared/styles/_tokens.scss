@@ -1,60 +1,152 @@
-// Design tokens from the technical handoff + UI spec. Shared between customer-app and
-// admin-app so both stay visually consistent — the admin dashboard is a separate
-// protected area, but it is NOT a flat/static admin-tool aesthetic; it uses the same
-// warm, rounded, softly-animated theme as the storefront.
+// Dekora design tokens (redesign) - from design-handoff/design-tokens/_tokens.scss.
+// Fix vs. the handoff file: its legacy block re-declared $radius-sm/md/lg/xl with the OLD values,
+// silently overriding the new scale for every component. Legacy colour aliases are kept so pages
+// that haven't been rebuilt yet still compile.
 
-$color-bg: #FBF6F2;
-$color-card: #FFFFFF;
-$color-ink: #3D2A3B;
-$color-ink-soft: #8A7387;
-$color-rose: #C97B92;
-$color-rose-tint: #F6E4E9;
-$color-coral: #E2635F;
-$color-coral-tint: #FBE4E1;
-$color-lilac: #EFE4EE;
-$color-line: #EAD9E3;
+$color-paper: #F7F1EA;
+$color-paper-2: #FBF6F1;
+$color-card: #FFFDF9;
+$color-sand: #EFE5DB;
+$color-sand-2: #F3E9E1;
+$color-ink: #2B1E21;
+$color-ink-2: #4E4042;
+$color-muted: #6E5F61;
+$color-faint: #9C8E90;
+$color-burgundy: #8E1330;
+$color-burgundy-deep: #6B0E24;
+$color-burgundy-ink: #5A1A2A;
+$color-blush: #F3E3DE;
+$color-blush-2: #F8EDE8;
+$color-blush-3: #FBF4EE;
+$color-line: #E8DCD2;
+$color-line-2: #F0E6DE;
+$color-line-strong: #D6C6BC;
+$color-line-rose: #C9A9A6;
+$color-gold: #B8925A;
+$color-gold-2: #C9A36A;
+$color-gold-light: #D9B87C;
+$color-gold-shine: #F4E3BC;
+$color-photo-1: #D9C3B8;
+$color-photo-2: #E6D6CC;
+$color-photo-3: #CFB5AA;
+$color-photo-4: #EADDD3;
+$color-scrim: rgba(34,23,25,.42);
+$color-scrim-admin: rgba(43,30,33,.45);
+$font-display: 'Playfair Display', Georgia, serif;
+$font-body: 'Instrument Sans', 'Onest', system-ui, sans-serif;
+$radius-xs: 8px;
+$radius-sm: 10px;
+$radius-md: 12px;
+$radius-lg: 14px;
+$radius-xl: 16px;
+$radius-2xl: 20px;
+$radius-3xl: 24px;
+$radius-4xl: 28px;
+$radius-pill: 999px;
+$shadow-lift: 0 4px 12px rgba(43,30,33,.12);
+$shadow-cta: 0 8px 20px rgba(142,19,48,.22);
+$shadow-toast: 0 10px 26px rgba(142,19,48,.25);
+$shadow-card-soft: 0 12px 26px rgba(43,30,33,.08);
+$shadow-focus: 0 0 0 3px rgba(142,19,48,.12);
+$size-tap: 44px;
+$size-input: 44px;
+$size-input-customer: 50px;
+$size-cta: 54px;
+$size-cta-lg: 56px;
+$size-phone: 390px;
+$size-admin: 1280px;
+$size-breakpoint-phone: 760px;
+$ease-spring: cubic-bezier(.3,1.4,.5,1);
+$ease-spring-strong: cubic-bezier(.3,1.5,.5,1);
+$ease-out: cubic-bezier(.2,.8,.2,1);
+$ease-sheet: cubic-bezier(.16,1,.3,1);
+$ease-draw: cubic-bezier(.6,0,.2,1);
+
+// Legacy names kept so existing components still compile during migration. Remove when every page is rebuilt.
+$color-bg: $color-paper;
+$color-ink-soft: $color-muted;
+$color-rose: $color-burgundy;
+$color-rose-tint: $color-blush;
+$color-coral: $color-burgundy;
+$color-coral-tint: $color-blush;
+$color-lilac: $color-blush-2;
 $color-success: #7C9473;
 $color-success-tint: #E9EFE6;
-$color-cancelled-tint: #F1E4E4;
-$color-cancelled: #A85D5D;
-
-$font-display: 'Fraunces', serif;
-$font-body: 'Public Sans', sans-serif;
-
-// Cards/images use rounded-2xl/3xl; buttons, chips and badges are fully pill-shaped.
-$radius-sm: 8px;
-$radius-md: 14px;
-$radius-lg: 22px;
-$radius-xl: 28px;
-$radius-pill: 999px;
-
-// Ordinary cards use a 1px border, not a shadow — shadows are reserved for modals/popups.
-$shadow-modal: 0 10px 30px rgba(61, 42, 59, 0.25);
+$color-cancelled: $color-faint;
+$color-cancelled-tint: $color-sand-2;
+$shadow-modal: 0 10px 30px rgba(43,30,33,.25);
 
 :root {
-  --color-bg: #{$color-bg};
+  --color-paper: #{$color-paper};
+  --color-paper-2: #{$color-paper-2};
   --color-card: #{$color-card};
+  --color-sand: #{$color-sand};
+  --color-sand-2: #{$color-sand-2};
   --color-ink: #{$color-ink};
-  --color-ink-soft: #{$color-ink-soft};
-  --color-rose: #{$color-rose};
-  --color-rose-tint: #{$color-rose-tint};
-  --color-coral: #{$color-coral};
-  --color-coral-tint: #{$color-coral-tint};
-  --color-lilac: #{$color-lilac};
+  --color-ink-2: #{$color-ink-2};
+  --color-muted: #{$color-muted};
+  --color-faint: #{$color-faint};
+  --color-burgundy: #{$color-burgundy};
+  --color-burgundy-deep: #{$color-burgundy-deep};
+  --color-burgundy-ink: #{$color-burgundy-ink};
+  --color-blush: #{$color-blush};
+  --color-blush-2: #{$color-blush-2};
+  --color-blush-3: #{$color-blush-3};
   --color-line: #{$color-line};
-  --color-success: #{$color-success};
-  --color-success-tint: #{$color-success-tint};
-  --color-cancelled-tint: #{$color-cancelled-tint};
-  --color-cancelled: #{$color-cancelled};
-
+  --color-line-2: #{$color-line-2};
+  --color-line-strong: #{$color-line-strong};
+  --color-line-rose: #{$color-line-rose};
+  --color-gold: #{$color-gold};
+  --color-gold-2: #{$color-gold-2};
+  --color-gold-light: #{$color-gold-light};
+  --color-gold-shine: #{$color-gold-shine};
+  --color-photo-1: #{$color-photo-1};
+  --color-photo-2: #{$color-photo-2};
+  --color-photo-3: #{$color-photo-3};
+  --color-photo-4: #{$color-photo-4};
+  --color-scrim: #{$color-scrim};
+  --color-scrim-admin: #{$color-scrim-admin};
   --font-display: #{$font-display};
   --font-body: #{$font-body};
-
+  --radius-xs: #{$radius-xs};
   --radius-sm: #{$radius-sm};
   --radius-md: #{$radius-md};
   --radius-lg: #{$radius-lg};
   --radius-xl: #{$radius-xl};
+  --radius-2xl: #{$radius-2xl};
+  --radius-3xl: #{$radius-3xl};
+  --radius-4xl: #{$radius-4xl};
   --radius-pill: #{$radius-pill};
-
-  --shadow-modal: #{$shadow-modal};
+  --shadow-lift: #{$shadow-lift};
+  --shadow-cta: #{$shadow-cta};
+  --shadow-toast: #{$shadow-toast};
+  --shadow-card-soft: #{$shadow-card-soft};
+  --shadow-focus: #{$shadow-focus};
+  --size-tap: #{$size-tap};
+  --size-input: #{$size-input};
+  --size-input-customer: #{$size-input-customer};
+  --size-cta: #{$size-cta};
+  --size-cta-lg: #{$size-cta-lg};
+  --size-phone: #{$size-phone};
+  --size-admin: #{$size-admin};
+  --size-breakpoint-phone: #{$size-breakpoint-phone};
+  --ease-spring: #{$ease-spring};
+  --ease-spring-strong: #{$ease-spring-strong};
+  --ease-out: #{$ease-out};
+  --ease-sheet: #{$ease-sheet};
+  --ease-draw: #{$ease-draw};
+  // legacy
+  --color-bg: #{$color-paper};
+  --color-ink-soft: #{$color-muted};
+  --color-rose: #{$color-burgundy};
+  --color-rose-tint: #{$color-blush};
+  --color-coral: #{$color-burgundy};
+  --color-coral-tint: #{$color-blush};
+  --color-lilac: #{$color-blush-2};
+  --color-success: #7C9473;
+  --color-success-tint: #E9EFE6;
+  --color-cancelled: #{$color-faint};
+  --color-cancelled-tint: #{$color-sand-2};
+  --radius-pill: 999px;
+  --shadow-modal: 0 10px 30px rgba(43,30,33,.25);
 }

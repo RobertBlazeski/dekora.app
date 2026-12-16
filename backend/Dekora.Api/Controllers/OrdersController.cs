@@ -17,12 +17,29 @@ namespace Dekora.Api.Controllers;
 [Route("api/orders")]
 public class OrdersController(
     DekoraDbContext db,
-    IOptions<BusinessRulesOptions> businessRulesOptions,
     INotificationSender notificationSender,
     IEmailSender emailSender,
-    IOptions<FrontendOptions> frontendOptions) : ControllerBase
+    IOptions<FrontendOptions> frontendOptions,
+    ShopSettingsService shopSettings,
+    CustomerEmails customerEmails) : ControllerBase
 {
-    private readonly BusinessRulesOptions _rules = businessRulesOptions.Value;
+    // Checkout's "Have a code?" box. Case-insensitive; only while the owner has it switched on.
+    [HttpPost("/api/promo/validate")]
+    [AllowAnonymous]
+    [EnableRateLimiting("public-write")]
+    public async Task<ActionResult<PromoResultDto>> ValidatePromo(ValidatePromoRequest request)
+    {
+        var s = await shopSettings.GetAsync();
+        return Ok(MatchPromo(s, request.Code) is { } pct
+            ? new PromoResultDto(true, s.PromoCode, pct)
+            : new PromoResultDto(false, null, 0));
+    }
+
+    private static int? MatchPromo(ShopSettings s, string? code) =>
+        s.PromoEnabled && s.PromoPercent is > 0 and < 100 && !string.IsNullOrWhiteSpace(s.PromoCode)
+        && string.Equals(code?.Trim(), s.PromoCode.Trim(), StringComparison.OrdinalIgnoreCase)
+            ? s.PromoPercent
+            : null;
 
     [HttpPost]
     [AllowAnonymous]
@@ -32,8 +49,26 @@ public class OrdersController(
         if (request.Items.Count == 0)
             return Problem("An order must contain at least one item.", statusCode: 400);
 
-        var built = await BuildOrderItemsAsync(request.Items);
+        // Tetovo = pickup arranged by phone (no courier, no fee, no address needed); elsewhere ELS
+        // Kargo with an optional preferred date (never a Sunday; Saturday = ELS office pickup).
+        var settings = await shopSettings.GetAsync();
+        var delivery = DeliveryRules.Resolve(request.IsTetovo, request.DeliveryMethod, request.PreferredDate, settings);
+        if (delivery.Error is not null) return Problem(delivery.Error, statusCode: 400);
+        if (!request.IsTetovo && (string.IsNullOrWhiteSpace(request.DeliveryCity) || string.IsNullOrWhiteSpace(request.DeliveryAddress)))
+            return Problem("Please add your city and address.", statusCode: 400);
+
+        var built = await BuildOrderItemsAsync(request.Items, settings);
         if (built.Error is not null) return Problem(built.Error, statusCode: built.ErrorStatus);
+
+        string? promoCode = null;
+        decimal promoDiscount = 0;
+        if (!string.IsNullOrWhiteSpace(request.PromoCode))
+        {
+            if (MatchPromo(settings, request.PromoCode) is not { } promoPercent)
+                return Problem("That code isn't valid any more. Remove it to continue.", statusCode: 400);
+            promoCode = settings.PromoCode;
+            promoDiscount = Math.Round(built.Subtotal * promoPercent / 100m, MidpointRounding.AwayFromZero);
+        }
 
         var customerId = User.GetUserId();
         ApplicationUser? customer = customerId is null
@@ -46,17 +81,21 @@ public class OrdersController(
         {
             if (customer is null)
                 return Problem("Points can only be redeemed by a logged-in customer.", statusCode: 400);
-            if (request.PointsToRedeem < _rules.PointsRedemptionMinimum)
-                return Problem($"A minimum of {_rules.PointsRedemptionMinimum} points is required to redeem.", statusCode: 400);
+            if (request.PointsToRedeem < settings.CoinsMinimumToSpend)
+                return Problem($"A minimum of {settings.CoinsMinimumToSpend} points is required to redeem.", statusCode: 400);
             if (request.PointsToRedeem > customer.Points)
                 return Problem("Not enough points.", statusCode: 400);
 
             pointsSpent = request.PointsToRedeem;
-            pointsDiscount = pointsSpent * _rules.PointsRedemptionValue;
+            pointsDiscount = pointsSpent * settings.CoinValueDen;
         }
 
-        var deliveryFee = _rules.DeliveryFee;
-        var total = Math.Max(0, built.Subtotal + deliveryFee - pointsDiscount);
+        // One delivery fee for every city; Tetovo pickups are free; optionally free over an amount.
+        var productsTotal = built.Subtotal - promoDiscount;
+        var deliveryFee = request.IsTetovo || (settings.FreeDeliveryOver is { } freeOver && productsTotal >= freeOver)
+            ? 0m
+            : settings.DeliveryFee;
+        var total = Math.Max(0, productsTotal + deliveryFee - pointsDiscount);
 
         // Redeeming points tends to land on an odd, hard-to-make-change-for total (e.g. 997.40
         // ден) — since payment is cash-on-delivery, round it to the nearest 100 ден instead so
@@ -65,7 +104,7 @@ public class OrdersController(
             total = Math.Round(total / 100m, MidpointRounding.AwayFromZero) * 100m;
 
         var pointsEarned = customer is not null
-            ? (int)Math.Round(built.Subtotal * _rules.PointsEarnRate, MidpointRounding.AwayFromZero)
+            ? (int)Math.Round(productsTotal * settings.CoinsPer100Den / 100m, MidpointRounding.AwayFromZero)
             : 0;
 
         var order = new Order
@@ -75,15 +114,22 @@ public class OrdersController(
             CustomerName = request.CustomerName,
             Phone = request.Phone,
             Email = request.Email ?? string.Empty,
-            DeliveryCity = request.DeliveryCity,
-            DeliveryAddress = request.DeliveryAddress,
+            DeliveryCity = request.IsTetovo ? "Тетово" : request.DeliveryCity,
+            DeliveryAddress = request.IsTetovo ? string.Empty : request.DeliveryAddress,
+            DeliveryMethod = delivery.Method,
+            PreferredDate = delivery.Date,
+            IsTetovo = request.IsTetovo,
             Subtotal = built.Subtotal,
             DeliveryFee = deliveryFee,
             PointsDiscount = pointsDiscount,
             Total = total,
             PointsEarned = pointsEarned,
             PointsSpent = pointsSpent,
+            PromoCode = promoCode,
+            PromoDiscount = promoDiscount,
+            PersonalisationFee = built.PersonalisationFee,
             PaymentMethod = request.PaymentMethod,
+            Locale = request.Locale is "en" or "sq" ? request.Locale : "mk",
             Status = OrderStatus.PendingConfirmation,
             Note = request.Note,
             Items = built.Items
@@ -92,13 +138,45 @@ public class OrdersController(
         db.Orders.Add(order);
 
         if (customer is not null)
-            customer.Points = customer.Points - pointsSpent + pointsEarned;
+            // Coins spent are taken now; coins earned arrive when the order is delivered
+            // (see ApplyCoinsForStatusChange), so the balance never shows coins twice.
+            customer.Points -= pointsSpent;
 
         await db.SaveChangesAsync();
         await notificationSender.NotifyNewOrderAsync(order);
+        await customerEmails.OrderPlacedAsync(order);
 
         var images = await BuildImageLookupAsync(order.Items);
         return CreatedAtAction(nameof(GetById), new { id = order.Id }, ToDto(order, images));
+    }
+
+    // Track order without an account (redesign): order number + the phone it was placed with.
+    // Both must match; returns only what the customer already knows plus the status. Rate-limited
+    // so it can't be used to enumerate orders.
+    [HttpGet("track")]
+    [AllowAnonymous]
+    [EnableRateLimiting("public-write")]
+    public async Task<ActionResult<TrackOrderDto>> Track([FromQuery] string number, [FromQuery] string phone)
+    {
+        static string Digits(string? s) => new((s ?? string.Empty).Where(char.IsDigit).ToArray());
+        var wanted = (number ?? string.Empty).Trim().TrimStart('#').ToUpperInvariant();
+        var phoneDigits = Digits(phone);
+        if (wanted.Length == 0 || phoneDigits.Length < 6) return NotFound();
+
+        var order = await db.Orders.AsNoTracking().Include(o => o.Items)
+            .FirstOrDefaultAsync(o => o.OrderNumber.ToUpper() == wanted);
+        // Compare the last 8 digits so "070 123 456", "+38970123456" and "070123456" all match.
+        static string Tail(string d) => d.Length > 8 ? d[^8..] : d;
+        if (order is null || Tail(Digits(order.Phone)) != Tail(phoneDigits)) return NotFound();
+
+        var images = await BuildImageLookupAsync(order.Items);
+        var first = order.Items.FirstOrDefault();
+        return Ok(new TrackOrderDto(
+            order.OrderNumber, order.Status, order.DeliveryMethod, order.PreferredDate, order.IsTetovo,
+            order.DeliveryCity, order.Total, order.CreatedAt, order.StatusUpdatedAt,
+            first?.ProductNameSnapshot ?? string.Empty,
+            first is null ? null : first.SelectedImageUrl ?? images.GetValueOrDefault(first.ProductId),
+            order.Items.Sum(i => i.Quantity)));
     }
 
     // The owner logging a phone/in-person sale — contact details are optional and no
@@ -112,7 +190,7 @@ public class OrdersController(
         if (request.Items.Count == 0)
             return Problem("An order must contain at least one item.", statusCode: 400);
 
-        var built = await BuildOrderItemsAsync(request.Items);
+        var built = await BuildOrderItemsAsync(request.Items, await shopSettings.GetAsync());
         if (built.Error is not null) return Problem(built.Error, statusCode: built.ErrorStatus);
 
         // Manual orders (phone/in-person sales) almost always go out via an external courier
@@ -187,7 +265,8 @@ public class OrdersController(
         var orders = await query
             .OrderByDescending(o => o.CreatedAt)
             .Select(o => new OrderSummaryDto(
-                o.Id, o.OrderNumber, o.CustomerName, o.Subtotal, o.Total, o.Status, o.IsManualEntry, o.ViewedByAdminAt != null, o.CreatedAt))
+                o.Id, o.OrderNumber, o.CustomerName, o.Subtotal, o.Total, o.Status, o.IsManualEntry, o.ViewedByAdminAt != null, o.CreatedAt,
+                o.DeliveryCity, o.DeliveryMethod, o.PreferredDate, o.IsTetovo, o.Items.OrderBy(i => i.Id).Select(i => i.ProductNameSnapshot).FirstOrDefault() ?? "", o.Items.Sum(i => i.Quantity), o.Phone))
             .ToListAsync();
 
         return Ok(orders);
@@ -205,7 +284,8 @@ public class OrdersController(
             .Where(o => o.ViewedByAdminAt == null && !o.IsManualEntry)
             .OrderByDescending(o => o.CreatedAt)
             .Select(o => new OrderSummaryDto(
-                o.Id, o.OrderNumber, o.CustomerName, o.Subtotal, o.Total, o.Status, o.IsManualEntry, false, o.CreatedAt))
+                o.Id, o.OrderNumber, o.CustomerName, o.Subtotal, o.Total, o.Status, o.IsManualEntry, false, o.CreatedAt,
+                o.DeliveryCity, o.DeliveryMethod, o.PreferredDate, o.IsTetovo, o.Items.OrderBy(i => i.Id).Select(i => i.ProductNameSnapshot).FirstOrDefault() ?? "", o.Items.Sum(i => i.Quantity), o.Phone))
             .ToListAsync();
 
         return Ok(orders);
@@ -251,10 +331,28 @@ public class OrdersController(
         {
             var customer = await db.Users.FindAsync(order.CustomerId.Value);
             if (customer is not null)
-                customer.Points = customer.Points - order.PointsEarned + order.PointsSpent;
+            {
+                // Undo exactly what this order did to the balance.
+                if (order.Status == OrderStatus.Delivered) customer.Points -= order.PointsEarned;
+                if (order.Status != OrderStatus.Cancelled) customer.Points += order.PointsSpent;
+                customer.Points = Math.Max(0, customer.Points);
+            }
         }
 
         db.Orders.Remove(order);
+        await db.SaveChangesAsync();
+        return NoContent();
+    }
+
+    // Owner "To make" tick-off list, saved per order so helpers can continue each other's work.
+    [HttpPatch("{id:guid}/checklist")]
+    [Authorize(Roles = Roles.Admin)]
+    public async Task<IActionResult> UpdateChecklist(Guid id, UpdateChecklistRequest request)
+    {
+        var order = await db.Orders.FirstOrDefaultAsync(o => o.Id == id);
+        if (order is null) return NotFound();
+        var clean = (request.Checklist ?? new()).Where(kv => kv.Key.Length <= 80).Take(200).ToDictionary(kv => kv.Key, kv => kv.Value);
+        order.MakeChecklistJson = System.Text.Json.JsonSerializer.Serialize(clean);
         await db.SaveChangesAsync();
         return NoContent();
     }
@@ -266,36 +364,33 @@ public class OrdersController(
         var order = await db.Orders.Include(o => o.Items).FirstOrDefaultAsync(o => o.Id == id);
         if (order is null) return NotFound();
 
-        var wasDelivered = order.Status == OrderStatus.Delivered;
+        var wasStatus = order.Status;
+        await ApplyCoinsForStatusChange(order, order.Status, request.Status);
         order.Status = request.Status;
         order.StatusUpdatedAt = DateTimeOffset.UtcNow;
         await db.SaveChangesAsync();
 
-        // Fire the "leave a review" nudge exactly once, the moment an order first becomes
-        // Delivered — not on every subsequent save, and not for manual/guest orders that have
-        // no account to review from or no email to reach.
-        if (!wasDelivered && request.Status == OrderStatus.Delivered && !order.IsManualEntry && !string.IsNullOrWhiteSpace(order.Email))
-        {
-            // Reviews don't require being logged in (see ReviewsController), so this links
-            // straight to the product page — where the star row is always clickable — rather
-            // than the profile, which used to be the only place eligible reviewers could reach it.
-            var firstProductId = order.Items.FirstOrDefault()?.ProductId;
-            var reviewLink = firstProductId is null
-                ? $"{frontendOptions.Value.BaseUrl.TrimEnd('/')}/mk/shop"
-                : $"{frontendOptions.Value.BaseUrl.TrimEnd('/')}/mk/product/{firstProductId}";
-            var itemNames = string.Join(", ", order.Items.Select(i => i.ProductNameSnapshot).Distinct());
-            await emailSender.SendAsync(
-                order.Email,
-                $"How was your order, {order.CustomerName}?",
-                $"""
-                <p>Hi {System.Net.WebUtility.HtmlEncode(order.CustomerName)},</p>
-                <p>Your order {System.Net.WebUtility.HtmlEncode(order.OrderNumber)} ({System.Net.WebUtility.HtmlEncode(itemNames)}) has been delivered — we hope you love it!</p>
-                <p>If you have a moment, we'd really appreciate a quick rating:</p>
-                <p><a href="{reviewLink}">{reviewLink}</a></p>
-                """);
-        }
+        // Customer email for each step (in their language): making / sent or ready / delivered
+        // (with the review link) / cancelled. Never repeated for the same status.
+        if (wasStatus != request.Status)
+            await customerEmails.StatusChangedAsync(order, request.Status);
 
         return NoContent();
+    }
+
+    // Dekora coins follow the order: earned coins are added when it's delivered (and taken back
+    // if it's moved out of Delivered); coins spent on it come back if it's cancelled (and are
+    // taken again if it's restored).
+    private async Task ApplyCoinsForStatusChange(Order order, OrderStatus from, OrderStatus to)
+    {
+        if (order.CustomerId is null || from == to) return;
+        var customer = await db.Users.FirstOrDefaultAsync(u => u.Id == order.CustomerId);
+        if (customer is null) return;
+        if (to == OrderStatus.Delivered) customer.Points += order.PointsEarned;
+        if (from == OrderStatus.Delivered) customer.Points -= order.PointsEarned;
+        if (to == OrderStatus.Cancelled) customer.Points += order.PointsSpent;
+        if (from == OrderStatus.Cancelled) customer.Points -= order.PointsSpent;
+        customer.Points = Math.Max(0, customer.Points);
     }
 
     // A Postgres sequence, not "count existing orders + 1" — the old count-based approach reads
@@ -309,15 +404,18 @@ public class OrdersController(
         return $"DK-{next}";
     }
 
-    private readonly record struct ItemBuildResult(List<OrderItem> Items, decimal Subtotal, string? Error, int ErrorStatus);
+    private readonly record struct ItemBuildResult(List<OrderItem> Items, decimal Subtotal, string? Error, int ErrorStatus, decimal PersonalisationFee = 0);
 
     // Shared by both Create and CreateManual — validates every line against the live product
     // (stock, price, sizes, colors, extras) and computes the priced OrderItem rows, so a manual
     // entry can never silently drift from the same pricing rules real checkout enforces.
-    private async Task<ItemBuildResult> BuildOrderItemsAsync(List<CreateOrderItemRequest> itemRequests)
+    private async Task<ItemBuildResult> BuildOrderItemsAsync(List<CreateOrderItemRequest> itemRequests, ShopSettings settings)
     {
         var items = new List<OrderItem>();
         decimal subtotal = 0;
+        decimal personalisationTotal = 0;
+        var sale = ActiveSale.From(settings);
+        var personalisationFree = settings.PersonalisationFreeUntil is { } freeUntil && DeliveryRules.TodayInSkopje() <= freeUntil;
 
         foreach (var itemRequest in itemRequests)
         {
@@ -366,13 +464,14 @@ public class OrdersController(
             }
             else
             {
-                unitPrice = product.DiscountedPrice ?? product.BasePrice;
+                // The better of the product's own sale and the shop-wide sale, never both.
+                unitPrice = ActiveSale.EffectiveDiscount(product.BasePrice, product.DiscountedPrice, product, sale) ?? product.BasePrice;
                 if (product.SizesEnabled && !string.IsNullOrWhiteSpace(itemRequest.SelectedSize))
                 {
                     var size = product.Sizes.FirstOrDefault(s => s.Name == itemRequest.SelectedSize);
                     if (size is null)
                         return new ItemBuildResult([], 0, $"'{itemRequest.SelectedSize}' is not a valid size for '{product.Name}'.", 400);
-                    unitPrice = size.DiscountedPrice ?? size.Price;
+                    unitPrice = ActiveSale.EffectiveDiscount(size.Price, size.DiscountedPrice, product, sale) ?? size.Price;
                 }
             }
 
@@ -387,6 +486,16 @@ public class OrdersController(
                     unitPrice += extra.Price;
                     selectedExtras.Add(extraName);
                 }
+            }
+
+            // Lettering and the handwritten card each cost PersonalisationPrice once the free
+            // period is over (charged per piece, like extras).
+            if (!personalisationFree)
+            {
+                var pieces = (string.IsNullOrWhiteSpace(itemRequest.Lettering) ? 0 : 1) + (itemRequest.HasCard ? 1 : 0);
+                var fee = pieces * settings.PersonalisationPrice;
+                unitPrice += fee;
+                personalisationTotal += fee * itemRequest.Quantity;
             }
 
             var lineTotal = unitPrice * itemRequest.Quantity;
@@ -415,7 +524,7 @@ public class OrdersController(
             });
         }
 
-        return new ItemBuildResult(items, subtotal, null, 0);
+        return new ItemBuildResult(items, subtotal, null, 0, personalisationTotal);
     }
 
     // The order-details view (admin and customer profile alike) shows each item's product photo
@@ -441,5 +550,13 @@ public class OrdersController(
         o.PaymentMethod, o.Status, o.Note, o.IsManualEntry, o.CreatedAt, o.StatusUpdatedAt,
         o.Items.Select(i => new OrderItemDto(
             i.Id, i.ProductId, i.ProductNameSnapshot, i.SelectedImageUrl ?? images.GetValueOrDefault(i.ProductId), i.Quantity, i.SelectedSize,
-            i.SelectedColors, i.CustomText, i.SelectedExtras, i.ExtraCustomTexts, i.UnitPrice, i.LineTotal)).ToList());
+            i.SelectedColors, i.CustomText, i.SelectedExtras, i.ExtraCustomTexts, i.UnitPrice, i.LineTotal)).ToList(),
+        o.DeliveryMethod, o.PreferredDate, o.IsTetovo, ReadChecklist(o.MakeChecklistJson),
+        o.PromoCode, o.PromoDiscount, o.PersonalisationFee);
+
+    private static Dictionary<string, bool> ReadChecklist(string? json)
+    {
+        try { return System.Text.Json.JsonSerializer.Deserialize<Dictionary<string, bool>>(json ?? "{}") ?? new(); }
+        catch { return new(); }
+    }
 }

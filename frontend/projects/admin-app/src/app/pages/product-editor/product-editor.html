@@ -1,0 +1,418 @@
+<div class="ad-page pe">
+  <a class="back" routerLink="/products">← Products</a>
+  <div class="ad-head head">
+    <h1 class="ad-h1">
+      @if (isEdit()) {
+        <i>{{ name() || 'Product' }}</i>
+      } @else {
+        New <i>product</i>
+      }
+    </h1>
+    @if (!isEdit()) {
+      <p class="ad-muted start">Tip: <b>Duplicate</b> a similar product from the Products page to start from a copy.</p>
+    }
+  </div>
+
+  <!-- Stepper -->
+  <nav class="stepper" aria-label="Steps">
+    <div class="pills ad-x">
+      @for (s of steps; track s; let i = $index) {
+        <button type="button" class="pill" [class.pill--on]="step() === i" [class.pill--done]="i < step() || i <= maxReached()" [disabled]="i > maxReached() + 1" (click)="go(i)" [attr.aria-current]="step() === i ? 'step' : null">
+          <span class="num">{{ i < step() ? '✓' : i + 1 }}</span>{{ s }}
+        </button>
+      }
+    </div>
+    <div class="track"><div class="fill" [style.width.%]="progress()"></div></div>
+  </nav>
+
+  <div class="layout">
+    <div class="main">
+      @if (loading()) {
+        <div class="ad-card pad"><p class="ad-muted">Loading…</p></div>
+      } @else {
+        @for (k of [step()]; track k) {
+          <section class="ad-card pad ad-slide">
+            @switch (k) {
+              <!-- 1 · Photos & name -->
+              @case (0) {
+                <p class="ad-h2">Photos &amp; <i>name</i></p>
+                <div class="photos">
+                  @for (p of photos(); track p.url; let i = $index) {
+                    <div class="photo ad-in-anim">
+                      <img [src]="img(p.url)" alt="" />
+                      @if (i === 0) {
+                        <span class="main-tag">Main photo</span>
+                      }
+                      <div class="photo-acts">
+                        <button type="button" (click)="movePhoto(i, -1)" [disabled]="i === 0" aria-label="Move left">◀</button>
+                        <button type="button" (click)="recrop(i)">Crop</button>
+                        <button type="button" (click)="movePhoto(i, 1)" [disabled]="i === photos().length - 1" aria-label="Move right">▶</button>
+                        <button type="button" class="rm" (click)="removePhoto(i)" aria-label="Remove photo">×</button>
+                      </div>
+                      @if (allColourNames().length) {
+                        <select class="photo-colour" [ngModel]="p.colorTag ?? ''" (ngModelChange)="setPhotoColour(i, $event)" aria-label="Show this photo for colour">
+                          <option value="">Any colour</option>
+                          @for (c of allColourNames(); track c) {
+                            <option [value]="c">{{ c }}</option>
+                          }
+                        </select>
+                      }
+                    </div>
+                  }
+                  <label class="add-photo">
+                    <input type="file" accept="image/*" multiple (change)="onFiles($event)" />
+                    <span class="plus">+</span>
+                    <span>{{ uploading() ? 'Uploading…' : 'Add photos' }}</span>
+                    <small>4:5 · you crop each one</small>
+                  </label>
+                </div>
+
+                <label class="ad-lab" for="nm">Name <span class="mk">МК</span></label>
+                <input id="nm" class="ad-in big-in" [ngModel]="name()" (ngModelChange)="onName($event)" placeholder="на пр. Букет од црвени рози" />
+                <label class="ad-lab" for="ds">Description <span class="mk">МК</span></label>
+                <textarea id="ds" class="ad-in" rows="4" [ngModel]="description()" (ngModelChange)="description.set($event)" placeholder="Што добива купувачот, од што е направено, за која прилика…"></textarea>
+
+                <div class="tr">
+                  <span class="tr-chip" [class.tr-chip--ok]="!!nameEn()">EN · {{ nameEn() || 'translated when you publish' }} {{ nameEn() ? '✓' : '' }}</span>
+                  <span class="tr-chip" [class.tr-chip--ok]="!!nameSq()">AL · {{ nameSq() || 'translated when you publish' }} {{ nameSq() ? '✓' : '' }}</span>
+                  <button type="button" class="link" (click)="editTranslations.set(!editTranslations())">{{ editTranslations() ? 'Hide' : 'Edit translations' }}</button>
+                </div>
+                <p class="hint">Write in Macedonian only. English and Albanian are translated automatically when you publish. Anything you edit here yourself is kept.</p>
+                @if (editTranslations()) {
+                  <div class="tr-edit cu-a">
+                    <div class="ad-field-row">
+                      <div><label class="ad-lab">Name · EN</label><input class="ad-in" [ngModel]="nameEn()" (ngModelChange)="setTranslation('nameEn', $event)" /></div>
+                      <div><label class="ad-lab">Name · AL</label><input class="ad-in" [ngModel]="nameSq()" (ngModelChange)="setTranslation('nameSq', $event)" /></div>
+                    </div>
+                    <label class="ad-lab">Description · EN</label>
+                    <textarea class="ad-in" rows="3" [ngModel]="descEn()" (ngModelChange)="setTranslation('descEn', $event)"></textarea>
+                    <label class="ad-lab">Description · AL</label>
+                    <textarea class="ad-in" rows="3" [ngModel]="descSq()" (ngModelChange)="setTranslation('descSq', $event)"></textarea>
+                  </div>
+                }
+                <label class="ad-lab" for="tg">Search words <span class="ad-muted">· comma separated</span></label>
+                <input id="tg" class="ad-in" [ngModel]="tags()" (ngModelChange)="tags.set($event)" placeholder="рози, срце, за неа, valentine" />
+              }
+
+              <!-- 2 · Category -->
+              @case (1) {
+                <p class="ad-h2">What is <i>it?</i></p>
+                <p class="ad-muted sub">Pick any that fit — a product can be in several categories.</p>
+                @for (col of [{ kind: 'type', label: 'Type', list: types() }, { kind: 'occasion', label: 'Occasions', list: occasions() }]; track col.kind) {
+                  <p class="ad-lab">{{ col.label }}</p>
+                  <div class="chips">
+                    @for (c of col.list; track c.id) {
+                      <button type="button" class="cchip" [class.cchip--on]="picked().has(c.name)" [attr.aria-pressed]="picked().has(c.name)" (click)="toggleCat(c.name)">
+                        <span class="tick">{{ picked().has(c.name) ? '✓' : '+' }}</span>{{ c.name }}
+                      </button>
+                    }
+                    @if (newCat()?.kind === col.kind) {
+                      <span class="newcat cu-a">
+                        <input class="ad-in" [ngModel]="newCat()!.name" (ngModelChange)="newCat.set({ kind: $any(col.kind), name: $event })" (keydown.enter)="createCat()" placeholder="Име на македонски" aria-label="New category name" />
+                        <button type="button" class="ad-b ad-b--primary ad-b--sm" [disabled]="catBusy()" (click)="createCat()">{{ catBusy() ? 'Creating…' : 'Create' }}</button>
+                        <button type="button" class="ad-b ad-b--sm" (click)="newCat.set(null)">×</button>
+                      </span>
+                    } @else {
+                      <button type="button" class="cchip cchip--new" (click)="newCat.set({ kind: $any(col.kind), name: '' })">+ New {{ col.kind === 'type' ? 'type' : 'occasion' }}</button>
+                    }
+                  </div>
+                }
+              }
+
+              <!-- 3 · Price & sizes -->
+              @case (2) {
+                <p class="ad-h2">Price &amp; <i>sizes</i></p>
+                <div class="switch-row">
+                  <span><b>Comes in different sizes</b><small>Small / Medium / Large, each with its own price</small></span>
+                  <button type="button" class="ad-switch" [class.on]="sizesEnabled()" role="switch" [attr.aria-checked]="sizesEnabled()" (click)="sizesEnabled.set(!sizesEnabled()); calcEnabled.set(false)"></button>
+                </div>
+                @if (sizesEnabled()) {
+                  <div class="sizes cu-a">
+                    <div class="size-head ad-hide-s"><span>Size</span><span>Shown as</span><span>Price</span><span>Sale price</span><span></span></div>
+                    @for (s of sizes(); track $index; let i = $index) {
+                      <div class="size-row">
+                        <input class="ad-in" placeholder="Среден" [ngModel]="s.name" (ngModelChange)="updateSize(i, { name: $event })" aria-label="Size name" />
+                        <input class="ad-in" placeholder="25 рози" [ngModel]="s.description" (ngModelChange)="updateSize(i, { description: $event })" aria-label="Size description" />
+                        <input class="ad-in" type="number" min="0" placeholder="ден" [ngModel]="s.price" (ngModelChange)="updateSize(i, { price: $event })" aria-label="Price" />
+                        <input class="ad-in" type="number" min="0" placeholder="optional" [ngModel]="s.sale" (ngModelChange)="updateSize(i, { sale: $event || null })" aria-label="Sale price" />
+                        <button type="button" class="x" (click)="removeSize(i)" aria-label="Remove size">×</button>
+                      </div>
+                    }
+                    <button type="button" class="ad-b ad-b--dashed" (click)="addSize()">+ Add size</button>
+                    <p class="hint">Each price is the full price for that size.</p>
+                  </div>
+                } @else {
+                  <div class="switch-row">
+                    <span><b>Customer chooses how many</b><small>Price per piece, e.g. per rose</small></span>
+                    <button type="button" class="ad-switch" [class.on]="calcEnabled()" role="switch" [attr.aria-checked]="calcEnabled()" (click)="calcEnabled.set(!calcEnabled())"></button>
+                  </div>
+                  @if (calcEnabled()) {
+                    <div class="ad-field-row cu-a">
+                      <div><label class="ad-lab">Price per piece</label><input class="ad-in" type="number" min="0" [ngModel]="calcUnitPrice()" (ngModelChange)="calcUnitPrice.set($event)" /></div>
+                      <div><label class="ad-lab">Piece name</label><input class="ad-in" [ngModel]="calcUnitLabel()" (ngModelChange)="calcUnitLabel.set($event)" /></div>
+                      <div><label class="ad-lab">Fixed fee (wrapping)</label><input class="ad-in" type="number" min="0" [ngModel]="calcBaseFee()" (ngModelChange)="calcBaseFee.set($event)" /></div>
+                    </div>
+                    <p class="example">{{ calcExample() }}</p>
+                  } @else {
+                    <label class="ad-lab" for="pr">Price (ден)</label>
+                    <input id="pr" class="ad-in price-in" type="number" min="0" [ngModel]="price()" (ngModelChange)="price.set($event)" />
+                  }
+                }
+                @if (!calcEnabled()) {
+                  <div class="switch-row">
+                    <span><b>Put this product on sale</b><small>{{ sizesEnabled() ? 'Applies to every size without its own sale price' : 'Shown with the old price crossed out' }}</small></span>
+                    <button type="button" class="ad-switch" [class.on]="saleEnabled()" role="switch" [attr.aria-checked]="saleEnabled()" (click)="saleEnabled.set(!saleEnabled())"></button>
+                  </div>
+                  @if (saleEnabled()) {
+                    <div class="sale cu-a">
+                      <div class="seg-mini">
+                        <button type="button" [class.on]="saleKind() === 'percent'" (click)="saleKind.set('percent')">% off</button>
+                        @if (!sizesEnabled()) {
+                          <button type="button" [class.on]="saleKind() === 'price'" (click)="saleKind.set('price')">New price</button>
+                        }
+                      </div>
+                      <input class="ad-in sale-in" type="number" min="0" [ngModel]="saleValue()" (ngModelChange)="saleValue.set($event)" [attr.aria-label]="saleKind() === 'percent' ? 'Percent off' : 'New price'" />
+                      <span class="ad-muted">{{ saleKind() === 'percent' ? '%' : 'ден' }}</span>
+                    </div>
+                  }
+                }
+                @if (displayPrice(); as d) {
+                  <p class="sees">Customers see: @if (d.was) { <s>{{ den(d.was) }} ден</s> } <b>{{ d.from ? 'from ' : '' }}{{ den(d.now) }} ден</b></p>
+                }
+              }
+
+              <!-- 4 · Colours -->
+              @case (3) {
+                <p class="ad-h2"><i>Colours</i></p>
+                <p class="ad-muted sub">Add a group, then pick colours from your gallery or add a whole set at once. Tap a colour to mark it sold out.</p>
+                @for (g of groups(); track $index; let i = $index) {
+                  <div class="group ad-in-anim">
+                    <div class="group-head">
+                      <input class="ad-in group-name" [ngModel]="g.name" (ngModelChange)="renameGroup(i, $event)" aria-label="Group name" />
+                      <button type="button" class="link link--muted" (click)="removeGroup(i)">Remove group</button>
+                    </div>
+                    <div class="swatches">
+                      @for (c of g.colors; track c.name; let k = $index) {
+                        <span class="sw" [class.sw--out]="c.soldOut">
+                          <button type="button" class="sw-dot" [style.background]="c.hexValue" (click)="toggleColourOut(i, k)" [attr.aria-label]="c.name + (c.soldOut ? ', sold out' : '')" [title]="c.soldOut ? 'Sold out · tap to restock' : 'Tap to mark sold out'">
+                            @if (c.soldOut) {
+                              <span class="strike"></span>
+                            }
+                          </button>
+                          <span class="sw-name">{{ c.name }}</span>
+                          <button type="button" class="sw-x" (click)="removeColour(i, k)" [attr.aria-label]="'Remove ' + c.name">×</button>
+                        </span>
+                      }
+                      <button type="button" class="ad-b ad-b--dashed ad-b--sm" (click)="galleryFor.set(galleryFor() === i ? null : i)">{{ galleryFor() === i ? 'Close gallery' : '+ Add colour' }}</button>
+                    </div>
+                    @if (galleryFor() === i) {
+                      <div class="gallery cu-a">
+                        <p class="g-t">Colour sets <span class="ad-muted">· one tap adds the whole set</span></p>
+                        <div class="sets">
+                          @for (s of sets; track s.name) {
+                            <button type="button" class="set" (click)="addSet(i, s)">
+                              <span class="set-dots">
+                                @for (c of s.colors; track c[0]) {
+                                  <span [style.background]="c[1]"></span>
+                                }
+                              </span>
+                              {{ s.name }}
+                            </button>
+                          }
+                        </div>
+                        @if (gallery().length) {
+                          <p class="g-t">Your gallery</p>
+                          <div class="g-grid">
+                            @for (c of gallery(); track c.id) {
+                              <button type="button" class="g-col" [class.g-col--used]="hasColour(i, c.name)" (click)="addColour(i, c.name, c.hexValue)" [disabled]="hasColour(i, c.name)">
+                                <span class="g-dot" [style.background]="c.hexValue"></span>{{ c.name }}
+                              </button>
+                            }
+                          </div>
+                        }
+                        <p class="g-t">Not in the gallery? <span class="ad-muted">· add a new colour</span></p>
+                        <div class="new-col">
+                          <input type="color" class="picker" [ngModel]="newColorHex()" (ngModelChange)="newColorHex.set($event)" aria-label="Colour" />
+                          <input class="ad-in" placeholder="Име, на пр. Пудра" [ngModel]="newColorName()" (ngModelChange)="newColorName.set($event)" (keydown.enter)="addNewColour(i)" aria-label="Colour name" />
+                          <button type="button" class="ad-b ad-b--primary ad-b--sm" (click)="addNewColour(i)">Add &amp; save to gallery</button>
+                        </div>
+                      </div>
+                    }
+                  </div>
+                }
+                <p class="ad-lab">Add a group</p>
+                <div class="chips">
+                  @for (q of quickGroups; track q) {
+                    <button type="button" class="cchip cchip--new" (click)="addGroup(q)">+ {{ q }}</button>
+                  }
+                  <button type="button" class="cchip cchip--new" (click)="addGroup('Боја')">+ Custom group</button>
+                </div>
+              }
+
+              <!-- 5 · Personal touches -->
+              @case (4) {
+                <p class="ad-h2">Personal <i>touches</i></p>
+                <span class="ad-lab">Lettering: where does the customer's text go?</span>
+                <div class="let-grid">
+                  <button type="button" class="let" [class.let--on]="letteringEffective() === 'ribbon'" (click)="lettering.set('ribbon')">
+                    <svg viewBox="0 0 120 56" aria-hidden="true"><path d="M6 14h108l-8 14 8 14H6l8-14z" fill="#8E1330" /><text x="60" y="32" text-anchor="middle" font-family="Playfair Display, serif" font-style="italic" font-size="13" fill="#F7F1EA">Со љубов</text></svg>
+                    <b>On the ribbon</b><small>Bouquets, boxes</small>
+                  </button>
+                  <button type="button" class="let" [class.let--on]="letteringEffective() === 'balloon'" (click)="lettering.set('balloon')">
+                    <svg viewBox="0 0 120 56" aria-hidden="true"><ellipse cx="60" cy="24" rx="20" ry="22" fill="#E7B8C0" /><path d="M56 45l4 4 4-4z" fill="#E7B8C0" /><path d="M60 49c-3 3 3 5 0 7" stroke="#6E3A45" fill="none" /><text x="60" y="28" text-anchor="middle" font-family="Playfair Display, serif" font-style="italic" font-size="10" fill="#8E1330">Ана</text></svg>
+                    <b>On the balloon</b><small>Balloon sets</small>
+                  </button>
+                  <button type="button" class="let" [class.let--on]="letteringEffective() === 'none'" (click)="lettering.set('none')">
+                    <svg viewBox="0 0 120 56" aria-hidden="true"><circle cx="60" cy="28" r="18" fill="none" stroke="#C9A9A6" stroke-width="2" /><path d="M47 41l26-26" stroke="#C9A9A6" stroke-width="2" /></svg>
+                    <b>No lettering</b><small>Nothing to write on</small>
+                  </button>
+                </div>
+                @if (lettering() === null) {
+                  <p class="let-hint">Picked for you from the category. Tap another to change it.</p>
+                }
+                <div class="switch-row">
+                  <span><b>Offer a handwritten card</b><small>A card with the customer's message, written by hand</small></span>
+                  <button type="button" class="ad-switch" [class.on]="cardEnabled()" role="switch" [attr.aria-checked]="cardEnabled()" (click)="cardEnabled.set(!cardEnabled())"></button>
+                </div>
+                <p class="let-hint">Price for lettering and cards is set once for the whole shop in Storefront › Personalisation price.</p>
+                <div class="switch-row">
+                  <span><b>Let the customer describe what they want</b><small>Shows a text box on the product page (colours, a theme, photos to send…)</small></span>
+                  <button type="button" class="ad-switch" [class.on]="customText()" role="switch" [attr.aria-checked]="customText()" (click)="customText.set(!customText())"></button>
+                </div>
+                <p class="ad-lab">Extras</p>
+                @for (x of extras(); track $index; let i = $index) {
+                  <div class="extra cu-a">
+                    <input class="ad-in" placeholder="на пр. Мало мече" [ngModel]="x.name" (ngModelChange)="updateExtra(i, { name: $event })" aria-label="Extra name (Macedonian)" />
+                    <input class="ad-in ex-price" type="number" min="0" placeholder="ден" [ngModel]="x.price" (ngModelChange)="updateExtra(i, { price: $event })" aria-label="Extra price" />
+                    <label class="ask"><input type="checkbox" [ngModel]="x.customTextEnabled" (ngModelChange)="updateExtra(i, { customTextEnabled: $event })" /> Ask what to write on it</label>
+                    <button type="button" class="x" (click)="removeExtra(i)" aria-label="Remove extra">×</button>
+                  </div>
+                }
+                <button type="button" class="ad-b ad-b--dashed" (click)="addExtra()">+ Add extra</button>
+              }
+
+              <!-- 6 · Check & publish -->
+              @case (5) {
+                <p class="ad-h2">Check &amp; <i>publish</i></p>
+                <div class="summary">
+                  <div class="srow"><span>Name</span><b>{{ name() || '—' }}</b><button type="button" class="link" (click)="go(0)">Edit</button></div>
+                  <div class="srow"><span>Photos</span><b>{{ photos().length }}</b><button type="button" class="link" (click)="go(0)">Edit</button></div>
+                  <div class="srow"><span>Category</span><b>{{ pickedText() || '—' }}</b><button type="button" class="link" (click)="go(1)">Edit</button></div>
+                  <div class="srow"><span>Price</span><b>{{ displayPrice() ? (displayPrice()!.from ? 'from ' : '') + den(displayPrice()!.now) + ' ден' : '—' }}{{ sizesEnabled() ? ' · ' + sizes().length + ' sizes' : '' }}</b><button type="button" class="link" (click)="go(2)">Edit</button></div>
+                  <div class="srow"><span>Colours</span><b>{{ coloursText() || 'None' }}</b><button type="button" class="link" (click)="go(3)">Edit</button></div>
+                  <div class="srow"><span>Personal touches</span><b>{{ letteringEffective() === 'none' ? 'No lettering' : letteringEffective() === 'balloon' ? 'Lettering on the balloon' : 'Lettering on the ribbon' }}{{ cardEnabled() ? ' · card' : '' }} · {{ extras().length }} extras{{ customText() ? ' · customer describes' : '' }}</b><button type="button" class="link" (click)="go(4)">Edit</button></div>
+                </div>
+                <p class="ad-lab">Where it <i>shows</i></p>
+                <div class="switch-row">
+                  <span><b>Sold out</b><small>Stays visible, can't be ordered</small></span>
+                  <button type="button" class="ad-switch" [class.on]="soldOut()" role="switch" [attr.aria-checked]="soldOut()" (click)="soldOut.set(!soldOut())"></button>
+                </div>
+                <div class="switch-row">
+                  <span><b>★ Top pick</b><small>In “Top picks” on the home page</small></span>
+                  <button type="button" class="ad-switch" [class.on]="topPick()" role="switch" [attr.aria-checked]="topPick()" (click)="topPick.set(!topPick())"></button>
+                </div>
+                <div class="switch-row">
+                  <span><b>Most ordered</b><small>Shows the “Bestseller” tag</small></span>
+                  <button type="button" class="ad-switch" [class.on]="featured()" role="switch" [attr.aria-checked]="featured()" (click)="featured.set(!featured())"></button>
+                </div>
+              }
+            }
+            @if (error(); as e) {
+              <p class="err cu-a" role="alert">{{ e }}</p>
+            }
+          </section>
+        }
+      }
+    </div>
+
+    <!-- Live preview -->
+    <aside class="preview ad-hide-s">
+      <p class="ad-lab">Live preview</p>
+      <div class="pcard">
+        <div class="pph">
+          @if (mainPhoto(); as src) {
+            <img [src]="src" alt="" />
+          } @else {
+            <span>Main photo</span>
+          }
+          @if (displayPrice()?.was) {
+            <span class="ptag">Sale</span>
+          }
+        </div>
+        <p class="pname">{{ name() || 'Product name' }}</p>
+        <p class="pprice">
+          @if (displayPrice(); as d) {
+            @if (d.was) {
+              <s>{{ den(d.was) }}</s>
+            }
+            <b>{{ d.from ? 'from ' : '' }}{{ den(d.now) }} ден</b>
+          } @else {
+            —
+          }
+        </p>
+        @if (groups().length) {
+          <div class="pdots">
+            @for (g of groups(); track $index) {
+              @for (c of g.colors.slice(0, 6); track c.name) {
+                <span [style.background]="c.hexValue" [class.out]="c.soldOut"></span>
+              }
+            }
+          </div>
+        }
+      </div>
+      @if (id(); as pid) {
+        <a class="open" [href]="shopUrl(pid)" target="_blank" rel="noopener">Open full product page →</a>
+      }
+    </aside>
+  </div>
+
+  <!-- Sticky Back / Next -->
+  <div class="bar">
+    <button type="button" class="ad-b" (click)="back()" [disabled]="step() === 0">← Back</button>
+    @if (step() < steps.length - 1) {
+      <button type="button" class="ad-b ad-b--primary" (click)="next()">Next: {{ steps[step() + 1] }} →</button>
+    } @else {
+      <button type="button" class="ad-b ad-b--primary publish" (click)="publish()" [disabled]="saving()">{{ saving() ? 'Publishing…' : isEdit() ? 'Save changes' : 'Publish' }}</button>
+    }
+    @if (isEdit() && step() < steps.length - 1) {
+      <button type="button" class="ad-b ad-b--outline" (click)="publish()" [disabled]="saving()">{{ saving() ? 'Saving…' : 'Save now' }}</button>
+    }
+  </div>
+</div>
+
+<!-- Cropper (one photo at a time, 4:5) -->
+@if (cropping(); as f) {
+  <app-image-cropper [file]="f" [aspectRatio]="0.8" (cropped)="onCropped($event)" (cancelled)="onCropCancelled()" />
+}
+
+<!-- It's live! -->
+@if (live(); as l) {
+  <div class="pb-scrim scrim"></div>
+  <div class="conf-wrap" aria-hidden="true">
+    @for (c of confetti; track $index) {
+      <span class="pb-conf conf" [style.left]="c.left" [style.animation-delay]="c.delay" [style.--r]="c.r" [style.background]="c.color" [style.width.px]="c.w"></span>
+    }
+  </div>
+  <div class="pb-card livecard" role="dialog" aria-label="Product published">
+    <span class="pb-check check">
+      <svg width="34" height="34" viewBox="0 0 24 24" aria-hidden="true"><path class="pb-tick" d="M5 12.5l4.2 4.2L19 7" fill="none" stroke="#F7F1EA" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" /></svg>
+    </span>
+    <h2 class="live-t">It's <i>live!</i></h2>
+    <div class="mini">
+      @if (l.image) {
+        <img [src]="l.image" alt="" />
+      }
+      <span><b>{{ l.name }}</b><small>{{ l.price }} ден</small><em class="badge-live">Live in the shop</em></span>
+    </div>
+    <a class="ad-b ad-b--primary ad-b--block" [href]="shopUrl(l.id)" target="_blank" rel="noopener">See it in the shop →</a>
+    <div class="live-acts">
+      <button type="button" class="ad-b" (click)="addAnother()">Add another</button>
+      <a class="ad-b" routerLink="/products">All products</a>
+      <button type="button" class="ad-b" (click)="live.set(null)">Keep editing</button>
+    </div>
+  </div>
+}
+
+@if (toast(); as t) {
+  <div class="ptoast cu-a" role="status">{{ t }}</div>
+}

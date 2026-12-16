@@ -45,6 +45,11 @@ services:
         API_URL: "https://${CUSTOMER_DOMAIN}/api"
         APP_DOMAIN: "${CUSTOMER_DOMAIN}"
     restart: unless-stopped
+    environment:
+      # Used by the SSR server for sitemap.xml / robots.txt (see server.ts): the public address,
+      # and where it reaches the API inside the Docker network.
+      SITE_URL: "https://${CUSTOMER_DOMAIN}"
+      API_URL: "http://api:8080/api"
     depends_on: [api]
     networks: [internal]
 

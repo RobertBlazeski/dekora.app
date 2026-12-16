@@ -1,0 +1,632 @@
+// Shared component classes (design-handoff/docs/03-components.md). Values are copied from the
+// prototype's inline styles / renderVals() style strings — keep them exact.
+@use 'tokens' as *;
+
+// ---------- Type helpers ----------
+.dk-display {
+  font-family: var(--font-display);
+  font-weight: 400;
+}
+.dk-h1 {
+  margin: 0;
+  font-family: var(--font-display);
+  font-weight: 400;
+  font-size: 36px;
+  line-height: 1.08;
+}
+.dk-h2 {
+  margin: 0;
+  font-family: var(--font-display);
+  font-weight: 400;
+  font-size: 28px;
+  line-height: 1.1;
+}
+.dk-eyebrow {
+  margin: 0;
+  font-size: 12px;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: var(--color-burgundy);
+}
+.dk-eyebrow--muted {
+  color: var(--color-muted);
+  letter-spacing: 0.14em;
+}
+.dk-muted {
+  color: var(--color-muted);
+}
+
+// ---------- Buttons ----------
+// Primary: burgundy fill + paper text. 44 normal, 52–56 CTA. Active scale(.97).
+.dk-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  height: 44px;
+  padding: 0 16px;
+  border-radius: 14px;
+  border: 1px solid var(--color-burgundy);
+  background: var(--color-burgundy);
+  color: var(--color-paper);
+  font-family: var(--font-body);
+  font-size: 15px;
+  font-weight: 600;
+  text-decoration: none;
+  cursor: pointer;
+  white-space: nowrap;
+  transition:
+    transform 0.15s,
+    box-shadow 0.2s,
+    background 0.2s,
+    color 0.2s,
+    border-color 0.2s;
+
+  &:active:not(:disabled) {
+    transform: scale(0.97);
+  }
+  &:hover:not(:disabled) {
+    color: var(--color-paper);
+    background: var(--color-burgundy-deep);
+    border-color: var(--color-burgundy-deep);
+  }
+  &:disabled,
+  &[aria-disabled='true'] {
+    opacity: 0.45;
+    cursor: not-allowed;
+  }
+}
+.dk-btn--block {
+  display: flex;
+  width: 100%;
+}
+.dk-btn--split {
+  justify-content: space-between;
+  padding: 0 18px;
+}
+.dk-btn--cta {
+  height: 54px;
+  border-radius: 16px;
+  font-size: 15px;
+  box-shadow: var(--shadow-cta);
+}
+.dk-btn--lg {
+  height: 56px;
+  border-radius: 16px;
+  font-size: 16px;
+}
+.dk-btn--secondary {
+  background: transparent;
+  border: 1px solid var(--color-line-strong);
+  color: var(--color-ink);
+  font-weight: 500;
+  border-radius: 12px;
+  &:hover:not(:disabled) {
+    background: var(--color-blush-3);
+    color: var(--color-ink);
+    border-color: var(--color-line-strong);
+  }
+}
+.dk-btn--outline {
+  background: transparent;
+  border: 1px solid var(--color-burgundy);
+  color: var(--color-burgundy);
+  font-weight: 500;
+  &:hover:not(:disabled) {
+    background: var(--color-blush-3);
+    color: var(--color-burgundy-deep);
+    border-color: var(--color-burgundy);
+  }
+}
+.dk-btn--dashed {
+  background: transparent;
+  border: 1px dashed var(--color-line-rose);
+  color: var(--color-burgundy);
+  font-weight: 500;
+  border-radius: 12px;
+  &:hover:not(:disabled) {
+    background: var(--color-blush-3);
+    color: var(--color-burgundy);
+    border-color: var(--color-burgundy);
+  }
+}
+// Cream button on photos / burgundy blocks ("Shop Valentine's →").
+.dk-btn--cream {
+  background: var(--color-paper);
+  border-color: var(--color-paper);
+  color: var(--color-ink);
+  &:hover:not(:disabled) {
+    background: var(--color-card);
+    border-color: var(--color-card);
+    color: var(--color-burgundy);
+  }
+}
+.dk-btn--ghost-light {
+  background: transparent;
+  border: 1px solid rgba(247, 241, 234, 0.6);
+  color: var(--color-paper);
+  font-weight: 400;
+  &:hover:not(:disabled) {
+    background: rgba(247, 241, 234, 0.12);
+    border-color: var(--color-paper);
+  }
+}
+// Text link that acts as a button: padded to a 40px hit area.
+.dk-link-btn {
+  display: inline-flex;
+  align-items: center;
+  min-height: 40px;
+  padding: 8px 0;
+  border: 0;
+  background: transparent;
+  font-family: inherit;
+  font-size: 15px;
+  color: var(--color-burgundy);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  cursor: pointer;
+}
+.dk-icon-btn {
+  width: 44px;
+  height: 44px;
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border: 0;
+  border-radius: 12px;
+  background: transparent;
+  color: var(--color-ink);
+  cursor: pointer;
+  text-decoration: none;
+  transition: background 0.2s;
+  &:hover {
+    background: rgba(142, 19, 48, 0.06);
+  }
+}
+
+// ---------- Chips / pills ----------
+// Category pill (Home header): 40 tall, 999 radius, sand → burgundy when selected.
+.dk-pill {
+  flex: none;
+  height: 40px;
+  padding: 0 14px;
+  border-radius: 999px;
+  display: inline-flex;
+  align-items: center;
+  font-size: 14px;
+  text-decoration: none;
+  border: 0;
+  font-family: inherit;
+  background: var(--color-sand);
+  color: var(--color-ink);
+  cursor: pointer;
+  transition:
+    background 0.2s,
+    color 0.2s;
+  &:hover {
+    color: var(--color-ink);
+    background: var(--color-sand-2);
+  }
+}
+.dk-pill--on,
+.dk-pill--on:hover {
+  background: var(--color-burgundy);
+  color: var(--color-paper);
+}
+// Filter chip: radius 12, 40–44 tall. Selected = burgundy fill; light = blush + rose border.
+.dk-chip {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-height: 40px;
+  padding: 0 14px;
+  border-radius: 12px;
+  border: 1px solid var(--color-line-strong);
+  background: var(--color-card);
+  color: var(--color-ink);
+  font-family: inherit;
+  font-size: 15px;
+  cursor: pointer;
+  transition: all 0.2s;
+}
+.dk-chip--round {
+  border-radius: 999px;
+}
+.dk-chip--on {
+  background: var(--color-burgundy);
+  border-color: var(--color-burgundy);
+  color: var(--color-paper);
+}
+.dk-chip--light {
+  background: var(--color-blush);
+  border-color: var(--color-line-rose);
+  color: var(--color-burgundy-ink);
+}
+// Static tag (feature chips, "Free until 14 Feb").
+.dk-tag {
+  display: inline-flex;
+  align-items: center;
+  font-size: 13px;
+  padding: 6px 10px;
+  border-radius: 999px;
+  background: var(--color-blush);
+  color: var(--color-burgundy-deep);
+  white-space: nowrap;
+}
+.dk-tag--strong {
+  font-size: 12px;
+  font-weight: 600;
+  padding: 5px 10px;
+  color: var(--color-burgundy);
+}
+.dk-tag--sale {
+  background: var(--color-burgundy);
+  color: var(--color-paper);
+  font-size: 12px;
+  font-weight: 600;
+  padding: 6px 10px;
+}
+.dk-tag--photo {
+  background: var(--color-card);
+  color: var(--color-burgundy);
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  padding: 5px 8px;
+}
+
+// ---------- Segmented control (SignIn tabs) ----------
+.dk-seg {
+  display: flex;
+  gap: 4px;
+  background: var(--color-sand);
+  border-radius: 14px;
+  padding: 4px;
+}
+.dk-seg__btn {
+  flex: 1;
+  height: 44px;
+  border: 0;
+  border-radius: 11px;
+  font-family: inherit;
+  font-size: 15px;
+  cursor: pointer;
+  background: transparent;
+  color: var(--color-muted);
+  transition:
+    background 0.2s,
+    color 0.2s,
+    box-shadow 0.2s;
+}
+.dk-seg__btn--on {
+  background: var(--color-card);
+  color: var(--color-burgundy);
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.08);
+}
+
+// ---------- Switch ----------
+// Customer size (Checkout coins): 44×26, knob 20. Owner size (--lg, Settings): 50×30, knob 22.
+.dk-switch {
+  flex: none;
+  position: relative;
+  width: 44px;
+  height: 26px;
+  border-radius: 13px;
+  border: 0;
+  padding: 0;
+  cursor: pointer;
+  background: #d8c7bc;
+  transition: background 0.25s;
+
+  &::after {
+    content: '';
+    position: absolute;
+    top: 3px;
+    left: 3px;
+    width: 20px;
+    height: 20px;
+    border-radius: 10px;
+    background: #fff;
+    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.2);
+    transition: left 0.25s cubic-bezier(0.3, 1.4, 0.5, 1);
+  }
+  &[aria-checked='true'],
+  &.dk-switch--on {
+    background: var(--color-burgundy);
+    &::after {
+      left: 21px;
+    }
+  }
+}
+.dk-switch--lg {
+  width: 50px;
+  height: 30px;
+  border-radius: 15px;
+  background: #e3d6cc;
+  &::after {
+    top: 4px;
+    left: 4px;
+    width: 22px;
+    height: 22px;
+    border-radius: 11px;
+    background: var(--color-card);
+    box-shadow: none;
+  }
+  &[aria-checked='true'],
+  &.dk-switch--on {
+    &::after {
+      left: 24px;
+    }
+  }
+}
+
+// ---------- Radio card (Checkout delivery modes) ----------
+.dk-radio-card {
+  width: 100%;
+  min-height: 64px;
+  margin-bottom: 8px;
+  border-radius: 16px;
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 0 16px;
+  font-family: inherit;
+  color: var(--color-ink);
+  cursor: pointer;
+  text-align: left;
+  background: transparent;
+  border: 1px solid var(--color-line-strong);
+  transition:
+    border-color 0.2s,
+    background 0.2s;
+
+  &__dot {
+    flex: none;
+    width: 18px;
+    height: 18px;
+    border-radius: 9px;
+    border: 1px solid var(--color-faint);
+    transition: border-width 0.2s;
+  }
+  &__title {
+    display: block;
+    font-size: 15px;
+  }
+  &__hint {
+    font-size: 13px;
+    color: var(--color-muted);
+  }
+}
+.dk-radio-card--on {
+  background: var(--color-card);
+  border-color: var(--color-burgundy);
+  .dk-radio-card__dot {
+    border: 6px solid var(--color-burgundy);
+  }
+}
+
+// ---------- Date chip (Checkout preferred date) ----------
+.dk-date-chip {
+  flex: none;
+  width: 76px;
+  height: 86px;
+  border-radius: 16px;
+  font-family: inherit;
+  cursor: pointer;
+  background: var(--color-card);
+  color: var(--color-ink);
+  border: 1px solid var(--color-line-strong);
+  transition:
+    background 0.2s,
+    color 0.2s,
+    transform 0.2s,
+    border-color 0.2s;
+
+  &__wd {
+    display: block;
+    font-size: 12px;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    opacity: 0.75;
+  }
+  &__n {
+    display: block;
+    font-family: var(--font-display);
+    font-size: 24px;
+    line-height: 1.15;
+  }
+  &__tag {
+    display: block;
+    font-size: 12px;
+    opacity: 0.85;
+  }
+}
+.dk-date-chip--on {
+  background: var(--color-burgundy);
+  color: var(--color-paper);
+  border-color: var(--color-burgundy);
+  transform: translateY(-2px);
+}
+.dk-date-chip--off {
+  cursor: not-allowed;
+  background: transparent;
+  color: #b3a6a8;
+  border: 1px dashed var(--color-line-strong);
+}
+
+// ---------- Inputs ----------
+// Customer (50px, radius 14), checkout (50px, radius 12), product page (48px, radius 12),
+// owner (44px, radius 12, 15px). All: focus = burgundy border + soft ring.
+%dk-input-base {
+  width: 100%;
+  box-sizing: border-box;
+  border: 1px solid var(--color-line-strong);
+  background: var(--color-card);
+  font-family: var(--font-body);
+  font-size: 16px;
+  color: var(--color-ink);
+  outline: none;
+  transition:
+    border-color 0.2s,
+    box-shadow 0.2s;
+  &:focus {
+    border-color: var(--color-burgundy);
+    box-shadow: var(--shadow-focus);
+  }
+  &::placeholder {
+    color: var(--color-faint);
+  }
+  &.is-invalid {
+    border-color: var(--color-burgundy);
+  }
+}
+.cu-in {
+  @extend %dk-input-base;
+  height: 50px;
+  border-radius: 14px;
+  padding: 0 14px;
+}
+.ck-in {
+  @extend %dk-input-base;
+  height: 50px;
+  border-radius: 12px;
+  padding: 0 14px;
+}
+.pin {
+  @extend %dk-input-base;
+  height: 48px;
+  border-radius: 12px;
+  padding: 0 14px;
+  border-color: #cdbdb2;
+}
+.ad-in {
+  @extend %dk-input-base;
+  height: 44px;
+  border-radius: 12px;
+  padding: 0 12px;
+  font-size: 15px;
+}
+textarea.cu-in,
+textarea.ck-in,
+textarea.pin,
+textarea.ad-in {
+  height: auto;
+  min-height: 96px;
+  padding-top: 12px;
+  padding-bottom: 12px;
+  line-height: 1.5;
+  resize: vertical;
+}
+@media (max-width: 760px) {
+  .ad-in {
+    font-size: 16px;
+  }
+}
+.cu-lab {
+  display: block;
+  font-size: 14px;
+  color: var(--color-muted);
+  margin: 14px 0 6px;
+}
+.ck-lab {
+  display: block;
+  margin: 14px 0 6px;
+  font-size: 13px;
+  color: var(--color-muted);
+}
+.dk-field-error {
+  margin: 6px 2px 0;
+  font-size: 13px;
+  color: var(--color-burgundy);
+}
+
+// ---------- Cards / panels ----------
+.dk-card {
+  background: var(--color-card);
+  border: 1px solid var(--color-line);
+  border-radius: 20px;
+}
+.ad-card {
+  background: var(--color-card);
+  border: 1px solid var(--color-line);
+  border-radius: 20px;
+}
+.dk-panel-blush {
+  background: var(--color-blush);
+  color: var(--color-burgundy-ink);
+  border-radius: 18px;
+}
+.dk-panel-sand {
+  background: var(--color-sand);
+  border-radius: 24px;
+}
+
+// ---------- Photo frame (docs/12-product-photos.md: 4:5, cover, blush placeholder) ----------
+.dk-photo {
+  position: relative;
+  aspect-ratio: 4 / 5;
+  border-radius: 20px;
+  overflow: hidden;
+  background: var(--color-blush);
+  img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    display: block;
+  }
+}
+
+// ---------- Scrim + bottom sheet (customer) ----------
+.dk-scrim {
+  position: fixed;
+  inset: 0;
+  z-index: 60;
+  background: var(--color-scrim);
+}
+.dk-sheet {
+  position: fixed;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 61;
+  max-height: 92dvh;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  background: var(--color-paper);
+  border-radius: 28px 28px 0 0;
+  padding: 10px 20px calc(22px + env(safe-area-inset-bottom));
+  margin: 0 auto;
+  max-width: 560px;
+
+  &__handle {
+    width: 40px;
+    height: 5px;
+    border-radius: 3px;
+    background: var(--color-line-strong);
+    margin: 0 auto 12px;
+  }
+}
+
+// ---------- Sticky customer header ----------
+.dk-sticky-head {
+  position: sticky;
+  top: 0;
+  z-index: 30;
+  background: rgba(247, 241, 234, 0.96);
+  -webkit-backdrop-filter: blur(10px);
+  backdrop-filter: blur(10px);
+}
+
+// ---------- Stars ----------
+.dk-stars {
+  color: var(--color-gold);
+  letter-spacing: 2px;
+}
+
+// Links inside running text: a bigger invisible tap area (vertical padding on an inline element
+// doesn't change the line layout) so they reach ~40px on phones.
+.tap-pad {
+  padding-block: 12px;
+}

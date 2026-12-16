@@ -22,7 +22,11 @@ public record CreateOrderItemRequest(
     // The photo the customer had selected on the product page — must match one of that
     // product's own image URLs exactly or it's discarded (see BuildOrderItemsAsync), so this
     // can't be used to sneak an arbitrary URL into what renders as an <img> in the admin panel.
-    string? ImageUrl);
+    string? ImageUrl,
+    // Personalisation, so the server can charge for it once it's no longer free. The texts
+    // themselves travel in CustomText for the owner.
+    string? Lettering = null,
+    bool HasCard = false);
 
 public record CreateOrderRequest(
     string CustomerName,
@@ -36,7 +40,13 @@ public record CreateOrderRequest(
     string? Note,
     PaymentMethod PaymentMethod,
     int PointsToRedeem,
-    List<CreateOrderItemRequest> Items);
+    List<CreateOrderItemRequest> Items,
+    // Redesign checkout. Optional so older clients keep working (they get ELS ASAP).
+    bool IsTetovo = false,
+    DeliveryMethod? DeliveryMethod = null,
+    DateOnly? PreferredDate = null,
+    string? PromoCode = null,
+    string? Locale = null);
 
 // For orders the owner enters themselves (phone/in-person sales) — contact details are all
 // optional since a walk-in customer may only give a name, and the owner picks the starting
@@ -91,7 +101,14 @@ public record OrderDto(
     bool IsManualEntry,
     DateTimeOffset CreatedAt,
     DateTimeOffset StatusUpdatedAt,
-    IReadOnlyList<OrderItemDto> Items);
+    IReadOnlyList<OrderItemDto> Items,
+    DeliveryMethod DeliveryMethod = DeliveryMethod.ElsAsap,
+    DateOnly? PreferredDate = null,
+    bool IsTetovo = false,
+    Dictionary<string, bool>? MakeChecklist = null,
+    string? PromoCode = null,
+    decimal PromoDiscount = 0,
+    decimal PersonalisationFee = 0);
 
 public record OrderSummaryDto(
     Guid Id,
@@ -106,6 +123,34 @@ public record OrderSummaryDto(
     OrderStatus Status,
     bool IsManualEntry,
     bool IsViewed,
-    DateTimeOffset CreatedAt);
+    DateTimeOffset CreatedAt,
+    // Redesign orders list: "product · delivery date · city" and the Tetovo/ELS filters.
+    string DeliveryCity = "",
+    DeliveryMethod DeliveryMethod = DeliveryMethod.ElsAsap,
+    DateOnly? PreferredDate = null,
+    bool IsTetovo = false,
+    string FirstItemName = "",
+    int ItemCount = 0,
+    string Phone = "");
+
+public record UpdateChecklistRequest(Dictionary<string, bool> Checklist);
 
 public record UpdateOrderStatusRequest(OrderStatus Status);
+
+// Public "Where's my gift?" result — no personal details beyond what the customer typed.
+public record TrackOrderDto(
+    string OrderNumber,
+    OrderStatus Status,
+    DeliveryMethod DeliveryMethod,
+    DateOnly? PreferredDate,
+    bool IsTetovo,
+    string DeliveryCity,
+    decimal Total,
+    DateTimeOffset CreatedAt,
+    DateTimeOffset StatusUpdatedAt,
+    string FirstItemName,
+    string? FirstItemImageUrl,
+    int ItemCount);
+
+public record ValidatePromoRequest(string Code);
+public record PromoResultDto(bool Valid, string? Code, int Percent);

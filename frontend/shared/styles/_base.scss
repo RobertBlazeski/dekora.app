@@ -1,16 +1,15 @@
-// Base resets shared by both apps. Import after `tokens` so the CSS custom properties exist.
+// Base styles shared by both apps (redesign). Import after `tokens` so the custom properties exist.
 @use 'tokens' as *;
 
-* {
+*,
+*::before,
+*::after {
   box-sizing: border-box;
 }
 
 html {
-  // Belt-and-suspenders alongside the <meta name="color-scheme"> tag in index.html — both
-  // apps are deliberately light-only, so native form controls (checkboxes, selects, date
-  // pickers) shouldn't switch to dark UA styling just because the visitor's OS is set to dark.
+  // Both apps are deliberately light-only: native controls must not switch to dark UA styling.
   color-scheme: light;
-  // Prevents iOS Safari from silently bumping the page's effective font size on rotation.
   -webkit-text-size-adjust: 100%;
 }
 
@@ -19,14 +18,38 @@ body {
   margin: 0;
   padding: 0;
   width: 100%;
-  // A safety net, not a fix for a specific bug — one overlooked fixed-width element on any
-  // page would otherwise force the whole site to scroll sideways on a phone. `clip` rather
-  // than `hidden`: it doesn't turn body into a scroll container, which would otherwise rescope
-  // (and risk breaking) every `position: sticky` element on the page — e.g. the admin sidebar.
+  // `clip`, not `hidden`: guards against sideways scroll on phones without turning body into a
+  // scroll container (which would break every `position: sticky` header).
   overflow-x: clip;
-  background: var(--color-bg);
+  background: var(--color-paper);
   color: var(--color-ink);
   font-family: var(--font-body);
+  font-size: 15px;
+  line-height: 1.5;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  text-rendering: optimizeLegibility;
+}
+
+body {
+  min-height: 100vh;
+  min-height: 100dvh;
+}
+
+// Macedonian (Cyrillic): Instrument Sans has no Cyrillic, so body text fell back to the system
+// font beside Playfair's Cyrillic — a mismatched pair. MK gets a pair drawn for Cyrillic:
+// Lora (warm serif with a calligraphic italic for the one-word accents) + Onest (clean sans,
+// same proportions as Instrument Sans). EN / AL keep the approved Playfair + Instrument Sans.
+:root:lang(mk) {
+  --font-display: 'Lora', Georgia, serif;
+  --font-body: 'Onest', system-ui, sans-serif;
+}
+:lang(mk) {
+  h1,
+  h2,
+  h3 {
+    letter-spacing: -0.01em;
+  }
 }
 
 h1,
@@ -34,137 +57,99 @@ h2,
 h3,
 h4 {
   font-family: var(--font-display);
+  font-weight: 400;
   margin: 0;
 }
 
-body {
-  min-height: 100vh;
-  // `dvh` tracks the *actual* visible viewport as mobile browser chrome (address bar, etc.)
-  // shows/hides, instead of the tallest-possible one `vh` assumes — without it, the page was
-  // consistently a bit taller than the visible screen, so you could scroll past the footer
-  // into blank space. Browsers without dvh support just keep the 100vh value above.
-  min-height: 100dvh;
+p {
+  margin: 0;
+}
+
+i,
+em {
+  // Playfair italic is the brand's "one word in italic" accent.
+  font-style: italic;
+}
+
+img {
+  max-width: 100%;
+  display: block;
+}
+
+button,
+input,
+select,
+textarea {
+  font-family: inherit;
+  color: inherit;
 }
 
 button {
-  font-family: var(--font-body);
+  cursor: pointer;
+}
+
+a {
+  color: var(--color-burgundy);
 }
 
 a,
 button,
-[role='button'] {
-  // Removes the default grey flash Android/iOS browsers paint on tap — every tappable element
-  // here already has its own hover/press feedback (see .interactive above), so the native
-  // highlight only ever looked like an unstyled glitch on top of it.
+[role='button'],
+label {
   -webkit-tap-highlight-color: transparent;
 }
 
-// iOS Safari zooms the whole page in when a form field's font-size is under 16px on focus —
-// a small annoyance on desktop-sized inputs that becomes a real problem on a phone, where it
-// happens on every single field. Scoped to phone-width viewports so no desktop input's
-// intentional sizing changes.
-@media (max-width: 640px) {
-  input,
-  select,
-  textarea {
-    font-size: 16px;
+// One focus ring for the whole site: visible only for keyboard users.
+:focus {
+  outline: none;
+}
+:focus-visible {
+  outline: 2px solid var(--color-burgundy);
+  outline-offset: 2px;
+  border-radius: 6px;
+}
+
+// iOS zooms the page when a field's font-size is below 16px.
+input,
+select,
+textarea {
+  font-size: 16px;
+}
+
+::selection {
+  background: var(--color-blush);
+  color: var(--color-burgundy-ink);
+}
+
+.sr-only {
+  position: absolute !important;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+.no-scrollbar {
+  scrollbar-width: none;
+  &::-webkit-scrollbar {
+    display: none;
   }
 }
 
-.page-placeholder {
-  padding: 3rem 0;
-
-  h1 {
-    margin-bottom: 0.5rem;
-  }
-
-  p {
-    color: var(--color-ink-soft);
-  }
-}
-
-// Every interactive element gets a subtle hover/press animation per the UI spec — apply this
-// class (or the pattern it encodes) to buttons, cards and chips rather than leaving them static.
-.interactive {
-  transition: transform 0.15s ease;
-
-  &:hover {
-    transform: scale(1.015);
-  }
-
-  &:active {
-    transform: scale(0.98);
-  }
-
-  @media (prefers-reduced-motion: reduce) {
-    transition: none;
-    &:hover,
-    &:active {
-      transform: none;
-    }
-  }
-}
-
-@keyframes toast-pop-in {
-  from {
-    opacity: 0;
-    transform: translateY(12px);
-  }
-  to {
-    opacity: 1;
-    transform: translateY(0);
-  }
-}
-
-@keyframes modal-pop-in {
-  from {
-    opacity: 0;
-    transform: scale(0.9);
-  }
-  to {
-    opacity: 1;
-    transform: scale(1);
-  }
-}
-
-@keyframes modal-backdrop-in {
-  from {
-    opacity: 0;
-  }
-  to {
-    opacity: 1;
-  }
-}
-
-@keyframes card-fade-in {
-  from {
-    opacity: 0;
-    transform: translateY(8px);
-  }
-  to {
-    opacity: 1;
-    transform: translateY(0);
-  }
-}
-
-@keyframes cart-bump {
-  0% {
-    transform: scale(1);
-  }
-  40% {
-    transform: scale(1.45);
-  }
-  70% {
-    transform: scale(0.9);
-  }
-  100% {
-    transform: scale(1);
-  }
-}
-
+// Reduced motion: movement becomes a short fade; loops (marquees, spinning coins) stop.
+// Individual components may also opt out, but this is the safety net.
 @media (prefers-reduced-motion: reduce) {
-  * {
-    animation-duration: 0.01ms !important;
+  *,
+  *::before,
+  *::after {
+    animation-duration: 150ms !important;
     animation-iteration-count: 1 !important;
+    animation-delay: 0ms !important;
+    transition-duration: 150ms !important;
+    scroll-behavior: auto !important;
   }
 }
