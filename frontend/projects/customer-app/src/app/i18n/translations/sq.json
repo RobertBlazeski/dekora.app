@@ -836,7 +836,11 @@
       "seoTitle": "Dizajnoni dekorimin me balona",
       "seoDesc": "Krijo një dekorim me balona për festën tënde: panel me hark, rreth ose tabelë mirëseardhjeje, në ngjyrat e tua dhe me tekstin tënd. Dërgoja Dekora-s dhe ne të konfirmojmë datën dhe çmimin.",
       "ctaSuggest": "Sugjerime për mua",
-      "ctaOwn": "ose krijoje vetë nga fillimi"
+      "ctaOwn": "ose krijoje vetë nga fillimi",
+      "suggestSub": "3 pyetje · 3 dizajne të gata",
+      "ownTitle": "Do ta bëj vetë",
+      "ownSub": "Zgjidh gjithçka hap pas hapi",
+      "or": "ose"
     },
     "dg": {
       "menu": "Dekorimet tona",
@@ -871,7 +875,9 @@
       "askIg": "Na shkruaj në Instagram",
       "ownKick": "Dëshiron diçka tënden?",
       "ownTitle": "Dizajno dekorimin tënd",
-      "ownText": "Përgjigju 3 pyetjeve dhe merr ide të gatshme me ngjyrat e tua, ose ndërtoje hap pas hapi."
+      "ownText": "Përgjigju 3 pyetjeve dhe merr ide të gatshme me ngjyrat e tua, ose ndërtoje hap pas hapi.",
+      "homeTitle": "Dekorimet tona",
+      "homeSub": "Foto të vërteta · kërko çmim"
     },
     "dd": {
       "allDecor": "Të gjitha dekorimet",

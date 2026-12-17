@@ -5,9 +5,10 @@ import { ActivatedRoute } from '@angular/router';
 import { environment } from '../../../environments/environment';
 import { SeoService } from '../../core/seo.service';
 import { TranslationService } from '../../i18n/translation.service';
+import { TranslatePipe } from '../../i18n/translate.pipe';
 
 /** Bump when designer.html changes, so browsers fetch the new version. */
-const DESIGNER_VERSION = '3';
+const DESIGNER_VERSION = '5';
 
 /**
  * "Дизајнирај декорација": the approved designer (public/designer/designer.html, built from the
@@ -15,9 +16,10 @@ const DESIGNER_VERSION = '3';
  */
 @Component({
   selector: 'app-decor-designer',
+  imports: [TranslatePipe],
   template: `
     @if (src(); as s) {
-      <iframe class="dd" [src]="s" title="Дизајнирај декорација" allow="clipboard-write; web-share"></iframe>
+      <iframe class="dd" [src]="s" [title]="'ui.decor.menu' | translate" allow="clipboard-write; web-share"></iframe>
     }
   `,
   styles: `
@@ -49,7 +51,8 @@ export class DecorDesigner {
       const v = this.query.get(k);
       if (v && /^[a-z0-9]{1,20}$/.test(v)) q.set(k, v);
     }
-    return this.sanitizer.bypassSecurityTrustResourceUrl(`/designer/designer.html?${q}`);
+    const file = { en: 'designer.en.html', sq: 'designer.sq.html' }[this.translation.currentLocale() as string] ?? 'designer.html';
+    return this.sanitizer.bypassSecurityTrustResourceUrl(`/designer/${file}?${q}`);
   });
 
   constructor() {

@@ -836,7 +836,11 @@
       "seoTitle": "Design your balloon decoration",
       "seoDesc": "Design a balloon decoration for your event: an arch panel, a hoop or a welcome sign, in your colours and with your text. Send it to Dekora and we'll confirm the date and price.",
       "ctaSuggest": "Suggestions for me",
-      "ctaOwn": "or design it yourself from scratch"
+      "ctaOwn": "or design it yourself from scratch",
+      "suggestSub": "3 questions · 3 ready designs",
+      "ownTitle": "I'll make my own",
+      "ownSub": "Choose everything step by step",
+      "or": "or"
     },
     "dg": {
       "menu": "Our decorations",
@@ -871,7 +875,9 @@
       "askIg": "Message us on Instagram",
       "ownKick": "Want something of your own?",
       "ownTitle": "Design your own decoration",
-      "ownText": "Answer 3 questions and get ready-made ideas in your colours, or build it step by step."
+      "ownText": "Answer 3 questions and get ready-made ideas in your colours, or build it step by step.",
+      "homeTitle": "Our decorations",
+      "homeSub": "Real photos · ask for a price"
     },
     "dd": {
       "allDecor": "All decorations",

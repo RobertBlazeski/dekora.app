@@ -126,3 +126,25 @@ h1 { margin: 0; font-family: var(--font-display); font-weight: 400; font-size: c
 .z-p { right: auto; left: 14px; }
 .sk-ph { aspect-ratio: 4 / 5; border-radius: 24px; background: var(--color-sand-2); }
 .sk-tx i { display: block; height: 18px; border-radius: 9px; background: var(--color-sand-2); margin: 14px 0; width: 70%; &:first-child { height: 36px; width: 90%; } }
+
+// ---------- motion: the photo settles, the text rises in, a sent request draws its tick ----------
+@keyframes ddSettle { from { opacity: 0; transform: scale(.97); } to { opacity: 1; transform: none; } }
+@keyframes ddRise { from { opacity: 0; translate: 0 12px; } to { opacity: 1; translate: 0 0; } }
+@keyframes ddPop { from { opacity: 0; transform: scale(.3); } to { opacity: 1; transform: none; } }
+@keyframes ddDraw { from { stroke-dashoffset: 24; } to { stroke-dashoffset: 0; } }
+@keyframes ddRing { from { opacity: .9; transform: scale(.8); } to { opacity: 0; transform: scale(1.6); } }
+.lay .gal { animation: ddSettle .7s cubic-bezier(.2, .8, .2, 1) both; }
+.lay .info > * { animation: ddRise .55s cubic-bezier(.2, .8, .2, 1) both; }
+@for $i from 1 through 7 {
+  .lay .info > :nth-child(#{$i}) { animation-delay: #{.08 + $i * .05}s; }
+}
+.thumbs .th.on img { opacity: 1; }
+.sent .tick {
+  position: relative;
+  animation: ddPop .55s cubic-bezier(.34, 1.56, .64, 1) .1s both;
+  &::after { content: ''; position: absolute; inset: -6px; border-radius: 50%; border: 2px solid var(--color-blush-2, #f3e3de); opacity: 0; animation: ddRing 1s ease-out .45s; }
+  path { stroke-dasharray: 24; animation: ddDraw .45s ease-out .45s both; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .lay .gal, .lay .info > *, .sent .tick, .sent .tick::after, .sent .tick path { animation: none !important; }
+}
