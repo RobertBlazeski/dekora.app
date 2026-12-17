@@ -31,10 +31,21 @@ public class DekoraDbContext(DbContextOptions<DekoraDbContext> options)
     public DbSet<LegalPage> LegalPages => Set<LegalPage>();
     public DbSet<CoinAdjustment> CoinAdjustments => Set<CoinAdjustment>();
     public DbSet<StoredImage> StoredImages => Set<StoredImage>();
+    public DbSet<DecorRequest> DecorRequests => Set<DecorRequest>();
+    public DbSet<DecorSettings> DecorSettings => Set<DecorSettings>();
 
     protected override void OnModelCreating(ModelBuilder builder)
     {
         base.OnModelCreating(builder);
+
+        builder.Entity<DecorRequest>(e =>
+        {
+            e.HasIndex(r => r.Reference).IsUnique();
+            e.HasIndex(r => r.EventDate);
+            e.Property(r => r.Reference).HasMaxLength(20);
+            e.Property(r => r.Status).HasMaxLength(20);
+            e.Property(r => r.QuotedPrice).HasPrecision(10, 2);
+        });
 
         builder.Entity<ApplicationUser>(e =>
         {

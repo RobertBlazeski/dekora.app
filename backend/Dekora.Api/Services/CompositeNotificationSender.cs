@@ -75,6 +75,29 @@ public class CompositeNotificationSender(
     // such context, so these need to be turned into full URLs too, reusing the same public
     // customer-facing domain the review-nudge email's links already use (Caddy proxies
     // /uploads/* under it too, see Caddyfile).
+    // A decoration request: the brief as text, then the picture of the design.
+    public async Task NotifyDecorRequestAsync(DecorRequest r, CancellationToken cancellationToken = default)
+    {
+        var settings = await db.NotificationSettings.FirstOrDefaultAsync(cancellationToken);
+        if (settings is null) return;
+        var adminUrl = $"{frontendOptions.Value.AdminBaseUrl.TrimEnd('/')}/decorations";
+        var text = $"Ново барање за декорација {r.Reference}\n{r.EventDate:dd.MM.yyyy} ({r.EventDate.DayOfWeek}){(r.EventTime is null ? "" : " " + r.EventTime)} · {r.City}\n{r.CustomerName} · {r.Phone}\n\n{r.Summary}\n\n{adminUrl}";
+
+        if (settings.EmailEnabled && !string.IsNullOrWhiteSpace(settings.EmailAddress))
+        {
+            var img = r.PreviewUrl is null ? "" : $"<p><img src=\"{r.PreviewUrl}\" alt=\"\" width=\"360\" style=\"border-radius:12px\"></p>";
+            var body = $"<h2>Барање за декорација {System.Net.WebUtility.HtmlEncode(r.Reference)}</h2>{img}<pre style=\"font-family:inherit;white-space:pre-wrap\">{System.Net.WebUtility.HtmlEncode(text)}</pre>";
+            await emailSender.SendAsync(settings.EmailAddress, $"Барање за декорација {r.Reference} · {r.EventDate:dd.MM.yyyy}", body, cancellationToken);
+        }
+
+        if (settings.TelegramEnabled && !string.IsNullOrWhiteSpace(settings.TelegramHandle))
+        {
+            await telegramSender.SendAsync(settings.TelegramHandle, text, cancellationToken);
+            if (r.PreviewUrl is not null)
+                await telegramSender.SendPhotosAsync(settings.TelegramHandle, [r.PreviewUrl], cancellationToken);
+        }
+    }
+
     private async Task<IReadOnlyDictionary<Guid, string?>> BuildImageUrlLookupAsync(
         IEnumerable<OrderItem> items, CancellationToken cancellationToken)
     {

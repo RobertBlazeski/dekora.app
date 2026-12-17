@@ -1,0 +1,62 @@
+import { Component, DOCUMENT, DestroyRef, PLATFORM_ID, computed, inject } from '@angular/core';
+import { isPlatformBrowser } from '@angular/common';
+import { DomSanitizer } from '@angular/platform-browser';
+import { environment } from '../../../environments/environment';
+import { SeoService } from '../../core/seo.service';
+import { TranslationService } from '../../i18n/translation.service';
+
+/** Bump when designer.html changes, so browsers fetch the new version. */
+const DESIGNER_VERSION = '1';
+
+/**
+ * "Дизајнирај декорација": the approved designer (public/designer/designer.html, built from the
+ * handoff prototype by scripts/build-designer.py) shown full screen over the site.
+ */
+@Component({
+  selector: 'app-decor-designer',
+  template: `
+    @if (src(); as s) {
+      <iframe class="dd" [src]="s" title="Дизајнирај декорација" allow="clipboard-write; web-share"></iframe>
+    }
+  `,
+  styles: `
+    :host {
+      position: fixed;
+      inset: 0;
+      z-index: 200;
+      background: #f7f1ea;
+    }
+    .dd {
+      display: block;
+      width: 100%;
+      height: 100%;
+      border: 0;
+    }
+  `,
+})
+export class DecorDesigner {
+  private readonly translation = inject(TranslationService);
+  private readonly sanitizer = inject(DomSanitizer);
+  private readonly browser = isPlatformBrowser(inject(PLATFORM_ID));
+
+  protected readonly src = computed(() => {
+    if (!this.browser) return null;
+    const q = new URLSearchParams({ lang: this.translation.currentLocale(), api: environment.apiUrl, v: DESIGNER_VERSION });
+    return this.sanitizer.bypassSecurityTrustResourceUrl(`/designer/designer.html?${q}`);
+  });
+
+  constructor() {
+    inject(SeoService).set({
+      title: this.translation.translate('ui.decor.seoTitle'),
+      description: this.translation.translate('ui.decor.seoDesc'),
+      path: 'decor-designer',
+      image: '/brand/decor/decor-ena.jpg',
+    });
+    // The page underneath must not scroll behind the designer.
+    if (this.browser) {
+      const doc = inject(DOCUMENT);
+      doc.documentElement.style.overflow = 'hidden';
+      inject(DestroyRef).onDestroy(() => (doc.documentElement.style.overflow = ''));
+    }
+  }
+}

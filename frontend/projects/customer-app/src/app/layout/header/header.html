@@ -113,6 +113,12 @@
       </a>
     }
 
+    <a class="dz-link hm-mi" [style.animation-delay]="menuDelay(1)" [routerLink]="link('decor-designer')">
+      <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20l4-1 11-11-3-3L5 16l-1 4zM14 6l3 3" /></svg>
+      <span class="dz-t"><b>{{ 'ui.decor.menu' | translate }}</b><small>{{ 'ui.decor.menuSub' | translate }}</small></span>
+      <span class="dz-new">{{ 'ui.decor.new' | translate }}</span>
+    </a>
+
     <div class="grp-row">
       <p class="group">{{ 'ui.header.byType' | translate }}</p>
       <a class="grp-all" [routerLink]="link('shop')">{{ 'ui.menu.allGifts' | translate }} →</a>

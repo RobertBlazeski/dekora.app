@@ -32,6 +32,7 @@
         @for (c of types(); track c.id) {
           <a [routerLink]="link('shop')" [queryParams]="{ category: c.name }">{{ catName(c) }}</a>
         }
+        <a [routerLink]="link('decor-designer')">{{ 'ui.decor.menu' | translate }}</a>
       </nav>
       <nav class="col" [attr.aria-label]="'ui.footer.helpHead' | translate">
         <p class="head">{{ 'ui.footer.helpHead' | translate }}</p>

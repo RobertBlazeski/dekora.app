@@ -8,4 +8,5 @@ namespace Dekora.Api.Services;
 public interface INotificationSender
 {
     Task NotifyNewOrderAsync(Order order, CancellationToken cancellationToken = default);
+    Task NotifyDecorRequestAsync(DecorRequest request, CancellationToken cancellationToken = default);
 }

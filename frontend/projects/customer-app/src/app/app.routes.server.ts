@@ -27,6 +27,7 @@ export const serverRoutes: ServerRoute[] = [
   { path: ':lang/profile', renderMode: RenderMode.Client },
   { path: ':lang/wishlist', renderMode: RenderMode.Client },
   { path: ':lang/order-confirmed', renderMode: RenderMode.Client },
+  { path: ':lang/decor-designer', renderMode: RenderMode.Client },
 
   { path: '**', renderMode: RenderMode.Server },
 ];

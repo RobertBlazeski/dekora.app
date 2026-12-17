@@ -613,7 +613,13 @@
       "promoApply": "Apliko",
       "promoChecking": "Po kontrollojmë…",
       "promoBad": "Ky kod nuk vlen. Kontrolloni drejtshkrimin dhe provoni sërish.",
-      "promoRemove": "Hiqe kodin"
+      "promoRemove": "Hiqe kodin",
+      "yourOrder": "Porosia juaj",
+      "itemsOne": "1 produkt",
+      "itemsMany": "{{n}} produkte",
+      "editBag": "Ndrysho shportën",
+      "trustCash": "Paguani me para në dorë kur ta merrni",
+      "trustHand": "Punuar dhe paketuar me dorë"
     },
     "ok": {
       "order": "Porosia {{n}}",
@@ -814,6 +820,21 @@
       "celCoinsS": "Pas dorëzimit do të keni {{n}} monedha, që janë {{d}} ден zbritje për dhuratën e radhës.",
       "celDeliveryT": "Dërgesë falas!",
       "celDeliveryS": "Porosia është mbi {{n}} ден, dërgesa është nga ne."
+    },
+    "decor": {
+      "new": "E re",
+      "eyebrow": "Dekorime me balona",
+      "title": "Dizajnoni *dekorimin* tuaj",
+      "copy": "Një hark, një rreth ose një tabelë mirëseardhjeje. Zgjidhni girlandën, ngjyrat, mbishkrimin dhe detajet, dhe shikojeni si merr jetë ndërsa dizajnoni.",
+      "s1": "Zgjidhni bazën dhe girlandën",
+      "s2": "Shtoni ngjyra, tekst dhe detaje",
+      "s3": "Na e dërgoni me foto",
+      "cta": "Filloni dizajnin",
+      "fine": "Falas dhe pa detyrim. Datën dhe çmimin i konfirmojmë brenda 24 orëve.",
+      "menu": "Dizajnoni një dekorim",
+      "menuSub": "Harqe, rrathë dhe tabela me balona",
+      "seoTitle": "Dizajnoni dekorimin me balona",
+      "seoDesc": "Dizajnoni një dekorim me balona për eventin tuaj: hark, rreth ose tabelë mirëseardhjeje, me ngjyrat dhe tekstin tuaj. Dërgojeni te Dekora në Tetovë dhe ne konfirmojmë datën dhe çmimin."
     }
   }
 }

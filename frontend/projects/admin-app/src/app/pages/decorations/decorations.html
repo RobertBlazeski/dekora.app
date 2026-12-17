@@ -1,0 +1,159 @@
+<div class="ad-page dc">
+  <header class="dc-head">
+    <div>
+      <h1 class="ad-h1">Decor<i>ations</i></h1>
+      <p class="ad-muted">Requests from the decoration designer in the shop. A request isn't a booking: call or message the customer to confirm the date and price.</p>
+    </div>
+    <div class="dc-acts">
+      <a class="ad-b" [href]="shopUrl" target="_blank" rel="noopener">Open the designer ↗</a>
+      <button type="button" class="ad-b" [class.ad-b--primary]="settingsOpen()" (click)="settingsOpen.set(!settingsOpen())">Designer settings</button>
+    </div>
+  </header>
+
+  @if (settingsOpen() && settings(); as s) {
+    <section class="ad-card set cu-a" aria-label="Designer settings">
+      <div class="set-row">
+        <div class="set-t"><b>Take requests</b><small>{{ s.enabled ? 'Customers can send designs' : 'The form asks them to message you instead' }}</small></div>
+        <button type="button" class="ad-switch" [class.on]="s.enabled" role="switch" [attr.aria-checked]="s.enabled" aria-label="Take requests" (click)="patchSettings({ enabled: !s.enabled })"></button>
+      </div>
+      <div class="set-row">
+        <div class="set-t"><b>Notice</b><small>The earliest event date is {{ s.minNoticeDays }} day{{ s.minNoticeDays === 1 ? '' : 's' }} from today</small></div>
+        <div class="stepper">
+          <button type="button" aria-label="Fewer days" (click)="patchSettings({ minNoticeDays: s.minNoticeDays > 0 ? s.minNoticeDays - 1 : 0 })">−</button>
+          <b>{{ s.minNoticeDays }}</b>
+          <button type="button" aria-label="More days" (click)="patchSettings({ minNoticeDays: s.minNoticeDays + 1 })">+</button>
+        </div>
+      </div>
+      <div class="set-row">
+        <div class="set-t"><b>Sundays</b><small>{{ s.allowSundays ? 'Customers can pick a Sunday' : 'No Sunday set-ups' }}</small></div>
+        <button type="button" class="ad-switch" [class.on]="s.allowSundays" role="switch" [attr.aria-checked]="s.allowSundays" aria-label="Allow Sundays" (click)="patchSettings({ allowSundays: !s.allowSundays })"></button>
+      </div>
+
+      <span class="ad-lab">Cities you go to <small>customers can also pick “another city” by agreement</small></span>
+      <div class="ad-chips">
+        @for (c of s.cities; track c) {
+          <span class="ad-chip ad-chip--on chip-x">{{ c }} <button type="button" [attr.aria-label]="'Remove ' + c" (click)="removeCity(c)">×</button></span>
+        }
+      </div>
+      <div class="add-row">
+        <input class="ad-in" placeholder="Add a city" [ngModel]="newCity()" (ngModelChange)="newCity.set($event)" (keydown.enter)="addCity()" />
+        <button type="button" class="ad-b" (click)="addCity()">Add</button>
+      </div>
+
+      <span class="ad-lab">Busy days <small>customers can't pick these; confirmed requests block their day too</small></span>
+      <div class="ad-chips">
+        @for (d of s.blockedDates; track d) {
+          <span class="ad-chip chip-x">{{ date(d) | date: 'EEE d MMM' }} <button type="button" [attr.aria-label]="'Free ' + d" (click)="removeBlocked(d)">×</button></span>
+        } @empty {
+          <span class="ad-muted">None</span>
+        }
+      </div>
+      <div class="add-row">
+        <input class="ad-in" type="date" [ngModel]="newBlocked()" (ngModelChange)="newBlocked.set($event)" />
+        <button type="button" class="ad-b" (click)="addBlocked()">Mark busy</button>
+      </div>
+
+      <div class="set-save">
+        <button type="button" class="ad-b ad-b--primary" [disabled]="!settingsDirty()" (click)="saveSettings()">Save settings</button>
+      </div>
+    </section>
+  }
+
+  @if (error(); as e) {
+    <p class="ad-card">{{ e }}</p>
+  }
+
+  <nav class="views" aria-label="Show requests">
+    @for (s of statuses; track s.key) {
+      <button type="button" class="ad-tab" [class.ad-tab--on]="activeView() === s.key" (click)="view.set(s.key)">
+        {{ s.label }} @if (counts()[s.key]) {<span class="vbadge" [class.vbadge--new]="s.key === 'New'">{{ counts()[s.key] }}</span>}
+      </button>
+    }
+    <button type="button" class="ad-tab" [class.ad-tab--on]="activeView() === 'all'" (click)="view.set('all')">All · {{ counts()['all'] }}</button>
+  </nav>
+
+  <div class="list">
+    @for (r of shown(); track r.id; let i = $index) {
+      <article class="ad-card rq ad-in-anim" [class.rq--new]="r.status === 'New'" [style.animation-delay]="(i % 10) * 40 + 'ms'">
+        <button type="button" class="rq-ph" (click)="bigPhoto.set(r.previewUrl)" [disabled]="!r.previewUrl" [attr.aria-label]="'See the design for ' + r.reference">
+          @if (r.previewUrl) {
+            <img [src]="r.previewUrl" alt="" loading="lazy" />
+          } @else {
+            <span>No picture</span>
+          }
+        </button>
+        <div class="rq-main">
+          <div class="rq-top">
+            <span class="ref">{{ r.reference }}</span>
+            <span class="st st--{{ r.status }}">{{ r.status }}</span>
+            <small class="ad-muted">{{ r.createdAt | date: 'd MMM, HH:mm' }}</small>
+          </div>
+          <p class="when">
+            <b>{{ date(r.eventDate) | date: 'EEEE d MMMM' }}</b>{{ r.eventTime ? ' · ' + r.eventTime : '' }}
+            @if (isSunday(r.eventDate)) {<span class="warn">Sunday</span>}
+            @if (daysTo(r.eventDate) >= 0) {<small class="ad-muted">in {{ daysTo(r.eventDate) }} day{{ daysTo(r.eventDate) === 1 ? '' : 's' }}</small>} @else {<small class="ad-muted">past</small>}
+          </p>
+          <p class="where">{{ r.eventType }} · {{ r.city }}{{ r.venue ? ', ' + r.venue : '' }} · {{ r.indoor ? 'indoors' : 'outdoors' }}</p>
+          <p class="what"><b>{{ baseLabel(r.base) }}</b> · ~{{ r.balloonCount }} balloons @if (sizes(r)) {<span class="ad-muted">({{ sizes(r) }})</span>}</p>
+          <div class="who">
+            <b>{{ r.customerName }}</b>
+            <a class="ad-b ad-b--sm" [href]="tel(r.phone)">Call {{ r.phone }}</a>
+            <a class="ad-b ad-b--sm" [href]="wa(r.phone)" target="_blank" rel="noopener">WhatsApp</a>
+          </div>
+          @if (r.note) {
+            <p class="note">“{{ r.note }}”</p>
+          }
+
+          <details class="brief" [open]="open() === r.id" (toggle)="open.set($any($event.target).open ? r.id : open() === r.id ? null : open())">
+            <summary>Full brief</summary>
+            <pre>{{ r.summary }}</pre>
+            <button type="button" class="ad-b ad-b--sm" (click)="copyBrief(r)">Copy brief</button>
+          </details>
+
+          <div class="ad-chips sts">
+            @for (s of statuses; track s.key) {
+              <button type="button" class="ad-chip" [class.ad-chip--on]="r.status === s.key" (click)="setStatus(r, s.key)">{{ s.label }}</button>
+            }
+          </div>
+          <div class="own">
+            <label class="price">
+              <span class="ad-lab">Price</span>
+              <span class="unit-in"><input class="ad-in" type="number" min="0" step="100" [value]="r.quotedPrice ?? ''" (change)="saveQuote(r, $any($event.target).value)" /><span>ден</span></span>
+            </label>
+            <label class="onote">
+              <span class="ad-lab">Your note <small>only you see it</small></span>
+              <input class="ad-in" [value]="r.ownerNote ?? ''" placeholder="e.g. deposit paid, bring 2 pillars" (change)="saveNote(r, $any($event.target).value)" />
+            </label>
+          </div>
+          <div class="del">
+            @if (confirmDelete() === r.id) {
+              <span class="ad-muted">Delete {{ r.reference }}?</span>
+              <button type="button" class="ad-b ad-b--sm danger" (click)="remove(r)">Yes, delete</button>
+              <button type="button" class="ad-b ad-b--sm" (click)="confirmDelete.set(null)">Keep</button>
+            } @else {
+              <button type="button" class="linkish" (click)="confirmDelete.set(r.id)">Delete</button>
+            }
+          </div>
+        </div>
+      </article>
+    } @empty {
+      @if (loaded()) {
+        <div class="ad-card empty">
+          <p><b>No requests here yet.</b></p>
+          <p class="ad-muted">When a customer sends a design from the designer, it appears here with its picture, and you get it on Telegram too.</p>
+        </div>
+      }
+    }
+  </div>
+
+  @if (bigPhoto(); as u) {
+    <div class="ad-scrim big" (click)="bigPhoto.set(null)" role="dialog" aria-label="Design picture">
+      <img [src]="u" alt="Customer design" />
+      <button type="button" class="big-x" aria-label="Close">×</button>
+    </div>
+  }
+
+  @if (toast(); as t) {
+    <div class="dc-toast cu-a" role="status">{{ t }}</div>
+  }
+</div>

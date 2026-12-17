@@ -14,6 +14,7 @@ export const routes: Routes = [
       { path: 'overview', loadComponent: () => import('./pages/overview/overview').then((m) => m.Overview) },
       { path: 'analytics', canActivate: [accessGuard('everything')], loadComponent: () => import('./pages/analytics/analytics').then((m) => m.Analytics) },
       { path: 'orders', loadComponent: () => import('./pages/orders/orders').then((m) => m.Orders) },
+      { path: 'decorations', loadComponent: () => import('./pages/decorations/decorations').then((m) => m.Decorations) },
       { path: 'products', canActivate: [accessGuard('products')], loadComponent: () => import('./pages/products/products').then((m) => m.Products) },
       { path: 'products/new', canActivate: [accessGuard('products')], loadComponent: () => import('./pages/product-editor/product-editor').then((m) => m.ProductEditor) },
       { path: 'products/:id', canActivate: [accessGuard('products')], loadComponent: () => import('./pages/product-editor/product-editor').then((m) => m.ProductEditor) },

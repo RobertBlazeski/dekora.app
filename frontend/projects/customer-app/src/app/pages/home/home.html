@@ -273,6 +273,32 @@
     </section>
   }
 
+  <!-- 10b · Decoration designer: design a balloon decoration and send it as a request -->
+  <section class="sec dz" appRevealOnScroll>
+    <div class="dz-card">
+      <div class="dz-art" aria-hidden="true">
+        <img class="dz-img dz-img--l" src="brand/decor/decor-sign.jpg" alt="" width="800" height="960" loading="lazy" />
+        <img class="dz-img dz-img--r" src="brand/decor/decor-melanija.jpg" alt="" width="800" height="960" loading="lazy" />
+        <img class="dz-img dz-img--c" src="brand/decor/decor-ena.jpg" alt="" width="800" height="960" loading="lazy" />
+        <span class="dz-pen">
+          <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20l4-1 11-11-3-3L5 16l-1 4zM14 6l3 3" /></svg>
+        </span>
+      </div>
+      <div class="dz-body">
+        <p class="dz-eyebrow"><span class="dz-new">{{ 'ui.decor.new' | translate }}</span> {{ 'ui.decor.eyebrow' | translate }}</p>
+        <h2 class="dz-title"><dk-em [text]="'ui.decor.title' | translate" /></h2>
+        <p class="dz-copy">{{ 'ui.decor.copy' | translate }}</p>
+        <ul class="dz-steps">
+          <li><b>1</b>{{ 'ui.decor.s1' | translate }}</li>
+          <li><b>2</b>{{ 'ui.decor.s2' | translate }}</li>
+          <li><b>3</b>{{ 'ui.decor.s3' | translate }}</li>
+        </ul>
+        <a class="dk-btn dk-btn--split dz-cta" [routerLink]="link('decor-designer')">{{ 'ui.decor.cta' | translate }} <span aria-hidden="true">→</span></a>
+        <p class="dz-fine">{{ 'ui.decor.fine' | translate }}</p>
+      </div>
+    </div>
+  </section>
+
   <!-- 11 · Kind words -->
   @if (reviews().length) {
     <section class="sec kind" appRevealOnScroll>

@@ -1,7 +1,9 @@
-import { DOCUMENT, isPlatformBrowser } from '@angular/common';
+import { DOCUMENT, NgTemplateOutlet, isPlatformBrowser } from '@angular/common';
 import { Component, PLATFORM_ID, computed, inject, signal } from '@angular/core';
 import { Router, RouterLink } from '@angular/router';
-import { CreateOrderItemRequest, DeliveryCity, DeliveryMethod } from '@dekora/shared';
+import { CreateOrderItemRequest, DeliveryCity, DeliveryMethod, resolveAssetUrl } from '@dekora/shared';
+import { environment } from '../../../environments/environment';
+import { CartItem } from '../../core/cart/cart.model';
 import { Coin, EmText, FreeDelivery } from '@dekora/ui';
 import { BusinessRulesApi } from '../../core/api/business-rules.api';
 import { DeliveryCitiesApi } from '../../core/api/delivery-cities.api';
@@ -40,7 +42,7 @@ type Field = 'name' | 'phone' | 'email' | 'city' | 'address' | 'date';
 /** Checkout (prototype Checkout.dc.html). Cash only; Tetovo = pickup by phone; ELS elsewhere. */
 @Component({
   selector: 'app-checkout',
-  imports: [TranslatePipe, RouterLink, Coin, EmText, FreeDelivery],
+  imports: [TranslatePipe, RouterLink, NgTemplateOutlet, Coin, EmText, FreeDelivery],
   templateUrl: './checkout.html',
   styleUrl: './checkout.scss',
 })
@@ -173,6 +175,22 @@ export class Checkout {
   });
   protected readonly whereMissing = computed(() => this.tetovo() === null);
 
+  // ---------- order summary ----------
+  protected readonly peekOpen = signal(false);
+  protected readonly peekThumbs = computed(() => this.cart.cartItems().slice(0, 3));
+  protected readonly extraCount = computed(() => Math.max(0, this.cart.cartItems().length - 3));
+  protected readonly itemCount = computed(() => this.cart.cartItems().reduce((n, i) => n + i.quantity, 0));
+  protected readonly itemsLabel = computed(() => {
+    const n = this.itemCount();
+    return this.t(n === 1 ? 'ui.co.itemsOne' : 'ui.co.itemsMany', { n });
+  });
+  /** Step ticks: a section turns into a check once everything in it is filled in correctly. */
+  protected readonly detailsDone = computed(() => {
+    const e = this.errors();
+    return this.tetovo() !== null && !e.name && !e.phone && !e.email && !e.city && !e.address;
+  });
+  protected readonly deliveryDone = computed(() => this.tetovo() === true || (this.tetovo() === false && (this.mode() === 'asap' || !!this.chosenDay())));
+
   protected readonly stock = inject(CartStockService);
 
   constructor() {
@@ -210,6 +228,21 @@ export class Checkout {
   }
   protected den(n: number): string {
     return formatDen(n);
+  }
+  protected img(url: string | null): string | null {
+    return resolveAssetUrl(environment.apiUrl, url);
+  }
+  /** "Medium · Ribbon: Burgundy · Chocolates" — same wording as the bag. */
+  protected options(item: CartItem): string {
+    const named = new Set(item.extraCustomTexts.map((t) => t.split(':')[0].trim()));
+    return [
+      item.selectedSize,
+      ...item.selectedColors.map((c) => `${c.groupName}: ${c.colorName}`),
+      ...item.selectedExtras.filter((x) => !named.has(x)),
+      ...item.extraCustomTexts,
+    ]
+      .filter(Boolean)
+      .join(' · ');
   }
   protected link(...p: string[]): string[] {
     return ['/', this.translation.currentLocale(), ...p];

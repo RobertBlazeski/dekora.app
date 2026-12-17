@@ -613,7 +613,13 @@
       "promoApply": "Apply",
       "promoChecking": "Checking…",
       "promoBad": "That code doesn't work. Check the spelling and try again.",
-      "promoRemove": "Remove code"
+      "promoRemove": "Remove code",
+      "yourOrder": "Your order",
+      "itemsOne": "1 item",
+      "itemsMany": "{{n}} items",
+      "editBag": "Edit bag",
+      "trustCash": "Pay in cash when you receive it",
+      "trustHand": "Made and wrapped by hand"
     },
     "ok": {
       "order": "Order {{n}}",
@@ -814,6 +820,21 @@
       "celCoinsS": "After delivery you'll have {{n}} coins, that's {{d}} ден off your next gift.",
       "celDeliveryT": "Free delivery!",
       "celDeliveryS": "Your order is over {{n}} ден, so delivery is on us."
+    },
+    "decor": {
+      "new": "New",
+      "eyebrow": "Balloon decorations",
+      "title": "Design your own *decoration*",
+      "copy": "An arch, a ring or a welcome sign. Pick the garland, the colours, the lettering and the details, and see it come to life as you go.",
+      "s1": "Choose a base and a garland",
+      "s2": "Add colours, text and details",
+      "s3": "Send it to us with the picture",
+      "cta": "Start designing",
+      "fine": "Free, no obligation. We confirm the date and price within 24 hours.",
+      "menu": "Design a decoration",
+      "menuSub": "Balloon arches, rings and signs",
+      "seoTitle": "Design your balloon decoration",
+      "seoDesc": "Design a balloon decoration for your event: an arch, a ring or a welcome sign, in your colours and with your text. Send it to Dekora in Tetovo and we'll confirm the date and price."
     }
   }
 }
