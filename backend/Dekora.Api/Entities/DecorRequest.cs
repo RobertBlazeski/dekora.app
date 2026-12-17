@@ -24,6 +24,9 @@ public class DecorRequest
     public string? Note { get; set; }
     public string Locale { get; set; } = "mk";
     public string? PreviewUrl { get; set; }
+    // The customer's own pictures used in the design (prints, sign background, standing figures):
+    // [{"kind":"figure","url":"https://…/uploads/decor-….png"}]
+    public string AttachmentsJson { get; set; } = "[]";
     public decimal? QuotedPrice { get; set; }
     public string? OwnerNote { get; set; }
     public DateTimeOffset CreatedAt { get; set; } = DateTimeOffset.UtcNow;

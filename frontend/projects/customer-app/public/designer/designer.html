@@ -110,6 +110,12 @@ input.t:focus,select.t:focus,textarea.t:focus{border-color:var(--bur)}
 .cg{margin:12px 0 6px;font-size:12px;font-weight:700;color:var(--mut);letter-spacing:.02em}
 details.more{margin-top:6px}details.more summary{cursor:pointer;font-weight:600;font-size:14px;color:var(--bur);min-height:40px;display:flex;align-items:center}
 .mixes button[aria-pressed="true"]{border-color:var(--bur);box-shadow:0 0 0 3px rgba(142,19,48,.12)}
+.prop{display:flex;gap:10px;align-items:flex-start;border:1.5px solid var(--line);background:var(--card);border-radius:14px;padding:8px;margin:8px 0}.prop.on{border-color:var(--bur);box-shadow:0 0 0 3px rgba(142,19,48,.12)}.prop img{width:64px;height:84px;object-fit:contain;background:repeating-conic-gradient(#EEE6DD 0 25%,#FFF 0 50%) 50%/12px 12px;border-radius:10px;flex:none}.prop .pb{flex:1;min-width:0}.prop .row .btn{min-width:44px}.prop input[type=range]{width:100%;accent-color:var(--bur)}
+.acc{border:1.5px solid var(--line);background:var(--card);border-radius:16px;margin:10px 0;overflow:hidden}.acc.open{border-color:var(--bur)}
+.acch{display:flex;align-items:center;gap:10px;width:100%;padding:14px 14px;background:none;border:0;font:inherit;text-align:left;cursor:pointer;color:inherit}.acch b{flex:1;font-size:15px}.acch .st{font-size:12.5px;color:#8a7d76;background:var(--bg);border-radius:99px;padding:4px 10px;max-width:46%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.acch .st.on{color:#fff;background:var(--bur)}.acch i{font-style:normal;font-size:20px;color:#8a7d76;transition:transform .2s}.acc.open .acch i{transform:rotate(90deg)}
+.accb{padding:0 14px 14px}.accb>h3:first-child{margin-top:0}
+.quick{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin:0 0 12px;font-size:12.5px;color:#8a7d76}.quick span{margin-right:2px}.quick button{border:1px solid var(--line);background:var(--card);border-radius:99px;padding:6px 10px;font:inherit;color:var(--ink,#2b2326);cursor:pointer}
+.coach{position:fixed;left:12px;right:12px;z-index:60;background:#2b2326;color:#fff;border-radius:16px;padding:14px 14px 12px;box-shadow:0 10px 30px rgba(0,0,0,.25);font-size:14px;line-height:1.45}.coach:before{content:"";position:absolute;top:-7px;left:var(--ax,40px);width:14px;height:14px;background:#2b2326;transform:rotate(45deg)}.coach .row{display:flex;justify-content:flex-end;margin-top:8px}.coach button{background:#fff;color:#2b2326;border:0;border-radius:99px;padding:8px 14px;font:inherit;font-weight:700;cursor:pointer}
 .facts{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:12px;margin:6px 0 10px}.facts .lang{margin-bottom:6px}.fgrid{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:10px}.fgrid>div:only-child{grid-column:1/3}.fgrid #tnum{width:92px}
 .ideas{display:grid;grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:8px;margin:4px 0 8px}.idea{border:1.5px solid var(--line);background:var(--card);border-radius:14px;padding:6px;display:flex;flex-direction:column;gap:4px;font-size:12.5px;font-weight:600;color:var(--mut);text-align:center}.idea svg{width:100%;display:block;border-radius:10px}.idea[aria-pressed="true"]{border-color:var(--bur);color:var(--bur);box-shadow:0 0 0 3px rgba(142,19,48,.12)}
 details.adv{margin-top:6px;border-top:1px solid var(--line);padding-top:8px}details.adv summary{cursor:pointer;font-weight:600;font-size:14px;color:var(--bur);min-height:40px;display:flex;align-items:center}
@@ -197,7 +203,7 @@ html.drawing .penx{display:block}
   </div>
 </div>
 <div class="toast" id="toast" role="status"></div>
-<input type="file" id="file" accept="image/*" hidden>
+<input type="file" id="file" accept="image/*" hidden><input type="file" id="pfile" accept="image/png,image/webp,image/*" hidden>
 <script>
 /* =========================================================
    Dekora decoration designer — preview build v3
@@ -290,46 +296,59 @@ function textIdeas(surf,f=S.txt){const L=f.lang,ph={mk:'Михаела',en:'Miha
   else{const W={christ:'pagëzimin e',wed:'dasmën e',eng:'fejesën e',baby:'baby shower për',grad:'maturën e',other:'festën e'}[ev];
    add('Klasike',big?[T('italic',cap(W.replace(/ (e|për)$/,''))),T('name',nm),...D]:[T('small','Mirë se vini në'),T('italic',W),T('name',nm),...D]);add('Emri',[T('name',nm),...D])}}
  return o}
-const SURF=k=>k==='sign'?S.sign:k==='mirror'?S.mirror:S.vin;
+const SURF=k=>k==='sign'?S.sign:k==='mirror'?S.mirror:k==='vin2'?S.vin2:S.vin;
+const VK=()=>S.base==='arch2'&&S.tgt==='small'?'vin2':'vin',VS=()=>SURF(VK());
 // re-apply the chosen idea when the facts change, unless the customer edited lines by hand
-function refreshAuto(){for(const k of['sign','vin','mirror']){const o=SURF(k);if(o.auto>=0){const I=textIdeas(k);if(!I[o.auto])o.auto=0;if(I[o.auto])o.lines=I[o.auto].lines.map(l=>({...l}))}}}
+function refreshAuto(){for(const k of['sign','vin','vin2','mirror']){const o=SURF(k);if(o.auto>=0){const I=textIdeas(k);if(!I[o.auto])o.auto=0;if(I[o.auto])o.lines=I[o.auto].lines.map(l=>({...l}))}}}
 const hasLines=o=>o.lines.some(l=>l.t&&l.t.trim());
+const PRINTFILLS=[['Жалфија пастел','#DCE3D2'],['Пудра пастел','#F1DCDC'],['Бебе сина пастел','#DCE6F0'],['Крем','#EFE3CF'],['Бела','#F7F2EC'],['Нуд','#E3C9B0'],['Морнарска','#1F2E55'],['Бордо','#8E1330'],['Црна','#262224']];
+const DRAPECOLS=[['Бела','#F7F2EC'],['Ивори','#EFE3CF'],['Розова','#EBC2C5'],['Црвена','#B3202E'],['Сина','#B9D0E8']];
+const FLOPAL={match:['Во боите на балоните',null],pink:['Розови лалиња',['#E9809C','#F3A9BC','#E27393','#F6E7C0']],white:['Бели',['#FFFDF8','#F3ECDF','#E9E1D0']],red:['Црвени',['#B3202E','#D63B4A','#8E1330']],peach:['Праска',['#F2B39A','#F7D1B8','#E8967A']],lilac:['Лила',['#B79CCB','#D7C2E2','#FFFDF8']]};
+const FLOKINDS={mix:'Мешано',tulip:'Лалиња',rose:'Рози'};
+const NEONT=['Happy Birthday','Just Married'];
+const NEONC=[['Розов неон','#FFB3E1'],['Топло бело','#FFF1D6'],['Црвен','#FF5A6B'],['Син','#8FDBFF'],['Виолетов','#CDA0FF'],['Златен','#FFD27A']];
+const PILLARX=[92,308],DOOR={x0:108,x1:292,top:118};
 const PEDTOPS={mix:['Торта и цвеќе'],flowers:['Само цвеќе'],cake:['Само торта'],none:['Празни']};
 const PEDKINDS={gold:['Златни'],white:['Бели']};
 const FONTS={script:['Great Vibes','Скрипта','Михаела'],hand:['Marck Script','Ракопис','Михаела'],serif:['Cormorant Garamond','Елегантен','МИХАЕЛА'],modern:['Manrope','Модерен','Михаела']};
 const TEXTCOL=[['auto','Автоматски',null],['#FFFFFF','Бела','#FFFFFF'],['#C9A36A','Злато','#C9A36A'],['#8E1330','Бордо','#8E1330'],['#3A2E2A','Темна','#3A2E2A']];
 const BASES={
- arch1:['Една арка','Дрвен панел со печат'],
- arch2:['Две арки','Голем и мал дрвен панел'],
- ring:['Метален круг','Златен обрач, со или без бело платно'],
- sign:['Табла на штафелај','Табла за добредојде'],
- mirror:['Огледало','Лачно огледало со натпис']};
+ arch1:['Лачен панел','Дрвен панел со печат и балони'],
+ arch2:['Два лачни панели','Голем и мал дрвен панел'],
+ ring:['Круг (обрач)','Бел обрач: платно, драперија или печат'],
+ sign:['Табла за добредојде','На штафелај, со твој текст'],
+ mirror:['Огледало','Лачно огледало со натпис'],
+ door:['Рамка за врата','Балони околу влезот · за бизниси'],
+ pillars:['Столбови од балони','Пар столбови за влез · за бизниси']};
+const BIZ=['door','pillars'],isBiz=b=>BIZ.includes(b);
 const STYLES={
- arch1:{columns:['Колони','Висока колона лево, пониска десно'],corner:['Агол','Од долу лево преку врвот'],sides:['Две страни','Долу лево и горе десно'],base:['Основа','Кластери на двете страни долу'],full:['Цела арка','Балони по целиот раб'],free:['Нацртај сама','Нацртај линија со прст']},
+ arch1:{columns:['Колони','Висока колона лево, пониска десно'],corner:['Агол','Од долу лево преку врвот'],sides:['Две страни','Долу лево и горе десно'],base:['Основа','Кластери на двете страни долу'],full:['Цел лак','Балони по целиот раб'],free:['Нацртај сама','Нацртај линија со прст']},
  arch2:{corner:['Агол','Преку големата, база на малата'],sides:['Две страни','Лево горе и десно долу'],base:['Основа','Кластери долу'],full:['Цела','Голема цела + мала база'],free:['Нацртај сама','Нацртај линија со прст']},
  ring:{cascade:['Каскада','Од врвот по левата страна до подот'],bottom:['Долу','Долна половина'],side:['Страна','Лева страна'],crescent:['Полумесечина','Лево и долу'],full:['Цел круг','Балони наоколу'],free:['Нацртај сама','Нацртај линија со прст']},
  sign:{cascade:['Каскада','Од горниот агол, преку таблата до подот'],corners:['Два агли','Горе лево и долу десно'],pool:['Страна и под','Десна страна и база на подот'],frame:['Лак и под','Лак над таблата и база'],free:['Нацртај сама','Нацртај линија со прст']},
+ door:{spiral:['Класична спирала','Уредна спирала, бои во еднакви редови'],organic:['Органска','Мешани големини, како гирланда'],corners:['Агли и под','Кластери горе во аглите и долу']},
+ pillars:{spiral:['Спирала','Две бои во спирала'],stripes:['Ленти','Хоризонтални ленти по бои'],mixed:['Мешано','Бои мешани случајно']},
  mirror:{base:['Кластер долу','Мал кластер до огледалото'],side:['Колона','Колона од едната страна'],corner:['Агол и под','Горен агол и база'],free:['Нацртај сама','Нацртај линија со прст']}};
 const DENS={light:['Лесно',.75],full:['Полно',1],lush:['Раскошно',1.3]};
-const FLOWERS={none:['Без',null],mix:['Праска и бела',['#F3B9A0','#FFFDF8','#F6CFBE']],peach:['Праска',['#F3B9A0','#F6CFBE']],white:['Бели',['#FFFDF8','#F1E9DD']],pink:['Розови',['#F2C1CB','#E8A3B4']],burgundy:['Бордо',['#8E1330','#A8243F']]};
+const FLOWERS={none:['Без',null],match:['Во боите на балоните',[]],mix:['Праска и бела',['#F3B9A0','#FFFDF8','#F6CFBE']],peach:['Праска',['#F3B9A0','#F6CFBE']],white:['Бели',['#FFFDF8','#F1E9DD']],pink:['Розови',['#F2C1CB','#E8A3B4']],burgundy:['Бордо',['#8E1330','#A8243F']]};
 const SIGN_BG={bow:['Акварел машна'],sbow:['Сатенска машна'],white:['Бела'],greenery:['Зеленило'],gold:['Златна рамка'],img:['Твој дизајн']};
-const SCENES={hall:['Сала'],garden:['Градина'],plain:['Студио']};
+const SCENES={hall:['Сала'],garden:['Градина'],plain:['Студио'],night:['Вечер']};
 const EVENTS=['Роденден','Крштевка','Свадба','Веридба','Бебешка забава','Матура','Корпоративно','Друго'];
 const Q=new URLSearchParams(location.search);const API=(Q.get('api')||'').replace(/\/$/,'');const LANG=['mk','en','sq'].includes(Q.get('lang'))?Q.get('lang'):'mk';
 let CITIES=['Тетово','Гостивар','Скопје','Кичево','Друг град'];let MIN_NOTICE=3,ALLOW_SUN=false,DECOR_ON=true;
 let BUSY=[];
 
 /* ---------- state ---------- */
-const DEFAULT=()=>({base:'sign',style:{arch1:'columns',arch2:'corner',ring:'cascade',sign:'cascade',mirror:'base'},orient:'portrait',
+const DEFAULT=()=>({base:'sign',style:{arch1:'columns',arch2:'corner',ring:'cascade',sign:'cascade',mirror:'base',door:'spiral',pillars:'spiral'},orient:'portrait',
  cols:['#F2A5A0','#F6F2EC','#E2CDB2'],dens:'light',seed:7,
  panel:{big:{fill:'#F7F2EC',art:'plain',acol:'#8E1330',img:null,tf:{s:1,x:0,y:0}},small:{fill:'#EBC2C5',art:'plain',acol:'#F7F2EC',img:null,tf:{s:1,x:0,y:0}}},tgt:'big',
  sign:{bg:'white',img:null,tf:{s:1,x:0,y:0},lines:[],font:'script',tcol:'auto',auto:-1},
  vin:{lines:[],font:'script',col:'auto',pos:'mid',auto:-1},
- curtain:null,flowers:'none',ribbons:false,rcol:'auto',num:'',numCol:'#C9A36A',scene:'hall',
+ drape:{col:'#EBC2C5'},numBase:false,numPos:{dx:0,dy:0,s:1},ringBal:true,numKind:'foil',floPreI:-1,ringCol:'gold',fstrokes:{},flo:{pal:'match',kind:'mix'},penKind:'bal',neon:{on:false,t:'Happy Birthday',col:'#FFF1D6',sz:1},vin2:{lines:[],font:'script',col:'auto',pos:'mid',auto:-1},curtain:null,ringBack:'none',ringPrint:{fill:'#DCE3D2',img:null,tf:{s:1,x:0,y:0}},biz:{h:2,topper:true,bow:false,bowcol:'#EADBC8'},props:[],propSel:-1,propEdge:true,flowers:'none',ribbons:false,rcol:'auto',num:'',numCol:'#C9A36A',scene:'hall',
  peds:{n:0,kind:'gold',top:'mix'},
- mirror:{on:false,bal:true,lines:[],l4:'',font:'script',col:'#FFFFFF',auto:-1},pen:false,prevStyle:{},
+ mirror:{side:'auto',on:false,bal:true,lines:[],l4:'',font:'script',col:'#FFFFFF',auto:-1},pen:false,prevStyle:{},
  txt:{ev:'bday',name:'',num:'',date:'',lang:'mk',sup:'script'},
- strokes:{arch1:[],arch2:[],ring:[],sign:[],mirror:[]},step:0,
+ strokes:{arch1:[],arch2:[],ring:[],sign:[],mirror:[],door:[],pillars:[]},step:0,
  form:{ev:'Роденден',date:'',time:'',city:'Тетово',venue:'',where:'out',name:'',phone:'',note:''}});
 let S=load()||DEFAULT();
 // merge a saved design onto the defaults, field by field, so drafts from older versions never break the page
@@ -338,20 +357,21 @@ function normalize(d){const D=DEFAULT();if(!d||typeof d!=='object'||!d.base)retu
   if(av&&typeof av==='object'&&!Array.isArray(av)&&bv&&typeof bv==='object'&&!Array.isArray(bv))deep(av,bv);
   else if(Array.isArray(av)===Array.isArray(bv)&&(typeof av===typeof bv||av===null))a[k]=bv}return a};
  const o=deep(D,d);if(!BASES[o.base])o.base='sign';for(const b of Object.keys(BASES))if(!STYLES[b][o.style[b]])o.style[b]=Object.keys(STYLES[b])[0];
- if(!EVS[o.txt.ev])o.txt.ev='bday';if(!LANGS[o.txt.lang])o.txt.lang='mk';if(!['script','plain'].includes(o.txt.sup))o.txt.sup='script';for(const t of[o.sign,o.vin,o.mirror])t.lines=(t.lines||[]).filter(l=>l&&typeof l.t==='string'&&LK[l.k]).slice(0,5);
+ o.props=(o.props||[]).filter(p=>p&&p.img&&p.ar>0).slice(0,3);o.propSel=-1;o.pen=false;if(!o.numPos||typeof o.numPos.dx!=='number')o.numPos={dx:0,dy:0,s:1};o.numPos.s=1;o.neon.sz=1;if(o.step>6)o.step=6;o.ringCol='white';o.neon.col='#FFF1D6';if(!NEONT.includes(o.neon.t))o.neon.t='Happy Birthday';if(!DRAPECOLS.some(x=>x[1]===o.drape.col))o.drape.col='#EBC2C5';if(!['foil','balloon'].includes(o.numKind))o.numKind='foil';o.floPreI=-1;o.penKind='bal';if(!o.fstrokes||typeof o.fstrokes!=='object')o.fstrokes={};if(!['none','cloth','print','drape'].includes(o.ringBack))o.ringBack=o.curtain?'cloth':'none';o.curtain=o.ringBack==='cloth'?'#F7F2EC':null;if(![1.5,2,2.5].includes(+o.biz.h))o.biz.h=2;if(!EVS[o.txt.ev])o.txt.ev='bday';if(!LANGS[o.txt.lang])o.txt.lang='mk';if(!['script','plain'].includes(o.txt.sup))o.txt.sup='script';for(const t of[o.sign,o.vin,o.mirror])t.lines=(t.lines||[]).filter(l=>l&&typeof l.t==='string'&&LK[l.k]).slice(0,5);
  if(o.curtain&&o.curtain!=='#F7F2EC')o.curtain='#F7F2EC';if(!SIGN_BG[o.sign.bg])o.sign.bg='white';o.pen=false;return o}
 function load(){try{const j=localStorage.getItem('dekora-designer-v5');return j?normalize(JSON.parse(j)):null}catch(e){return null}}
 const HIST=[];let restoring=false;
-function snap(){const c=JSON.parse(JSON.stringify(S));c.panel.big.img=c.panel.small.img=c.sign.img=null;c.step=0;c.pen=false;c.form={};return JSON.stringify(c)}
+function stripImgs(c){c.panel.big.img=c.panel.small.img=c.sign.img=null;c.ringPrint.img=null;c.props=(c.props||[]).map(p=>({...p,img:null,orig:null,cut:null}));return c}
+function snap(){const c=stripImgs(JSON.parse(JSON.stringify(S)));c.step=0;c.pen=false;c.form={};return JSON.stringify(c)}
 function pushHist(){const j=snap();if(!restoring&&HIST[HIST.length-1]!==j){HIST.push(j);if(HIST.length>40)HIST.shift()}restoring=false;const u=document.getElementById('undoBtn');if(u)u.disabled=HIST.length<2}
-function undo(){if(HIST.length<2)return;HIST.pop();const n=normalize(JSON.parse(HIST[HIST.length-1]));if(!n)return;n.panel.big.img=S.panel.big.img;n.panel.small.img=S.panel.small.img;n.sign.img=S.sign.img;n.step=S.step;n.form=S.form;S=n;restoring=true;resetVB();render();paint();persist();toast('Вратено')}
-let saveT=0;function persist(){clearTimeout(saveT);saveT=setTimeout(()=>{pushHist();try{const c=JSON.parse(JSON.stringify(S));c.panel.big.img=c.panel.small.img=c.sign.img=null;localStorage.setItem('dekora-designer-v5',JSON.stringify(c))}catch(e){}},300)}
+function undo(){if(HIST.length<2)return;HIST.pop();const n=normalize(JSON.parse(HIST[HIST.length-1]));if(!n)return;n.ringPrint.img=S.ringPrint.img;n.props=(n.props||[]).map(p=>{const o=S.props.find(q=>q.id===p.id);return o?{...p,img:p.rm&&o.cut?o.cut:o.orig,orig:o.orig,cut:o.cut,ar:p.rm&&o.cut?o.car:o.oar}:null}).filter(Boolean);n.propSel=-1;n.panel.big.img=S.panel.big.img;n.panel.small.img=S.panel.small.img;n.sign.img=S.sign.img;n.step=S.step;n.form=S.form;S=n;restoring=true;resetVB();render();paint();persist();toast('Вратено')}
+let saveT=0;function persist(){clearTimeout(saveT);saveT=setTimeout(()=>{pushHist();try{const c=stripImgs(JSON.parse(JSON.stringify(S)));localStorage.setItem('dekora-designer-v5',JSON.stringify(c))}catch(e){}},300)}
 
 /* ---------- scene geometry (viewBox 400 x 480, floor at y=440) ---------- */
 const FLOOR=440;
-const PPM={arch1:168,arch2:168,ring:150,sign:214,mirror:220};            // pixels per metre per base
+const PPM={arch1:168,arch2:168,ring:150,sign:214,mirror:220,door:140,pillars:140};            // pixels per metre per base
 const AR={arch1:{big:{x0:112,x1:288,top:62,bot:FLOOR}},arch2:{big:{x0:66,x1:242,top:52,bot:FLOOR},small:{x0:214,x1:334,top:190,bot:FLOOR}}};
-const RING={cx:200,cy:226,r:148};
+const RING={cx:200,cy:262,r:150};
 function board(st=S){return st.orient==='portrait'?{x:125,y:116,w:150,h:214}:{x:80,y:178,w:240,h:160}}
 
 function archOutline(a){const r=(a.x1-a.x0)/2,cx=a.x0+r,cy=a.top+r,p=[];
@@ -366,13 +386,26 @@ function smooth(pts,n=8){if(pts.length<3)return pts;const o=[];for(let i=0;i<pts
  o.push(pts[pts.length-1]);return o}
 /* spine = {pts:[[x,y,nx,ny]], w:[widths in 12" balloon diameters along length], bias:outward offset} */
 function mirrorGeom(st){if(st.base==='mirror'){const p=PPM.mirror,w=.6*p,h=1.7*p;return{x0:200-w/2,x1:200+w/2,top:FLOOR-2-h,bot:FLOOR-2,k:w/132,side:0}}
- const p=PPM[st.base],w=.55*p,h=1.6*p,side=freeSide(st),cx=side>0?400-w/2-10:w/2+10;return{x0:cx-w/2,x1:cx+w/2,top:FLOOR-2-h,bot:FLOOR-2,k:w/132,side}}
+ const p=PPM[st.base],w=.55*p,h=1.6*p,side=st.mirror.side==='left'?-1:st.mirror.side==='right'?1:freeSide(st),cx=side>0?400-w/2-10:w/2+10;return{x0:cx-w/2,x1:cx+w/2,top:FLOOR-2-h,bot:FLOOR-2,k:w/132,side}}
 function hasAddon(st){return st.mirror.on&&['arch1','arch2','ring'].includes(st.base)}
 function freeSide(st){let l=0,r=0;for(const sp of baseSpines(st))for(const q of sp.pts)if(q[1]>FLOOR-120){if(q[0]<200)l++;else r++}return r<=l?1:-1}
-function keepOuts(st){if(st.base==='sign'){if(!hasLines(st.sign))return[];const B=board(st);return[{x0:B.x+8,x1:B.x+B.w-8,y0:B.y+B.h*(st.orient==='landscape'?.26:.36),y1:B.y+B.h-12}]}
- if(st.base==='mirror'){const M=mirrorGeom(st),h=M.bot-M.top,m=st.mirror,o=[];if(hasLines(m))o.push({x0:M.x0+6,x1:M.x1-6,y0:M.top+h*.1,y1:M.top+h*.47});if(m.l4)o.push({x0:M.x0+6,x1:M.x1-6,y0:M.top+h*.56,y1:M.top+h*.7});return o}
- if(hasAddon(st)){const M=mirrorGeom(st);return[{x0:M.x0-4,x1:M.x1+4,y0:M.top-12,y1:FLOOR-58}]}
- return[]}
+function neonGeom(st){if(!st.neon||!st.neon.on||isBiz(st.base)||st.base==='mirror')return null;const z=st.neon.sz||1;
+ if(st.base==='ring'){const{cx,cy,r}=RING;return{x:cx,y:cy-r*.12,w:r*1.45*z}}
+ if(st.base==='sign'){const B=board(st);return{x:B.x+B.w/2,y:B.y+B.h*.3,w:B.w*.95*z}}
+ const a=AR[st.base].big;return{x:(a.x0+a.x1)/2,y:a.top+(a.bot-a.top)*.3,w:(a.x1-a.x0)*.95*z}}
+function neonLines(t){const w=t.trim().split(/\s+/);return w.length>1?[w.slice(0,Math.ceil(w.length/2)).join(' '),w.slice(Math.ceil(w.length/2)).join(' ')]:[t.trim()]}
+function neonSvg(st){const g=neonGeom(st);if(!g||!st.neon.t.trim())return'';const ls=neonLines(st.neon.t),fam=FONTS.hand[0],col=st.neon.col;let s='';
+ const sz=Math.min(...ls.map(l=>fitSize(l,fam,g.w*.58,31))),lh=sz*.95;
+ ls.forEach((l,i)=>{const x=g.x+(ls.length>1?(i?1:-1)*g.w*.09:0),y=g.y+(ls.length>1?(i?lh*.55:-lh*.45):0)+sz*.3;const T=e=>`<text x="${f1(x)}" y="${f1(y)}" text-anchor="middle" font-family="${fam}" font-size="${f1(sz)}" ${e}>${esc(l)}</text>`;
+  s+=T(`fill="none" stroke="${col}" stroke-width="${f1(sz*.08)}" stroke-linejoin="round" filter="url(#neonglow)" opacity=".7"`)+T(`fill="none" stroke="#F3E3C3" stroke-width="${f1(sz*.06)}" stroke-linejoin="round"`)+T(`fill="none" stroke="#FFFDF6" stroke-width="${f1(sz*.026)}" stroke-linejoin="round" opacity=".9"`)});
+ return`<g>${s}</g>`}
+function neonKO(st){const g=neonGeom(st);if(!g)return[];const n=neonLines(st.neon.t).length;return[{x0:g.x-g.w*.36,x1:g.x+g.w*.36,y0:g.y-(n>1?30:18),y1:g.y+(n>1?28:16)}]}
+function keepOuts(st){const KO=neonKO(st);if(st.base==='sign'){if(!hasLines(st.sign))return KO;const B=board(st);return[...KO,{x0:B.x+8,x1:B.x+B.w-8,y0:B.y+B.h*(st.orient==='landscape'?.26:.36),y1:B.y+B.h-12}]}
+ if(st.base==='mirror'){const M=mirrorGeom(st),h=M.bot-M.top,m=st.mirror,o=[];if(hasLines(m))o.push({x0:M.x0+6,x1:M.x1-6,y0:M.top+h*.1,y1:M.top+h*.47});if(m.l4)o.push({x0:M.x0+6,x1:M.x1-6,y0:M.top+h*.56,y1:M.top+h*.7});return[...KO,...o]}
+ if(st.base==='ring'&&st.ringBack==='print'&&hasLines(st.vin)){const{cx,cy,r}=RING,yc=cy+{top:-.3,mid:0,low:.3}[st.vin.pos]*r,hh=14+st.vin.lines.filter(l=>l.t).length*20;KO.push({x0:cx-r*.62,x1:cx+r*.62,y0:yc-hh,y1:yc+hh})}
+ if(st.base==='arch2'&&hasLines(st.vin2)){const{a,y}=vin2Box(st),n=st.vin2.lines.filter(l=>l.t).length;KO.push({x0:a.x0+10,x1:a.x1-10,y0:y-10-n*11,y1:y+10+n*11})}
+ if(hasAddon(st)){const M=mirrorGeom(st);KO.push({x0:M.x0-4,x1:M.x1+4,y0:M.top-12,y1:FLOOR-58})}
+ return KO}
 function spines(st=S){const o=baseSpines(st).slice();
  if(hasAddon(st)&&st.mirror.bal){const M=mirrorGeom(st),P=a=>withNormals(smooth(a,10)),e=M.side>0?M.x1:M.x0,sg=M.side>0?1:-1;
   o.push({pts:P([[e-sg*26,FLOOR-34],[e+sg*4,FLOOR-22],[e+sg*10,FLOOR-8],[e-sg*30,FLOOR-6]]),w:[1.2,1.7,1.7,1.2],bias:0})}
@@ -384,6 +417,11 @@ function baseSpines(st=S){const b=st.base,k=st.style[b];
  if(b==='arch2'){const O=archOutline(AR.arch2.big),Q=archOutline(AR.arch2.small);
   return{corner:[{pts:sub(O,0,.6),w:[2.2,1.8,1.35,.95],bias:.35},{pts:sub(Q,.8,1),w:[1,2.2],bias:.35}],sides:[{pts:sub(O,.18,.48),w:[1,1.6,1],bias:.35},{pts:sub(Q,.7,1),w:[1,2.3],bias:.35}],base:[{pts:sub(O,0,.17),w:[2.4,1.6],bias:.3},{pts:sub(Q,.82,1),w:[1.6,2.3],bias:.3}],full:[{pts:O,w:[2.1,1.4,1.15,1.4,1.8],bias:.3},{pts:sub(Q,.86,1),w:[1.3,2.2],bias:.3}]}[k]}
  if(b==='ring'){const{cx,cy,r}=RING,P=q=>withNormals(smooth(q,10));return{cascade:[{pts:ringArc(150,282),w:[1.9,1.6,1.35,1.1,.85],bias:.1},{pts:P([[cx+r*Math.cos(2.62),cy+r*Math.sin(2.62)],[cx-r*1.0,FLOOR-70],[cx-r*.9,FLOOR-16],[cx-r*.45,FLOOR-10]]),w:[1.6,1.9,2.2,1.5],bias:0}],bottom:[{pts:ringArc(18,162),w:[1,2.3,2.6,2.3,1],bias:.15}],side:[{pts:ringArc(105,250),w:[1,2.2,2.2,1],bias:.15}],crescent:[{pts:ringArc(60,250),w:[1,2.4,2.6,2,1],bias:.15}],full:[{pts:ringArc(0,360),w:[2,2,2,2],bias:.15}]}[k]}
+ if(b==='door'){const D=DOOR,P=q=>withNormals(smooth(q,10));
+  if(k==='organic')return[{pts:P([[D.x0-4,FLOOR-8],[D.x0-8,D.top+120],[D.x0-2,D.top+20],[D.x0+40,D.top-8],[200,D.top-10],[D.x1-40,D.top-8],[D.x1+2,D.top+20],[D.x1+8,D.top+120],[D.x1+4,FLOOR-8]]),w:[1.7,1.3,1.25,1.2,1.15,1.2,1.25,1.3,1.7],bias:0}];
+  if(k==='corners')return[{pts:P([[D.x0-6,D.top+120],[D.x0-4,D.top+14],[D.x0+40,D.top-8],[D.x0+86,D.top-6]]),w:[1,1.6,1.5,1],bias:0},{pts:P([[D.x1+6,D.top+120],[D.x1+4,D.top+14],[D.x1-40,D.top-8],[D.x1-86,D.top-6]]),w:[1,1.6,1.5,1],bias:0},{pts:P([[D.x0-30,FLOOR-10],[D.x0,FLOOR-40],[D.x0+26,FLOOR-10]]),w:[1.4,1.8,1.4],bias:0},{pts:P([[D.x1+30,FLOOR-10],[D.x1,FLOOR-40],[D.x1-26,FLOOR-10]]),w:[1.4,1.8,1.4],bias:0}];
+  return[]}
+ if(b==='pillars')return[];
  if(b==='mirror'){const M=mirrorGeom(st),h=M.bot-M.top,P=q=>withNormals(smooth(q,10));
   return{base:[{pts:P([[M.x1-34,FLOOR-30],[M.x1+2,FLOOR-30],[M.x1+16,FLOOR-10],[M.x1-46,FLOOR-8]]),w:[1.3,1.8,1.8,1.3],bias:0}],
    side:[{pts:P([[M.x1+2,M.top+h*.3],[M.x1+8,M.top+h*.55],[M.x1+8,FLOOR-50],[M.x1-12,FLOOR-10]]),w:[1,1.25,1.6,1.9],bias:0}],
@@ -409,8 +447,21 @@ function resample(pts,step=3){const o=[pts[0]];let acc=0;
 function prof(w,u){if(w.length===1)return w[0];const x=u*(w.length-1),i=Math.min(w.length-2,Math.floor(x)),f=x-i;return w[i]*(1-f)+w[i+1]*f}
 let GEN={key:'',val:null};
 const GCACHE=new Map();
-function garland(st=S){const key=JSON.stringify([st.base,st.style[st.base],st.orient,st.dens,st.seed,st.strokes[st.base],hasAddon(st)&&st.mirror.bal,st.base==='mirror'?[hasLines(st.mirror),!!st.mirror.l4]:st.base==='sign'?hasLines(st.sign):0]);
+// classic (structured) balloon work for businesses: layers of 4 x 10" balloons, each layer turned 45°, so 2 colours form a spiral
+function isClassic(st){return st.base==='pillars'||(st.base==='door'&&st.style.door==='spiral')}
+function classicGarland(st){const ppm=PPM[st.base],rad=i=>i*.0254*ppm/2,r=rad(10),NQ=st.cols.length===3?3:4,Rq=r*(NQ===3?.8:.95),step=r*(NQ===3?1.3:1.42),out=[],sty=st.style[st.base],nc=Math.max(1,st.cols.length),R=rnd(hash('cl'+st.seed+st.base+sty));
+ const paths=st.base==='pillars'?PILLARX.map(x=>[[x,FLOOR-r],[x,FLOOR-st.biz.h*ppm+r*.6]]):[[[DOOR.x0,FLOOR-r],[DOOR.x0,DOOR.top],[DOOR.x1,DOOR.top],[DOOR.x1,FLOOR-r]]];
+ for(const pth of paths){const segs=[];for(let i=0;i<pth.length-1;i++){const a=pth[i],b=pth[i+1];segs.push([a,b,Math.hypot(b[0]-a[0],b[1]-a[1])])}
+  const total=segs.reduce((a,q)=>a+q[2],0),n=Math.max(2,Math.round(total/step));
+  for(let j=0;j<=n;j++){let d=j*total/n,k=0;while(k<segs.length-1&&d>segs[k][2]){d-=segs[k][2];k++}const[a,b,L]=segs[k],tx=(b[0]-a[0])/L,ty=(b[1]-a[1])/L,nx=-ty,ny=tx,cx=a[0]+tx*d,cy=a[1]+ty*d;
+   for(let q=0;q<NQ;q++){const ang=j*Math.PI/NQ+q*2*Math.PI/NQ,c=Math.cos(ang),sn=Math.sin(ang),ci=sty==='stripes'?Math.floor(j/2)%nc:sty==='mixed'?Math.floor(R()*nc):q%nc;
+    out.push({x:cx+nx*c*Rq,y:Math.min(cy+ny*c*Rq,FLOOR-r*.86),r:r*(1+.05*sn),sz:10,z:sn*.9,ci})}}}
+ if(st.base==='pillars'&&st.biz.topper){const rt=rad(18);for(const x of PILLARX)out.push({x,y:FLOOR-st.biz.h*ppm-rt*.35,r:rt,sz:18,z:2,ci:nc>1?1:0})}
+ out.sort((a,b)=>a.z-b.z);const cnt={18:0,12:0,10:0,5:0};out.forEach(b=>cnt[b.sz]++);return{list:out,cnt,r5:rad(5),r10:r,r12:rad(12)}}
+function garland(st=S){const key=JSON.stringify([st.base,st.style[st.base],st.orient,st.dens,st.seed,st.strokes[st.base],isBiz(st.base)?[st.biz.h,st.biz.topper,st.cols.length]:0,st.base==='ring'?[st.ringBack,hasLines(st.vin),st.vin.pos,st.ringBal]:0,st.base==='arch2'?[hasLines(st.vin2),st.vin2.pos,st.vin2.lines.length]:0,st.neon.on?[st.neon.t,st.neon.sz]:0,st.mirror.side,hasAddon(st)&&st.mirror.bal,st.base==='mirror'?[hasLines(st.mirror),!!st.mirror.l4]:st.base==='sign'?hasLines(st.sign):0]);
  if(GCACHE.has(key))return GCACHE.get(key);
+ if(isClassic(st)){const v=classicGarland(st);GCACHE.set(key,v);return v}
+ if(st.base==='ring'&&st.ringBal===false){const ppm=PPM.ring,rad=i=>i*.0254*ppm/2,v={list:[],cnt:{18:0,12:0,10:0,5:0},r5:rad(5),r10:rad(10),r12:rad(12)};GCACHE.set(key,v);return v}
  const ppm=PPM[st.base],rad=i=>i*.0254*ppm/2,r18=rad(18),r12=rad(12),r10=rad(10),r5=rad(5),D=r12*2,dk=st.dens,R=rnd(hash(key)),out=[];
  const gw={light:.79,full:.91,lush:1.02}[dk],KO=keepOuts(st),inKO=(x,y)=>KO.some(k=>x>k.x0&&x<k.x1&&y>k.y0&&y<k.y1);
  const push=(x,y,r,sz,z,cl)=>{const b={x,y,r,sz,z,cl};out.push(b);return b};
@@ -444,7 +495,7 @@ function garland(st=S){const key=JSON.stringify([st.base,st.style[st.base],st.or
  out.sort((a,b)=>a.z-b.z);
  const cnt={18:0,12:0,10:0,5:0};out.forEach(b=>cnt[b.sz]++);
  const val={list:out,cnt,r5,r10,r12};if(GCACHE.size>40)GCACHE.delete(GCACHE.keys().next().value);GCACHE.set(key,val);return val}
-function colourOf(i,b,st=S){const c=st.cols;if(!c.length)return'#EEE';if(b.cl!=null){const Q=rnd(hash('cl'+st.seed+'|'+b.cl+c.join())),met=c.filter(x=>METAL.includes(x));if(met.length)return met[Math.floor(Q()*met.length)];return c.length>1&&Q()<.6?c[c.length-1]:c[Math.floor(Q()*c.length)]}const R=rnd(hash(st.seed+'|'+i+'|'+c.join()));const w=c.map((_,k)=>k===0?.42:k===1?.32:.26/Math.max(1,c.length-2));
+function colourOf(i,b,st=S){const c=st.cols;if(!c.length)return'#EEE';if(b.ci!=null)return c[b.ci%c.length];if(b.cl!=null){const Q=rnd(hash('cl'+st.seed+'|'+b.cl+c.join())),met=c.filter(x=>METAL.includes(x));if(met.length)return met[Math.floor(Q()*met.length)];return c.length>1&&Q()<.6?c[c.length-1]:c[Math.floor(Q()*c.length)]}const R=rnd(hash(st.seed+'|'+i+'|'+c.join()));const w=c.map((_,k)=>k===0?.42:k===1?.32:.26/Math.max(1,c.length-2));
  let u=R()*w.reduce((a,x)=>a+x,0);if(b.sz===5&&c.length>1&&R()<.55)return c[c.length-1];for(let k=0;k<c.length;k++){u-=w[k];if(u<=0)return c[k]}return c[0]}
 
 /* ---------- SVG renderer ---------- */
@@ -486,7 +537,13 @@ function sceneBg(st){const k=st.scene;
  if(k==='garden')return`<linearGradient id="bgw" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#C9DCC0"/><stop offset=".55" stop-color="#9FB98F"/><stop offset="1" stop-color="#7E9A70"/></linearGradient><linearGradient id="bgf" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#B9AFA2"/><stop offset="1" stop-color="#9C9286"/></linearGradient>`;
  if(k==='plain')return`<linearGradient id="bgw" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#FAF7F3"/><stop offset="1" stop-color="#F1EBE4"/></linearGradient><linearGradient id="bgf" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ECE4DA"/><stop offset="1" stop-color="#E2D8CC"/></linearGradient>`;
  return`<linearGradient id="bgw" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#F3EBE2"/><stop offset="1" stop-color="#E8DCCF"/></linearGradient><linearGradient id="bgf" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#D8C3AA"/><stop offset="1" stop-color="#C6AE93"/></linearGradient>`}
-function sceneBack(st){let s=`<rect x="-900" y="-500" width="2200" height="${FLOOR+500}" fill="url(#bgw)"/>`;
+function storefront(){let s=`<rect x="-900" y="-500" width="2200" height="${FLOOR+500}" fill="#E8E3DD"/><rect x="-900" y="34" width="2200" height="62" fill="#2E2A2B"/><rect x="-900" y="96" width="2200" height="4" fill="#C9A36A" opacity=".55"/>`;
+ s+=`<rect x="138" y="48" width="124" height="34" rx="6" fill="#3B3637" stroke="#C9A36A" stroke-width="1.2" opacity=".95"/><rect x="156" y="63" width="88" height="4" rx="2" fill="#C9A36A" opacity=".7"/>`;
+ for(const[x0,x1]of[[-900,104],[296,1300]])s+=`<rect x="${x0}" y="128" width="${x1-x0}" height="${FLOOR-128}" fill="url(#shopwin)"/><rect x="${x0}" y="128" width="${x1-x0}" height="${FLOOR-128}" fill="none" stroke="#2E2A2B" stroke-width="5"/>`;
+ s+=`<rect x="126" y="128" width="148" height="${FLOOR-128}" fill="url(#shopdoor)" stroke="#2E2A2B" stroke-width="6"/><line x1="200" y1="128" x2="200" y2="${FLOOR}" stroke="#2E2A2B" stroke-width="4"/><rect x="186" y="270" width="4" height="46" rx="2" fill="#C9CCD0"/><rect x="210" y="270" width="4" height="46" rx="2" fill="#C9CCD0"/>`;
+ s+=`<path d="M140 150 L170 150 L140 230Z" fill="#fff" opacity=".08"/><path d="M226 150 L250 150 L226 210Z" fill="#fff" opacity=".07"/>`;
+ s+=`<rect x="-900" y="${FLOOR}" width="2200" height="700" fill="#D9D6D2"/>`;for(let x=-880;x<1300;x+=64)s+=`<line x1="${x}" y1="${FLOOR}" x2="${x-40}" y2="${FLOOR+60}" stroke="#C8C4BF" stroke-width="1"/>`;s+=`<line x1="-900" y1="${FLOOR+22}" x2="1300" y2="${FLOOR+22}" stroke="#C8C4BF"/>`;return s}
+function sceneBack(st){if(isBiz(st.base))return storefront();if(st.scene==='night')return`<radialGradient id="nwall" cx=".5" cy=".35" r=".75"><stop offset="0" stop-color="#4A3B3E"/><stop offset=".6" stop-color="#2B2326"/><stop offset="1" stop-color="#17121A"/></radialGradient><rect x="-900" y="-500" width="2200" height="${FLOOR+500}" fill="url(#nwall)"/><rect x="-900" y="${FLOOR}" width="2200" height="700" fill="#2E2522"/><rect x="-900" y="${FLOOR}" width="2200" height="3" fill="#4A3C36"/>`;let s=`<rect x="-900" y="-500" width="2200" height="${FLOOR+500}" fill="url(#bgw)"/>`;
  if(st.scene==='garden'){const R=rnd(5);for(let i=0;i<26;i++)s+=`<circle cx="${f1(R()*400)}" cy="${f1(R()*300)}" r="${f1(18+R()*46)}" fill="${['#6F8F5E','#8CAA77','#5E7D50','#A9C291'][i%4]}" opacity="${f1(.12+R()*.18)}"/>`;s+=`<rect y="${FLOOR-60}" width="400" height="60" fill="#7E9A70" opacity=".5"/>`}
  s+=`<rect x="-900" y="${FLOOR}" width="2200" height="700" fill="url(#bgf)"/>`;
  if(st.scene==='hall')s+=`<rect x="-900" y="${FLOOR-6}" width="2200" height="6" fill="#E9DCCD"/>`;
@@ -544,7 +601,7 @@ function archPanel(key,a,st,mini){const P=st.panel[key],id='cl'+key,w=a.x1-a.x0,
 function panelBow(key,a,st){const P=st.panel[key],w=a.x1-a.x0,h=a.bot-a.top,cx=a.x0+w/2,k=w/176;let s='';
  if(P.art==='sbow'){const cy=a.top+12*k;s+=satinBow(cx,cy,k*.92,P.acol,'sb'+key,[[[cx-5,cy+6],[cx-34*k,cy+46*k],[a.x0+16*k,a.top+h*.3],[a.x0+12*k,a.top+h*.52]],[[cx+5,cy+6],[cx+36*k,cy+44*k],[a.x1-16*k,a.top+h*.34],[a.x1-10*k,a.top+h*.6],[a.x1-6*k,a.top+h*.78]]])}
  return s}
-function vinylSvg(st){const V=st.vin;if(!hasLines(V))return'';if(st.base==='ring'||st.base==='sign'||st.base==='mirror')return'';
+function vinylSvg(st){const V=st.vin;if(!hasLines(V))return'';if(st.base==='ring'||st.base==='sign'||st.base==='mirror'||isBiz(st.base))return'';
  const a=AR[st.base].big,sm=AR[st.base].small,vr=sm?Math.min(a.x1,sm.x0-6):a.x1;
  const bg=st.panel.big.img?'#FFFFFF':st.panel.big.fill;const col=textCol(V.col,st.panel.big.img?'#555555':bg);const fam=FONTS[V.font][0],wt=V.font==='modern'?700:500;
  const y0=V.pos==='top'?a.top+(a.x1-a.x0)*.62:V.pos==='low'?a.bot-96:a.top+(a.bot-a.top)*.46;
@@ -554,9 +611,55 @@ function vinylSvg(st){const V=st.vin;if(!hasLines(V))return'';if(st.base==='ring
  const span=Math.max(70,best[1]-best[0]),tx=span>70?(best[0]+best[1])/2:(a.x0+vr)/2,w=Math.min(span*.92,(vr-a.x0)*.86);
  const s=linesSvg(V.lines,tx,y0,w,V.font,col,{name:46,big:58,small:15,italic:18,date:14}).s;
  return s}
-function ringSvg(st){const{cx,cy,r}=RING;let s=floorShadow(200,120)+`<rect x="196" y="${cy+r}" width="8" height="${FLOOR-cy-r}" fill="url(#goldv)"/><ellipse cx="200" cy="${FLOOR}" rx="46" ry="6" fill="url(#goldv)"/>`;
- if(!st.curtain)return s+`<circle cx="${cx}" cy="${cy}" r="${r}" fill="none" stroke="url(#goldring)" stroke-width="8"/><circle cx="${cx}" cy="${cy}" r="${r-2}" fill="none" stroke="#fff" stroke-opacity=".35" stroke-width="1.2"/>`;
+function vin2Box(st){const a=AR.arch2.small,V=st.vin2,y=V.pos==='top'?a.top+(a.x1-a.x0)*.55:V.pos==='low'?a.bot-74:a.top+(a.bot-a.top)*.42;return{a,y}}
+function vin2Svg(st){if(st.base!=='arch2'||!hasLines(st.vin2))return'';const V=st.vin2,{a,y}=vin2Box(st),P=st.panel.small,bg=P.img?'#FFFFFF':P.fill;return linesSvg(V.lines,(a.x0+a.x1)/2,y,(a.x1-a.x0)*.8,V.font,textCol(V.col,P.img?'#555555':bg),{name:32,big:42,small:11,italic:13,date:10}).s}
+function ringPrintSvg(st){const{cx,cy,r}=RING,P=st.ringPrint;let s=floorShadow(200,120)+ringLegs();
+ s+=`<circle cx="${cx+3}" cy="${cy-1.2}" r="${r}" fill="${shade(P.fill,-.28)}"/><clipPath id="clrp"><circle cx="${cx}" cy="${cy}" r="${r}"/></clipPath><g clip-path="url(#clrp)"><circle cx="${cx}" cy="${cy}" r="${r}" fill="${P.fill}"/>`;
+ if(P.img){const t=P.tf;s+=`<image href="${P.img}" x="${cx-r}" y="${cy-r}" width="${2*r}" height="${2*r}" preserveAspectRatio="xMidYMid slice" transform="translate(${f1(cx+t.x)} ${f1(cy+t.y)}) scale(${t.s}) translate(${-cx} ${-cy})"/>`}
+ s+=`<circle cx="${cx}" cy="${cy}" r="${r}" fill="url(#woodlight)"/></g><circle cx="${cx}" cy="${cy}" r="${r}" fill="none" stroke="${shade(P.fill,-.15)}" stroke-width=".8"/>`;
+ if(hasLines(st.vin)){const yc=cy+{top:-.3,mid:0,low:.3}[st.vin.pos]*r;s+=linesSvg(st.vin.lines,cx,yc,r*1.2,st.vin.font,textCol(st.vin.col,P.fill),{name:40,big:54,small:13,italic:16,date:12}).s}
+ return s}
+function ringLegs(){const{cx,cy,r}=RING,leg=(a,fx)=>{const x=cx+r*Math.cos(a*Math.PI/180),y=cy+r*Math.sin(a*Math.PI/180);return`<path d="M${f1(x-2.5)} ${f1(y-2)} L${fx-3} ${FLOOR-1} L${fx+3} ${FLOOR-1} L${f1(x+2.5)} ${f1(y-2)}Z" fill="#EEE9E2" stroke="#CFC8BE" stroke-width=".6"/><rect x="${fx-10}" y="${FLOOR-3}" width="20" height="4.5" rx="2" fill="#EEE9E2" stroke="#CFC8BE" stroke-width=".6"/>`};return leg(99,cx-38)+leg(81,cx+38)}
+function ringSvg(st){if(st.ringBack==='print')return ringPrintSvg(st);const{cx,cy,r}=RING;let s=floorShadow(200,120)+ringLegs();
+ const hoop=`<circle cx="${cx}" cy="${cy}" r="${r}" fill="none" stroke="#D9D3CA" stroke-width="9"/><circle cx="${cx}" cy="${cy}" r="${r}" fill="none" stroke="#F7F4EF" stroke-width="7"/><circle cx="${cx}" cy="${cy}" r="${r-1.5}" fill="none" stroke="#fff" stroke-opacity=".8" stroke-width="1.4"/>`;
+ if(st.ringBack==='drape')return s+hoop+drapeSvg(cx,cy,r,st.drape.col);
+ if(!st.curtain)return s+hoop;
  return s+ringCloth(cx,cy,r)}
+// satin drape over the hoop, traced from Dekora's reference photo:
+// one length of satin is thrown over the top of the hoop. The left part falls straight down and is knotted around the bottom of the hoop (short puff on the floor);
+// the right part sweeps diagonally across to the right side of the hoop, is gathered and tied with a ribbon there, then falls to the floor and pools.
+// Every part is built from narrow strips that converge at the gathering points, so the folds follow gravity.
+function drapeSvg(cx,cy,r,col){const bz=(a,b,c,d,t)=>{const u=1-t;return[u*u*u*a[0]+3*u*u*t*b[0]+3*u*t*t*c[0]+t*t*t*d[0],u*u*u*a[1]+3*u*u*t*b[1]+3*u*t*t*c[1]+t*t*t*d[1]]},
+ B=(p,n=24)=>Array.from({length:n+1},(_,i)=>bz(p[0],p[1],p[2],p[3],i/n)),lerp=(A,C,f)=>A.map((q,i)=>[q[0]+(C[i][0]-q[0])*f,q[1]+(C[i][1]-q[1])*f]),
+ D=Math.PI/180,arc=(a0,a1,R,n=24)=>Array.from({length:n+1},(_,i)=>{const a=(a0+(a1-a0)*i/n)*D;return[cx+R*Math.cos(a),cy+R*Math.sin(a)]}),
+ pts=q=>q.map(v=>f1(v[0])+' '+f1(v[1])).join(' L'),
+ tone=(f,fr,ph,lift=0)=>{const v=Math.sin(f*Math.PI*fr+ph)*.8+Math.sin(f*Math.PI*fr*2.3+ph*1.7)*.2+lift;return v>=0?shade(col,Math.min(.34,v*.3)):shade(col,Math.max(-.3,v*.26))},
+ CI={n:0},strips=(A,C,N,fr,ph,lift)=>{const id='dpc'+(CI.n++);let o=`<clipPath id="${id}"><path d="M${pts(A)} L${pts(C.slice().reverse())}Z"/></clipPath><path d="M${pts(A)} L${pts(C.slice().reverse())}Z" fill="${col}"/><g clip-path="url(#${id})"><g filter="url(#dpsoft)">`;for(let i=0;i<N;i++){const e0=lerp(A,C,i/N),e1=lerp(A,C,(i+1)/N),c=tone((i+.5)/N,fr,ph,lift);o+=`<path d="M${pts(e0)} L${pts(e1.slice().reverse())}Z" fill="${c}" stroke="${c}" stroke-width="1.4" stroke-linejoin="round"/>`}return o+'</g></g>'},
+ sheen=(A,C,fs,op)=>fs.map(f=>`<path d="M${pts(lerp(A,C,f))}" fill="none" stroke="#fff" stroke-width="1.3" stroke-linecap="round" opacity="${op}"/>`).join(''),
+ DK=shade(col,-.32);let s=`<filter id="dpsoft" x="-5%" y="-5%" width="110%" height="110%"><feGaussianBlur stdDeviation="1.6"/></filter><g filter="url(#bowsh)">`;
+ // 2. swag: over the hoop from the top to the right side, folds running diagonally down to the tie
+ const ta=12,T=[cx+(r+1)*Math.cos(ta*D),cy+(r+1)*Math.sin(ta*D)];
+ // loose swag: only the top of the hoop is covered, the cloth sags in a deep curve and rises into the tie, so the top-right of the hoop stays visible
+ const O=[...arc(-104,-60,r+3.5,8),...B([[cx+r*Math.cos(-57*D),cy+r*Math.sin(-57*D)+2],[cx+100,cy-r*.5],[cx+122,cy-r*.12],[T[0]-2,T[1]-5]],15)],I=B([[cx-8,cy-r+3],[cx+18,cy+r*.12],[cx+70,cy+r*.5],[T[0]-5,T[1]+6]]);
+ s+=strips(O,I,24,4.4,1.4,.12)+sheen(O,I,[.18,.45,.72],.2);
+ s+=`<path d="M${pts(O.slice(0,10))}" fill="none" stroke="#fff" stroke-width="2.2" opacity=".45" stroke-linecap="round"/><path d="M${pts(O.slice(9))}" fill="none" stroke="${DK}" stroke-width=".7" opacity=".3"/><path d="M${pts(I)}" fill="none" stroke="${DK}" stroke-width=".9" opacity=".35"/>`;
+ // 1. left curtain: from the top of the hoop straight down, narrowing into the knot at the bottom of the hoop
+ const kx=cx-32,ky=cy+Math.sqrt(r*r-32*32)+1;
+ const L1=B([[cx-44,cy-r-2],[cx-64,cy-r*.35],[cx-70,cy+r*.55],[kx-6,ky]]),R1=B([[cx+34,cy-r+10],[cx+56,cy-r*.15],[cx+34,cy+r*.5],[kx+6,ky]]);
+ s+=strips(L1,R1,20,3.4,.6,.05)+sheen(L1,R1,[.22,.58],.18);
+ // knot + short puff resting on the floor
+ const PL=B([[kx-5,ky+2],[kx-18,ky+18],[kx-34,FLOOR-14],[kx-40,FLOOR+1]],10),PR=B([[kx+5,ky+2],[kx+16,ky+16],[kx+30,FLOOR-12],[kx+34,FLOOR+2]],10);
+ s+=strips(PL,PR,10,2.2,.2,0);
+ s+=`<path d="M${kx-40} ${FLOOR+1} Q${kx-22} ${FLOOR-4} ${kx-4} ${FLOOR+3} Q${kx+16} ${FLOOR-3} ${kx+34} ${FLOOR+2}" fill="none" stroke="${DK}" stroke-width=".8" opacity=".35"/>`;
+ s+=`<ellipse cx="${kx}" cy="${ky}" rx="11" ry="8.5" fill="${tone(.5,1,0,.3)}" stroke="${shade(col,-.2)}" stroke-width=".7"/><path d="M${kx-8} ${ky-3} Q${kx} ${ky+3} ${kx+8} ${ky-4}M${kx-7} ${ky+3} Q${kx} ${ky+6} ${kx+7} ${ky+2}" fill="none" stroke="${DK}" stroke-width=".7" opacity=".45"/><path d="M${kx-6} ${ky-5} Q${kx} ${ky-7} ${kx+5} ${ky-5}" fill="none" stroke="#fff" stroke-width="1.2" opacity=".55"/>`;
+ // 3. from the tie down to the floor, widening into a pool
+ const RL=B([[T[0]-5,T[1]+5],[T[0]-12,T[1]+60],[T[0]-30,FLOOR-50],[T[0]-42,FLOOR+3]],20),RR=B([[T[0]+7,T[1]+5],[T[0]+20,T[1]+58],[T[0]+38,FLOOR-46],[T[0]+56,FLOOR+5]],20);
+ s+=strips(RL,RR,16,3,2.1,.05)+sheen(RL,RR,[.35,.7],.16);
+ s+=`<path d="M${T[0]-52} ${FLOOR+3} Q${T[0]-46} ${FLOOR-6} ${T[0]-34} ${FLOOR-2} L${T[0]+50} ${FLOOR} Q${T[0]+62} ${FLOOR-2} ${T[0]+66} ${FLOOR+5} Q${T[0]+30} ${FLOOR+9} ${T[0]-6} ${FLOOR+6} Q${T[0]-30} ${FLOOR+8} ${T[0]-52} ${FLOOR+3}Z" fill="${tone(.4,1,0,-.2)}"/><path d="M${T[0]-48} ${FLOOR+2} Q${T[0]+6} ${FLOOR+6} ${T[0]+62} ${FLOOR+4}" fill="none" stroke="#fff" stroke-width="1" opacity=".3"/>`;
+ // gathered neck at the tie
+ s+=`<ellipse cx="${f1(T[0]+1)}" cy="${f1(T[1]+6)}" rx="8" ry="10" fill="${tone(.5,1,0,.2)}"/></g>`;
+ const rc=shade(col,.06);
+ return s+satinBow(T[0]+1,T[1]+4,.42,rc,'dpbow',[[[T[0]-2,T[1]+8],[T[0]-5,T[1]+34],[T[0]-3,T[1]+62]],[[T[0]+4,T[1]+8],[T[0]+10,T[1]+36],[T[0]+15,T[1]+66]]])}
 // white fabric stretched over the ring: elastic gathered rim, soft folds running to a knot low on the ring, drape pooling on the floor
 function ringCloth(cx,cy,r){const c='#FBF9F6',sh='#D9D4CC',gx=cx+10,gy=cy+r*.8;let s=`<clipPath id="clring"><circle cx="${cx}" cy="${cy}" r="${r}"/></clipPath>`;
  s+=`<g clip-path="url(#clring)"><circle cx="${cx}" cy="${cy}" r="${r}" fill="url(#clothbase)"/><g filter="url(#soft)">`;
@@ -587,7 +690,7 @@ function mirrorSvg(M,st,mini){const w=M.x1-M.x0,h=M.bot-M.top,k=M.k,fr=4.2*k,m=s
  if(m.l4)s+=linesSvg([{k:'name',t:m.l4}],cx,I.top+h*.62,IW,m.font,col,{name:24*k},true).s;
  return s}
 // gold frame (or white cylinder) pedestals with a cake or a flower dome on top
-function pedSlots(st){const n=(st.base==='mirror'||st.base==='sign')?Math.min(st.peds.n,2):st.peds.n;if(!n)return[];const p=PPM[st.base],w=.3*p,hs=st.base==='sign'?[.6,.48,.4]:[.92,.74,.58];
+function pedSlots(st){if(isBiz(st.base))return[];const n=(st.base==='mirror'||st.base==='sign')?Math.min(st.peds.n,2):st.peds.n;if(!n)return[];const p=PPM[st.base],w=.3*p,hs=st.base==='sign'?[.6,.48,.4]:[.92,.74,.58];
  const G=garland(st).list,blocks=[];// [x0,x1,yProtect]: a pedestal (with its topper) may stand in front only if its top stays below yProtect
  if(st.base==='sign'){const B=board(st);blocks.push([B.x-2,B.x+B.w+2,B.y+B.h])}
  const mirBlock=M=>{const h=M.bot-M.top,m=st.mirror;blocks.push([M.x0+4,M.x1-4,m.l4?M.top+h*.7:hasLines(m)?M.top+h*.5:M.top+h*.2])};
@@ -616,7 +719,10 @@ function cakeSvg(x,y,w,st){const base=st.cols.find(c=>!METAL.includes(c))||'#F2C
  s+=`<path d="M${f1(x-R)} ${f1(y-h1+4)} q${f1(R/4)} 5 ${f1(R/2)} 0 q${f1(R/4)} 5 ${f1(R/2)} 0 q${f1(R/4)} 5 ${f1(R/2)} 0 q${f1(R/4)} 5 ${f1(R/2)} 0" fill="none" stroke="${e}" stroke-width="1.4"/>`;
  const rr=w*.085;for(const[dx,dy]of[[-.7,-.2],[-.55,-.45],[-.78,-.62],[-.4,-.75],[-.2,-1.02]])s+=roseSvg(x+dx*R,y-h1*(.5-dy*.6),rr,shade(base,.15),dx*200);
  return s+'</g>'}
-function flowerDome(x,y,w,st,i){const fl=FLOWERS[st.flowers][1]||FLOWERS.mix[1],R=w*.62,rr=w*.15,Q=rnd(hash('fd'+i+st.seed));let s=leafSvg(x-R*.95,y-R*.15,200,rr*2.2,'#7E9A6C')+leafSvg(x+R*.95,y-R*.15,-20,rr*2.2,'#8AA078')+leafSvg(x-R*.6,y-R*.05,160,rr*1.8)+leafSvg(x+R*.6,y-R*.05,20,rr*1.8);
+const METAL_FLO={'#C9A36A':'#E8D3A6','#C3C6CB':'#ECECEF','#D8A39A':'#EDBFB2','#DCC9A4':'#F0E4C8'};
+function matchPal(st){const o=[];for(const x of st.cols||[]){const f=METAL_FLO[x]||(lum(x)<.12?shade(x,.32):lum(x)<.3?shade(x,.14):x);if(!o.includes(f))o.push(f)}if(!o.length)o.push('#FFFDF8','#F1E9DD');if(o.length<2)o.push('#FFFDF8');return o.slice(0,4)}
+function flPal(st,k){return k==='match'?matchPal(st):(FLOWERS[k]&&FLOWERS[k][1])||FLOWERS.mix[1]}
+function flowerDome(x,y,w,st,i){const fl=flPal(st,st.flowers),R=w*.62,rr=w*.15,Q=rnd(hash('fd'+i+st.seed));let s=leafSvg(x-R*.95,y-R*.15,200,rr*2.2,'#7E9A6C')+leafSvg(x+R*.95,y-R*.15,-20,rr*2.2,'#8AA078')+leafSvg(x-R*.6,y-R*.05,160,rr*1.8)+leafSvg(x+R*.6,y-R*.05,20,rr*1.8);
  const pos=[[0,-.62],[-.42,-.46],[.42,-.46],[-.72,-.18],[.72,-.18],[-.22,-.2],[.22,-.22],[0,-.92],[-.4,-.82],[.4,-.82],[-.5,.02],[.5,.02],[0,.02]];
  pos.sort((a,b)=>a[1]-b[1]).forEach(([dx,dy],j)=>{s+=roseSvg(x+dx*R,y+dy*R,rr*(.92+Q()*.16),fl[(j+i)%fl.length],Q()*360)});return s}
 function easelSvg(st){const B=board(st),wood='#C9A27A',dk='#A57F58',top=B.y-28,cx=B.x+B.w/2;
@@ -647,13 +753,51 @@ function signText(st,B){const g=st.sign;const bgc=g.bg==='img'?'#777777':'#FCFAF
  const R=por?{name:40,big:46,small:11.5,italic:12.5,date:11}:{name:44,big:50,small:12.5,italic:13.5,date:12};
  const s=linesSvg(g.lines,cx,tc,w,g.font,col,R).s;
  return s}
-function numbersSvg(st){const n=(st.num||'').replace(/[^0-9]/g,'').slice(0,2);if(!n)return'';const c=st.numCol;const x=st.base==='sign'?(st.orient==='portrait'?332:350):st.base==='mirror'?64:st.base==='ring'?70:42,size=n.length>1?96:118;
- const anchor=st.base==='sign'?'middle':'start';
+// big number built from 5" balloons: the digit is rasterised once, then filled with a hex grid of balloons
+const MOSAIC=new Map();
+// fat digit skeletons (unit box, x 0..1, y 0..1), stroked with round caps: the shape of real balloon-mosaic number frames
+const DIGSK={0:'O',1:[[[.18,.24],[.58,.03],[.58,.97]]],2:[[[.06,.27],[.24,.05],[.72,.04],[.94,.26],[.86,.5],[.08,.96],[.96,.96]]],3:[[[.08,.12],[.5,.03],[.9,.2],[.84,.42],[.46,.49],[.86,.56],[.94,.8],[.56,.97],[.06,.88]]],
+ 4:[[[.72,.97],[.72,.03],[.04,.7],[.97,.7]]],5:[[[.92,.04],[.18,.04],[.1,.46],[.56,.4],[.92,.6],[.88,.86],[.5,.97],[.06,.88]]],6:[[[.84,.06],[.46,.03],[.14,.3],[.07,.64],[.26,.95],[.66,.97],[.93,.76],[.8,.5],[.42,.46],[.1,.64]]],
+ 7:[[[.04,.04],[.96,.04],[.38,.97]]],8:'8',9:'9'};
+// giant inflatable foil number (~1 m) — puffy satin shape built from fat digit strokes, optionally on a small tower of balloons
+function crPath(P){if(P.length<3)return`M${P.map(q=>f1(q[0])+' '+f1(q[1])).join(' L')}`;let d=`M${f1(P[0][0])} ${f1(P[0][1])}`;for(let i=0;i<P.length-1;i++){const p0=P[i-1]||P[i],p1=P[i],p2=P[i+1],p3=P[i+2]||p2;d+=` C${f1(p1[0]+(p2[0]-p0[0])/6)} ${f1(p1[1]+(p2[1]-p0[1])/6)} ${f1(p2[0]-(p3[0]-p1[0])/6)} ${f1(p2[1]-(p3[1]-p1[1])/6)} ${f1(p2[0])} ${f1(p2[1])}`}return d}
+function digitPaths(ch,ox,oy,DW,H){const M=(u,v)=>[ox+u*DW,oy+v*H],E=(cx,cy,rx,ry)=>`M${f1(cx-rx)} ${f1(cy)} a${f1(rx)} ${f1(ry)} 0 1 0 ${f1(2*rx)} 0 a${f1(rx)} ${f1(ry)} 0 1 0 ${f1(-2*rx)} 0`;let sk=DIGSK[ch];
+ if(sk==='O')return[E(ox+DW*.5,oy+H*.5,DW*.4,H*.44)];if(sk==='8')return[E(ox+DW*.5,oy+H*.25,DW*.3,H*.2),E(ox+DW*.5,oy+H*.7,DW*.38,H*.25)];
+ if(sk==='9')sk=DIGSK[6].map(l=>l.map(([u,v])=>[1-u,1-v]));return sk.map(l=>crPath(l.map(([u,v])=>M(u,v))))}
+// giant number balloon (foil, ~80 cm): fat rounded digit strokes lit by an SVG lighting filter, so it reads as an inflated balloon.
+// gold / silver / rose gold / blue chrome get a mirror-like chrome finish (banded gradient + hard specular); other colours a soft satin finish
+const NUMCHROME={'#C9A36A':['Злато хром',['#6B4B16','#E5BD63','#A57A2C','#FFE3A0','#8C6420','#D2A64C']],'#C3C6CB':['Сребро хром',['#5E6268','#F2F4F7','#8C9096','#FFFFFF','#73777D','#D9DCE0']],'#D8A39A':['Розево злато хром',['#7A4A42','#F6CFC5','#B27A6F','#FFE6DF','#91594F','#E8B3A8']],'#4F7DB8':['Сина хром',['#1C355E','#A9CBF2','#3E6AA6','#E3F0FF','#28497A','#7FA7DA']]};
+function foilNumSvg(st,n){const ppm=PPM[st.base]||160,base=st.numBase===true,r10=Math.min(10*.0254*ppm/2,19),tierH=r10*1.55,standH=base?tierH*3+r10*.4:0;
+ const H=Math.min(.8*ppm,FLOOR-40-standH,n.length>1?112:128),lw=H*.3,DW=H*.6,gap=H*.05,W=n.length*DW+(n.length-1)*gap;
+ const cs=st.cols.filter(c=>!METAL.includes(c)),ms=st.cols.find(c=>METAL.includes(c));let col=st.numCol==='auto'||!st.numCol?(ms||cs[0]||'#C9A36A'):st.numCol;if(col==='#DCC9A4')col='#C9A36A';
+ const CH=NUMCHROME[col];
+ const cx=st.base==='mirror'?30+Math.max(W+lw,r10*5)/2:10+Math.max(W+lw,base?r10*5.2:0)/2,yb=FLOOR-standH,ox0=cx-W/2,oy=yb-H-lw*.3;{const hw=Math.max(W+lw,base?r10*5.2:0)/2;NB={x0:cx-hw,x1:cx+hw,y0:oy-lw*.1,y1:FLOOR}}
+ let ps=[];[...n].forEach((ch,i)=>{ps=ps.concat(digitPaths(ch,ox0+i*(DW+gap),oy+lw*.5,DW,H-lw*.2))});
+ const P=(w,c,ex='')=>ps.map(d=>`<path d="${d}" fill="none" stroke="${c}" stroke-width="${f1(w)}" stroke-linecap="round" stroke-linejoin="round" ${ex}/>`).join('');
+ const sd=f1(lw*.2),ss=f1(lw*.34);let defs=`<filter id="puffN" x="-15%" y="-15%" width="130%" height="130%" color-interpolation-filters="sRGB"><feGaussianBlur in="SourceAlpha" stdDeviation="${sd}" result="b"/>`+
+  `<feDiffuseLighting in="b" surfaceScale="${ss}" diffuseConstant="1" lighting-color="#fff" result="d"><feDistantLight azimuth="235" elevation="${CH?42:55}"/></feDiffuseLighting>`+
+  `<feSpecularLighting in="b" surfaceScale="${ss}" specularConstant="${CH?1.25:.5}" specularExponent="${CH?26:12}" lighting-color="#fff" result="sp"><feDistantLight azimuth="235" elevation="${CH?52:62}"/></feSpecularLighting>`+
+  `<feComposite in="SourceGraphic" in2="d" operator="arithmetic" k1="${CH?1.05:1.12}" k2="${CH?.18:.1}" result="lit"/><feComposite in="sp" in2="SourceAlpha" operator="in" result="sp2"/><feComposite in="lit" in2="sp2" operator="arithmetic" k2="1" k3="${CH?1:.75}" result="o"/><feComposite in="o" in2="SourceAlpha" operator="in"/></filter>`;
+ let fill=col;if(CH){const g=CH[1];defs+=`<linearGradient id="chromeN" gradientUnits="userSpaceOnUse" x1="${f1(ox0)}" y1="${f1(oy)}" x2="${f1(ox0+W*.55)}" y2="${f1(oy+H*1.05)}">${g.map((c,i)=>`<stop offset="${f1(i/(g.length-1))}" stop-color="${c}"/>`).join('')}</linearGradient>`;fill='url(#chromeN)'}
+ const edge=CH?CH[1][0]:shade(col,-.28);
+ let s=`${defs}<g filter="url(#bowsh)">${P(lw+1.6,edge,'opacity=".85"')}<g filter="url(#puffN)">${P(lw,fill)}</g>${P(lw+.6,shade(CH?CH[1][3]:col,.35),'stroke-dasharray="1 2.2" opacity=".35"')}</g>`;
+ if(base){const all=st.cols.length?st.cols:['#F7F2EC'],tc=[all[0],all[1]||all[0],all[2]||all[1]||all[0]];let b='';const tiers=[[3,0],[3,1],[2,2]];
+  tiers.forEach(([k,t],ti)=>{const y=FLOOR-r10*.95-ti*tierH,c=tc[ti],ix=Math.max(0,st.cols.indexOf(c));
+   for(let j=0;j<k;j++){const x=cx+(j-(k-1)/2)*r10*1.62;b+=`<ellipse cx="${f1(x)}" cy="${f1(y)}" rx="${f1(r10)}" ry="${f1(r10*1.04)}" fill="url(#b${ix})"/>`}});
+  s=b+s}else s=floorShadow(cx,W*.4)+s;
+ return s}
+let NUMBOX=null,NB=null;
+function numbersSvg(st,edit){NUMBOX=null;NB=null;const raw=numbersRaw(st);if(!raw||!NB)return raw;const P=st.numPos||{dx:0,dy:0,s:1},ax=(NB.x0+NB.x1)/2,ay=NB.y1,s=P.s||1;
+ NUMBOX={x0:ax+P.dx-(ax-NB.x0)*s,x1:ax+P.dx+(NB.x1-ax)*s,y0:ay+P.dy-(ay-NB.y0)*s,y1:ay+P.dy,ax,ay};
+ let o=`<g transform="translate(${f1(ax+P.dx)} ${f1(ay+P.dy)}) scale(${f1(s)}) translate(${f1(-ax)} ${f1(-ay)})">${raw}</g>`;
+ if(edit&&S.propSel===-2)o+=`<rect x="${f1(NUMBOX.x0-6)}" y="${f1(NUMBOX.y0-6)}" width="${f1(NUMBOX.x1-NUMBOX.x0+12)}" height="${f1(NUMBOX.y1-NUMBOX.y0+12)}" rx="8" fill="none" stroke="#8E1330" stroke-width="1.6" stroke-dasharray="5 4"/>`;return o}
+function numbersRaw(st){const n=(st.num||'').replace(/[^0-9]/g,'').slice(0,2);if(!n)return'';if(st.numKind==='balloon')return foilNumSvg(st,n);const c=st.numCol;const x=st.base==='sign'?(st.orient==='portrait'?332:350):st.base==='mirror'?64:st.base==='ring'?70:42,size=n.length>1?96:118;
+ const anchor=st.base==='sign'?'middle':'start';{const w=size*.6*n.length,xa=anchor==='middle'?x-w/2:x;NB={x0:xa,x1:xa+w,y0:FLOOR-2-size*.74,y1:FLOOR}}
  return`<linearGradient id="foil" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="${shade(c,.55)}"/><stop offset=".35" stop-color="${c}"/><stop offset=".55" stop-color="${shade(c,-.25)}"/><stop offset=".8" stop-color="${shade(c,.3)}"/><stop offset="1" stop-color="${shade(c,-.15)}"/></linearGradient>`+
  `<text x="${x}" y="${FLOOR-2}" text-anchor="${anchor}" font-family="Manrope" font-weight="800" font-size="${size}" fill="url(#foil)" stroke="${shade(c,-.3)}" stroke-width="1.6" stroke-linejoin="round" letter-spacing="-4">${n}</text>`+
  `<text x="${x}" y="${FLOOR-2}" text-anchor="${anchor}" font-family="Manrope" font-weight="800" font-size="${size}" fill="none" stroke="#fff" stroke-opacity=".45" stroke-width=".8" letter-spacing="-4" transform="translate(-1.5 -1.5)">${n}</text>`}
 function decorFX(st,G){let s='';const KOs=keepOuts(st);const R=rnd(hash('fx'+st.seed+st.base+st.style[st.base]));const list=G.list;
- const fl=FLOWERS[st.flowers][1];
+ const fl=st.flowers==='none'?null:flPal(st,st.flowers);
  if(fl){const want=Math.round({light:5,full:8,lush:12}[st.dens]*(st.base==='sign'?1:1.3));const cand=list.filter(b=>b.sz>=10);let n=0;
   for(let i=0;i<cand.length&&n<want;i++){const b=cand[Math.floor(R()*cand.length)];const a=R()*Math.PI*2,x=b.x+Math.cos(a)*b.r*.82,y=b.y+Math.sin(a)*b.r*.82;if(y>FLOOR-6||KOs.some(k=>x>k.x0-4&&x<k.x1+4&&y>k.y0-4&&y<k.y1+4))continue;
    const rr=G.r5*1.05;s+=leafSvg(x,y,(a*180/Math.PI)+50,rr*1.5,'#9FB08C')+leafSvg(x,y,(a*180/Math.PI)-60,rr*1.3,'#8FA47F')+roseSvg(x,y,rr,fl[n%fl.length],R()*360);n++}}
@@ -662,7 +806,37 @@ function decorFX(st,G){let s='';const KOs=keepOuts(st);const R=rnd(hash('fx'+st.
    const w=6+R()*5;s+=`<path d="M${f1(x)} ${f1(y)} c${w} ${f1(L*.18)} ${-w} ${f1(L*.32)} 0 ${f1(L*.5)} s${w} ${f1(L*.32)} 0 ${f1(L*.5)}" fill="none" stroke="${rc}" stroke-width="2.6" stroke-linecap="round" opacity=".97"/><path d="M${f1(x+3)} ${f1(y)} c${w} ${f1(L*.2)} ${-w} ${f1(L*.3)} 1 ${f1(L*.44)}" fill="none" stroke="${shade(rc,-.12)}" stroke-width="2" opacity=".85"/>`+
    `<g transform="translate(${f1(x)} ${f1(y)})"><ellipse cx="-6.5" cy="-1" rx="7.5" ry="4" fill="${rc}" stroke="${shade(rc,-.15)}" stroke-width=".5" transform="rotate(-18)"/><ellipse cx="6.5" cy="-1" rx="7.5" ry="4" fill="${rc}" stroke="${shade(rc,-.15)}" stroke-width=".5" transform="rotate(18)"/><path d="M-2 1 L-7 9 M2 1 L7 9" stroke="${rc}" stroke-width="2.4" stroke-linecap="round"/><circle r="2.8" fill="${shade(rc,-.1)}"/></g>`}}
  return s}
+function floPal(st){return st.flo.pal==='match'?matchPal(st):FLOPAL[st.flo.pal][1]}
+function tulipSvg(x,y,z,c,rot){const d=shade(c,-.25),l=shade(c,.32);return`<g transform="translate(${f1(x)} ${f1(y)}) rotate(${rot|0}) scale(${f1(z)})"><path d="M0 1 C-3 -1 -3.4 -5 -2.2 -7.4 L0 -5.6 L2.2 -7.4 C3.4 -5 3 -1 0 1Z" fill="${d}"/><path d="M0 1.2 C-3.4 .4 -3.6 -4.4 -1.6 -6.6 C-.6 -4.6 -.4 -2 0 1.2Z" fill="${c}"/><path d="M0 1.2 C3.4 .4 3.6 -4.4 1.6 -6.6 C.6 -4.6 .4 -2 0 1.2Z" fill="${shade(c,-.08)}"/><path d="M-1.6 -5.4 C-1.9 -3.6 -1.3 -1.6 -.5 -.4" fill="none" stroke="${l}" stroke-width=".55" opacity=".8"/></g>`}
+function sprig(x,y,a,len,c){const rad=a*Math.PI/180,ux=Math.cos(rad),uy=Math.sin(rad);let s=`<path d="M${f1(x)} ${f1(y)} q${f1(ux*len*.5-uy*2)} ${f1(uy*len*.5+ux*2)} ${f1(ux*len)} ${f1(uy*len)}" fill="none" stroke="${shade(c,-.2)}" stroke-width=".7"/>`;
+ for(let i=1;i<=7;i++){const t=i/8,px=x+ux*len*t,py=y+uy*len*t,ll=(1-t*.7)*len*.28;for(const g of[-1,1]){const b=rad+g*1.0;s+=`<path d="M${f1(px)} ${f1(py)} l${f1(Math.cos(b)*ll)} ${f1(Math.sin(b)*ll)}" stroke="${i%2?c:shade(c,.12)}" stroke-width="1.05" stroke-linecap="round"/>`}}return s}
+// drawn flower sprays: greenery reaching past the ends, dense heads in the middle tapering to the ends
+function flowersSvg(st){const L=(st.fstrokes||{})[st.base]||[];if(!L.length)return'';const pal=floPal(st),kind=st.flo.kind;let green='',heads=[];
+ L.forEach((pts,si)=>{if(pts.length<2)return;const seg=[];let tot=0;for(let i=1;i<pts.length;i++){const l=Math.hypot(pts[i][0]-pts[i-1][0],pts[i][1]-pts[i-1][1]);seg.push(l);tot+=l}if(tot<6)return;
+  const at=d=>{let i=0;while(i<seg.length-1&&d>seg[i]){d-=seg[i];i++}const a=pts[i],b=pts[i+1],t=seg[i]?d/seg[i]:0,dx=b[0]-a[0],dy=b[1]-a[1],n=Math.hypot(dx,dy)||1;return{x:a[0]+dx*t,y:a[1]+dy*t,tx:dx/n,ty:dy/n}};
+  const R=rnd(hash('fl'+st.seed+si+pts.length)),W=t=>Math.pow(Math.max(0,Math.sin(Math.PI*t)),.6),GC=['#4E6B3A','#5E7D45','#6D8C52'];
+  for(let k=0;k<Math.max(12,tot/2.4);k++){const d=R()*tot,q=at(d),w=W(d/tot),ang=Math.atan2(q.ty,q.tx)*180/Math.PI+(R()<.5?1:-1)*(30+R()*75);green+=sprig(q.x,q.y,ang,(16+R()*20)*(.7+w*.6),GC[k%3])}
+  for(const[e,sg]of[[0,-1],[tot,1]]){const q=at(e),base=Math.atan2(q.ty,q.tx)*180/Math.PI+(sg<0?180:0);for(let k=0;k<4;k++)green+=sprig(q.x,q.y,base+(k-1.5)*24+(R()-.5)*14,26+R()*14,GC[k%3])}
+  for(let d=2;d<tot-1;d+=3.4){const t=d/tot,w=W(t),q=at(d),n=1+(w>.4?1:0)+(w>.7?1:0)+(w>.88&&R()<.6?1:0);for(let j=0;j<n;j++){if(w<.25&&R()<.5)continue;const off=(R()*2-1)*w*22,x=q.x-q.ty*off,y=q.y+q.tx*off;const sg=off<0?-1:1,vx=-q.ty*sg+(R()-.5)*.8,vy=q.tx*sg-.45+(R()-.5)*.8;heads.push({x,y,z:(.82+R()*.38)*(.7+.4*w),c:pal[Math.floor(R()*pal.length)],k:kind==='mix'?(R()<.6?'t':'r'):kind==='tulip'?'t':'r',rot:Math.atan2(vy,vx)*180/Math.PI+90,o:R()})}}});
+ heads.sort((a,b)=>a.o-b.o);
+ return`<g>${green}${heads.map(h=>h.k==='t'?tulipSvg(h.x,h.y,h.z*1.75,h.c,h.rot):roseSvg(h.x,h.y,h.z*6.4,h.c,h.rot)).join('')}</g>`}
+// candidate sprays per base; the suggestion scores them against the current balloons and text and offers the freest one first, cycling on each tap
+function flowerCands(st){const b=st.base,arc=(cx,cy,r,a0,a1)=>{const q=[],st_=a1>a0?4:-4;for(let a=a0;st_>0?a<=a1:a>=a1;a+=st_)q.push([cx+r*Math.cos(a*Math.PI/180),cy+r*Math.sin(a*Math.PI/180)]);return q};
+ if(b==='ring'){const{cx,cy,r}=RING,A=(a0,a1)=>arc(cx,cy,r,a0,a1);return[[A(146,234),A(-44,6)],[A(-34,54),A(186,214)],[A(236,304)],[A(196,256),A(16,64)],[A(-74,-14),A(124,164)],[A(96,156),A(-56,-16)],[A(150,210),A(-30,30)]]}
+ if(AR[b]){const a=AR[b].big,rr=(a.x1-a.x0)/2,cx=(a.x0+a.x1)/2,cy=a.top+rr,A=(a0,a1)=>arc(cx,cy,rr,a0,a1),side=(x,y0,y1)=>[[x,y0],[x+(x<cx?-2:2),(y0+y1)/2],[x,y1]];
+  return[[A(196,262),side(a.x1,a.bot-150,a.bot-80)],[A(278,344),side(a.x0,a.bot-150,a.bot-80)],[A(236,304)],[side(a.x0,cy-10,cy+80),side(a.x1,a.bot-130,a.bot-70)],[A(184,232),A(308,356)],[side(a.x0,a.bot-120,a.bot-40),A(292,340)]]}
+ if(b==='sign'){const B=board(st),TL=[[B.x+4,B.y+B.h*.34],[B.x+2,B.y+B.h*.14],[B.x+10,B.y+2],[B.x+B.w*.42,B.y-2]],BR=[[B.x+B.w-2,B.y+B.h*.66],[B.x+B.w+2,B.y+B.h*.88],[B.x+B.w*.6,B.y+B.h+2]],TR=[[B.x+B.w-4,B.y+B.h*.34],[B.x+B.w-2,B.y+B.h*.14],[B.x+B.w-10,B.y+2],[B.x+B.w*.58,B.y-2]],BL=[[B.x+2,B.y+B.h*.66],[B.x-2,B.y+B.h*.88],[B.x+B.w*.4,B.y+B.h+2]];
+  return[[TL,BR],[TR,BL],[[[B.x+B.w*.2,B.y-2],[B.x+B.w*.5,B.y-6],[B.x+B.w*.8,B.y-2]]],[TL],[TR],[BR,TL.slice(1)]]}
+ if(b==='mirror'){const M=mirrorGeom(st),rr=(M.x1-M.x0)/2,cx=(M.x0+M.x1)/2,cy=M.top+rr;return[[arc(cx,cy,rr+3,194,256)],[arc(cx,cy,rr+3,284,346)],[arc(cx,cy,rr+3,236,304)],[[[M.x0,M.bot-90],[M.x0-3,M.bot-50],[M.x0+4,M.bot-10]]]]}
+ return[]}
+function flowerPreset(st){const C=flowerCands(st);if(!C.length)return[];const G=garland(st),KO=keepOuts(st);
+ const score=set=>{let sc=0;for(const pts of set)for(const[x,y]of pts){for(const b of G.list)if(Math.hypot(b.x-x,b.y-y)<b.r+8)sc+=b.r>12?1.2:.6;for(const k of KO)if(x>k.x0-10&&x<k.x1+10&&y>k.y0-10&&y<k.y1+10)sc+=3}return sc};
+ const order=C.map((c,i)=>[score(c)+i*.01,i]).sort((p,q)=>p[0]-q[0]);st.floPreI=((st.floPreI??-1)+1)%order.length;return C[order[st.floPreI][1]].map(p=>p.map(q=>[...q]))}
 function drawStrokes(st){const sts=st.strokes[st.base]||[];return sts.map(p=>`<polyline points="${p.map(q=>q.map(f1).join(',')).join(' ')}" fill="none" stroke="rgba(142,19,48,.35)" stroke-width="3" stroke-dasharray="4 6" stroke-linecap="round" pointer-events="none"/>`).join('')}
+function propsSvg(st,edit){let s='';(st.props||[]).forEach((p,i)=>{if(!p.img)return;const h=p.h,w=h*p.ar,x=p.x-w/2,y=FLOOR+3-h-(p.lift||0);
+  if(!p.lift)s+=floorShadow(p.x,w*.46);s+=`<g${p.flip?` transform="translate(${f1(2*p.x)} 0) scale(-1 1)"`:''}><image href="${p.img}" x="${f1(x)}" y="${f1(y)}" width="${f1(w)}" height="${f1(h)}" preserveAspectRatio="xMidYMax meet"${st.propEdge?' filter="url(#cutedge)"':''}/></g>`;
+  if(edit&&i===st.propSel)s+=`<rect x="${f1(x-6)}" y="${f1(y-6)}" width="${f1(w+12)}" height="${f1(h+12)}" rx="8" fill="none" stroke="#8E1330" stroke-width="1.6" stroke-dasharray="5 4"/>`});return s}
+function doorBow(st){if(st.base!=='door'||!st.biz.bow)return'';const cx=200,cy=208,k=.95;return satinBow(cx,cy,k,st.biz.bowcol,'sbdoor',[[[cx-5,cy+8],[cx-18,cy+70],[cx-34,FLOOR-80],[cx-56,FLOOR-4]],[[cx+5,cy+8],[cx+20,cy+72],[cx+34,FLOOR-70],[cx+58,FLOOR-2]]])}
 function renderScene(st=S,opt={}){const G=opt.bare?{list:[],cnt:{18:0,12:0,10:0,5:0},r5:5,r10:10,r12:12}:garland(st);const ids=new Map();let defs='';
  st.cols.forEach((c,i)=>{defs+=balloonGrad('b'+i,c,false)+balloonGrad('d'+i,c,true)});
  defs+=sceneBg(st)+`<radialGradient id="shadow"><stop offset="0" stop-color="#3A2A20" stop-opacity=".28"/><stop offset="1" stop-color="#3A2A20" stop-opacity="0"/></radialGradient>
@@ -676,19 +850,21 @@ function renderScene(st=S,opt={}){const G=opt.bare?{list:[],cnt:{18:0,12:0,10:0,
 <radialGradient id="clothvol" cx="45%" cy="38%" r="65%"><stop offset="0" stop-color="#fff" stop-opacity=".18"/><stop offset=".7" stop-color="#000" stop-opacity="0"/><stop offset="1" stop-color="#000" stop-opacity=".16"/></radialGradient>
 <radialGradient id="clothbase" cx="40%" cy="35%" r="75%"><stop offset="0" stop-color="#FFFFFF"/><stop offset=".6" stop-color="#F7F4EF"/><stop offset="1" stop-color="#E6E1D9"/></radialGradient><linearGradient id="drape" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#FFFFFF"/><stop offset=".55" stop-color="#F6F3EE"/><stop offset="1" stop-color="#E4DED5"/></linearGradient><filter id="soft" x="-10%" y="-10%" width="120%" height="120%"><feGaussianBlur stdDeviation="2.6"/></filter>
 <filter id="bowsh" x="-20%" y="-20%" width="140%" height="150%"><feDropShadow dx="1.2" dy="2.6" stdDeviation="2.2" flood-color="#3A1A12" flood-opacity=".22"/></filter><filter id="wc" x="-15%" y="-15%" width="130%" height="130%"><feTurbulence type="fractalNoise" baseFrequency=".05" numOctaves="2" seed="3"/><feDisplacementMap in="SourceGraphic" scale="4"/><feGaussianBlur stdDeviation=".7"/></filter>
+<filter id="neonglow" x="-30%" y="-60%" width="160%" height="220%"><feGaussianBlur in="SourceGraphic" stdDeviation="1.4" result="a"/><feGaussianBlur in="SourceGraphic" stdDeviation="4" result="b"/><feComponentTransfer in="b" result="b2"><feFuncA type="linear" slope=".45"/></feComponentTransfer><feMerge><feMergeNode in="b2"/><feMergeNode in="a"/></feMerge></filter><filter id="cutedge" x="-12%" y="-8%" width="124%" height="118%"><feMorphology in="SourceAlpha" operator="dilate" radius="2.4" result="d"/><feFlood flood-color="#FFFFFF"/><feComposite in2="d" operator="in" result="edge"/><feGaussianBlur in="d" stdDeviation="2.6" result="b"/><feOffset in="b" dx="1.6" dy="2.4" result="o"/><feFlood flood-color="#3A1A12" flood-opacity=".25"/><feComposite in2="o" operator="in" result="sh"/><feMerge><feMergeNode in="sh"/><feMergeNode in="edge"/><feMergeNode in="SourceGraphic"/></feMerge></filter><linearGradient id="shopwin" x1="0" y1="0" x2=".4" y2="1"><stop offset="0" stop-color="#5E6A73"/><stop offset=".55" stop-color="#454E55"/><stop offset="1" stop-color="#3A3F44"/></linearGradient><linearGradient id="shopdoor" x1="0" y1="0" x2=".3" y2="1"><stop offset="0" stop-color="#6C7A84"/><stop offset=".6" stop-color="#4C565D"/><stop offset="1" stop-color="#3E4449"/></linearGradient>
 <linearGradient id="glass" x1="0" y1="0" x2=".35" y2="1"><stop offset="0" stop-color="#9DAFBF"/><stop offset=".45" stop-color="#7C8C99"/><stop offset=".62" stop-color="#6B6E70"/><stop offset="1" stop-color="#5C5048"/></linearGradient>`;
  let base='';
  if(st.base==='ring')base=ringSvg(st);
  else if(st.base==='sign')base=easelSvg(st);
  else if(st.base==='mirror')base=mirrorSvg(mirrorGeom(st),st,opt.mini);
- else{const A=AR[st.base];base=archPanel('big',A.big,st,opt.mini)+(opt.mini?'':vinylSvg(st))+(A.small?archPanel('small',A.small,st,opt.mini):'')}
+ else if(isBiz(st.base))base='';
+ else{const A=AR[st.base];base=archPanel('big',A.big,st,opt.mini)+(opt.mini?'':vinylSvg(st))+(A.small?archPanel('small',A.small,st,opt.mini)+(opt.mini?'':vin2Svg(st)):'')}
  const colIdx=c=>Math.max(0,st.cols.indexOf(c));
  let balls='';G.list.forEach((b,i)=>{const c=colourOf(i,b,st);const d=b.z<-.42?'d':'b';const rot=((i*47)%60)-30;
   balls+=`<ellipse cx="${f1(b.x)}" cy="${f1(b.y)}" rx="${f1(b.r)}" ry="${f1(b.r*1.04)}" transform="rotate(${rot} ${f1(b.x)} ${f1(b.y)})" fill="url(#${d}${colIdx(c)})"/>`});
  const fx=opt.mini?'':decorFX(st,G);
  const addon=(!opt.mini&&hasAddon(st))?mirrorSvg(mirrorGeom(st),st):'';
  const bows=['arch1','arch2'].includes(st.base)?panelBow('big',AR[st.base].big,st)+(AR[st.base].small?panelBow('small',AR[st.base].small,st):''):'';
- const out=`<defs>${defs}</defs>${sceneBack(st)}${base}${addon}<g>${balls}</g>${bows}${opt.mini?'':pedestalsSvg(st)}${fx}${opt.mini?'':numbersSvg(st)}${opt.mini||st.style[st.base]!=='free'||!(st.pen&&st.step===1)?'':drawStrokes(st)}`;
+ const out=`<defs>${defs}</defs>${sceneBack(st)}${base}${opt.mini?'':neonSvg(st)}${addon}<g>${balls}</g>${bows}${opt.mini?'':flowersSvg(st)}${opt.mini?'':doorBow(st)}${opt.mini?'':propsSvg(st,opt.edit)}${opt.mini?'':pedestalsSvg(st)}${fx}${opt.mini?'':numbersSvg(st,opt.edit)}${opt.mini||st.style[st.base]!=='free'||!(st.pen&&st.step===1)?'':drawStrokes(st)}`;
  return{svg:out,G}}
 
 /* ---------- view: pan/zoom + gestures ---------- */
@@ -698,14 +874,16 @@ function setVB(){svg.setAttribute('viewBox',`${f1(VB.x)} ${f1(VB.y)} ${f1(VB.w)}
 function resetVB(){VB={x:0,y:0,w:400,h:480};setVB()}
 function toSvg(cx,cy){const m=svg.getScreenCTM();if(!m)return{x:0,y:0};const p=new DOMPoint(cx,cy).matrixTransform(m.inverse());return{x:p.x,y:p.y}}
 const pts=new Map();let gesture=null,drawing=null,lastTap=0;
-let PB=null;function penOn(){return S.style[S.base]==='free'&&S.step===1&&S.pen}
-function enterPen(prevStyle){PB={style:prevStyle,strokes:JSON.stringify(S.strokes[S.base]||[])};S.pen=true;if(document.documentElement.classList.contains('big'))setBig(false);document.documentElement.classList.add('drawing');window.scrollTo({top:0})}
-function exitPen(cancel){const H=document.documentElement;H.classList.remove('drawing');if(cancel&&PB){S.strokes[S.base]=JSON.parse(PB.strokes);if(PB.style!=='free')S.style[S.base]=PB.style}else if(!(S.strokes[S.base]||[]).length){S.style[S.base]=S.prevStyle[S.base]||(PB&&PB.style!=='free'?PB.style:Object.keys(STYLES[S.base])[0]);toast('Ништо не е нацртано — вратен е претходниот дизајн')}PB=null;S.pen=false;render();paint();persist();if(!cancel&&(S.strokes[S.base]||[]).length)toast('Готово ✓')}
-function mode(){if(penOn())return'draw';if(S.step===3&&editTarget())return'img';return'view'}
-function editTarget(){if(S.base==='sign')return S.sign.bg==='img'&&S.sign.img?S.sign:null;if(S.base==='ring'||S.base==='mirror')return null;const P=S.panel[S.tgt];return P&&P.img&&P.art==='img'?P:null}
+let MOREOPEN=false;let PB=null;function penOn(){return S.pen&&(S.penKind==='flower'?S.step===4:(S.style[S.base]==='free'&&S.step===1))}
+function PA(){return S.penKind==='flower'?(S.fstrokes[S.base]=S.fstrokes[S.base]||[]):(S.strokes[S.base]=S.strokes[S.base]||[])}
+function enterPen(prevStyle,kind='bal'){S.penKind=kind;PB={style:prevStyle,strokes:JSON.stringify(PA())};S.pen=true;if(document.documentElement.classList.contains('big'))setBig(false);document.documentElement.classList.add('drawing');window.scrollTo({top:0})}
+function exitPen(cancel){const H=document.documentElement;H.classList.remove('drawing');if(S.penKind==='flower'){if(cancel&&PB)S.fstrokes[S.base]=JSON.parse(PB.strokes);PB=null;S.pen=false;S.penKind='bal';render();paint();persist();if(!cancel)toast('Цвеќињата се додадени ✓');return}if(cancel&&PB){S.strokes[S.base]=JSON.parse(PB.strokes);if(PB.style!=='free')S.style[S.base]=PB.style}else if(!(S.strokes[S.base]||[]).length){S.style[S.base]=S.prevStyle[S.base]||(PB&&PB.style!=='free'?PB.style:Object.keys(STYLES[S.base])[0]);toast('Ништо не е нацртано — вратен е претходниот дизајн')}PB=null;S.pen=false;render();paint();persist();if(!cancel&&(S.strokes[S.base]||[]).length)toast('Готово ✓')}
+function mode(){if(penOn())return'draw';if(S.step===3&&editTarget())return'img';if(S.step===5&&(S.props[S.propSel]||(S.propSel===-2&&S.num)))return'prop';return'view'}
+function editTarget(){if(S.base==='sign')return S.sign.bg==='img'&&S.sign.img?S.sign:null;if(S.base==='ring')return S.ringBack==='print'&&S.ringPrint.img?S.ringPrint:null;if(S.base==='mirror'||isBiz(S.base))return null;const P=S.panel[S.tgt];return P&&P.img&&P.art==='img'?P:null}
 stage.addEventListener('pointerdown',e=>{if(e.target.closest('button'))return;stage.setPointerCapture(e.pointerId);pts.set(e.pointerId,{x:e.clientX,y:e.clientY});
+ if(S.step===5&&!S.pen&&pts.size===1&&(S.props.length||S.num)){const p=toSvg(e.clientX,e.clientY);let hit=-1;S.props.forEach((q,i)=>{const w=q.h*q.ar,y1=FLOOR+3-(q.lift||0);if(p.x>q.x-w/2&&p.x<q.x+w/2&&p.y>y1-q.h&&p.y<y1)hit=i});if(hit<0&&NUMBOX&&p.x>NUMBOX.x0-4&&p.x<NUMBOX.x1+4&&p.y>NUMBOX.y0-4&&p.y<NUMBOX.y1+4)hit=-2;if(hit!==S.propSel){S.propSel=hit;render();paint()}}
  const m=mode();if(pts.size===1){const now=Date.now();if(m==='view'&&now-lastTap<300){if(VB.w<399)resetVB();else zoomAt(e.clientX,e.clientY,.5);lastTap=0;return}lastTap=now;
-  if(m==='draw'){const p=toSvg(e.clientX,e.clientY);drawing=[[p.x,p.y]];(S.strokes[S.base]=S.strokes[S.base]||[]).push(drawing);return}}
+  if(m==='draw'){const p=toSvg(e.clientX,e.clientY);drawing=[[p.x,p.y]];PA().push(drawing);return}}
  gesture=snapshot()});
 stage.addEventListener('pointermove',e=>{if(!pts.has(e.pointerId))return;const prev=pts.get(e.pointerId);pts.set(e.pointerId,{x:e.clientX,y:e.clientY});
  const m=mode();
@@ -713,6 +891,8 @@ stage.addEventListener('pointermove',e=>{if(!pts.has(e.pointerId))return;const p
  if(!gesture)return;const g=snapshot();
  const dx=g.cx-gesture.cx,dy=g.cy-gesture.cy,sc=gesture.d&&g.d?g.d/gesture.d:1;
  const k=VB.w/stage.clientWidth;
+ if(m==='prop'&&S.propSel===-2){const g0=gesture.pr;if(g0&&NUMBOX){const P=S.numPos;P.s=1;P.dx=clamp(g0.x+dx*k,-NUMBOX.ax-20,420-NUMBOX.ax);P.dy=Math.round(clamp(g0.lift+dy*k,-(FLOOR-60),0));if(P.dy>-8)P.dy=0;paint(true)}return}
+ if(m==='prop'){const Q=S.props[S.propSel],g0=gesture.pr;if(Q&&g0){Q.x=clamp(g0.x+dx*k,-30,430);Q.lift=Math.round(clamp(g0.lift-dy*k,0,FLOOR-40));if(Q.lift<8)Q.lift=0;Q.h=clamp(g0.h*sc,40,420);paint(true)}return}
  if(m==='img'){const T=editTarget().tf;T.x=clamp(gesture.tf.x+dx*k,-260,260);T.y=clamp(gesture.tf.y+dy*k,-260,260);T.s=clamp(gesture.tf.s*sc,1,4);syncZoom();paint(true);return}
  if(pts.size>=2){const nw=clamp(gesture.vb.w/sc,80,400);const nh=nw*1.2;const f=toSvgFrom(gesture.vb,gesture.cx,gesture.cy);VB.w=nw;VB.h=nh;VB.x=f.x-(gesture.cx-rect().left)/rect().width*nw-dx*nw/rect().width;VB.y=f.y-(gesture.cy-rect().top)/rect().height*nh-dy*nh/rect().height;clampVB();setVB()}
  else if(VB.w<399){VB.x=gesture.vb.x-dx*k;VB.y=gesture.vb.y-dy*k;clampVB();setVB()}});
@@ -720,10 +900,10 @@ function rect(){return svg.getBoundingClientRect()}
 function toSvgFrom(vb,cx,cy){const r=rect();return{x:vb.x+(cx-r.left)/r.width*vb.w,y:vb.y+(cy-r.top)/r.height*vb.h}}
 function clampVB(){VB.x=clamp(VB.x,-40,400-VB.w+40);VB.y=clamp(VB.y,-40,480-VB.h+40)}
 function zoomAt(cx,cy,f){const p=toSvgFrom(VB,cx,cy);VB.w=clamp(VB.w*f,80,400);VB.h=VB.w*1.2;const r=rect();VB.x=p.x-(cx-r.left)/r.width*VB.w;VB.y=p.y-(cy-r.top)/r.height*VB.h;clampVB();setVB()}
-function snapshot(){const a=[...pts.values()];const cx=a.reduce((s,p)=>s+p.x,0)/a.length,cy=a.reduce((s,p)=>s+p.y,0)/a.length;const d=a.length>1?Math.hypot(a[0].x-a[1].x,a[0].y-a[1].y):0;const t=editTarget();return{cx,cy,d,vb:{...VB},tf:t?{...t.tf}:null}}
-function endPtr(e){pts.delete(e.pointerId);if(drawing){if(drawing.length<3)S.strokes[S.base].pop();drawing=null;GEN.key='';paint();render();persist()}gesture=pts.size?snapshot():null;if(mode()==='img')persist()}
+function snapshot(){const a=[...pts.values()];const cx=a.reduce((s,p)=>s+p.x,0)/a.length,cy=a.reduce((s,p)=>s+p.y,0)/a.length;const d=a.length>1?Math.hypot(a[0].x-a[1].x,a[0].y-a[1].y):0;const t=editTarget(),q=S.props[S.propSel];return{cx,cy,d,vb:{...VB},tf:t?{...t.tf}:null,pr:q?{x:q.x,lift:q.lift||0,h:q.h}:S.propSel===-2?{x:S.numPos.dx,lift:S.numPos.dy,h:S.numPos.s||1}:null}}
+function endPtr(e){pts.delete(e.pointerId);if(drawing){if(drawing.length<3)PA().pop();drawing=null;GEN.key='';paint();render();persist()}gesture=pts.size?snapshot():null;if(mode()==='img'||mode()==='prop')persist()}
 stage.addEventListener('pointerup',endPtr);stage.addEventListener('pointercancel',endPtr);
-stage.addEventListener('wheel',e=>{e.preventDefault();if(mode()==='img'){const T=editTarget().tf;T.s=clamp(T.s*(e.deltaY<0?1.08:.93),1,4);syncZoom();paint(true);return}zoomAt(e.clientX,e.clientY,e.deltaY<0?.9:1.11)},{passive:false});
+stage.addEventListener('wheel',e=>{e.preventDefault();if(mode()==='prop'&&S.propSel===-2)return;if(mode()==='prop'){const Q=S.props[S.propSel];Q.h=clamp(Q.h*(e.deltaY<0?1.06:.94),40,420);paint(true);persist();return}if(mode()==='img'){const T=editTarget().tf;T.s=clamp(T.s*(e.deltaY<0?1.08:.93),1,4);syncZoom();paint(true);return}zoomAt(e.clientX,e.clientY,e.deltaY<0?.9:1.11)},{passive:false});
 $('#zoomReset').onclick=resetVB;
 const EXP='<path d="M15 3h6v6M9 21H3v-6M21 3l-7 7M3 21l7-7"/>',SHR='<path d="M4 14h6v6M20 10h-6V4M14 10l7-7M3 21l7-7"/>';
 function setBig(on){const H=document.documentElement;H.classList.toggle('big',on);const b=$('#expandBtn');b.querySelector('svg').innerHTML=on?SHR:EXP;b.setAttribute('aria-label',on?'Намали преглед':'Зголеми преглед');b.title=on?'Намали':'Зголеми';if(on)window.scrollTo({top:0,behavior:'smooth'})}
@@ -734,16 +914,18 @@ $('#shuffleBtn').onclick=()=>{S.seed=(S.seed*7919+13)%100000;GEN.key='';paint();
 
 /* ---------- paint ---------- */
 let raf=0;function paint(now){if(now){cancelAnimationFrame(raf);raf=requestAnimationFrame(doPaint)}else doPaint()}
-function doPaint(){const bare=S.step===0;const{svg:s,G}=renderScene(S,{bare});svg.innerHTML=s;const total=G.list.length;$('#countBadge').textContent=bare?'Прво избери основа':total?`~${total} балони`:'Нацртај линија';
- const h=$('#hint');const m=mode();stage.classList.toggle('pen',m==='draw');stage.classList.toggle('bare',S.step===0);h.hidden=!(m==='draw'||m==='img');h.textContent=m==='draw'?'✎ Цртај со прст по прегледот':'Влечи и зумирај ја сликата'}
+function doPaint(){const bare=S.step===0&&!isBiz(S.base);const{svg:s,G}=renderScene(S,{bare,edit:S.step===5});svg.innerHTML=s;const total=G.list.length;$('#countBadge').textContent=bare?'Прво избери основа':total?`~${total} балони`:(S.base==='ring'&&!S.ringBal?'Без балони':'Нацртај линија');
+ const h=$('#hint');const m=mode();stage.classList.toggle('pen',m==='draw');stage.classList.toggle('bare',S.step===0);h.hidden=!(m==='draw'||m==='img'||m==='prop');h.textContent=m==='draw'?(S.penKind==='flower'?'✎ Цртај каде да одат цвеќињата':'✎ Цртај со прст по прегледот'):m==='prop'?(S.propSel===-2?'Влечи го бројот каде сакаш':'Влечи ја фигурата каде сакаш · два прста = големина'):'Влечи и зумирај ја сликата'}
 
 /* ---------- UI ---------- */
-const STEPS=[['Основа'],['Стил'],['Бои'],['Позадина и текст'],['Детали'],['Барање']];
+const STEPS=[['Основа'],['Стил'],['Бои'],['Позадина и текст'],['Цвеќиња'],['Додатоци'],['Барање']];
+const ACC=new Set();
 function buzz(){try{navigator.vibrate&&navigator.vibrate(8)}catch(e){}}
 let toastT;function toast(m,ms=1800){const t=$('#toast');t.textContent=m;t.classList.add('on');clearTimeout(toastT);toastT=setTimeout(()=>t.classList.remove('on'),ms)}
-function mini(over,bare){const st=JSON.parse(JSON.stringify(S));Object.assign(st,over);if(over.style)st.style={...S.style,...over.style};st.vin={...st.vin,lines:[]};st.num='';st.flowers='none';st.ribbons=false;const{svg:s}=renderScene(st,{mini:true,bare});return`<svg viewBox="0 0 400 480" aria-hidden="true">${s}</svg>`}
+function mini(over,bare){const st=JSON.parse(JSON.stringify(S));Object.assign(st,over);if(over.style)st.style={...S.style,...over.style};st.vin={...st.vin,lines:[]};st.num='';st.flowers='none';st.ribbons=false;st.props=[];if(bare&&isBiz(st.base)){bare=false;st.cols=st.base==='door'?['#262224','#C9A36A']:['#C8202E','#F7F2EC'];st.dens='light'}const{svg:s}=renderScene(st,{mini:true,bare});return`<svg viewBox="0 0 400 480" aria-hidden="true">${s}</svg>`}
 function pressed(b){return b?'true':'false'}
-function stepsNav(){$('#steps').innerHTML=STEPS.map((s,i)=>`<button type="button" data-step="${i}" ${i===S.step?'aria-current="step"':''} class="${i<S.step?'done':''}"><b>${i+1}</b>${s[0]}</button>`).join('');
+function coach(){try{if(localStorage.getItem('dekora-coach'))return;localStorage.setItem('dekora-coach','1')}catch(e){return}const nav=$('#steps'),b0=nav.querySelector('[data-step="1"]');if(!b0)return;const r=nav.getBoundingClientRect(),c=document.createElement('div');c.className='coach';c.setAttribute('role','dialog');c.innerHTML='💡 <b>Можеш да се вратиш во секое време.</b><br>Допри било кој чекор горе (на пр. „Стил“ или „Бои“) за да смениш нешто — сè што си избрал останува зачувано.<div class="row"><button type="button">Разбрав</button></div>';c.style.top=(r.bottom+10)+'px';const br=b0.getBoundingClientRect();c.style.setProperty('--ax',Math.max(20,br.left+br.width/2-19)+'px');document.body.appendChild(c);b0.animate([{transform:'scale(1)'},{transform:'scale(1.12)'},{transform:'scale(1)'}],{duration:700,iterations:3});const close=()=>c.remove();c.querySelector('button').onclick=close;setTimeout(close,12000)}
+function stepsNav(){$('#steps').innerHTML=STEPS.map((s,i)=>`<button type="button" data-step="${i}" ${i===S.step?'aria-current="step"':''} class="${i<S.step||(typeof ALLDONE!=='undefined'&&ALLDONE&&i!==S.step&&i<STEPS.length-1)?'done':''}"><b>${i+1}</b>${s[0]}</button>`).join('');
  const cur=$('#steps [aria-current]');cur&&cur.scrollIntoView({inline:'center',block:'nearest'})}
 function swatches(list,sel,attr){return`<div class="sw">${list.map(([n,c])=>`<button type="button" ${attr}="${c}" aria-pressed="${pressed(sel(c))}" title="${n}"><i style="background:${c}"></i>${n}</button>`).join('')}</div>`}
 function fontPick(cur,attr,sample){return`<div class="fonts">${Object.entries(FONTS).map(([k,[fam,lab,smp]])=>`<button type="button" ${attr}="${k}" aria-pressed="${pressed(cur===k)}" style="font-family:'${fam}'${k==='modern'?';font-weight:700;font-size:18px':''}${k==='serif'?';font-size:17px;letter-spacing:1px':''}">${esc(k==='serif'?(sample||smp).toUpperCase():(sample||smp))}<small>${lab}</small></button>`).join('')}</div>`}
@@ -751,43 +933,73 @@ function colPick(cur,attr){return`<div class="row">${TEXTCOL.map(([v,n,c])=>`<bu
 function sizesLine(){const c=garland().cnt;return`<div class="sizes">${SIZES.filter(([k])=>c[k]).map(([k,l])=>`<span>${l} × ${c[k]}</span>`).join('')}</div>`}
 
 function render(){stepsNav();const p=$('#panel');let h='';const b=S.base;
- if(S.step===0){h=`<div class="sec"><h2>Избери основа</h2><p class="lead">Прво избери основа. Во следниот чекор избираш каде одат балоните.</p><div class="grid">${Object.entries(BASES).map(([k,[t,d]])=>`<button type="button" class="card" data-base="${k}" aria-pressed="${pressed(b===k)}"><div class="th">${mini({base:k},true)}</div><strong>${t}</strong><span>${d}</span></button>`).join('')}</div></div>`}
- if(S.step===1){h=`<div class="sec"><h2>Каде одат балоните</h2><p class="lead">${BASES[b][0]} · избери поставеност на гирландата.</p>`;
+ if(S.step===0){h=`<div class="sec"><h2>Избери основа</h2><p class="lead">Прво избери основа. Во следниот чекор избираш каде одат балоните.</p>${[['За прослави',Object.keys(BASES).filter(k=>!isBiz(k))],['За бизниси · отворања и излози',BIZ]].map(([g,ks])=>`<h3>${g}</h3><div class="grid">${ks.map(k=>{const[t,d]=BASES[k];return`<button type="button" class="card" data-base="${k}" aria-pressed="${pressed(b===k)}"><div class="th">${mini({base:k},true)}</div><strong>${t}</strong><span>${d}</span></button>`}).join('')}</div>`).join('')}</div>`}
+ if(S.step===1){h=`<div class="sec"><h2>Каде одат балоните</h2><p class="lead">${BASES[b][0]} · избери како да се редат балоните.</p>`;
   if(b==='sign')h+=`<div class="seg" style="margin-bottom:12px">${[['portrait','Вертикална табла'],['landscape','Хоризонтална']].map(([k,l])=>`<button type="button" data-orient="${k}" aria-pressed="${pressed(S.orient===k)}">${l}</button>`).join('')}</div>`;
   h+=`<div class="grid">${Object.entries(STYLES[b]).map(([k,[t,d]])=>`<button type="button" class="card" data-style="${k}" aria-pressed="${pressed(S.style[b]===k)}"><div class="th">${k==='free'?freeThumb():mini({style:{[b]:k}})}</div><strong>${t}</strong><span>${d}</span></button>`).join('')}</div>`;
   if(S.style[b]==='free')h+=S.pen?`<div class="note" style="margin-top:12px"><b>✎ Режим на цртање.</b> Повлечи со прст по прегледот горе — балоните ја следат линијата. Можеш да нацрташ повеќе линии. Копчињата за цртање се во долната лента; кога ќе завршиш, допри <b>Готово</b>.</div>${S.prevStyle[b]?`<div class="drawtools"><button type="button" class="btn" data-act="prevstyle">← Врати го претходниот дизајн (${STYLES[b][S.prevStyle[b]][0]})</button></div>`:''}`
    :`<div class="drawtools"><button type="button" class="btn pri" data-act="pen">✎ Цртај пак</button>${S.prevStyle[b]?`<button type="button" class="btn" data-act="prevstyle">← Претходен дизајн</button>`:''}</div>`;
+  if(b==='pillars')h+=`<h3>Висина на столбовите</h3><div class="seg">${[1.5,2,2.5].map(v=>`<button type="button" data-bizh="${v}" aria-pressed="${pressed(S.biz.h===v)}">${String(v).replace('.',',')} m</button>`).join('')}</div><div class="tog"><div><b>Голем балон на врвот</b><small>18″ балон како капа на секој столб</small></div><button type="button" class="sw-t" data-act="topper" aria-pressed="${pressed(S.biz.topper)}" aria-label="Голем балон на врвот"></button></div>`;
+  if(b==='ring')h=h.replace('<div class="grid','<div class="tog" style="margin-bottom:12px"><div><b>Балони на кругот</b><small>Исклучи ако сакаш круг само со платно, драперија или цвеќиња</small></div><button type="button" class="sw-t" data-act="ringbal" aria-pressed="'+pressed(S.ringBal)+'" aria-label="Балони на кругот"></button></div>'+(S.ringBal?'':'<div style="opacity:.45;pointer-events:none">')+'<div class="grid');
+  if(b==='ring'&&!S.ringBal){h+=`</div></div>`}else
+  if(isClassic(S))h+=`<h3>Колку балони</h3><p class="lead" style="margin-top:0">Класична изработка: ${S.cols.length===3?3:4} балони од 10″ во секој ред${b==='pillars'&&S.biz.topper?', со 18″ на врвот':''}. Секоја боја е еднакво застапена и прави спирала.</p>${sizesLine()}</div>`;else
   h+=`<h3>Колку балони</h3><div class="seg">${Object.entries(DENS).map(([k,[l]])=>`<button type="button" data-dens="${k}" aria-pressed="${pressed(S.dens===k)}">${l}</button>`).join('')}</div>${sizesLine()}<div class="row" style="margin-top:12px"><button type="button" class="btn" data-act="shuffle">↻ Измешај распоред</button></div></div>`}
  if(S.step===2){h=`<div class="sec"><h2>Бои на балоните</h2><p class="lead">До 4 бои. Првата боја е најмногу застапена.</p><div class="chosen">${S.cols.map((c,i)=>`<span><i style="background:${c}"></i>${(COLS.find(x=>x[1]===c)||['Боја'])[0]}<button type="button" data-rm="${i}" aria-label="Отстрани">×</button></span>`).join('')||'<span style="padding:6px 10px">Избери бои</span>'}</div>
-  <h3>Готови комбинации</h3>${(()=>{const mb=(n,c,i)=>`<button type="button" data-mix="${i}" aria-pressed="${pressed(c.join()===S.cols.join())}"><span class="dots">${c.map(x=>`<i style="background:${x}"></i>`).join('')}</span>${n}</button>`;return`<div class="mixes">${MIXES.slice(0,8).map(([n,c],i)=>mb(n,c,i)).join('')}</div><details class="more"><summary>Уште ${MIXES.length-8} комбинации</summary><div class="mixes">${MIXES.slice(8).map(([n,c],i)=>mb(n,c,i+8)).join('')}</div></details>`})()}
+  <h3>Готови комбинации</h3>${(()=>{const mb=(n,c,i)=>`<button type="button" data-mix="${i}" aria-pressed="${pressed(c.join()===S.cols.join())}"><span class="dots">${c.map(x=>`<i style="background:${x}"></i>`).join('')}</span>${n}</button>`;return`<div class="mixes">${MIXES.slice(0,8).map(([n,c],i)=>mb(n,c,i)).join('')}</div><details class="more"${MOREOPEN||MIXES.slice(8).some(([n,c])=>c.join()===S.cols.join())?' open':''}><summary>Уште ${MIXES.length-8} комбинации</summary><div class="mixes">${MIXES.slice(8).map(([n,c],i)=>mb(n,c,i+8)).join('')}</div></details>`})()}
   <h3>Сите бои</h3>${COLGROUPS.map(([g,l])=>`<h4 class="cg">${g}</h4>${swatches(l,c=>S.cols.includes(c),'data-col')}`).join('')}<p class="lead" style="margin-top:10px">Хромираните бои се сјајни, со метален одблесок.</p></div>`}
  if(S.step===3){if(b==='sign'){const g=S.sign;h=`<div class="sec"><h2>Табла и текст</h2><p class="lead">Позадина на таблата и натписот.</p>
    <div class="seg wrap">${Object.entries(SIGN_BG).map(([k,[l]])=>`<button type="button" data-sbg="${k}" aria-pressed="${pressed(g.bg===k)}">${l}</button>`).join('')}</div>
    ${g.bg==='img'?`<div class="row" style="margin-top:10px"><button type="button" class="btn pri" data-act="upload">${g.img?'Смени слика':'Прикачи дизајн'}</button>${g.img?`<span class="lead" style="margin:0">Влечи и зумирај на прегледот</span>`:''}</div>${g.img?zoomRow(g.tf):''}`:''}
    ${textBlock('sign')}
    <h3>Фонт за името</h3>${fontPick(g.font,'data-sfont',firstName(g))}<h3>Боја на текстот</h3>${colPick(g.tcol,'data-stcol')}</div>`}
-  else if(b==='ring'){h=`<div class="sec"><h2>Платно на кругот</h2><p class="lead">Бело платно затегнато на кругот, собрано и врзано долу.</p><div class="tog"><div><b>Бело платно</b><small>Без платно се гледа само златниот круг</small></div><button type="button" class="sw-t" data-act="cloth" aria-pressed="${pressed(!!S.curtain)}" aria-label="Бело платно"></button></div></div>`}
+  else if(b==='ring'){const P=S.ringPrint;h=`<div class="sec"><h2>Позадина на кругот</h2><p class="lead">Само обрач, бело платно, сатенска драперија во боја или печатена тркалезна табла.</p>
+   <div class="seg">${[['none','Само круг'],['cloth','Бело платно'],['drape','Драперија'],['print','Печатена табла']].map(([k,l])=>`<button type="button" data-rback="${k}" aria-pressed="${pressed(S.ringBack===k)}">${l}</button>`).join('')}</div>
+   ${S.ringBack==='drape'?`<h3>Боја на драперијата</h3>${swatches(DRAPECOLS,c=>S.drape.col===c,'data-drcol')}<p class="lead">Сатенско платно преку обрачот, врзано со машна. Цвеќиња додај во „Детали“ — со предлог или цртање.</p>`:''}
+   ${S.ringBack==='print'?`<h3>Боја на таблата</h3>${swatches(PRINTFILLS,c=>P.fill===c,'data-rpfill')}
+   <h3>Печат (по избор)</h3><div class="row"><button type="button" class="btn ${P.img?'':'pri'}" data-act="upload">${P.img?'Смени печат':'Прикачи печат'}</button>${P.img?`<button type="button" class="btn" data-act="rmimg">Отстрани</button>`:''}</div>${P.img?zoomRow(P.tf)+'<p class="lead" style="margin-top:6px">Влечи и зумирај го печатот на прегледот.</p>':''}
+   <h3>Натпис на таблата</h3>${textBlock('vin')}
+   <h3>Фонт</h3>${fontPick(S.vin.font,'data-vfont',firstName(S.vin))}
+   <h3>Боја на натписот</h3>${colPick(S.vin.col,'data-vcol')}
+   <h3>Позиција</h3><div class="seg">${[['top','Горе'],['mid','Средина'],['low','Долу']].map(([k,l])=>`<button type="button" data-vpos="${k}" aria-pressed="${pressed(S.vin.pos===k)}">${l}</button>`).join('')}</div>`:''}</div>`}
+  else if(isBiz(b)){h=`<div class="sec"><h2>${b==='door'?'Машна на влезот':'Столбови за влез'}</h2><p class="lead">${b==='door'?'Голема сатенска машна на вратата, како свечено отворање.':'Столбовите стојат од двете страни на влезот. Нема позадина за уредување.'}</p>
+   ${b==='door'?`<div class="tog"><div><b>Голема машна на вратата</b><small>Сатенска машна со долги краеви до подот</small></div><button type="button" class="sw-t" data-act="doorbow" aria-pressed="${pressed(S.biz.bow)}" aria-label="Машна на вратата"></button></div>${S.biz.bow?`<h3>Боја на машната</h3>${swatches(BOWCOLS,c=>S.biz.bowcol===c,'data-bizbow')}`:''}`:''}
+   <div class="note" style="margin-top:12px">Позадината (излог и врата) е само за преглед — ние доаѓаме на вашата локација.</div></div>`}
   else if(b==='mirror'){h=`<div class="sec"><h2>Натпис на огледалото</h2><p class="lead">Винил букви директно на стаклото.</p>${mirrorFields()}</div>`}
   else{const P=S.panel[S.tgt];h=`<div class="sec"><h2>Дрвен панел и натпис</h2>${b==='arch2'?`<div class="seg" style="margin:8px 0 6px">${[['big','Голем панел'],['small','Мал панел']].map(([k,l])=>`<button type="button" data-tgt="${k}" aria-pressed="${pressed(S.tgt===k)}">${l}</button>`).join('')}</div>`:''}
    <h3>Печат на панелот</h3><div class="seg wrap">${Object.entries(ARTS).map(([k,[l]])=>`<button type="button" data-art="${k}" aria-pressed="${pressed(P.art===k)}">${l}</button>`).join('')}</div>
    ${P.art==='sbow'?`<h3>Боја на машната</h3>${swatches(BOWCOLS,c=>P.acol===c,'data-acol')}`:''}
    ${P.art==='img'?`<div class="row" style="margin-top:10px"><button type="button" class="btn ${P.img?'':'pri'}" data-act="upload">${P.img?'Смени печат':'Прикачи печат'}</button>${P.img?`<button type="button" class="btn" data-act="rmimg">Отстрани</button>`:''}</div>${P.img?zoomRow(P.tf)+'<p class="lead" style="margin-top:6px">Влечи и зумирај го печатот директно на прегледот.</p>':''}`:''}
    <h3>Боја на панелот</h3>${swatches(CLOTHS,c=>P.fill===c,'data-fill')}
-   <h3>Винил натпис${b==='arch2'?' (на големата арка)':''}</h3>
-   ${textBlock('vin')}
-   <h3>Фонт</h3>${fontPick(S.vin.font,'data-vfont',firstName(S.vin))}
-   <h3>Боја на натписот</h3>${colPick(S.vin.col,'data-vcol')}
-   <h3>Позиција</h3><div class="seg">${[['top','Горе'],['mid','Средина'],['low','Долу']].map(([k,l])=>`<button type="button" data-vpos="${k}" aria-pressed="${pressed(S.vin.pos===k)}">${l}</button>`).join('')}</div></div>`}}
- if(S.step===4){h=`<div class="sec"><h2>Детали</h2><p class="lead">Цвеќиња, панделки, броеви, столбови за торта и цвеќе${['arch1','arch2','ring'].includes(b)?' и огледало':''}.</p>
-  <h3>Свилени рози</h3><div class="seg" style="flex-wrap:wrap">${Object.entries(FLOWERS).map(([k,[l]])=>`<button type="button" data-flw="${k}" aria-pressed="${pressed(S.flowers===k)}">${l}</button>`).join('')}</div>
-  <div class="tog"><div><b>Панделки</b><small>Сатенски панделки што висат од балоните</small></div><button type="button" class="sw-t" data-act="ribbons" aria-pressed="${pressed(S.ribbons)}" aria-label="Панделки"></button></div>
-  <h3>Фолија броеви</h3><input class="t" data-num inputmode="numeric" value="${esc(S.num)}" placeholder="пр. 1 или 18" maxlength="2">
-  <div class="row" style="margin-top:8px">${[['#C9A36A','Злато'],['#C3C6CB','Сребро'],['#D8A39A','Розево злато']].map(([c,n])=>`<button type="button" class="btn" data-numcol="${c}" style="${S.numCol===c?'border-color:var(--bur)':''}"><i style="width:16px;height:16px;border-radius:50%;background:${c};display:inline-block"></i>${n}</button>`).join('')}</div>
-  <h3>Столбови за торта и цвеќе</h3><div class="seg">${[0,1,2,3].map(n=>`<button type="button" data-peds="${n}" aria-pressed="${pressed(S.peds.n===n)}">${n?n:'Без'}</button>`).join('')}</div>
-  ${S.peds.n&&pedSlots(S).length<S.peds.n?`<div class="note" style="margin-top:8px">Со оваа гирланда има место за ${pedSlots(S).length||'ниту еден'} ${pedSlots(S).length===1?'столб':'столба'}. Пробај друг стил на гирландата или ↻ измешај.</div>`:''}${S.peds.n?`<div class="seg" style="margin-top:8px">${Object.entries(PEDKINDS).map(([k,[l]])=>`<button type="button" data-pedk="${k}" aria-pressed="${pressed(S.peds.kind===k)}">${l}</button>`).join('')}</div><div class="seg" style="margin-top:8px;flex-wrap:wrap">${Object.entries(PEDTOPS).map(([k,[l]])=>`<button type="button" data-pedt="${k}" aria-pressed="${pressed(S.peds.top===k)}">${l}</button>`).join('')}</div>`:''}
-  ${['arch1','arch2','ring'].includes(b)?`<div class="tog"><div><b>Огледало со натпис</b><small>Лачно огледало до декорацијата</small></div><button type="button" class="sw-t" data-act="mirror" aria-pressed="${pressed(S.mirror.on)}" aria-label="Огледало"></button></div>${S.mirror.on?mirrorFields()+`<div class="tog"><div><b>Балони до огледалото</b><small>Мал кластер на подот</small></div><button type="button" class="sw-t" data-act="mirbal" aria-pressed="${pressed(S.mirror.bal)}" aria-label="Балони до огледалото"></button></div>`:''}`:''}
-  <h3>Простор (само за преглед)</h3><div class="seg">${Object.entries(SCENES).map(([k,[l]])=>`<button type="button" data-scene="${k}" aria-pressed="${pressed(S.scene===k)}">${l}</button>`).join('')}</div></div>`}
- if(S.step===5){const F=S.form;const busy=F.date&&BUSY.includes(F.date);const minD=new Date(Date.now()+MIN_NOTICE*864e5).toISOString().slice(0,10);
+   <h3>Винил натпис${b==='arch2'?(S.tgt==='small'?' на малиот панел':' на големиот панел'):''}</h3>${b==='arch2'?'<p class="lead" style="margin-top:0">Секој панел има свој натпис — избери панел горе.</p>':''}
+   ${textBlock(VK())}
+   <h3>Фонт</h3>${fontPick(VS().font,'data-vfont',firstName(VS()))}
+   <h3>Боја на натписот</h3>${colPick(VS().col,'data-vcol')}
+   <h3>Позиција</h3><div class="seg">${[['top','Горе'],['mid','Средина'],['low','Долу']].map(([k,l])=>`<button type="button" data-vpos="${k}" aria-pressed="${pressed(VS().pos===k)}">${l}</button>`).join('')}</div></div>`}}
+ if(S.step===4){h=`<div class="sec"><div class="quick"><span>Смени нешто претходно?</span>${[[1,'🎈 Балони'],[2,'🎨 Бои'],[3,'🖼 Позадина']].map(([i,l])=>`<button type="button" data-go="${i}">${l}</button>`).join('')}</div><h2>Цвеќиња</h2><p class="lead">${isBiz(b)?'Спреј од цвеќиња на рамката — цртај или земи предлог.':'Свилени рози на балоните, панделки и спреј од цвеќиња.'}</p>
+  ${isBiz(b)?'':`<h3>Свилени рози</h3><div class="mixes">${Object.entries(FLOWERS).map(([k,[l]])=>`<button type="button" data-flw="${k}" aria-pressed="${pressed(S.flowers===k)}">${k==='none'?'':`<span class="dots">${flPal(S,k).map(x=>`<i style="background:${x}"></i>`).join('')}</span>`}${l}</button>`).join('')}</div>
+  <div class="tog"><div><b>Панделки</b><small>Сатенски панделки што висат од балоните</small></div><button type="button" class="sw-t" data-act="ribbons" aria-pressed="${pressed(S.ribbons)}" aria-label="Панделки"></button></div>`}
+  <h3>Цвеќиња по избор</h3><p class="lead" style="margin-top:0">Цртај со прст каде сакаш спреј од цвеќиња — ние ги редиме густо во средината, со зеленило на краевите.</p>
+   <div class="mixes">${Object.entries(FLOPAL).map(([k,[l]])=>`<button type="button" data-flop="${k}" aria-pressed="${pressed(S.flo.pal===k)}"><span class="dots">${(k==='match'?matchPal(S):FLOPAL[k][1]).map(x=>`<i style="background:${x}"></i>`).join('')}</span>${l}</button>`).join('')}</div>
+   <div class="seg" style="margin-top:8px">${Object.entries(FLOKINDS).map(([k,l])=>`<button type="button" data-flok="${k}" aria-pressed="${pressed(S.flo.kind===k)}">${l}</button>`).join('')}</div>
+   <div class="row" style="margin-top:10px"><button type="button" class="btn pri" data-act="flopen">✎ Цртај цвеќиња</button><button type="button" class="btn" data-act="flopre">✿ ${((S.fstrokes||{})[b]||[]).length&&S.floPreI>=0?'Друг предлог':'Предлог'}</button>${((S.fstrokes||{})[b]||[]).length?`<button type="button" class="btn" data-act="floclr">Избриши</button>`:''}</div></div>`}
+ if(S.step===5){h=`<div class="sec"><div class="quick"><span>Смени нешто претходно?</span>${[[1,'🎈 Балони'],[2,'🎨 Бои'],[3,'🖼 Позадина']].map(([i,l])=>`<button type="button" data-go="${i}">${l}</button>`).join('')}</div><h2>Додатоци</h2><p class="lead">Допри ставка за да ја отвориш. Сè е по избор.</p>
+  ${accSec('num','Броеви',S.num?S.num+' · '+(S.numKind==='balloon'?'голем балон-број':'фолија'):'',()=>`<h3>Вид</h3>  <div class="seg" style="margin-bottom:8px">${[['foil','Фолија мали'],['balloon','Голем балон-број']].map(([k,l])=>`<button type="button" data-numk="${k}" aria-pressed="${pressed(S.numKind===k)}">${l}</button>`).join('')}</div>${S.numKind==='balloon'?'<p class="lead" style="margin-top:0">Надувен балон-број (~80 cm). Злато, сребро, розево злато и сина се во хром.</p>':''}<input class="t" data-num inputmode="numeric" value="${esc(S.num)}" placeholder="пр. 1 или 18" maxlength="2">${S.num?`<h3>Позиција на бројот</h3><div class="seg">${[['l','Лево'],['c','Средина'],['r','Десно']].map(([k,l])=>`<button type="button" data-numpos="${k}">${l}</button>`).join('')}</div><div class="row" style="margin-top:8px"><button type="button" class="btn${S.propSel===-2?' pri':''}" data-act="numsel">${S.propSel===-2?'✓ Се поместува':'✥ Помести на прегледот'}</button>${(S.numPos.dx||S.numPos.dy)?'<button type="button" class="btn" data-act="numreset">Врати на место</button>':''}</div><p class="lead" style="margin-top:6px">Допри го бројот на прегледот и влечи го каде сакаш. Големината е стандардна.</p>`:''}
+  ${S.numKind==='balloon'?`<h3>Боја на бројот</h3><div class="sw">${[['Автоматски','auto'],...S.cols.filter(c=>!METAL.includes(c)).map(c=>[(COLS.find(x=>x[1]===c)||['Боја'])[0],c]),...Object.entries(NUMCHROME).map(([c,[nm]])=>[nm,c])].map(([nm,c])=>`<button type="button" data-bnumcol="${c}" aria-pressed="${pressed((S.numCol||'auto')===c)}"><i style="background:${c==='auto'?'conic-gradient('+(S.cols.join(',')||'#eee,#ddd')+')':NUMCHROME[c]?'linear-gradient(135deg,'+NUMCHROME[c][1].join(',')+')':c}"></i>${nm}</button>`).join('')}</div><div class="tog"><div><b>Кула од балони под бројот</b><small>По избор: 3 реда балони во вашите бои</small></div><button type="button" class="sw-t" data-act="numbase" aria-pressed="${pressed(S.numBase===true)}" aria-label="Кула од балони"></button></div>`:`<div class="row" style="margin-top:8px">${[['#C9A36A','Злато'],['#C3C6CB','Сребро'],['#D8A39A','Розево злато']].map(([c,n])=>`<button type="button" class="btn" data-numcol="${c}" style="${S.numCol===c?'border-color:var(--bur)':''}"><i style="width:16px;height:16px;border-radius:50%;background:${c};display:inline-block"></i>${n}</button>`).join('')}</div>`}`)}
+  ${isBiz(b)||b==='mirror'?'':accSec('neon','Неон натпис',S.neon.on?S.neon.t:'',()=>`<div class="tog"><div><b>Неон натпис</b><small>Happy Birthday или Just Married</small></div><button type="button" class="sw-t" data-act="neon" aria-pressed="${pressed(S.neon.on)}" aria-label="Неон натпис"></button></div>
+   ${S.neon.on?`<div class="seg wrap">${NEONT.map(t=>`<button type="button" data-neonp="${esc(t)}" aria-pressed="${pressed(S.neon.t===t)}">${esc(t)}</button>`).join('')}</div>
+    <p class="lead" style="margin-top:6px">Топло бел неон во стандардна големина, како нашиот.</p>
+    ${S.scene!=='night'?`<div class="row" style="margin-top:10px"><button type="button" class="btn" data-scene="night">🌙 Види го навечер</button></div>`:''}`:''}`)}
+  ${isBiz(b)?'':accSec('peds','Столбови за торта и цвеќе',S.peds.n?S.peds.n+(S.peds.n>1?' столба':' столб'):'',()=>`<div class="seg">${[0,1,2,3].map(n=>`<button type="button" data-peds="${n}" aria-pressed="${pressed(S.peds.n===n)}">${n?n:'Без'}</button>`).join('')}</div>
+  ${S.peds.n&&pedSlots(S).length<S.peds.n?`<div class="note" style="margin-top:8px">Со оваа гирланда има место за ${pedSlots(S).length||'ниту еден'} ${pedSlots(S).length===1?'столб':'столба'}. Пробај друг стил на гирландата или ↻ измешај.</div>`:''}${S.peds.n?`<div class="seg" style="margin-top:8px">${Object.entries(PEDKINDS).map(([k,[l]])=>`<button type="button" data-pedk="${k}" aria-pressed="${pressed(S.peds.kind===k)}">${l}</button>`).join('')}</div><div class="seg" style="margin-top:8px;flex-wrap:wrap">${Object.entries(PEDTOPS).map(([k,[l]])=>`<button type="button" data-pedt="${k}" aria-pressed="${pressed(S.peds.top===k)}">${l}</button>`).join('')}</div>`:''}`)}
+  ${['arch1','arch2','ring'].includes(b)?accSec('mir','Огледало со натпис',S.mirror.on?'Вклучено':'',()=>`<div class="tog"><div><b>Огледало со натпис</b><small>Лачно огледало до декорацијата</small></div><button type="button" class="sw-t" data-act="mirror" aria-pressed="${pressed(S.mirror.on)}" aria-label="Огледало"></button></div>${S.mirror.on?`<h3>Страна на огледалото</h3><div class="seg">${[['left','Лево'],['auto','Автоматски'],['right','Десно']].map(([k,l])=>`<button type="button" data-mside="${k}" aria-pressed="${pressed(S.mirror.side===k)}">${l}</button>`).join('')}</div>`+mirrorFields()+`<div class="tog"><div><b>Балони до огледалото</b><small>Мал кластер на подот</small></div><button type="button" class="sw-t" data-act="mirbal" aria-pressed="${pressed(S.mirror.bal)}" aria-label="Балони до огледалото"></button></div>`:''}`):''}
+  ${isBiz(b)?'':accSec('figs','Стоечки фигури',S.props.length?S.props.length+(S.props.length>1?' фигури':' фигура'):'',()=>`<p class="lead" style="margin-top:0">Печатени фигури — мече, брод, светилник… Стојат на подот или ги ставаш каде сакаш, на пр. горе на балоните. Најдобро е PNG со проѕирна позадина; ако сликата има чиста позадина, ја отстрануваме автоматски.</p>
+  ${S.props.map((p,i)=>`<div class="prop${i===S.propSel?' on':''}"><img src="${p.img}" alt="Фигура ${i+1}"><div class="pb"><div class="row"><button type="button" class="btn${i===S.propSel?' pri':''}" data-psel="${i}">${i===S.propSel?'✓ Се уредува':'Уреди'}</button><button type="button" class="btn" data-pflip="${i}" aria-label="Огледално">↔</button><button type="button" class="btn" data-pdel="${i}" aria-label="Отстрани">×</button></div>
+   ${p.cut?`<div class="seg" style="margin-top:6px">${[[1,'Без позадина'],[0,'Оригинал']].map(([v,l])=>`<button type="button" data-prm="${i}:${v}" aria-pressed="${pressed(!!p.rm===!!v)}">${l}</button>`).join('')}</div>`:''}
+   <label class="f" for="ps${i}">Големина</label><input id="ps${i}" type="range" min="40" max="420" value="${Math.round(p.h)}" data-psize="${i}">${p.lift>2?`<button type="button" class="btn" style="margin-top:6px" data-pfloor="${i}">↓ Спушти на подот</button>`:''}</div></div>`).join('')}
+  ${S.props.length<3?`<button type="button" class="btn pri" data-act="addprop">+ Додај фигура (PNG)</button>`:''}
+  ${S.props.length?`<div class="tog"><div><b>Бел раб</b><small>Како исечена табла од пена</small></div><button type="button" class="sw-t" data-act="propedge" aria-pressed="${pressed(S.propEdge)}" aria-label="Бел раб"></button></div><p class="lead">Допри фигура на прегледот за да ја избереш, па влечи ја каде сакаш; со два прста смени ја големината.</p>`:''}`)}
+  ${isBiz(b)?'':accSec('scene','Простор (само за преглед)',SCENES[S.scene][0],()=>`<div class="seg">${Object.entries(SCENES).map(([k,[l]])=>`<button type="button" data-scene="${k}" aria-pressed="${pressed(S.scene===k)}">${l}</button>`).join('')}</div>`)}</div>`}
+ if(S.step===6){const F=S.form;const busy=F.date&&BUSY.includes(F.date);const minD=new Date(Date.now()+MIN_NOTICE*864e5).toISOString().slice(0,10);
   h=`<div class="sec"><h2>Испрати барање</h2><p class="lead">Ќе ти одговориме дали сме слободни и ќе ја потврдиме цената.</p>
   <div class="sum">${sumRows().map(([t,v,i])=>`<div class="sumr"><div><small>${t}</small><b>${esc(v)}</b></div><button type="button" class="btn" data-go="${i}">Измени</button></div>`).join('')}${sizesLine()}</div>
   <label class="f" for="ev">Настан</label><select class="t" id="ev" data-form="ev">${EVENTS.map(e=>`<option ${F.ev===e?'selected':''}>${e}</option>`).join('')}</select>
@@ -815,26 +1027,28 @@ function textFacts(){const f=S.txt,L=f.lang==='mk'?0:f.lang==='en'?1:2;return`<d
  <label class="f" for="tname">${['wed','eng'].includes(f.ev)?'Имиња':'Име'}</label><input class="t" id="tname" data-tf="name" maxlength="28" value="${esc(f.name)}" placeholder="${['wed','eng'].includes(f.ev)?'пр. Ана & Марко':'пр. Михаела'}" autocomplete="off">
  ${['bday','grad'].includes(f.ev)||/\d/.test(f.num)?`<label class="f">Наставка до бројот (18<sup>ти</sup>, 18<sup>th</sup>)</label><div class="seg">${[['script','Ракопис'],['plain','Обична']].map(([k,l])=>`<button type="button" data-tsup="${k}" aria-pressed="${pressed((f.sup||'script')===k)}">${l}</button>`).join('')}</div>`:''}
  <label class="f" for="tdate">Датум на текстот (по избор)</label><input class="t" type="date" id="tdate" data-tf="date" value="${esc(f.date)}"></div>`}
-function ideaCards(k){const o=SURF(k),I=textIdeas(k);const font=o.font,col=k==='sign'?textCol(S.sign.tcol,'#FFFFFF'):k==='mirror'?o.col:textCol(o.col,S.panel.big.fill),bg=k==='mirror'?'#7C8C99':k==='sign'?'#FFFFFF':S.panel.big.fill;
+function ideaCards(k){const o=SURF(k),I=textIdeas(k);const font=o.font,col=k==='sign'?textCol(S.sign.tcol,'#FFFFFF'):k==='mirror'?o.col:textCol(o.col,(k==='vin2'?S.panel.small.fill:S.base==='ring'?S.ringPrint.fill:S.panel.big.fill)),bg=k==='mirror'?'#7C8C99':k==='sign'?'#FFFFFF':(k==='vin2'?S.panel.small.fill:S.base==='ring'?S.ringPrint.fill:S.panel.big.fill);
  return`<div class="ideas">${I.map((it,i)=>`<button type="button" class="idea" data-idea="${k}:${i}" aria-pressed="${pressed(o.auto===i)}"><svg viewBox="0 0 200 150" aria-hidden="true"><rect width="200" height="150" rx="10" fill="${bg}"/>${linesSvg(it.lines,100,75,176,font,col,{name:32,big:42,small:10.5,italic:13,date:10},k==='mirror').s}</svg><span>${it.t}</span></button>`).join('')}</div>`}
 function textBlock(k){const o=SURF(k);return`<h3>Текст</h3><p class="lead" style="margin-top:0">Внеси ги податоците — ние го пишуваме текстот правилно. Избери верзија.</p>${textFacts()}${ideaCards(k)}
  <details class="adv" data-adv="${k}" ${o.auto<0&&o.lines.length?'open':''}><summary>Уреди ги редовите рачно</summary>${textEditor(k)}</details>`}
 function textEditor(k){const o=TOBJ(k);return`<h3 style="margin-top:8px">Редови <small style="font-weight:500;color:var(--mut)">· одозгора надолу</small></h3>${o.lines.map((l,i)=>`<div class="ln"><input class="t" data-lt="${k}:${i}" value="${esc(l.t)}" maxlength="40" aria-label="Ред ${i+1}" placeholder="Текст"><div class="lnc"><select class="t" data-lk="${k}:${i}" aria-label="Изглед на редот">${Object.entries(LK).map(([v,n])=>`<option value="${v}" ${l.k===v?'selected':''}>${n}</option>`).join('')}</select><button type="button" class="btn" data-lmv="${k}:${i}:-1" aria-label="Помести нагоре" ${i?'':'disabled'}>↑</button><button type="button" class="btn" data-lmv="${k}:${i}:1" aria-label="Помести надолу" ${i<o.lines.length-1?'':'disabled'}>↓</button><button type="button" class="btn" data-lrm="${k}:${i}" aria-label="Отстрани ред">×</button></div></div>`).join('')||'<p class="lead">Нема текст. Избери верзија погоре или додади ред.</p>'}
  ${o.lines.length<5?`<button type="button" class="btn" data-ladd="${k}">+ Додај ред</button>`:''}`}
+function accSec(id,title,status,body){const open=ACC.has(id);return`<div class="acc${open?' open':''}"><button type="button" class="acch" data-acc="${id}" aria-expanded="${open}"><b>${title}</b><span class="st${status?' on':''}">${status?esc(status):'Без'}</span><i>›</i></button>${open?`<div class="accb">${body()}</div>`:''}</div>`}
 function sumRows(){const b=S.base,tx=[];const T=o=>o.lines.map(l=>l.t).filter(Boolean).join(' / ');
- if(b==='sign')tx.push(T(S.sign));if(['arch1','arch2'].includes(b))tx.push(T(S.vin));if(b==='mirror'||hasAddon(S))tx.push([T(S.mirror),S.mirror.l4].filter(Boolean).join(' / '));
- const back=b==='ring'?(S.curtain?'Бело платно':'Без платно'):['arch1','arch2'].includes(b)?ARTS[S.panel.big.art][0]:b==='sign'?SIGN_BG[S.sign.bg][0]:'';
- const det=[FLOWERS[S.flowers][1]?'Рози: '+FLOWERS[S.flowers][0].toLowerCase():'',S.ribbons?'панделки':'',S.num?'броеви '+S.num:'',S.peds.n?S.peds.n+(S.peds.n>1?' столба':' столб')+' за торта и цвеќе':'',hasAddon(S)?'огледало':''].filter(Boolean).join(', ');
- return[['Основа',BASES[b][0],0],['Балони',`${STYLES[b][S.style[b]][0]} · ~${garland().list.length} (${DENS[S.dens][0].toLowerCase()})`,1],['Бои',S.cols.map(c=>(COLS.find(x=>x[1]===c)||['?'])[0]).join(', '),2],['Позадина и текст',[back,tx.filter(Boolean).join(' · ')||'без текст'].filter(Boolean).join(' · '),3],['Детали',det||'без додатоци',4]]}
+ if(b==='sign')tx.push(T(S.sign));if(['arch1','arch2'].includes(b)||(b==='ring'&&S.ringBack==='print'))tx.push(T(S.vin));if(b==='arch2'&&hasLines(S.vin2))tx.push('мал панел: '+T(S.vin2));if(b==='mirror'||hasAddon(S))tx.push([T(S.mirror),S.mirror.l4].filter(Boolean).join(' / '));
+ const back=b==='ring'?({none:'Само круг',cloth:'Бело платно',drape:'Драперија',print:'Печатена табла'+(S.ringPrint.img?' со печат':'')}[S.ringBack]):b==='door'?(S.biz.bow?'Машна на вратата':'Без машна'):b==='pillars'?`Висина ${String(S.biz.h).replace('.',',')} m${S.biz.topper?', балон на врвот':''}`:['arch1','arch2'].includes(b)?ARTS[S.panel.big.art][0]:b==='sign'?SIGN_BG[S.sign.bg][0]:'';
+ const flo=[FLOWERS[S.flowers][1]?'Рози: '+FLOWERS[S.flowers][0].toLowerCase():'',S.ribbons?'панделки':'',((S.fstrokes||{})[S.base]||[]).length?'цвеќиња ('+(S.flo.pal==='match'?'во боите на балоните':FLOPAL[S.flo.pal][0].toLowerCase())+')':''].filter(Boolean).join(', ');
+ const det=[S.num?(S.numKind==='balloon'?'голем балон-број ':'броеви ')+S.num:'',S.neon.on&&!isBiz(S.base)&&S.base!=='mirror'?'неон „'+S.neon.t+'“':'',S.props.length?S.props.length+(S.props.length>1?' стоечки фигури':' стоечка фигура'):'',S.peds.n?S.peds.n+(S.peds.n>1?' столба':' столб')+' за торта и цвеќе':'',hasAddon(S)?'огледало':''].filter(Boolean).join(', ');
+ return[['Основа',BASES[b][0],0],['Балони',`${STYLES[b][S.style[b]][0]} · ~${garland().list.length} (${DENS[S.dens][0].toLowerCase()})`,1],['Бои',S.cols.map(c=>(COLS.find(x=>x[1]===c)||['?'])[0]).join(', '),2],['Позадина и текст',[back,tx.filter(Boolean).join(' · ')||'без текст'].filter(Boolean).join(' · '),3],['Цвеќиња',flo||'без цвеќиња',4],['Додатоци',det||'без додатоци',5]]}
 function bindIdeas(){document.querySelectorAll('[data-idea]').forEach(x=>x.onclick=()=>{const[k,i]=x.dataset.idea.split(':'),o=SURF(k),I=textIdeas(k);o.auto=+i;o.lines=I[+i].lines.map(l=>({...l}));buzz();render();paint();persist();zoomText(k);setTimeout(resetVB,1600)})}
 function zoomRow(tf){return`<label class="f" for="zm">Големина на сликата</label><input id="zm" type="range" min="1" max="4" step=".01" value="${tf.s}" style="width:100%;accent-color:var(--bur)">`}
 function syncZoom(){const z=$('#zm');const t=editTarget();if(z&&t)z.value=t.tf.s}
 function freeThumb(){return`<svg viewBox="0 0 400 480" aria-hidden="true"><rect width="400" height="480" fill="#F3EBE2"/><path d="M80 380 C120 200 200 160 240 230 S330 330 320 120" fill="none" stroke="#8E1330" stroke-width="10" stroke-dasharray="18 16" stroke-linecap="round"/><path d="M300 70 l34 34 -84 84 -42 10 10 -42z" fill="#C9A36A"/></svg>`}
 function bar(){const B=document.querySelector('.bar');B.classList.toggle('pen',penOn());
  if(penOn()){$('#prevBtn').style.visibility='visible';$('#prevBtn').textContent='↶ Врати';$('#nextBtn').textContent='✓ Готово';$('#barMid').innerHTML='<button type="button" class="btn" id="penClear">Избриши сè</button>';$('#penClear').onclick=()=>act('clear');return}
- $('#prevBtn').textContent='Назад';$('#prevBtn').style.visibility=S.step?'visible':'hidden';const last=S.step===STEPS.length-1;$('#nextBtn').textContent=last?'Испрати барање':'Следно: '+['Стил','Бои','Текст','Детали','Барање'][S.step];
+ $('#prevBtn').textContent='Назад';$('#prevBtn').style.visibility=S.step?'visible':'hidden';const last=S.step===STEPS.length-1;$('#nextBtn').textContent=last?'Испрати барање':'Следно: '+['Стил','Бои','Текст','Цвеќиња','Додатоци','Барање'][S.step];
  $('#barMid').innerHTML=`<b>${STEPS[S.step][0]}</b>Чекор ${S.step+1} од ${STEPS.length}`}
-function go(i){if(document.documentElement.classList.contains('big'))setBig(false);document.documentElement.classList.remove('drawing');PB=null;S.pen=false;S.step=clamp(i,0,STEPS.length-1);if(S.step===1){try{if(!localStorage.getItem('dekora-tip')){localStorage.setItem('dekora-tip','1');setTimeout(()=>toast('Совет: зумирај со два прста или двоен допир на прегледот',4200),400)}}catch(e){}}resetVB();render();paint();persist();const r=document.querySelector('.right');if(window.innerWidth>=960)r.scrollTo({top:0});else window.scrollTo({top:0})}
+function go(i){if(i!==5)S.propSel=-1;document.querySelectorAll('.coach').forEach(c=>c.remove());if(i===3)setTimeout(coach,450);if(document.documentElement.classList.contains('big'))setBig(false);document.documentElement.classList.remove('drawing');PB=null;S.pen=false;S.step=clamp(i,0,STEPS.length-1);if(S.step===1){try{if(!localStorage.getItem('dekora-tip')){localStorage.setItem('dekora-tip','1');setTimeout(()=>toast('Совет: зумирај со два прста или двоен допир на прегледот',4200),400)}}catch(e){}}resetVB();render();paint();persist();const r=document.querySelector('.right');if(window.innerWidth>=960)r.scrollTo({top:0});else window.scrollTo({top:0})}
 function bind(){const P=$('#panel');
  P.querySelectorAll('[data-base]').forEach(x=>x.onclick=()=>{S.base=x.dataset.base;GEN.key='';buzz();render();paint();persist()});
  P.querySelectorAll('[data-style]').forEach(x=>x.onclick=()=>{const v=x.dataset.style,old=S.style[S.base];if(v==='free'){if(old!=='free')S.prevStyle[S.base]=old;S.style[S.base]=v;enterPen(old)}else{S.pen=false;S.style[S.base]=v}buzz();render();paint();persist()});
@@ -844,13 +1058,34 @@ function bind(){const P=$('#panel');
  P.querySelectorAll('[data-rm]').forEach(x=>x.onclick=()=>{if(S.cols.length>1){S.cols.splice(+x.dataset.rm,1);render();paint();persist()}});
  P.querySelectorAll('[data-mix]').forEach(x=>x.onclick=()=>{S.cols=[...MIXES[+x.dataset.mix][1]];buzz();render();paint();persist()});
  P.querySelectorAll('[data-sbg]').forEach(x=>x.onclick=()=>{S.sign.bg=x.dataset.sbg;if(S.sign.bg==='img'&&!S.sign.img)$('#file').click();render();paint();persist()});
+ P.querySelectorAll('details.more').forEach(d=>d.addEventListener('toggle',()=>{MOREOPEN=d.open}));
+ P.querySelectorAll('[data-rback]').forEach(x=>x.onclick=()=>{S.ringBack=x.dataset.rback;S.curtain=S.ringBack==='cloth'?'#F7F2EC':null;buzz();render();paint();persist()});
+ P.querySelectorAll('[data-rpfill]').forEach(x=>x.onclick=()=>{S.ringPrint.fill=x.dataset.rpfill;render();paint();persist()});
+ P.querySelectorAll('[data-bizh]').forEach(x=>x.onclick=()=>{S.biz.h=+x.dataset.bizh;buzz();render();paint();persist()});
+ P.querySelectorAll('[data-bizbow]').forEach(x=>x.onclick=()=>{S.biz.bowcol=x.dataset.bizbow;render();paint();persist()});
+ P.querySelectorAll('[data-psel]').forEach(x=>x.onclick=()=>{const i=+x.dataset.psel;S.propSel=S.propSel===i?-1:i;render();paint()});
+ P.querySelectorAll('[data-pfloor]').forEach(x=>x.onclick=()=>{S.props[+x.dataset.pfloor].lift=0;render();paint();persist()});
+ P.querySelectorAll('[data-acc]').forEach(x=>x.onclick=()=>{const k=x.dataset.acc;ACC.has(k)?ACC.delete(k):ACC.add(k);render();const el=P.querySelector(`[data-acc="${k}"]`);el&&el.scrollIntoView({block:'nearest',behavior:'smooth'})});
+ P.querySelectorAll('[data-flop]').forEach(x=>x.onclick=()=>{S.flo.pal=x.dataset.flop;render();paint();persist()});
+ P.querySelectorAll('[data-flok]').forEach(x=>x.onclick=()=>{S.flo.kind=x.dataset.flok;render();paint();persist()});
+ P.querySelectorAll('[data-drcol]').forEach(x=>x.onclick=()=>{S.drape.col=x.dataset.drcol;render();paint();persist()});
+ P.querySelectorAll('[data-rcol]').forEach(x=>x.onclick=()=>{S.ringCol=x.dataset.rcol;render();paint();persist()});
+ P.querySelectorAll('[data-neonp]').forEach(x=>x.onclick=()=>{S.neon.t=x.dataset.neonp;GCACHE.clear();render();paint();persist()});
+ P.querySelectorAll('[data-neonc]').forEach(x=>x.onclick=()=>{S.neon.col=x.dataset.neonc;render();paint();persist()});
+ P.querySelectorAll('[data-neons]').forEach(x=>x.onclick=()=>{S.neon.sz=+x.dataset.neons;render();paint();persist()});
+ {const ni=P.querySelector('#neont');if(ni)ni.oninput=()=>{S.neon.t=ni.value;paint();persist()};if(ni)ni.onchange=()=>render()}
+ P.querySelectorAll('[data-mside]').forEach(x=>x.onclick=()=>{S.mirror.side=x.dataset.mside;buzz();render();paint();persist()});
+ P.querySelectorAll('[data-pflip]').forEach(x=>x.onclick=()=>{const q=S.props[+x.dataset.pflip];q.flip=!q.flip;paint();persist()});
+ P.querySelectorAll('[data-pdel]').forEach(x=>x.onclick=()=>{S.props.splice(+x.dataset.pdel,1);S.propSel=-1;render();paint();persist()});
+ P.querySelectorAll('[data-prm]').forEach(x=>x.onclick=()=>{const[i,v]=x.dataset.prm.split(':').map(Number),q=S.props[i];q.rm=!!v;q.img=q.rm?q.cut:q.orig;q.ar=q.rm?q.car:q.oar;render();paint();persist()});
+ P.querySelectorAll('[data-psize]').forEach(x=>x.oninput=()=>{const q=S.props[+x.dataset.psize];q.h=+x.value;S.propSel=+x.dataset.psize;paint(true);persist()});
  P.querySelectorAll('[data-tsup]').forEach(x=>x.onclick=()=>{S.txt.sup=x.dataset.tsup;render();paint();persist()});
  P.querySelectorAll('[data-tlang]').forEach(x=>x.onclick=()=>{S.txt.lang=x.dataset.tlang;refreshAuto();render();paint();persist()});
  P.querySelectorAll('[data-tf]').forEach(x=>{const k=x.dataset.tf,ev=x.tagName==='SELECT'||x.type==='date'?'change':'input';x.addEventListener(ev,()=>{let v=x.value;if(k==='num')v=v.replace(/\D/g,'').slice(0,3);S.txt[k]=v;
   if(k==='date'&&v&&!S.form.date)S.form.date=v;
   if(k==='ev'){const m={bday:'Роденден',first:'Роденден',christ:'Крштевка',wed:'Свадба',eng:'Веридба',baby:'Бебешка забава',grad:'Матура',other:'Друго'}[v];if(m&&!S.form.evTouched)S.form.ev=m}
   // first name typed and nothing chosen yet: pick the first idea automatically
-  if(k==='name'&&v.trim()){const cur=S.step===3?(S.base==='sign'?'sign':S.base==='mirror'?'mirror':['arch1','arch2'].includes(S.base)?'vin':null):S.step===4&&hasAddon(S)?'mirror':null;if(cur){const o=SURF(cur);if(o.auto<0&&!hasLines(o))o.auto=0}}
+  if(k==='name'&&v.trim()){const cur=S.step===3?(S.base==='sign'?'sign':S.base==='mirror'?'mirror':['arch1','arch2'].includes(S.base)?VK():null):S.step===5&&hasAddon(S)?'mirror':null;if(cur){const o=SURF(cur);if(o.auto<0&&!hasLines(o))o.auto=0}}
   refreshAuto();if(ev==='input'){P.querySelectorAll('details.adv').forEach(d=>{d.dataset.stale='1';if(d.open){d.open=false}});paint(true);const ic=P.querySelector('.ideas');if(ic){const k2=ic.querySelector('[data-idea]').dataset.idea.split(':')[0];ic.outerHTML=ideaCards(k2);bindIdeas()}}else{render();paint()}persist()})});
  bindIdeas();
  P.querySelectorAll('details.adv').forEach(d=>d.addEventListener('toggle',()=>{if(d.open&&d.dataset.stale){const y=window.scrollY,ry=(document.querySelector('.right')||{}).scrollTop;render();const nd=document.querySelector(`details.adv[data-adv="${d.dataset.adv}"]`);if(nd)nd.open=true;window.scrollTo(0,y);const r=document.querySelector('.right');if(r&&ry!=null)r.scrollTop=ry}}));
@@ -872,12 +1107,15 @@ function bind(){const P=$('#panel');
  P.querySelectorAll('[data-mir]').forEach(x=>x.oninput=()=>{S.mirror[x.dataset.mir]=x.value;paint(true);persist()});
  P.querySelectorAll('[data-mfont]').forEach(x=>x.onclick=()=>{S.mirror.font=x.dataset.mfont;render();paint();persist()});
  P.querySelectorAll('[data-mcol]').forEach(x=>x.onclick=()=>{S.mirror.col=x.dataset.mcol;render();paint();persist()});
- P.querySelectorAll('[data-vfont]').forEach(x=>x.onclick=()=>{S.vin.font=x.dataset.vfont;render();paint();persist()});
- P.querySelectorAll('[data-vcol]').forEach(x=>x.onclick=()=>{S.vin.col=x.dataset.vcol;render();paint();persist()});
- P.querySelectorAll('[data-vpos]').forEach(x=>x.onclick=()=>{S.vin.pos=x.dataset.vpos;render();paint();persist()});
+ P.querySelectorAll('[data-vfont]').forEach(x=>x.onclick=()=>{(S.base==='ring'?S.vin:VS()).font=x.dataset.vfont;render();paint();persist()});
+ P.querySelectorAll('[data-vcol]').forEach(x=>x.onclick=()=>{(S.base==='ring'?S.vin:VS()).col=x.dataset.vcol;render();paint();persist()});
+ P.querySelectorAll('[data-vpos]').forEach(x=>x.onclick=()=>{(S.base==='ring'?S.vin:VS()).pos=x.dataset.vpos;render();paint();persist()});
  P.querySelectorAll('[data-flw]').forEach(x=>x.onclick=()=>{S.flowers=x.dataset.flw;render();paint();persist()});
+ P.querySelectorAll('[data-bnumcol]').forEach(x=>x.onclick=()=>{S.numCol=x.dataset.bnumcol;render();paint();persist()});
+ P.querySelectorAll('[data-numpos]').forEach(x=>x.onclick=()=>{paint();if(!NUMBOX)return;const tx={l:70,c:200,r:330}[x.dataset.numpos];S.numPos.dx=Math.round(tx-NUMBOX.ax);S.propSel=-2;buzz();render();paint();persist()});
+ P.querySelectorAll('[data-numk]').forEach(x=>x.onclick=()=>{S.numKind=x.dataset.numk;if(S.numKind==='balloon'&&METAL.includes(S.numCol)&&S.numCol==='#C9A36A')S.numCol='auto';if(S.numKind==='foil'&&!METAL.includes(S.numCol))S.numCol='#C9A36A';buzz();render();paint();persist()});
  P.querySelectorAll('[data-numcol]').forEach(x=>x.onclick=()=>{S.numCol=x.dataset.numcol;render();paint();persist()});
- P.querySelectorAll('[data-num]').forEach(x=>x.oninput=()=>{S.num=x.value.replace(/[^0-9]/g,'').slice(0,2);paint(true);persist()});
+ P.querySelectorAll('[data-num]').forEach(x=>{x.oninput=()=>{S.num=x.value.replace(/[^0-9]/g,'').slice(0,2);paint(true);persist()};x.onchange=()=>render()});
  P.querySelectorAll('[data-scene]').forEach(x=>x.onclick=()=>{S.scene=x.dataset.scene;render();paint();persist()});
  P.querySelectorAll('[data-form]').forEach(x=>{const k=x.dataset.form;const fn=()=>{S.form[k]=x.value;if(k==='ev')S.form.evTouched=true;persist();if(k==='date'||k==='city')render()};x.tagName==='SELECT'||x.type==='date'?x.onchange=fn:x.oninput=fn});
  P.querySelectorAll('[data-where]').forEach(x=>x.onclick=()=>{S.form.where=x.dataset.where;render();persist()});
@@ -889,18 +1127,32 @@ function bind(){const P=$('#panel');
 // zoom the preview onto the surface whose text is being typed, so it stays visible above the phone keyboard
 function zoomText(k){let r=null;if(k==='sign'){const B=board(S);r=[B.x,B.y,B.x+B.w,B.y+B.h]}
  else if(k==='mirror'&&(S.base==='mirror'||hasAddon(S))){const M=mirrorGeom(S);r=[M.x0,M.top,M.x1,M.top+(M.bot-M.top)*.75]}
+ else if(k==='vin2'){const a=AR.arch2.small;r=[a.x0,a.top,a.x1,a.bot]}
+ else if(k==='vin'&&S.base==='ring'){const{cx,cy,r}=RING;r0=0;r=[cx-r,cy-r,cx+r,cy+r]}
  else if(k==='vin'&&AR[S.base]){const a=AR[S.base].big;r=[a.x0,a.top,a.x1,a.top+(a.bot-a.top)*.8]}
  if(!r)return;const w=clamp(Math.max(r[2]-r[0]+50,(r[3]-r[1]+50)/1.2),140,400);VB={x:(r[0]+r[2])/2-w/2,y:(r[1]+r[3])/2-w*.6,w,h:w*1.2};clampVB();setVB()}
 function act(a){
- if(a==='undo'){(S.strokes[S.base]||[]).pop();paint();render();persist()}
- if(a==='clear'){S.strokes[S.base]=[];GEN.key='';paint();render();persist()}
+ if(a==='undo'){PA().pop();paint();render();persist()}
+ if(a==='clear'){PA().length=0;GEN.key='';paint();render();persist()}
  if(a==='shuffle')$('#shuffleBtn').click();
  if(a==='upload')$('#file').click();
- if(a==='rmimg'){S.panel[S.tgt].img=null;S.panel[S.tgt].art='plain';render();paint()}
+ if(a==='rmimg'){if(S.base==='ring')S.ringPrint.img=null;else{S.panel[S.tgt].img=null;S.panel[S.tgt].art='plain'}render();paint()}
  if(a==='ribbons'){S.ribbons=!S.ribbons;render();paint();persist()}
  if(a==='pen'){enterPen('free');render();paint()}
  if(a==='prevstyle'){document.documentElement.classList.remove('drawing');PB=null;S.style[S.base]=S.prevStyle[S.base]||Object.keys(STYLES[S.base])[0];S.pen=false;render();paint();persist()}
- if(a==='cloth'){S.curtain=S.curtain?null:'#F7F2EC';buzz();render();paint();persist()}
+ if(a==='cloth'){S.ringBack=S.ringBack==='cloth'?'none':'cloth';S.curtain=S.ringBack==='cloth'?'#F7F2EC':null;buzz();render();paint();persist()}
+ if(a==='topper'){S.biz.topper=!S.biz.topper;buzz();render();paint();persist()}
+ if(a==='doorbow'){S.biz.bow=!S.biz.bow;buzz();render();paint();persist()}
+ if(a==='addprop')$('#pfile').click();
+ if(a==='flopen'){enterPen('',' flower'.trim());render();paint()}
+ if(a==='flopre'){S.fstrokes[S.base]=flowerPreset(S);buzz();render();paint();persist()}
+ if(a==='floclr'){S.fstrokes[S.base]=[];S.floPreI=-1;render();paint();persist()}
+ if(a==='numsel'){ACC.add('num');S.propSel=S.propSel===-2?-1:-2;render();paint()}
+ if(a==='numreset'){S.numPos={dx:0,dy:0,s:1};render();paint();persist()}
+ if(a==='numbase'){S.numBase=S.numBase!==true;buzz();render();paint();persist()}
+ if(a==='ringbal'){S.ringBal=!S.ringBal;buzz();render();paint();persist()}
+ if(a==='neon'){ACC.add('neon');S.neon.on=!S.neon.on;buzz();render();paint();persist()}
+ if(a==='propedge'){S.propEdge=!S.propEdge;render();paint();persist()}
  if(a==='mirror'){S.mirror.on=!S.mirror.on;buzz();render();paint();persist()}
  if(a==='mirbal'){S.mirror.bal=!S.mirror.bal;render();paint();persist()}
  if(a==='save')savePng();
@@ -913,14 +1165,28 @@ function act(a){
 function summaryText(){const F=S.form,G=garland();return[`Здраво Dekora! Сакам декорација:`,`• ${BASES[S.base][0]} – ${STYLES[S.base][S.style[S.base]][0]}`,`• Бои: ${S.cols.map(c=>(COLS.find(x=>x[1]===c)||['?'])[0]).join(', ')}`,`• Балони: ~${G.list.length} (${SIZES.filter(([k])=>G.cnt[k]).map(([k,l])=>l+'×'+G.cnt[k]).join(', ')})`,
  S.base==='sign'?(hasLines(S.sign)?`• Табла: ${S.sign.lines.map(l=>l.t).filter(Boolean).join(' / ')}`:'• Табла: без текст'):(hasLines(S.vin)?`• Натпис: ${S.vin.lines.map(l=>l.t).filter(Boolean).join(' / ')}`:''),
  ['arch1','arch2'].includes(S.base)?`• Панел: ${ARTS[S.panel.big.art][0]}${S.panel.big.art==='sbow'?' ('+(BOWCOLS.find(x=>x[1]===S.panel.big.acol)||['?'])[0]+')':''}`:'',
- S.base==='ring'&&S.curtain?`• Платно на кругот: ${(CLOTHS.find(x=>x[1]===S.curtain)||['?'])[0]}`:'',
+ S.base==='ring'?`• Позадина на кругот: ${({none:'само круг ('+(S.ringCol==='white'?'бел':'златен')+')',cloth:'бело платно',drape:'драперија '+((DRAPECOLS.find(x=>x[1]===S.drape.col)||['?'])[0]).toLowerCase()+' ('+(S.ringCol==='white'?'бел':'златен')+' обрач)',print:'печатена табла'+(S.ringPrint.img?' со печат (прикачен)':'')})[S.ringBack]}${S.ringBack==='print'&&hasLines(S.vin)?' · '+S.vin.lines.map(l=>l.t).filter(Boolean).join(' / '):''}`:'',
+ S.base==='door'?`• Рамка за врата${S.biz.bow?', машна: '+((BOWCOLS.find(x=>x[1]===S.biz.bowcol)||['?'])[0]):''}`:'',S.base==='pillars'?`• Столбови: ${String(S.biz.h).replace('.',',')} m${S.biz.topper?', со 18″ на врвот':''}`:'',
+ ((S.fstrokes||{})[S.base]||[]).length?`• Цвеќиња: ${FLOKINDS[S.flo.kind].toLowerCase()}, ${S.flo.pal==='match'?'во боите на балоните':FLOPAL[S.flo.pal][0].toLowerCase()}`:'',S.neon.on&&!isBiz(S.base)&&S.base!=='mirror'?`• Неон натпис: „${S.neon.t}“ (${(NEONC.find(x=>x[1]===S.neon.col)||['?'])[0].toLowerCase()})`:'',
+ S.props.length?`• Стоечки фигури: ${S.props.length} (сликите се прикачени)`:'',
  (S.base==='mirror'||hasAddon(S))?`• Огледало: ${[...S.mirror.lines.map(l=>l.t),S.mirror.l4].filter(Boolean).join(' / ')||'без текст'}`:'',
- S.peds.n?`• Столбови за торта и цвеќе: ${S.peds.n} × ${PEDKINDS[S.peds.kind][0].toLowerCase()}, ${PEDTOPS[S.peds.top][0].toLowerCase()}`:'',S.num?`• Броеви: ${S.num}`:'',FLOWERS[S.flowers][1]?`• Рози: ${FLOWERS[S.flowers][0]}`:'',
+ S.peds.n?`• Столбови за торта и цвеќе: ${S.peds.n} × ${PEDKINDS[S.peds.kind][0].toLowerCase()}, ${PEDTOPS[S.peds.top][0].toLowerCase()}`:'',S.num?`• Броеви: ${S.num} (${S.numKind==='balloon'?'голем балон-број ~80 cm, '+((NUMCHROME[S.numCol]||[])[0]||'во боја')+(S.numBase===true?', на кула од балони':''):'фолија'})`:'',FLOWERS[S.flowers][1]?`• Рози: ${FLOWERS[S.flowers][0]}`:'',
  `• Настан: ${F.ev}, ${F.date||'?'} ${F.time||''}, ${F.city}${F.venue?', '+F.venue:''} (${F.where==='in'?'внатре':'надвор'})`,F.name?`• ${F.name} ${F.phone}`:''].filter(Boolean).join('\n')}
 
 /* ---------- image upload (downscaled for phones) ---------- */
+// standing prints: keep transparency; if the picture has a plain background, remove it with an edge flood-fill
+function trimURL(data,W,H){let x0=W,y0=H,x1=-1,y1=-1;const d=data.data;for(let y=0;y<H;y++)for(let x=0;x<W;x++)if(d[(y*W+x)*4+3]>16){if(x<x0)x0=x;if(x>x1)x1=x;if(y<y0)y0=y;if(y>y1)y1=y}
+ if(x1<0){x0=0;y0=0;x1=W-1;y1=H-1}const c=document.createElement('canvas');c.width=x1-x0+1;c.height=y1-y0+1;const t=document.createElement('canvas');t.width=W;t.height=H;t.getContext('2d').putImageData(data,0,0);c.getContext('2d').drawImage(t,-x0,-y0);return{url:c.toDataURL('image/png'),ar:c.width/c.height}}
+function removeBg(src,W,H){const out=new ImageData(new Uint8ClampedArray(src.data),W,H),d=out.data;let r=0,g=0,b=0,n=0;const add=i=>{r+=d[i];g+=d[i+1];b+=d[i+2];n++};for(let x=0;x<W;x+=2){add(x*4);add(((H-1)*W+x)*4)}for(let y=0;y<H;y+=2){add(y*W*4);add((y*W+W-1)*4)}r/=n;g/=n;b/=n;
+ const tol=46,dist=i=>Math.abs(d[i]-r)+Math.abs(d[i+1]-g)+Math.abs(d[i+2]-b),seen=new Uint8Array(W*H),q=[];const push=p=>{if(!seen[p]&&dist(p*4)<tol*1.7){seen[p]=1;q.push(p)}};
+ for(let x=0;x<W;x++){push(x);push((H-1)*W+x)}for(let y=0;y<H;y++){push(y*W);push(y*W+W-1)}
+ while(q.length){const p=q.pop(),x=p%W,y=(p-x)/W;d[p*4+3]=dist(p*4)<tol?0:Math.min(d[p*4+3],110);if(d[p*4+3]===0){if(x>0)push(p-1);if(x<W-1)push(p+1);if(y>0)push(p-W);if(y<H-1)push(p+W)}}return out}
+$('#pfile').onchange=e=>{const f=e.target.files[0];e.target.value='';if(!f||S.props.length>=3)return;const url=URL.createObjectURL(f),img=new Image();img.onload=()=>{const m=900,k=Math.min(1,m/Math.max(img.width,img.height)),W=Math.round(img.width*k),H=Math.round(img.height*k);const c=document.createElement('canvas');c.width=W;c.height=H;const x=c.getContext('2d');x.drawImage(img,0,0,W,H);URL.revokeObjectURL(url);
+ const data=x.getImageData(0,0,W,H);let tr=0;for(let i=3;i<data.data.length;i+=64)if(data.data[i]<200)tr++;const hasAlpha=tr>W*H/16*.01;const o=trimURL(data,W,H);let cut=null;if(!hasAlpha)cut=trimURL(removeBg(data,W,H),W,H);
+ const ppm=PPM[S.base],used=S.props.map(p=>p.x),xs=[300,100,200,350,50].filter(v=>!used.some(u=>Math.abs(u-v)<60));const p={id:Date.now(),orig:o.url,oar:o.ar,cut:cut&&cut.url,car:cut&&cut.ar,rm:!!cut,img:cut?cut.url:o.url,ar:cut?cut.ar:o.ar,x:xs[0]??200,lift:0,h:Math.round(Math.min(.95*ppm,230)),flip:false};
+ S.props.push(p);S.propSel=S.props.length-1;buzz();render();paint();persist();toast(cut?'Позадината е отстранета · влечи ја фигурата':'Влечи ја фигурата на прегледот')};img.src=url};
 $('#file').onchange=e=>{const f=e.target.files[0];if(!f)return;const img=new Image();const url=URL.createObjectURL(f);img.onload=()=>{const m=1400,k=Math.min(1,m/Math.max(img.width,img.height));const c=document.createElement('canvas');c.width=Math.round(img.width*k);c.height=Math.round(img.height*k);c.getContext('2d').drawImage(img,0,0,c.width,c.height);const d=c.toDataURL('image/jpeg',.86);URL.revokeObjectURL(url);
- if(S.base==='sign'){S.sign.img=d;S.sign.bg='img';S.sign.tf={s:1,x:0,y:0}}else{S.panel[S.tgt].img=d;S.panel[S.tgt].art='img';S.panel[S.tgt].tf={s:1,x:0,y:0}}render();paint();toast('Влечи и зумирај на прегледот')};img.src=url;e.target.value=''};
+ if(S.base==='sign'){S.sign.img=d;S.sign.bg='img';S.sign.tf={s:1,x:0,y:0}}else if(S.base==='ring'){S.ringPrint.img=d;S.ringPrint.tf={s:1,x:0,y:0}}else{S.panel[S.tgt].img=d;S.panel[S.tgt].art='img';S.panel[S.tgt].tf={s:1,x:0,y:0}}render();paint();toast('Влечи и зумирај на прегледот')};img.src=url;e.target.value=''};
 
 /* ---------- export PNG with embedded fonts ---------- */
 let fontCss=null;let DL=null;
@@ -944,7 +1210,7 @@ $('#steps').onclick=e=>{const b=e.target.closest('[data-step]');if(b)go(+b.datas
 $('#prevBtn').onclick=()=>{if(penOn())act('undo');else go(S.step-1)};
 $('#nextBtn').onclick=()=>{if(penOn()){exitPen(false);return}if(S.step===STEPS.length-1)act('send');else go(S.step+1)};
 $('#undoBtn').onclick=undo;
-let armed=0;$('#resetBtn').onclick=e=>{const b=e.currentTarget;if(!armed){armed=1;b.textContent='Сигурно? Допри пак';setTimeout(()=>{armed=0;b.textContent='Почни одново'},2500);return}armed=0;b.textContent='Почни одново';S=DEFAULT();GEN.key='';resetVB();render();paint();persist();toast('Почнуваме одново')};
+let armed=0;$('#resetBtn').onclick=e=>{const b=e.currentTarget;if(!armed){armed=1;b.textContent='Сигурно? Допри пак';setTimeout(()=>{armed=0;b.textContent='Почни одново'},2500);return}armed=0;b.textContent='Почни одново';S=DEFAULT();GEN.key='';resetVB();render();paint();persist();toast('Почнуваме одново');ALLDONE=false;openStart(0,false)};
 document.fonts&&document.fonts.ready.then(()=>paint());
 ['Great Vibes','Marck Script','Cormorant Garamond','Manrope'].forEach(f=>document.fonts&&document.fonts.load(`500 20px "${f}"`).then(()=>paint(true)).catch(()=>{}));
 const boot=d=>{const n=normalize(d);if(n)S=n;try{render();paint()}catch(e){S=DEFAULT();render();paint()}pushHist()};
@@ -995,6 +1261,18 @@ async function makePng() {
   return await new Promise((ok) => c.toBlob(ok, 'image/png'));
 }
 
+/* The customer's own pictures that are part of the design (the owner needs them to print). */
+function customerImages() {
+  const o = [];
+  const b = S.base;
+  if ((b === 'arch1' || b === 'arch2') && S.panel.big.art === 'img' && S.panel.big.img) o.push({ kind: 'print', data: S.panel.big.img });
+  if (b === 'arch2' && S.panel.small.art === 'img' && S.panel.small.img) o.push({ kind: 'print', data: S.panel.small.img });
+  if (b === 'sign' && S.sign.bg === 'img' && S.sign.img) o.push({ kind: 'sign', data: S.sign.img });
+  if (b === 'ring' && S.ringBack === 'print' && S.ringPrint.img) o.push({ kind: 'ring', data: S.ringPrint.img });
+  for (const p of S.props || []) if (p.img) o.push({ kind: 'figure', data: p.img });
+  return o.slice(0, 6);
+}
+
 let sending = false;
 async function sendRequest() {
   if (sending) return;
@@ -1009,9 +1287,9 @@ async function sendRequest() {
       const blob = await makePng();
       preview = await new Promise((ok) => { const fr = new FileReader(); fr.onload = () => ok(fr.result); fr.readAsDataURL(blob); });
     } catch (e) { preview = null; }
-    const cfg = JSON.parse(JSON.stringify(S));
-    cfg.panel.big.img = cfg.panel.small.img = cfg.sign.img = null;
+    const cfg = stripImgs(JSON.parse(JSON.stringify(S)));
     delete cfg.form;
+    cfg.origin = { start: ORIGIN.start, pick: ORIGIN.pick, edited: ORIGIN.snap ? snap() !== ORIGIN.snap : null };
     const F = S.form, G = garland();
     const body = {
       config: JSON.stringify(cfg),
@@ -1030,6 +1308,7 @@ async function sendRequest() {
       note: F.note,
       locale: LANG,
       preview,
+      images: customerImages(),
       website: (document.getElementById('fweb') || {}).value || '',
     };
     const r = await fetch(API + '/decor-requests', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
@@ -1070,6 +1349,343 @@ function showSent(ref) {
   document.body.appendChild(o);
   try { localStorage.removeItem('dekora-designer-v5'); } catch (e) {}
 }
+
+/* ---------- Start screen: "Предлози за мене" or "Сам ќе направам" (handoff §2b) ---------- */
+// Where the design came from (sent with the request so the owner can see which suggestions work).
+const ORIGIN = (() => { try { return JSON.parse(sessionStorage.getItem('dekora-origin')) || { start: 'own', pick: null, snap: null }; } catch (e) { return { start: 'own', pick: null, snap: null }; } })();
+function saveOrigin() { try { sessionStorage.setItem('dekora-origin', JSON.stringify(ORIGIN)); } catch (e) {} }
+var ALLDONE = false; // var: the step chips read it while the page boots
+
+const SG_EVENTS = [
+  ['bday', 'Роденден', '🎂'], ['first', 'Прв роденден', '🧁'], ['christ', 'Крштевка', '🕊'], ['wed', 'Свадба / веридба', '💍'],
+  ['baby', 'Бебешка забава', '🍼'], ['grad', 'Матура', '🎓'], ['biz', 'Отворање / бизнис', '🏪'], ['other', 'Друго', '✨'],
+];
+const SG_FORM_EV = { bday: 'Роденден', first: 'Роденден', christ: 'Крштевка', wed: 'Свадба', baby: 'Бебешка забава', grad: 'Матура', biz: 'Корпоративно', other: 'Друго' };
+const SG_PH = { girl: 'Михаела', boy: 'Марко', neutral: 'Лука', couple: 'Ана & Марко' };
+const SG_COMMON = ['Пудра', 'Нуд и злато', 'Бордо и злато', 'Бебе сина', 'Корал и бела', 'Жалфија и крем', 'Шампањ', 'Розево злато', 'Морнарско', 'Девојче', 'Момче', 'Матура'];
+const mixCols = (n) => ((MIXES.find((m) => m[0] === n) || MIXES[0])[1]).slice();
+const SGA = { ev: null, who: null, age: '', name: '', mix: null, indoor: true, place: 'in' };
+let SG_PAGE = 0, SG_LIST = [];
+
+function sgRecMix(A) {
+  const g = A.who === 'girl', b = A.who === 'boy', age = +A.age || 0;
+  switch (A.ev) {
+    case 'bday': return age >= 16 ? (b ? 'Морнарско' : 'Розево злато') : b ? 'Бебе сина' : 'Пудра';
+    case 'first': return g ? 'Девојче' : b ? 'Момче' : 'Нуд и злато';
+    case 'christ': case 'baby': return g ? 'Пудра' : b ? 'Бебе сина' : 'Жалфија и крем';
+    case 'wed': return 'Шампањ';
+    case 'grad': return 'Матура';
+    case 'biz': return 'Бордо и злато';
+    default: return 'Корал и бела';
+  }
+}
+function sgDrape(A) { return A.ev === 'wed' ? '#EFE3CF' : A.who === 'girl' ? '#EBC2C5' : A.who === 'boy' ? '#B9D0E8' : '#F7F2EC'; }
+function sgNeon(st, A) {
+  if (!A.indoor) return false;
+  const t = A.ev === 'wed' ? 'Just Married' : (A.ev === 'bday' || A.ev === 'first') ? 'Happy Birthday' : null;
+  if (!t) return false;
+  st.neon.on = true; st.neon.t = t; return true;
+}
+function sgNumber(st, A) {
+  const n = A.ev === 'first' ? '1' : A.ev === 'bday' ? String(A.age || '').replace(/\D/g, '').slice(0, 2) : '';
+  if (!n) return false;
+  st.num = n; st.numKind = 'balloon'; st.numCol = 'auto'; return true;
+}
+const sgSpray = (st, pal, kind) => { st._spray = true; st.flo = { pal, kind }; };
+const sgDark = (st) => st.cols.find((c) => lum(c) < 0.45) || '#8E1330';
+
+// Starter templates (handoff §2b table). make() fills a fresh design; title()/inc() describe it.
+const SG_TPL = {
+  ringDrape: { make(st, A) { st.base = 'ring'; st.style.ring = 'cascade'; st.ringBack = 'drape'; st.drape.col = sgDrape(A); sgSpray(st, 'match', 'tulip'); sgNumber(st, A); }, title: () => 'Круг со драперија и лалиња', inc: (st) => ['драперија', 'лалиња', st.num && 'број ' + st.num] },
+  arch1Bow: { make(st) { st.base = 'arch1'; st.style.arch1 = 'columns'; st.panel.big.art = 'sbow'; st.panel.big.acol = sgDark(st); st.vin.auto = 0; }, title: () => 'Лачен панел со машна и натпис', inc: () => ['сатенска машна', 'натпис'] },
+  signBow: { make(st) { st.base = 'sign'; st.style.sign = 'cascade'; st.sign.bg = 'bow'; st.sign.auto = 0; st.flowers = 'match'; }, title: () => 'Табла за добредојде со рози', inc: () => ['табла со машна', 'текст', 'свилени рози'] },
+  arch1Corner: { make(st, A) { st.base = 'arch1'; st.style.arch1 = 'corner'; st.vin.auto = 0; sgNumber(st, A); }, title: (st) => st.num ? 'Лачен панел со натпис и број ' + st.num : 'Лачен панел со натпис', inc: (st) => ['натпис', st.num && 'голем балон-број'] },
+  ringNeon: { make(st, A) { st.base = 'ring'; st.style.ring = 'cascade'; if (!sgNeon(st, A)) st.ringBack = 'cloth'; }, title: (st) => st.neon.on ? 'Круг со неон натпис' : 'Круг со бело платно', inc: (st) => [st.neon.on ? 'неон „' + st.neon.t + '“' : 'бело платно'] },
+  signCorners: { make(st) { st.base = 'sign'; st.style.sign = 'corners'; st.sign.bg = 'gold'; st.sign.auto = 0; }, title: () => 'Табла со златна рамка', inc: () => ['златна рамка', 'текст'] },
+  ringNeonNum: { make(st, A) { st.base = 'ring'; st.style.ring = 'cascade'; if (!sgNeon(st, A)) st.ringBack = 'cloth'; sgNumber(st, A); st.peds = { n: 1, kind: 'gold', top: 'cake' }; }, title: (st) => 'Круг со ' + (st.neon.on ? 'неон, ' : '') + (st.num ? 'број и ' : '') + 'торта', inc: (st) => [st.neon.on && 'неон', st.num && 'балон-број ' + st.num, 'столб за торта'] },
+  arch2Texts: { make(st) { st.base = 'arch2'; st.style.arch2 = 'corner'; st.vin.auto = 0; st.vin2.auto = 1; }, title: () => 'Два панели со два натписи', inc: () => ['голем и мал панел', 'натпис на секој'] },
+  mirrorText: { make(st) { st.base = 'mirror'; st.style.mirror = 'side'; st.mirror.auto = 0; }, title: () => 'Огледало со натпис', inc: () => ['лачно огледало', 'натпис'] },
+  arch2First: { make(st, A) { st.base = 'arch2'; st.style.arch2 = 'corner'; sgNumber(st, A); sgSpray(st, 'match', 'mix'); }, title: () => 'Два панели со балон „1“', inc: () => ['балон-број 1', 'цвеќиња'] },
+  signFirst: { make(st) { st.base = 'sign'; st.style.sign = 'cascade'; st.sign.bg = 'sbow'; st.sign.auto = 0; st.flowers = 'match'; }, title: () => 'Табла „Прв роденден“ со рози', inc: () => ['табла со машна', 'текст', 'рози'] },
+  ringCloth: { make(st, A) { st.base = 'ring'; st.style.ring = 'crescent'; st.ringBack = 'cloth'; sgNumber(st, A); }, title: (st) => 'Круг со бело платно' + (st.num ? ' и број' : ''), inc: (st) => ['бело платно', st.num && 'балон-број ' + st.num] },
+  signGreen: { make(st) { st.base = 'sign'; st.style.sign = 'pool'; st.sign.bg = 'greenery'; st.sign.auto = 0; }, title: () => 'Табла со зеленило', inc: () => ['зеленило', 'текст'] },
+  ringClothRoses: { make(st) { st.base = 'ring'; st.style.ring = 'cascade'; st.ringBack = 'cloth'; st.flowers = 'white'; }, title: () => 'Круг со платно и бели рози', inc: () => ['бело платно', 'бели рози'] },
+  arch1Green: { make(st) { st.base = 'arch1'; st.style.arch1 = 'columns'; st.panel.big.art = 'green'; st.vin.auto = 0; }, title: () => 'Лачен панел со зеленило', inc: () => ['печат со зеленило', 'натпис'] },
+  ringWed: { make(st, A) { st.base = 'ring'; st.style.ring = 'cascade'; st.ringBack = 'drape'; st.drape.col = '#EFE3CF'; sgSpray(st, 'white', 'rose'); sgNeon(st, A); }, title: (st) => 'Круг со драперија и бели цвеќиња' + (st.neon.on ? ' и неон' : ''), inc: (st) => ['ивори драперија', 'бели рози', st.neon.on && 'неон „Just Married“'] },
+  mirrorNames: { make(st) { st.base = 'mirror'; st.style.mirror = 'corner'; st.mirror.auto = 0; }, title: () => 'Огледало со имиња', inc: () => ['лачно огледало', 'имиња'] },
+  arch2Names: { make(st) { st.base = 'arch2'; st.style.arch2 = 'sides'; st.vin.auto = 0; st.vin2.auto = 2; }, title: () => 'Два панели со имиња', inc: () => ['голем и мал панел', 'имиња'] },
+  doorSpiral: { make(st) { st.base = 'door'; st.style.door = 'spiral'; st.biz.bow = true; st.biz.bowcol = sgDark(st); }, title: () => 'Класична рамка за врата со машна', inc: () => ['спирала', 'голема машна'] },
+  pillarsSpiral: { make(st) { st.base = 'pillars'; st.style.pillars = 'spiral'; st.biz.topper = true; }, title: () => 'Столбови од балони за влез', inc: () => ['2 столба', '18″ на врвот'] },
+  doorOrganic: { make(st) { st.base = 'door'; st.style.door = 'organic'; }, title: () => 'Органска рамка за врата', inc: () => ['мешани големини'] },
+};
+function sgOrder(A) {
+  const age = +A.age || 0;
+  switch (A.ev) {
+    case 'bday': return age >= 16 ? ['ringNeonNum', 'arch2Texts', 'mirrorText', 'arch1Corner', 'ringDrape', 'signCorners']
+      : A.who === 'boy' ? ['arch1Corner', 'ringNeon', 'signCorners', 'arch2Texts', 'ringCloth', 'signBow', 'mirrorText']
+      : ['ringDrape', 'arch1Bow', 'signBow', 'arch2Texts', 'mirrorText', 'ringNeon', 'signCorners'];
+    case 'first': return ['arch2First', 'signFirst', 'ringCloth', 'ringDrape', 'arch1Bow', 'signBow'];
+    case 'christ': return ['signGreen', 'ringClothRoses', 'arch1Green', 'signBow', 'ringDrape', 'arch2Texts'];
+    case 'wed': return ['ringWed', 'mirrorNames', 'arch2Names', 'signCorners', 'arch1Bow', 'ringCloth'];
+    case 'baby': return ['signBow', 'ringCloth', 'arch1Bow', 'ringDrape', 'signGreen', 'mirrorText'];
+    case 'grad': return ['arch1Corner', 'signCorners', 'arch2Texts', 'ringCloth', 'mirrorText', 'arch1Bow'];
+    case 'biz': return ['doorSpiral', 'pillarsSpiral', 'doorOrganic'];
+    default: return ['signBow', 'ringDrape', 'arch1Bow', 'arch2Texts', 'mirrorText', 'signCorners'];
+  }
+}
+function withS(st, fn) { const old = S; S = st; try { return fn(); } finally { S = old; } }
+function sgBuild(key, A, seed) {
+  const st = DEFAULT();
+  st.seed = seed;
+  st.cols = mixCols(A.mix || sgRecMix(A));
+  const txtEv = A.ev === 'biz' ? 'other' : (A.ev || 'bday');
+  const nm = (A.name || '').trim() || (A.ev === 'wed' ? SG_PH.couple : SG_PH[A.who] || '');
+  st.txt = { ev: txtEv, name: nm, num: A.ev === 'bday' ? String(A.age || '').replace(/\D/g, '').slice(0, 2) : '', date: '', lang: 'mk', sup: 'script' };
+  st.form.ev = SG_FORM_EV[A.ev] || 'Роденден';
+  st.form.where = A.indoor ? 'in' : 'out';
+  if (CITIES.length && !CITIES.includes(st.form.city)) st.form.city = CITIES[0];
+  SG_TPL[key].make(st, A);
+  st.curtain = st.ringBack === 'cloth' ? '#F7F2EC' : null;
+  // Small panel of the double panel: blush with pink mixes, cream with everything else.
+  const pinkish = st.cols.some((c) => { const [r, g, b] = hex2rgb(c); return r - g > 40 && r >= b && lum(c) > 0.35; });
+  st.panel.small.fill = pinkish ? '#EBC2C5' : '#EFE3CF';
+  return withS(st, () => {
+    refreshAuto();
+    // The giant number stands on the free side (handoff §2b), clear of the garland.
+    if (st.num && st.numKind === 'balloon') {
+      numbersRaw(st);
+      if (NB) { const ax = (NB.x0 + NB.x1) / 2, w = NB.x1 - NB.x0; const x = freeSide(st) > 0 ? Math.min(400 - w / 2 - 8, 330) : Math.max(w / 2 + 8, 70); st.numPos = { dx: Math.round(x - ax), dy: 0, s: 1 }; }
+    }
+    if (st._spray) st.fstrokes[st.base] = flowerPreset(st);
+    delete st._spray;
+    return st;
+  });
+}
+// Each preview is its own inline SVG: give its gradient/clip ids a prefix so previews never share them.
+function sgSvg(st, k) {
+  const { svg: s } = withS(st, () => renderScene(st, {}));
+  const u = s.replace(/id="([^"]+)"/g, `id="${k}$1"`).replace(/url\(#([^)]+)\)/g, `url(#${k}$1)`).replace(/href="#([^"]+)"/g, `href="#${k}$1"`);
+  return `<svg viewBox="0 0 400 480" aria-hidden="true">${u}</svg>`;
+}
+function sgMake(page) {
+  const order = sgOrder(SGA), out = [];
+  for (let i = 0; i < 3; i++) {
+    const key = order[(page * 3 + i) % order.length];
+    const st = sgBuild(key, SGA, 7 + page * 97 + i * 13);
+    const G = withS(st, () => garland(st));
+    const T = SG_TPL[key];
+    const parts = [G.list.length ? `~${G.list.length} балони` : null, ...T.inc(st)].filter(Boolean);
+    out.push({ key, st, title: T.title(st), inc: parts.join(' · ') });
+  }
+  return out;
+}
+
+const SG_CSS = `
+#sg{position:fixed;inset:0;z-index:40;background:var(--bg);overflow-y:auto;-webkit-overflow-scrolling:touch;overscroll-behavior:contain}
+#sg .in{max-width:560px;margin:0 auto;padding:max(12px,env(safe-area-inset-top)) 18px 0;min-height:100%;display:flex;flex-direction:column}
+#sg.res .in{max-width:1080px;padding-bottom:28px}
+#sg .top{display:flex;align-items:center;gap:10px;min-height:48px}
+#sg .top .brand{font-family:'Playfair Display',serif;font-size:20px;color:var(--bur);text-decoration:none}
+#sg .top .sp{flex:1}
+#sg .back{width:40px;height:40px;border-radius:12px;border:1px solid var(--line);background:var(--card);display:grid;place-items:center;color:var(--ink);font-size:18px}
+#sg .own{border:0;background:none;color:var(--bur);font-weight:700;font-size:14px;min-height:40px;padding:0 4px;text-decoration:underline;text-underline-offset:3px}
+#sg .dots{display:flex;gap:6px;justify-content:center;margin:4px 0 6px}
+#sg .dots i{width:8px;height:8px;border-radius:4px;background:var(--line);transition:all .25s}
+#sg .dots i.on{width:22px;background:var(--bur)}
+#sg .kick{margin:14px 0 4px;font-size:12px;letter-spacing:.16em;text-transform:uppercase;color:var(--bur);font-weight:700}
+#sg h1{font-size:clamp(30px,8vw,44px);line-height:1.08;margin:0 0 8px}
+#sg h1 i{color:var(--bur)}
+#sg h2{font-size:clamp(26px,7vw,34px);line-height:1.12;margin:8px 0 6px}
+#sg .lead{margin:0 0 18px;color:var(--mut);font-size:15px}
+#sg .fan{position:relative;height:226px;margin:4px 0 8px}
+#sg .fan .pv{position:absolute;top:14px;width:140px;aspect-ratio:400/480;border-radius:20px;overflow:hidden;box-shadow:0 18px 40px -18px rgba(43,30,33,.45);border:3px solid var(--card);background:#EFE6DC}
+#sg .fan .pv svg{width:100%;height:100%;display:block}
+#sg .fan .p0{left:50%;transform:translateX(-50%);z-index:2;top:0;width:158px}
+#sg .fan .p1{left:calc(50% - 160px);transform:rotate(-8deg)}
+#sg .fan .p2{left:calc(50% + 20px);transform:rotate(8deg)}
+#sg .choice{display:flex;align-items:center;gap:14px;width:100%;text-align:left;border-radius:22px;padding:16px 18px;border:1px solid var(--line);background:var(--card);margin-bottom:12px;min-height:84px;box-shadow:0 8px 22px -16px rgba(43,30,33,.4);transition:transform .15s}
+#sg .choice:active{transform:scale(.98)}
+#sg .choice .em{flex:none;width:48px;height:48px;border-radius:16px;display:grid;place-items:center;font-size:24px;background:var(--blush)}
+#sg .choice b{display:block;font-size:17px}
+#sg .choice span{font-size:13.5px;color:var(--mut)}
+#sg .choice.pri{background:var(--bur);border-color:var(--bur);color:#F7F1EA}
+#sg .choice.pri span{color:rgba(247,241,234,.85)}
+#sg .choice.pri .em{background:rgba(255,255,255,.14)}
+#sg .choice .go{margin-left:auto;font-size:20px;opacity:.8}
+#sg .resume{display:block;margin:0 auto;border:0;background:none;color:var(--bur);font-weight:600;font-size:14px;min-height:44px;text-decoration:underline;text-underline-offset:3px}
+#sg .fine{margin-top:auto;padding:16px 0 max(18px,env(safe-area-inset-bottom));text-align:center;font-size:12.5px;color:var(--mut)}
+#sg .chips{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+#sg .chips.c3{grid-template-columns:repeat(3,1fr)}
+#sg .chip{min-height:56px;border-radius:16px;border:1px solid var(--line);background:var(--card);font-weight:600;font-size:15px;display:flex;align-items:center;gap:8px;padding:8px 14px;text-align:left;transition:background .15s,border-color .15s}
+#sg .chips.c3 .chip,#sg .seg2 .chip{justify-content:center;text-align:center;padding:8px}
+#sg .chip[aria-pressed="true"]{border-color:var(--bur);background:var(--bur);color:#F7F1EA}
+#sg .chip .e{font-size:20px}
+#sg label{display:block;margin:18px 0 6px;font-size:13px;color:var(--mut);font-weight:600}
+#sg label small{font-weight:400}
+#sg input.t{width:100%;height:52px;border-radius:14px;border:1px solid var(--line);background:var(--card);padding:0 14px;font-size:16px}
+#sg input.t:focus{outline:2px solid var(--bur);outline-offset:1px;border-color:var(--bur)}
+#sg input.age{width:110px;text-align:center;font-size:20px;font-weight:700}
+#sg .mixg{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+#sg .mix{display:flex;align-items:center;gap:10px;min-height:56px;border-radius:16px;border:1px solid var(--line);background:var(--card);padding:8px 12px;text-align:left;font-size:14px;font-weight:600}
+#sg .mix .d{display:flex;flex:none}
+#sg .mix .d i{width:20px;height:20px;border-radius:50%;border:1.5px solid #fff;box-shadow:0 1px 3px rgba(0,0,0,.18);margin-left:-6px}
+#sg .mix .d i:first-child{margin-left:0;width:24px;height:24px}
+#sg .mix[aria-pressed="true"]{border-color:var(--bur);box-shadow:inset 0 0 0 1.5px var(--bur);background:#FBF3F0}
+#sg .mix.auto{grid-column:1/-1;justify-content:center}
+#sg .seg2{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+#sg .foot{position:sticky;bottom:0;margin:auto -18px 0;padding:22px 18px max(14px,env(safe-area-inset-bottom));background:linear-gradient(rgba(247,241,234,0),var(--bg) 34%);display:flex;gap:10px}
+#sg .foot .btn{flex:1;min-height:52px;border-radius:16px;font-size:16px}
+#sg .foot .btn.ghost{flex:0 0 auto;padding:0 18px}
+#sg .cards{display:flex;gap:14px;overflow-x:auto;scroll-snap-type:x mandatory;margin:6px -18px 0;padding:6px 18px 12px;scrollbar-width:none}
+#sg .cards::-webkit-scrollbar{display:none}
+#sg .sc{flex:0 0 82%;scroll-snap-align:center;border-radius:24px;background:var(--card);border:1px solid var(--line);overflow:hidden;box-shadow:0 14px 34px -22px rgba(43,30,33,.5);display:flex;flex-direction:column}
+#sg .sc .pv{display:block;width:100%;border:0;padding:0;background:#EFE6DC;aspect-ratio:400/440;overflow:hidden;position:relative}
+#sg .sc .pv svg{width:100%;height:auto;display:block;margin-top:-3%}
+#sg .sc .pv .zoom{position:absolute;right:10px;top:10px;width:36px;height:36px;border-radius:12px;background:rgba(255,253,249,.92);display:grid;place-items:center;font-size:16px;color:var(--ink)}
+#sg .sc .bd{padding:14px 16px 16px;display:flex;flex-direction:column;gap:4px;flex:1}
+#sg .sc .n{font-size:11px;letter-spacing:.14em;text-transform:uppercase;color:var(--bur);font-weight:700}
+#sg .sc h3{font-size:20px;line-height:1.2}
+#sg .sc p{margin:0 0 10px;font-size:13px;color:var(--mut)}
+#sg .sc .btn{margin-top:auto;min-height:48px;border-radius:14px;width:100%}
+#sg .pager{display:flex;justify-content:center;gap:6px;margin-top:2px}
+#sg .pager i{width:7px;height:7px;border-radius:4px;background:var(--line);transition:all .2s}
+#sg .pager i.on{background:var(--bur);width:18px}
+#sg .more{display:flex;gap:10px;flex-wrap:wrap;justify-content:center;margin-top:14px}
+#sg .more .btn{min-height:48px;border-radius:14px;padding:0 18px}
+#sgz{position:fixed;inset:0;z-index:45;background:rgba(43,30,33,.82);display:grid;place-items:center;padding:16px}
+#sgz .box{background:var(--card);border-radius:22px;max-width:460px;width:100%;overflow:hidden}
+#sgz .box svg{display:block;width:100%;height:auto;max-height:68svh;background:#EFE6DC}
+#sgz .row{display:flex;gap:10px;padding:12px}
+#sgz .row .btn{flex:1;min-height:48px;border-radius:14px}
+@media(min-width:760px){
+ #sg .cards{display:grid;grid-template-columns:repeat(3,1fr);overflow:visible;margin:10px 0 0;padding:0}
+ #sg .pager{display:none}
+ #sg .fan{height:256px}
+ #sg .fan .pv{width:164px}#sg .fan .p0{width:184px}#sg .fan .p1{left:calc(50% - 196px)}#sg .fan .p2{left:calc(50% + 32px)}
+}
+@media(prefers-reduced-motion:reduce){#sg *{transition:none!important}}
+`;
+(function () { const st = document.createElement('style'); st.textContent = SG_CSS; document.head.appendChild(st); })();
+
+let SG_SCREEN = 0, SG_RESUME = false;
+function openStart(screen, resume) {
+  SG_SCREEN = screen; SG_RESUME = !!resume;
+  let el = document.getElementById('sg');
+  if (!el) { el = document.createElement('section'); el.id = 'sg'; el.setAttribute('aria-label', 'Почеток'); document.body.appendChild(el); el.addEventListener('click', sgClick); el.addEventListener('input', sgInput); }
+  sgRender();
+}
+function closeStart() { document.getElementById('sg')?.remove(); document.getElementById('sgz')?.remove(); }
+function sgTop(back) {
+  return `<div class="top">${back ? '<button type="button" class="back" data-sg="back" aria-label="Назад">←</button>' : `<a class="brand" href="/${LANG}" target="_top">dekora</a>`}<span class="sp"></span><button type="button" class="own" data-sg="own">Сам ќе направам</button></div>`;
+}
+function sgDots(n) { return `<div class="dots" role="img" aria-label="Прашање ${n} од 3">${[1, 2, 3].map((i) => `<i class="${i <= n ? 'on' : ''}"></i>`).join('')}</div>`; }
+function sgFoot(next, label) { return `<div class="foot"><button type="button" class="btn ghost" data-sg="skip">Прескокни</button><button type="button" class="btn pri" data-sg="${next}">${label}</button></div>`; }
+function sgRender() {
+  const el = document.getElementById('sg'); if (!el) return;
+  el.classList.toggle('res', SG_SCREEN === 4);
+  let h = '';
+  if (SG_SCREEN === 0) {
+    const demo = [['ringDrape', { ev: 'bday', who: 'girl', age: '18', name: 'Михаела', mix: 'Пудра', indoor: true }], ['arch1Bow', { ev: 'bday', who: 'girl', name: 'Ема', mix: 'Нуд и злато', indoor: true }], ['signGreen', { ev: 'christ', who: 'boy', name: 'Лука', mix: 'Жалфија и крем', indoor: true }]];
+    const pv = demo.map(([k, A], i) => `<div class="pv p${i}">${sgSvg(sgBuild(k, A, 21 + i), 'w' + i + '_')}</div>`);
+    h = `${sgTop(false)}<div class="fan" aria-hidden="true">${pv[1]}${pv[2]}${pv[0]}</div>
+      <p class="kick">Декорации со балони</p>
+      <h1>Дизајнирај ја <i>твојата</i> декорација</h1>
+      <p class="lead">Види ја пред да ја нарачаш. Барањето е бесплатно и без обврска: ние ти потврдуваме датум и цена.</p>
+      <button type="button" class="choice pri" data-sg="suggest"><span class="em">✨</span><span><b>Предлози за мене</b><span>Одговори на 3 прашања и добиј 3 готови дизајни</span></span><span class="go" aria-hidden="true">→</span></button>
+      <button type="button" class="choice" data-sg="own"><span class="em">🎨</span><span><b>Сам ќе направам</b><span>Избери сè чекор по чекор</span></span><span class="go" aria-hidden="true">→</span></button>
+      ${SG_RESUME ? '<button type="button" class="resume" data-sg="resume">Продолжи го претходниот дизајн</button>' : ''}
+      <p class="fine">Трае околу 2 минути · Без плаќање однапред</p>`;
+  } else if (SG_SCREEN === 1) {
+    h = `${sgTop(true)}${sgDots(1)}<h2>Каков е поводот?</h2><p class="lead">Ќе ти предложиме дизајни што одат со него.</p>
+      <div class="chips">${SG_EVENTS.map(([k, l, e]) => `<button type="button" class="chip" data-sgev="${k}" aria-pressed="${SGA.ev === k}"><span class="e" aria-hidden="true">${e}</span>${l}</button>`).join('')}</div>
+      ${sgFoot('n1', 'Следно')}`;
+  } else if (SG_SCREEN === 2) {
+    const ev = SGA.ev || 'other';
+    let body = '';
+    const who = (opts) => `<div class="chips ${opts.length === 3 ? 'c3' : ''}">${opts.map(([k, l]) => `<button type="button" class="chip" data-sgwho="${k}" aria-pressed="${SGA.who === k}">${l}</button>`).join('')}</div>`;
+    const name = (lab, ph) => `<label for="sgname">${lab} <small>· по избор</small></label><input id="sgname" class="t" data-sgf="name" maxlength="40" autocomplete="off" placeholder="${ph}" value="${esc(SGA.name)}">`;
+    if (ev === 'bday') body = `<h2>За кого е роденденот?</h2>${who([['girl', 'Девојче / жена'], ['boy', 'Момче / маж']])}<label for="sgage">Колку години полни? <small>· по избор</small></label><input id="sgage" class="t age" data-sgf="age" inputmode="numeric" maxlength="2" autocomplete="off" placeholder="18" value="${esc(SGA.age)}">${name('Име', 'пр. Михаела')}`;
+    else if (ev === 'first' || ev === 'christ' || ev === 'baby') body = `<h2>За кого е прославата?</h2>${who([['girl', 'Девојче'], ['boy', 'Момче'], ['neutral', 'Неутрално']])}${name('Име на бебето', 'пр. Лука')}`;
+    else if (ev === 'wed') body = `<h2>Чија е прославата?</h2>${name('Имиња на младенците', 'пр. Ана & Марко')}`;
+    else if (ev === 'biz') body = `<h2>Каде ќе стои декорацијата?</h2><div class="chips c3">${[['in', 'Влез'], ['win', 'Излог'], ['inside', 'Внатре']].map(([k, l]) => `<button type="button" class="chip" data-sgplace="${k}" aria-pressed="${SGA.place === k}">${l}</button>`).join('')}</div>${name('Име на бизнисот', 'пр. Кафе Роза')}`;
+    else body = `<h2>За кого е прославата?</h2>${name('Име', 'пр. Михаела')}`;
+    h = `${sgTop(true)}${sgDots(2)}${body}<p class="lead" style="margin-top:14px">${ev === 'biz' ? 'Секогаш може да смениш сè подоцна.' : 'Името и бројот ги ставаме во натписот. Секогаш може да ги смениш.'}</p>${sgFoot('n2', 'Следно')}`;
+  } else if (SG_SCREEN === 3) {
+    const rec = sgRecMix(SGA);
+    const list = [rec, ...SG_COMMON.filter((n) => n !== rec)].slice(0, 8);
+    h = `${sgTop(true)}${sgDots(3)}<h2>Кои бои ти се допаѓаат?</h2><p class="lead">Првата е нашиот предлог за овој повод.</p>
+      <div class="mixg">${list.map((n) => `<button type="button" class="mix" data-sgmix="${esc(n)}" aria-pressed="${SGA.mix === n}"><span class="d" aria-hidden="true">${mixCols(n).slice(0, 3).map((c) => `<i style="background:${c}"></i>`).join('')}</span>${esc(n)}</button>`).join('')}
+      <button type="button" class="mix auto" data-sgmix="" aria-pressed="${!SGA.mix}">✨ Изберете вие за мене</button></div>
+      ${SGA.ev === 'biz' ? '' : `<label>Каде е прославата?</label><div class="seg2"><button type="button" class="chip" data-sgin="1" aria-pressed="${SGA.indoor}">Внатре</button><button type="button" class="chip" data-sgin="0" aria-pressed="${!SGA.indoor}">Надвор</button></div>`}
+      <div class="foot"><button type="button" class="btn pri" data-sg="show">Покажи ми дизајни</button></div>`;
+  } else {
+    h = `${sgTop(true)}<p class="kick">Твоите предлози</p><h2>Избери еден и уреди го по твое</h2><p class="lead">Сè може да се смени: основа, бои, текст и додатоци.</p>
+      <div class="cards" id="sgcards">${SG_LIST.map((x, i) => `<article class="sc"><button type="button" class="pv" data-sgzoom="${i}" aria-label="Зголеми: ${esc(x.title)}">${sgSvg(x.st, 'c' + SG_PAGE + i + '_')}<span class="zoom" aria-hidden="true">⤢</span></button><div class="bd"><span class="n">Предлог ${SG_PAGE * 3 + i + 1}</span><h3>${esc(x.title)}</h3><p>${esc(x.inc)}</p><button type="button" class="btn pri" data-sgpick="${i}">Уреди го</button></div></article>`).join('')}</div>
+      <div class="pager" id="sgpager" aria-hidden="true">${SG_LIST.map((_, i) => `<i class="${i ? '' : 'on'}"></i>`).join('')}</div>
+      <div class="more"><button type="button" class="btn" data-sg="again">↻ Сакам друго</button><button type="button" class="btn ghost" data-sg="own">Сам ќе направам</button></div>`;
+  }
+  el.innerHTML = `<div class="in">${h}</div>`;
+  el.scrollTop = 0;
+  const cards = document.getElementById('sgcards');
+  if (cards) cards.addEventListener('scroll', () => { const w = cards.firstElementChild ? cards.firstElementChild.getBoundingClientRect().width + 14 : 1; const i = Math.round(cards.scrollLeft / w); document.querySelectorAll('#sgpager i').forEach((d, k) => d.classList.toggle('on', k === i)); }, { passive: true });
+}
+function sgInput(e) {
+  const f = e.target.dataset && e.target.dataset.sgf; if (!f) return;
+  if (f === 'age') { const v = e.target.value.replace(/\D/g, '').slice(0, 2); if (v !== e.target.value) e.target.value = v; SGA.age = v; }
+  else SGA[f] = e.target.value;
+}
+function sgShow(page) { SG_PAGE = page; SG_LIST = sgMake(page); SG_SCREEN = 4; sgRender(); }
+function sgUse(i) {
+  const x = SG_LIST[i]; if (!x) return;
+  const n = normalize(JSON.parse(JSON.stringify(x.st)));
+  if (!n) return;
+  S = n; S.step = 1; GEN.key = ''; ALLDONE = true;
+  ORIGIN.start = 'suggest'; ORIGIN.pick = `${x.key}#${SG_PAGE * 3 + i + 1}`; ORIGIN.snap = snap(); saveOrigin();
+  closeStart(); resetVB(); render(); paint(); persist(); buzz();
+  const r = document.querySelector('.right'); if (window.innerWidth >= 960 && r) r.scrollTo({ top: 0 }); else window.scrollTo({ top: 0 });
+  setTimeout(() => toast('Ова е твојот дизајн. Допри било кој чекор горе за да смениш нешто.', 4200), 250);
+}
+function sgZoom(i) {
+  const x = SG_LIST[i]; if (!x) return;
+  const o = document.createElement('div'); o.id = 'sgz'; o.setAttribute('role', 'dialog'); o.setAttribute('aria-modal', 'true'); o.setAttribute('aria-label', x.title);
+  o.innerHTML = `<div class="box">${sgSvg(x.st, 'z' + i + '_')}<div class="row"><button type="button" class="btn" data-z="close">Затвори</button><button type="button" class="btn pri" data-z="use">Уреди го</button></div></div>`;
+  o.onclick = (e) => { const b = e.target.closest('[data-z]'); if (e.target === o || (b && b.dataset.z === 'close')) o.remove(); else if (b && b.dataset.z === 'use') { o.remove(); sgUse(i); } };
+  document.body.appendChild(o);
+}
+function sgClick(e) {
+  const t = e.target.closest('button'); if (!t) return;
+  const d = t.dataset;
+  if (d.sgev) { SGA.ev = d.sgev; SGA.who = null; buzz(); SG_SCREEN = 2; sgRender(); return; }
+  if (d.sgwho) { SGA.who = d.sgwho; buzz(); document.querySelectorAll('[data-sgwho]').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.sgwho === SGA.who))); return; }
+  if (d.sgplace) { SGA.place = d.sgplace; SGA.indoor = d.sgplace === 'inside'; document.querySelectorAll('[data-sgplace]').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.sgplace === SGA.place))); return; }
+  if (d.sgmix !== undefined) { SGA.mix = d.sgmix || null; buzz(); document.querySelectorAll('[data-sgmix]').forEach((b) => b.setAttribute('aria-pressed', String((b.dataset.sgmix || null) === SGA.mix))); return; }
+  if (d.sgin) { SGA.indoor = d.sgin === '1'; document.querySelectorAll('[data-sgin]').forEach((b) => b.setAttribute('aria-pressed', String((b.dataset.sgin === '1') === SGA.indoor))); return; }
+  if (d.sgpick) { sgUse(+d.sgpick); return; }
+  if (d.sgzoom) { sgZoom(+d.sgzoom); return; }
+  switch (d.sg) {
+    case 'own': closeStart(); ORIGIN.start = 'own'; ORIGIN.pick = null; ORIGIN.snap = null; saveOrigin(); if (!ALLDONE) { S.step = 0; render(); paint(); } return;
+    case 'resume': closeStart(); return;
+    case 'suggest': SG_SCREEN = 1; sgRender(); return;
+    case 'back': SG_SCREEN = SG_SCREEN === 4 ? 3 : Math.max(0, SG_SCREEN - 1); sgRender(); return;
+    case 'n1': if (!SGA.ev) SGA.ev = 'other'; SG_SCREEN = 2; sgRender(); return;
+    case 'n2': SG_SCREEN = 3; sgRender(); return;
+    case 'skip': if (SG_SCREEN === 1) { SGA.ev = SGA.ev || 'other'; SG_SCREEN = 2; sgRender(); } else if (SG_SCREEN === 2) { SG_SCREEN = 3; sgRender(); } else sgShow(0); return;
+    case 'show': sgShow(0); return;
+    case 'again': sgShow(SG_PAGE + 1); return;
+  }
+}
+document.addEventListener('keydown', (e) => { if (e.key === 'Escape') document.getElementById('sgz')?.remove(); });
+
+/* First visit shows the start screen; a saved draft goes straight back to the editor. Deep links:
+   ?start=suggest opens the questions, ?base=ring&style=cascade opens the editor on that base. */
+const HAD_DRAFT = (() => { try { return !!localStorage.getItem('dekora-designer-v5'); } catch (e) { return false; } })();
+(function () {
+  const qb = Q.get('base'), qs = Q.get('style');
+  if (qb && BASES[qb]) {
+    S.base = qb; if (qs && STYLES[qb][qs]) S.style[qb] = qs; S.step = 1; GEN.key = ''; render(); paint(); persist();
+  } else if (Q.get('start') === 'suggest') openStart(1, HAD_DRAFT);
+  else if (!HAD_DRAFT) openStart(0, false);
+})();
 
 </script>
 </body>

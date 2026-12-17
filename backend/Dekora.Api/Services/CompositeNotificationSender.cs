@@ -81,11 +81,22 @@ public class CompositeNotificationSender(
         var settings = await db.NotificationSettings.FirstOrDefaultAsync(cancellationToken);
         if (settings is null) return;
         var adminUrl = $"{frontendOptions.Value.AdminBaseUrl.TrimEnd('/')}/decorations";
-        var text = $"Ново барање за декорација {r.Reference}\n{r.EventDate:dd.MM.yyyy} ({r.EventDate.DayOfWeek}){(r.EventTime is null ? "" : " " + r.EventTime)} · {r.City}\n{r.CustomerName} · {r.Phone}\n\n{r.Summary}\n\n{adminUrl}";
+        string[] days = ["недела", "понеделник", "вторник", "среда", "четврток", "петок", "сабота"];
+        var extra = new List<string>();
+        try
+        {
+            using var doc = System.Text.Json.JsonDocument.Parse(string.IsNullOrEmpty(r.AttachmentsJson) ? "[]" : r.AttachmentsJson);
+            foreach (var a in doc.RootElement.EnumerateArray())
+                if (a.TryGetProperty("url", out var u) && u.GetString() is { } url) extra.Add(url);
+        }
+        catch (System.Text.Json.JsonException) { }
+        var attachLine = extra.Count > 0 ? $"\nСлики од клиентот: {extra.Count}" : "";
+        var text = $"Ново барање за декорација {r.Reference}\n{r.EventDate:dd.MM.yyyy} ({days[(int)r.EventDate.DayOfWeek]}){(r.EventTime is null ? "" : " " + r.EventTime)} · {r.City}\n{r.CustomerName} · {r.Phone}\n\n{r.Summary}{attachLine}\n\n{adminUrl}";
 
         if (settings.EmailEnabled && !string.IsNullOrWhiteSpace(settings.EmailAddress))
         {
-            var img = r.PreviewUrl is null ? "" : $"<p><img src=\"{r.PreviewUrl}\" alt=\"\" width=\"360\" style=\"border-radius:12px\"></p>";
+            var img = (r.PreviewUrl is null ? "" : $"<p><img src=\"{r.PreviewUrl}\" alt=\"\" width=\"360\" style=\"border-radius:12px\"></p>")
+                + string.Concat(extra.Select(u => $"<img src=\"{u}\" alt=\"\" width=\"160\" style=\"border-radius:10px;margin:0 8px 8px 0\">"));
             var body = $"<h2>Барање за декорација {System.Net.WebUtility.HtmlEncode(r.Reference)}</h2>{img}<pre style=\"font-family:inherit;white-space:pre-wrap\">{System.Net.WebUtility.HtmlEncode(text)}</pre>";
             await emailSender.SendAsync(settings.EmailAddress, $"Барање за декорација {r.Reference} · {r.EventDate:dd.MM.yyyy}", body, cancellationToken);
         }
@@ -93,8 +104,9 @@ public class CompositeNotificationSender(
         if (settings.TelegramEnabled && !string.IsNullOrWhiteSpace(settings.TelegramHandle))
         {
             await telegramSender.SendAsync(settings.TelegramHandle, text, cancellationToken);
-            if (r.PreviewUrl is not null)
-                await telegramSender.SendPhotosAsync(settings.TelegramHandle, [r.PreviewUrl], cancellationToken);
+            var photos = (r.PreviewUrl is null ? extra : [r.PreviewUrl, .. extra]).Take(10).ToList();
+            if (photos.Count > 0)
+                await telegramSender.SendPhotosAsync(settings.TelegramHandle, photos, cancellationToken);
         }
     }
 

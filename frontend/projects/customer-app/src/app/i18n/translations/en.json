@@ -825,16 +825,18 @@
       "new": "New",
       "eyebrow": "Balloon decorations",
       "title": "Design your own *decoration*",
-      "copy": "An arch, a ring or a welcome sign. Pick the garland, the colours, the lettering and the details, and see it come to life as you go.",
-      "s1": "Choose a base and a garland",
+      "copy": "An arch panel, a hoop or a welcome sign. Answer 3 questions for ready-made ideas, or build it yourself step by step and watch it come to life.",
+      "s1": "Choose a base and the balloon layout",
       "s2": "Add colours, text and details",
       "s3": "Send it to us with the picture",
       "cta": "Start designing",
       "fine": "Free, no obligation. We confirm the date and price within 24 hours.",
       "menu": "Design a decoration",
-      "menuSub": "Balloon arches, rings and signs",
+      "menuSub": "Arch panels, hoops and signs with balloons",
       "seoTitle": "Design your balloon decoration",
-      "seoDesc": "Design a balloon decoration for your event: an arch, a ring or a welcome sign, in your colours and with your text. Send it to Dekora in Tetovo and we'll confirm the date and price."
+      "seoDesc": "Design a balloon decoration for your event: an arch panel, a hoop or a welcome sign, in your colours and with your text. Send it to Dekora and we'll confirm the date and price.",
+      "ctaSuggest": "Suggestions for me",
+      "ctaOwn": "or design it yourself from scratch"
     }
   }
 }

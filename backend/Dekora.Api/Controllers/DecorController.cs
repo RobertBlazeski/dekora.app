@@ -33,13 +33,17 @@ public record CreateDecorRequest(
     string? Note,
     string? Locale,
     string? Preview,
+    List<DecorImageInput>? Images,
     string? Website);
+
+public record DecorImageInput(string Kind, string Data);
+public record DecorAttachment(string Kind, string Url);
 
 public record DecorRequestDto(
     Guid Id, string Reference, string Status, string Summary, string Base, int BalloonCount, string SizesJson,
     string EventType, string EventDate, string? EventTime, string City, string Venue, bool Indoor,
     string CustomerName, string Phone, string? Note, string Locale, string? PreviewUrl,
-    decimal? QuotedPrice, string? OwnerNote, DateTimeOffset CreatedAt, string ConfigJson);
+    decimal? QuotedPrice, string? OwnerNote, DateTimeOffset CreatedAt, string ConfigJson, string AttachmentsJson);
 
 public record UpdateDecorRequest(string? Status, decimal? QuotedPrice, string? OwnerNote);
 
@@ -84,7 +88,7 @@ public class DecorController(DekoraDbContext db, INotificationSender notificatio
 
     [HttpPost("api/decor-requests")]
     [EnableRateLimiting("public-write")]
-    [RequestSizeLimit(12 * 1024 * 1024)]
+    [RequestSizeLimit(40 * 1024 * 1024)]
     public async Task<ActionResult<object>> Create(CreateDecorRequest r, CancellationToken ct)
     {
         // Honeypot: real people never fill this hidden field.
@@ -141,6 +145,16 @@ public class DecorController(DekoraDbContext db, INotificationSender notificatio
 
         var fileName = SavePreview(r.Preview);
         if (fileName is not null) request.PreviewUrl = $"{PublicBase()}/uploads/{fileName}";
+
+        // The customer's own pictures: at most 6, figures keep their transparency.
+        var attachments = new List<DecorAttachment>();
+        foreach (var img in (r.Images ?? []).Take(6))
+        {
+            var kind = img.Kind is "figure" or "print" or "sign" or "ring" ? img.Kind : "print";
+            var saved = SaveImage(img.Data, kind == "figure");
+            if (saved is not null) attachments.Add(new DecorAttachment(kind, $"{PublicBase()}/uploads/{saved}"));
+        }
+        request.AttachmentsJson = JsonSerializer.Serialize(attachments, JsonOpts);
 
         db.DecorRequests.Add(request);
         await db.SaveChangesAsync(ct);
@@ -217,8 +231,12 @@ public class DecorController(DekoraDbContext db, INotificationSender notificatio
         return $"{prefix}{n:0000}";
     }
 
-    // The design picture arrives as a PNG data URL; re-encode it (never store what was sent as-is).
-    private string? SavePreview(string? dataUrl)
+    private static readonly JsonSerializerOptions JsonOpts = new(JsonSerializerDefaults.Web);
+
+    private string? SavePreview(string? dataUrl) => SaveImage(dataUrl, keepAlpha: false);
+
+    // Pictures arrive as data URLs; re-encode them (never store what was sent as-is).
+    private string? SaveImage(string? dataUrl, bool keepAlpha)
     {
         if (string.IsNullOrEmpty(dataUrl)) return null;
         var comma = dataUrl.IndexOf(',');
@@ -226,18 +244,19 @@ public class DecorController(DekoraDbContext db, INotificationSender notificatio
         try
         {
             var bytes = Convert.FromBase64String(dataUrl[(comma + 1)..]);
-            if (bytes.Length > 10 * 1024 * 1024) return null;
+            if (bytes.Length > 8 * 1024 * 1024) return null;
             using var bitmap = SKBitmap.Decode(bytes);
             if (bitmap is null || bitmap.Width > 2400 || bitmap.Height > 2880) return null;
             using var image = SKImage.FromBitmap(bitmap);
-            using var data = image.Encode(SKEncodedImageFormat.Jpeg, 88);
-            var fileName = $"decor-{Guid.NewGuid():N}.jpg";
-            db.StoredImages.Add(new StoredImage { Id = Guid.CreateVersion7(), FileName = fileName, ContentType = "image/jpeg", Data = data.ToArray() });
+            using var data = keepAlpha ? image.Encode(SKEncodedImageFormat.Png, 100) : image.Encode(SKEncodedImageFormat.Jpeg, 88);
+            var ext = keepAlpha ? "png" : "jpg";
+            var fileName = $"decor-{Guid.NewGuid():N}.{ext}";
+            db.StoredImages.Add(new StoredImage { Id = Guid.CreateVersion7(), FileName = fileName, ContentType = keepAlpha ? "image/png" : "image/jpeg", Data = data.ToArray() });
             return fileName;
         }
         catch (Exception ex)
         {
-            logger.LogWarning(ex, "Could not read a decor preview image");
+            logger.LogWarning(ex, "Could not read a decor image");
             return null;
         }
     }
@@ -267,7 +286,7 @@ public class DecorController(DekoraDbContext db, INotificationSender notificatio
     private static DecorRequestDto ToDto(DecorRequest r) => new(
         r.Id, r.Reference, r.Status, r.Summary, r.Base, r.BalloonCount, r.SizesJson, r.EventType,
         r.EventDate.ToString("yyyy-MM-dd"), r.EventTime, r.City, r.Venue, r.Indoor, r.CustomerName, r.Phone,
-        r.Note, r.Locale, r.PreviewUrl, r.QuotedPrice, r.OwnerNote, r.CreatedAt, r.ConfigJson);
+        r.Note, r.Locale, r.PreviewUrl, r.QuotedPrice, r.OwnerNote, r.CreatedAt, r.ConfigJson, r.AttachmentsJson);
 
     private static TimeZoneInfo FindSkopje()
     {

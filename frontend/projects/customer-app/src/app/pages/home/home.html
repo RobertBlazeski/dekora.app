@@ -293,7 +293,10 @@
           <li><b>2</b>{{ 'ui.decor.s2' | translate }}</li>
           <li><b>3</b>{{ 'ui.decor.s3' | translate }}</li>
         </ul>
-        <a class="dk-btn dk-btn--split dz-cta" [routerLink]="link('decor-designer')">{{ 'ui.decor.cta' | translate }} <span aria-hidden="true">→</span></a>
+        <div class="dz-acts">
+          <a class="dk-btn dk-btn--split dz-cta" [routerLink]="link('decor-designer')" [queryParams]="{ start: 'suggest' }">{{ 'ui.decor.ctaSuggest' | translate }} <span aria-hidden="true">→</span></a>
+          <a class="dz-own" [routerLink]="link('decor-designer')">{{ 'ui.decor.ctaOwn' | translate }}</a>
+        </div>
         <p class="dz-fine">{{ 'ui.decor.fine' | translate }}</p>
       </div>
     </div>

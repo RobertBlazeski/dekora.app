@@ -23,6 +23,8 @@ export interface DecorRequest {
   note: string | null;
   locale: string;
   previewUrl: string | null;
+  attachmentsJson?: string;
+  configJson?: string;
   quotedPrice: number | null;
   ownerNote: string | null;
   createdAt: string;
@@ -47,7 +49,7 @@ const STATUS: { key: Status; label: string }[] = [
   { key: 'Declined', label: 'Declined' },
 ];
 
-const BASES: Record<string, string> = { arch1: 'One backdrop', arch2: 'Two backdrops', ring: 'Metal ring', sign: 'Welcome sign', mirror: 'Arched mirror' };
+const BASES: Record<string, string> = { arch1: 'Arch panel', arch2: 'Two arch panels', ring: 'Hoop', sign: 'Welcome sign', mirror: 'Arched mirror', door: 'Door frame', pillars: 'Entrance pillars' };
 
 /**
  * Decorations: requests from the decoration designer on the shop (/mk/decor-designer), and the
@@ -116,6 +118,29 @@ export class Decorations {
       return ['18', '12', '10', '5'].filter((k) => s[k]).map((k) => `${k}″ × ${s[k]}`).join(' · ');
     } catch {
       return '';
+    }
+  }
+  /** The customer's own pictures (prints, sign background, standing figures). */
+  protected attachments(r: DecorRequest): { kind: string; url: string }[] {
+    try {
+      const a = JSON.parse(r.attachmentsJson || '[]') as { kind: string; url: string }[];
+      return Array.isArray(a) ? a.filter((x) => x && typeof x.url === 'string') : [];
+    } catch {
+      return [];
+    }
+  }
+  protected attachLabel(kind: string): string {
+    return ({ figure: 'Standing figure', sign: 'Sign picture', ring: 'Hoop print', print: 'Panel print' } as Record<string, string>)[kind] ?? 'Picture';
+  }
+  /** "From suggestion 2" when the customer started from a ready design. */
+  protected origin(r: DecorRequest): string | null {
+    try {
+      const o = JSON.parse(r.configJson || '{}').origin as { start?: string; pick?: string; edited?: boolean } | undefined;
+      if (!o || o.start !== 'suggest') return null;
+      const n = (o.pick || '').split('#')[1];
+      return `Started from suggestion${n ? ' ' + n : ''}${o.edited === false ? ', unchanged' : o.edited ? ', then edited' : ''}`;
+    } catch {
+      return null;
     }
   }
   protected date(iso: string): Date {

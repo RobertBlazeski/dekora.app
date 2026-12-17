@@ -268,6 +268,10 @@ namespace Dekora.Api.Data.Migrations
                         .ValueGeneratedOnAdd()
                         .HasColumnType("uuid");
 
+                    b.Property<string>("AttachmentsJson")
+                        .IsRequired()
+                        .HasColumnType("text");
+
                     b.Property<int>("BalloonCount")
                         .HasColumnType("integer");
 

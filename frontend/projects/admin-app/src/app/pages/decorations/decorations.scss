@@ -321,3 +321,38 @@
     grid-template-columns: 1fr;
   }
 }
+
+.att {
+  margin: 10px 0 4px;
+}
+.att-h {
+  margin: 0 0 6px;
+  font-size: 13px;
+  font-weight: 600;
+}
+.att-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+.att-it {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  width: 92px;
+  text-decoration: none;
+  color: inherit;
+  font-size: 11px;
+  img {
+    width: 92px;
+    height: 92px;
+    object-fit: contain;
+    border-radius: 12px;
+    border: 1px solid #e8dcd2;
+    background: repeating-conic-gradient(#f3ece4 0 25%, #fffdf9 0 50%) 0 0 / 14px 14px;
+  }
+}
+.orig {
+  margin: 6px 0 0;
+  font-size: 12px;
+}

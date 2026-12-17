@@ -103,6 +103,24 @@
           @if (r.note) {
             <p class="note">“{{ r.note }}”</p>
           }
+          @if (attachments(r); as att) {
+            @if (att.length) {
+              <div class="att">
+                <p class="att-h">Customer's pictures <small class="ad-muted">· needed for printing</small></p>
+                <div class="att-row">
+                  @for (a of att; track a.url) {
+                    <a class="att-it" [href]="a.url" target="_blank" rel="noopener" [attr.aria-label]="attachLabel(a.kind) + ' (opens full size)'">
+                      <img [src]="a.url" alt="" loading="lazy" />
+                      <span>{{ attachLabel(a.kind) }}</span>
+                    </a>
+                  }
+                </div>
+              </div>
+            }
+          }
+          @if (origin(r); as o) {
+            <p class="orig ad-muted">✨ {{ o }}</p>
+          }
 
           <details class="brief" [open]="open() === r.id" (toggle)="open.set($any($event.target).open ? r.id : open() === r.id ? null : open())">
             <summary>Full brief</summary>

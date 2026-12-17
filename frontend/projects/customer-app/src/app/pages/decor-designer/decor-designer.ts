@@ -1,12 +1,13 @@
 import { Component, DOCUMENT, DestroyRef, PLATFORM_ID, computed, inject } from '@angular/core';
 import { isPlatformBrowser } from '@angular/common';
 import { DomSanitizer } from '@angular/platform-browser';
+import { ActivatedRoute } from '@angular/router';
 import { environment } from '../../../environments/environment';
 import { SeoService } from '../../core/seo.service';
 import { TranslationService } from '../../i18n/translation.service';
 
 /** Bump when designer.html changes, so browsers fetch the new version. */
-const DESIGNER_VERSION = '1';
+const DESIGNER_VERSION = '2';
 
 /**
  * "Дизајнирај декорација": the approved designer (public/designer/designer.html, built from the
@@ -38,10 +39,16 @@ export class DecorDesigner {
   private readonly translation = inject(TranslationService);
   private readonly sanitizer = inject(DomSanitizer);
   private readonly browser = isPlatformBrowser(inject(PLATFORM_ID));
+  // Links like /mk/decor-designer?start=suggest or ?base=ring&style=cascade (ads, product pages).
+  private readonly query = inject(ActivatedRoute).snapshot.queryParamMap;
 
   protected readonly src = computed(() => {
     if (!this.browser) return null;
     const q = new URLSearchParams({ lang: this.translation.currentLocale(), api: environment.apiUrl, v: DESIGNER_VERSION });
+    for (const k of ['start', 'base', 'style']) {
+      const v = this.query.get(k);
+      if (v && /^[a-z0-9]{1,20}$/.test(v)) q.set(k, v);
+    }
     return this.sanitizer.bypassSecurityTrustResourceUrl(`/designer/designer.html?${q}`);
   });
 

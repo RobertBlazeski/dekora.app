@@ -825,16 +825,18 @@
       "new": "E re",
       "eyebrow": "Dekorime me balona",
       "title": "Dizajnoni *dekorimin* tuaj",
-      "copy": "Një hark, një rreth ose një tabelë mirëseardhjeje. Zgjidhni girlandën, ngjyrat, mbishkrimin dhe detajet, dhe shikojeni si merr jetë ndërsa dizajnoni.",
-      "s1": "Zgjidhni bazën dhe girlandën",
+      "copy": "Panel me hark, rreth ose tabelë mirëseardhjeje. Përgjigju 3 pyetjeve dhe merr ide të gatshme, ose krijoje vetë hap pas hapi dhe shiko si merr jetë.",
+      "s1": "Zgjidh bazën dhe renditjen e balonave",
       "s2": "Shtoni ngjyra, tekst dhe detaje",
       "s3": "Na e dërgoni me foto",
       "cta": "Filloni dizajnin",
       "fine": "Falas dhe pa detyrim. Datën dhe çmimin i konfirmojmë brenda 24 orëve.",
       "menu": "Dizajnoni një dekorim",
-      "menuSub": "Harqe, rrathë dhe tabela me balona",
+      "menuSub": "Panele, rrathë dhe tabela me balona",
       "seoTitle": "Dizajnoni dekorimin me balona",
-      "seoDesc": "Dizajnoni një dekorim me balona për eventin tuaj: hark, rreth ose tabelë mirëseardhjeje, me ngjyrat dhe tekstin tuaj. Dërgojeni te Dekora në Tetovë dhe ne konfirmojmë datën dhe çmimin."
+      "seoDesc": "Krijo një dekorim me balona për festën tënde: panel me hark, rreth ose tabelë mirëseardhjeje, në ngjyrat e tua dhe me tekstin tënd. Dërgoja Dekora-s dhe ne të konfirmojmë datën dhe çmimin.",
+      "ctaSuggest": "Sugjerime për mua",
+      "ctaOwn": "ose krijoje vetë nga fillimi"
     }
   }
 }

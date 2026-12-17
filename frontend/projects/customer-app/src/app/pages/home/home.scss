@@ -1645,8 +1645,25 @@ $hero-cream: #f4e5da;
   width: 100%;
   height: 50px;
 }
+.dz-acts {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 2px;
+}
+.dz-own {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 44px;
+  font-size: 14px;
+  font-weight: 600;
+  color: #8e1330;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
 .dz-fine {
-  margin: 10px 0 0;
+  margin: 6px 0 0;
   font-size: 12px;
   color: #6e5f61;
   text-align: center;
@@ -1704,9 +1721,13 @@ $hero-cream: #f4e5da;
   .dz-title {
     font-size: 44px;
   }
+  .dz-acts {
+    flex-direction: row;
+    align-items: center;
+    gap: 18px;
+  }
   .dz-cta {
     width: auto;
-    align-self: flex-start;
     padding: 0 28px;
   }
   .dz-fine {
