@@ -1,0 +1,184 @@
+<div class="dd">
+  <a class="crumb" [routerLink]="link('decorations')">
+    <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7" /></svg>
+    {{ 'ui.dd.allDecor' | translate }}
+  </a>
+
+  @if (missing()) {
+    <section class="gone">
+      <h1>{{ 'ui.dd.goneTitle' | translate }}</h1>
+      <p>{{ 'ui.dd.goneText' | translate }}</p>
+      <a class="dk-btn dk-btn--lg" [routerLink]="link('decorations')">{{ 'ui.dd.allDecor' | translate }}</a>
+    </section>
+  } @else if (item(); as it) {
+    <div class="lay">
+      <section class="gal" [attr.aria-label]="'ui.dd.photos' | translate">
+        <div class="strip" #strip (scroll)="onScroll($event)">
+          @for (u of it.images; track $index; let i = $index) {
+            <button type="button" class="slide" (click)="zoom.set(true)" [attr.aria-label]="('ui.dd.enlarge' | translate) + ' ' + (i + 1)">
+              <img [src]="img(u)" [alt]="i === 0 ? title(it) : ''" [attr.loading]="i === 0 ? 'eager' : 'lazy'" />
+            </button>
+          }
+        </div>
+        @if (it.images.length > 1) {
+          <div class="dots" aria-hidden="true">
+            @for (u of it.images; track $index; let i = $index) {
+              <i [class.on]="photo() === i"></i>
+            }
+          </div>
+          <div class="thumbs">
+            @for (u of it.images; track $index; let i = $index) {
+              <button type="button" class="th" [class.on]="photo() === i" [attr.aria-label]="('ui.dd.photo' | translate) + ' ' + (i + 1)" [attr.aria-current]="photo() === i" (click)="show(i, strip)">
+                <img [src]="img(u)" alt="" loading="lazy" />
+              </button>
+            }
+          </div>
+        }
+      </section>
+
+      <section class="info">
+        @if (it.occasion) {
+          <p class="occ"><i class="oi" [style.--oi]="'url(/brand/occasions/' + it.occasion + '.png)'" aria-hidden="true"></i>{{ 'ui.dg.occ.' + it.occasion | translate }}</p>
+        }
+        <h1>{{ title(it) }}</h1>
+        <p class="price">
+          @if (it.priceFrom) {
+            {{ 'ui.dg.from' | translate }} <b>{{ price(it.priceFrom) }} ден</b>
+          } @else {
+            {{ 'ui.dg.onRequest' | translate }}
+          }
+        </p>
+        @if (description(it); as d) {
+          <p class="desc">{{ d }}</p>
+        }
+        <ul class="facts">
+          <li>
+            <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9" /><path d="M8 12.5c1.2 1.6 2.4 2.4 4 2.4s2.8-.8 4-2.4M9 9h.01M15 9h.01" /></svg>
+            {{ 'ui.dd.fact1' | translate }}
+          </li>
+          <li>
+            <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h16M4 12h10M4 17h7" /><circle cx="18" cy="16" r="3" /></svg>
+            {{ 'ui.dd.fact2' | translate }}
+          </li>
+          <li>
+            <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="6" width="18" height="12" rx="2.5" /><circle cx="12" cy="12" r="2.5" /></svg>
+            {{ 'ui.dd.fact3' | translate }}
+          </li>
+        </ul>
+
+        @if (sentRef(); as ref) {
+          <section class="sent cu-a" role="status">
+            <span class="tick" aria-hidden="true"><svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5" /></svg></span>
+            <h2>{{ 'ui.dd.sentTitle' | translate }}</h2>
+            <p class="ref">{{ 'ui.dd.sentRef' | translate }} <b>{{ ref }}</b></p>
+            <p>{{ 'ui.dd.sentText.' + via() | translate }}</p>
+          </section>
+        } @else {
+          <form class="ask" (submit)="$event.preventDefault(); send()" novalidate>
+            <h2>{{ 'ui.dd.askTitle' | translate }}</h2>
+            <p class="ask-sub">{{ 'ui.dd.askSub' | translate }}</p>
+
+            <div class="two">
+              <div>
+                <label class="cu-lab" for="dd-name">{{ 'ui.dd.name' | translate }}</label>
+                <input id="dd-name" class="cu-in" autocomplete="name" maxlength="80" [value]="name()" (input)="name.set(val($event))" [class.is-invalid]="tried() && errors()['name']" [attr.aria-invalid]="tried() && !!errors()['name']" />
+                @if (tried() && errors()['name']; as e) {<p class="dk-field-error">{{ e | translate }}</p>}
+              </div>
+              <div>
+                <label class="cu-lab" for="dd-phone">{{ 'ui.dd.phone' | translate }}</label>
+                <input id="dd-phone" class="cu-in" type="tel" inputmode="tel" autocomplete="tel" maxlength="24" placeholder="070 123 456" [value]="phone()" (input)="phone.set(val($event))" [class.is-invalid]="tried() && errors()['phone']" [attr.aria-invalid]="tried() && !!errors()['phone']" />
+                @if (tried() && errors()['phone']; as e) {<p class="dk-field-error">{{ e | translate }}</p>}
+              </div>
+            </div>
+
+            <span class="cu-lab" id="dd-via">{{ 'ui.dd.via' | translate }}</span>
+            <div class="seg" role="radiogroup" aria-labelledby="dd-via">
+              @for (v of vias; track v) {
+                <button type="button" role="radio" [attr.aria-checked]="via() === v" (click)="via.set(v)">{{ 'ui.dd.via_' + v | translate }}</button>
+              }
+            </div>
+            @if (via() === 'ig') {
+              <div class="cu-a">
+                <label class="cu-lab" for="dd-ig">{{ 'ui.dd.igHandle' | translate }}</label>
+                <input id="dd-ig" class="cu-in" autocomplete="off" autocapitalize="off" spellcheck="false" maxlength="31" placeholder="@" [value]="ig()" (input)="ig.set(val($event))" [class.is-invalid]="tried() && errors()['ig']" [attr.aria-invalid]="tried() && !!errors()['ig']" />
+                @if (tried() && errors()['ig']; as e) {<p class="dk-field-error">{{ e | translate }}</p>}
+                <p class="hint">{{ 'ui.dd.igHint' | translate: { handle: shopIg() } }}</p>
+              </div>
+            }
+
+            <div class="two">
+              <div>
+                <label class="cu-lab" for="dd-date">{{ 'ui.dd.date' | translate }} <small>· {{ 'ui.dd.optional' | translate }}</small></label>
+                <input id="dd-date" class="cu-in" type="date" [min]="today" [value]="date()" (input)="date.set(val($event))" [class.is-invalid]="tried() && errors()['date']" [attr.aria-invalid]="tried() && !!errors()['date']" />
+                @if (tried() && errors()['date']; as e) {<p class="dk-field-error">{{ e | translate }}</p>}
+              </div>
+              <div>
+                <label class="cu-lab" for="dd-city">{{ 'ui.dd.city' | translate }} <small>· {{ 'ui.dd.optional' | translate }}</small></label>
+                <input id="dd-city" class="cu-in" autocomplete="address-level2" maxlength="60" [value]="city()" (input)="city.set(val($event))" />
+              </div>
+            </div>
+            <label class="cu-lab" for="dd-note">{{ 'ui.dd.note' | translate }} <small>· {{ 'ui.dd.optional' | translate }}</small></label>
+            <textarea id="dd-note" class="cu-in" rows="3" maxlength="600" [placeholder]="'ui.dd.notePh' | translate" [value]="note()" (input)="note.set(val($event))"></textarea>
+            <input class="hp" tabindex="-1" autocomplete="off" aria-hidden="true" [value]="website()" (input)="website.set(val($event))" />
+
+            @if (serverError(); as se) {
+              <p class="err" role="alert">{{ se }}</p>
+            }
+            <button type="submit" class="dk-btn dk-btn--block dk-btn--cta send" [disabled]="sending()">{{ (sending() ? 'ui.dd.sending' : 'ui.dd.send') | translate }}</button>
+            <p class="free">{{ 'ui.dd.free' | translate }}</p>
+          </form>
+        }
+
+        <section class="first">
+          <h2>{{ 'ui.dd.firstTitle' | translate }}</h2>
+          <p>{{ 'ui.dd.firstSub' | translate }}</p>
+          <div class="msg">
+            <button type="button" class="m ig" (click)="openIg()">
+              <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="5" /><circle cx="12" cy="12" r="4" /><circle cx="17.3" cy="6.7" r="1" fill="currentColor" /></svg>
+              <span><b>Instagram</b><small>{{ (copied() === 'ig' ? 'ui.dd.copiedPaste' : 'ui.dd.copyOpen') | translate }}</small></span>
+            </button>
+            @if (waUrl()) {
+              <a class="m" [href]="waUrl()" target="_blank" rel="noopener">
+                <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20l1.3-4A8 8 0 1 1 8 18.8z" /><path d="M9 8.5c0 3.5 3 6.5 6.5 6.5l1-1.6-2-1-1 .8c-1-.4-2-1.4-2.4-2.4l.8-1-1-2z" /></svg>
+                <span><b>WhatsApp</b><small>{{ 'ui.dd.readyMsg' | translate }}</small></span>
+              </a>
+              <button type="button" class="m" (click)="openViber()">
+                <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3c5 0 8.5 2.3 8.5 7.5S17 18 12 18l-4 3v-3.6C5 16.4 3.5 14 3.5 10.5 3.5 5.3 7 3 12 3z" /><path d="M9.5 8c0 3 2.6 5.5 5.5 5.5" /></svg>
+                <span><b>Viber</b><small>{{ (copied() === 'viber' ? 'ui.dd.copiedPaste' : 'ui.dd.copyOpen') | translate }}</small></span>
+              </button>
+            }
+          </div>
+          <div class="preview">
+            <p class="pv-h">{{ 'ui.dd.msgPreview' | translate }}</p>
+            <p class="pv">{{ message() }}</p>
+            <button type="button" class="linkish" (click)="copyLink()">{{ (copied() === 'link' ? 'ui.dd.linkCopied' : 'ui.dd.copyLink') | translate }}</button>
+          </div>
+        </section>
+
+        <a class="own" [routerLink]="link('decor-designer')" [queryParams]="{ start: 'suggest' }">
+          <span><b>{{ 'ui.dd.ownTitle' | translate }}</b><small>{{ 'ui.dd.ownText' | translate }}</small></span>
+          <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 5l7 7-7 7" /></svg>
+        </a>
+      </section>
+    </div>
+
+    @if (zoom()) {
+      <div class="zoom" role="dialog" aria-modal="true" [attr.aria-label]="title(it)" (click)="zoom.set(false)" (keydown.escape)="zoom.set(false)">
+        <img [src]="img(it.images[photo()])" [alt]="title(it)" (click)="$event.stopPropagation()" />
+        <button type="button" class="z-x" [attr.aria-label]="'ui.dd.close' | translate" (click)="zoom.set(false)">
+          <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18" /></svg>
+        </button>
+        @if (it.images.length > 1) {
+          <button type="button" class="z-n z-p" [attr.aria-label]="'ui.dd.prev' | translate" (click)="$event.stopPropagation(); go(photo() - 1)">
+            <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7" /></svg>
+          </button>
+          <button type="button" class="z-n" [attr.aria-label]="'ui.dd.next' | translate" (click)="$event.stopPropagation(); go(photo() + 1)">
+            <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 5l7 7-7 7" /></svg>
+          </button>
+        }
+      </div>
+    }
+  } @else {
+    <div class="lay" aria-hidden="true"><div class="sk-ph"></div><div class="sk-tx"><i></i><i></i><i></i></div></div>
+  }
+</div>

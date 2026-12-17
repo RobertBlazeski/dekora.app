@@ -91,14 +91,17 @@ public class CompositeNotificationSender(
         }
         catch (System.Text.Json.JsonException) { }
         var attachLine = extra.Count > 0 ? $"\nСлики од клиентот: {extra.Count}" : "";
-        var text = $"Ново барање за декорација {r.Reference}\n{r.EventDate:dd.MM.yyyy} ({days[(int)r.EventDate.DayOfWeek]}){(r.EventTime is null ? "" : " " + r.EventTime)} · {r.City}\n{r.CustomerName} · {r.Phone}\n\n{r.Summary}{attachLine}\n\n{adminUrl}";
+        var when = r.EventDate is { } d ? $"{d:dd.MM.yyyy} ({days[(int)d.DayOfWeek]}){(r.EventTime is null ? "" : " " + r.EventTime)}" : "датум уште не е одлучен";
+        var via = r.ContactVia switch { "viber" => "Viber", "wa" => "WhatsApp", "ig" => $"Instagram @{r.Instagram}", _ => "повик" };
+        var title = r.Source == "catalog" ? "Барање за цена" : "Ново барање за декорација";
+        var text = $"{title} {r.Reference}\n{when} · {r.City}\n{r.CustomerName} · {r.Phone}\nКонтакт: {via}\n\n{r.Summary}{attachLine}\n\n{adminUrl}";
 
         if (settings.EmailEnabled && !string.IsNullOrWhiteSpace(settings.EmailAddress))
         {
             var img = (r.PreviewUrl is null ? "" : $"<p><img src=\"{r.PreviewUrl}\" alt=\"\" width=\"360\" style=\"border-radius:12px\"></p>")
                 + string.Concat(extra.Select(u => $"<img src=\"{u}\" alt=\"\" width=\"160\" style=\"border-radius:10px;margin:0 8px 8px 0\">"));
-            var body = $"<h2>Барање за декорација {System.Net.WebUtility.HtmlEncode(r.Reference)}</h2>{img}<pre style=\"font-family:inherit;white-space:pre-wrap\">{System.Net.WebUtility.HtmlEncode(text)}</pre>";
-            await emailSender.SendAsync(settings.EmailAddress, $"Барање за декорација {r.Reference} · {r.EventDate:dd.MM.yyyy}", body, cancellationToken);
+            var body = $"<h2>{title} {System.Net.WebUtility.HtmlEncode(r.Reference)}</h2>{img}<pre style=\"font-family:inherit;white-space:pre-wrap\">{System.Net.WebUtility.HtmlEncode(text)}</pre>";
+            await emailSender.SendAsync(settings.EmailAddress, $"{title} {r.Reference}{(r.EventDate is { } ed ? " · " + ed.ToString("dd.MM.yyyy") : "")}", body, cancellationToken);
         }
 
         if (settings.TelegramEnabled && !string.IsNullOrWhiteSpace(settings.TelegramHandle))

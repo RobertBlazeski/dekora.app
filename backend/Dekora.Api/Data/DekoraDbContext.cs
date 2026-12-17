@@ -31,6 +31,7 @@ public class DekoraDbContext(DbContextOptions<DekoraDbContext> options)
     public DbSet<LegalPage> LegalPages => Set<LegalPage>();
     public DbSet<CoinAdjustment> CoinAdjustments => Set<CoinAdjustment>();
     public DbSet<StoredImage> StoredImages => Set<StoredImage>();
+    public DbSet<DecorItem> DecorItems => Set<DecorItem>();
     public DbSet<DecorRequest> DecorRequests => Set<DecorRequest>();
     public DbSet<DecorSettings> DecorSettings => Set<DecorSettings>();
 
@@ -45,6 +46,17 @@ public class DekoraDbContext(DbContextOptions<DekoraDbContext> options)
             e.Property(r => r.Reference).HasMaxLength(20);
             e.Property(r => r.Status).HasMaxLength(20);
             e.Property(r => r.QuotedPrice).HasPrecision(10, 2);
+            e.Property(r => r.ContactVia).HasMaxLength(10).HasDefaultValue("phone");
+            e.Property(r => r.Instagram).HasMaxLength(40);
+            e.Property(r => r.Source).HasMaxLength(12).HasDefaultValue("designer");
+        });
+        builder.Entity<DecorItem>(e =>
+        {
+            e.HasIndex(i => i.Slug).IsUnique();
+            e.Property(i => i.Slug).HasMaxLength(90);
+            e.Property(i => i.Title).HasMaxLength(120);
+            e.Property(i => i.Occasion).HasMaxLength(12);
+            e.Property(i => i.PriceFrom).HasPrecision(10, 2);
         });
 
         builder.Entity<ApplicationUser>(e =>

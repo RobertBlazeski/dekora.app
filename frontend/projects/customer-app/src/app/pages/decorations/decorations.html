@@ -1,0 +1,83 @@
+<div class="dg">
+  <header class="dg-hero">
+    <p class="kick">{{ 'ui.dg.kick' | translate }}</p>
+    <h1>{{ 'ui.dg.title1' | translate }} <em>{{ 'ui.dg.title2' | translate }}</em></h1>
+    <p class="sub">{{ 'ui.dg.sub' | translate }}</p>
+    <ol class="how">
+      <li><span class="n">1</span>{{ 'ui.dg.how1' | translate }}</li>
+      <li><span class="n">2</span>{{ 'ui.dg.how2' | translate }}</li>
+      <li><span class="n">3</span>{{ 'ui.dg.how3' | translate }}</li>
+    </ol>
+  </header>
+
+  @if (occasions().length > 1) {
+    <nav class="occ" [attr.aria-label]="'ui.dg.filter' | translate">
+      <button type="button" class="oc" [attr.aria-pressed]="!occasion()" (click)="occasion.set('')">{{ 'ui.dg.all' | translate }}</button>
+      @for (o of occasions(); track o) {
+        <button type="button" class="oc" [attr.aria-pressed]="occasion() === o" (click)="occasion.set(o)">
+          <i class="oi" [style.--oi]="'url(/brand/occasions/' + o + '.png)'" aria-hidden="true"></i>{{ 'ui.dg.occ.' + o | translate }}
+        </button>
+      }
+    </nav>
+  }
+
+  @if (!loaded()) {
+    <ul class="grid" aria-hidden="true">
+      @for (x of [1, 2, 3, 4]; track x) {
+        <li class="card sk"><span class="ph"></span><span class="l1"></span><span class="l2"></span></li>
+      }
+    </ul>
+  } @else if (!items().length) {
+    <section class="empty">
+      <svg viewBox="0 0 48 48" width="64" height="64" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <path d="M20 6a8 8 0 0 1 8 8c0 5.2-4.8 9.2-8 11-3.2-1.8-8-5.8-8-11a8 8 0 0 1 8-8z" /><path d="M20 25c-1.2 4 1.8 6 0 9s-2.4 4.8 0 8" /><circle cx="34" cy="16" r="6" /><path d="M34 22c-.6 2 .9 3 0 4.5" />
+      </svg>
+      <h2>{{ 'ui.dg.emptyTitle' | translate }}</h2>
+      <p>{{ 'ui.dg.emptyText' | translate }}</p>
+      <div class="empty-acts">
+        <a class="dk-btn dk-btn--lg" [routerLink]="link('decor-designer')" [queryParams]="{ start: 'suggest' }">{{ 'ui.dg.designCta' | translate }}</a>
+        <a class="dk-btn dk-btn--outline dk-btn--lg" [href]="dmUrl" target="_blank" rel="noopener">{{ 'ui.dg.askIg' | translate }}</a>
+      </div>
+    </section>
+  } @else {
+    <ul class="grid">
+      @for (it of shown(); track it.id; let i = $index) {
+        <li class="card cu-a" [style.animation-delay]="(i % 8) * 50 + 'ms'">
+          <a [routerLink]="link('decorations', it.slug)">
+            <span class="ph">
+              <img [src]="img(it.images[0])" [alt]="title(it)" [attr.loading]="i < 4 ? 'eager' : 'lazy'" />
+              @if (it.images[1]) {
+                <img class="alt" [src]="img(it.images[1])" alt="" loading="lazy" />
+              }
+              @if (it.images.length > 1) {
+                <span class="cnt">
+                  <svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="14" height="14" rx="2.5" /><path d="M7 3h11.5A2.5 2.5 0 0 1 21 5.5V17" /></svg>
+                  {{ it.images.length }}
+                </span>
+              }
+            </span>
+            <span class="bd">
+              <b>{{ title(it) }}</b>
+              <small>
+                @if (it.priceFrom) {
+                  {{ 'ui.dg.from' | translate }} {{ price(it.priceFrom) }} ден
+                } @else {
+                  {{ 'ui.dg.onRequest' | translate }}
+                }
+              </small>
+            </span>
+          </a>
+        </li>
+      }
+    </ul>
+  }
+
+  <aside class="own">
+    <div>
+      <p class="kick">{{ 'ui.dg.ownKick' | translate }}</p>
+      <h2>{{ 'ui.dg.ownTitle' | translate }}</h2>
+      <p>{{ 'ui.dg.ownText' | translate }}</p>
+    </div>
+    <a class="dk-btn dk-btn--lg" [routerLink]="link('decor-designer')" [queryParams]="{ start: 'suggest' }">{{ 'ui.dg.designCta' | translate }}</a>
+  </aside>
+</div>

@@ -44,7 +44,14 @@
 }
 
 .icon {
-  font-size: 1.5rem;
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border-radius: 14px;
+  background: #f3e3de;
+  color: #8e1330;
+  flex: none;
 }
 
 .channel-info {

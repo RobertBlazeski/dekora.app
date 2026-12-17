@@ -2,9 +2,9 @@
   @if (previewUrl(); as preview) {
     <div class="preview" [style.background-image]="'url(' + preview + ')'">
       <button type="button" class="reposition-btn" [disabled]="loadingForCrop()" (click)="openCropperForExisting()">
-        {{ loadingForCrop() ? 'Loading…' : '✥ Reposition' }}
+        {{ loadingForCrop() ? 'Loading…' : 'Reposition' }}
       </button>
-      <button type="button" class="remove-btn" (click)="remove()" aria-label="Remove photo">✕</button>
+      <button type="button" class="remove-btn" (click)="remove()" aria-label="Remove photo"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
     </div>
   } @else {
     <label class="dropzone" [class.uploading]="uploading()">

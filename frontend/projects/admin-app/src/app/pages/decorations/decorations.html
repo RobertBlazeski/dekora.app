@@ -2,13 +2,15 @@
   <header class="dc-head">
     <div>
       <h1 class="ad-h1">Decor<i>ations</i></h1>
-      <p class="ad-muted">Requests from the decoration designer in the shop. A request isn't a booking: call or message the customer to confirm the date and price.</p>
+      <p class="ad-muted">Requests from the decoration designer and price requests from the showcase. A request isn't a booking: call or message the customer to confirm the date and price.</p>
     </div>
     <div class="dc-acts">
-      <a class="ad-b" [href]="shopUrl" target="_blank" rel="noopener">Open the designer ↗</a>
+      <a class="ad-b" [href]="shopUrl" target="_blank" rel="noopener">Open the designer</a>
       <button type="button" class="ad-b" [class.ad-b--primary]="settingsOpen()" (click)="settingsOpen.set(!settingsOpen())">Designer settings</button>
     </div>
   </header>
+
+  <app-decor-tabs active="requests" />
 
   @if (settingsOpen() && settings(); as s) {
     <section class="ad-card set cu-a" aria-label="Designer settings">
@@ -88,17 +90,35 @@
             <span class="st st--{{ r.status }}">{{ r.status }}</span>
             <small class="ad-muted">{{ r.createdAt | date: 'd MMM, HH:mm' }}</small>
           </div>
+          @if (r.source === 'catalog') {
+            <p class="kind">Price request for a showcase decoration</p>
+          }
           <p class="when">
-            <b>{{ date(r.eventDate) | date: 'EEEE d MMMM' }}</b>{{ r.eventTime ? ' · ' + r.eventTime : '' }}
-            @if (isSunday(r.eventDate)) {<span class="warn">Sunday</span>}
-            @if (daysTo(r.eventDate) >= 0) {<small class="ad-muted">in {{ daysTo(r.eventDate) }} day{{ daysTo(r.eventDate) === 1 ? '' : 's' }}</small>} @else {<small class="ad-muted">past</small>}
+            @if (r.eventDate; as ed) {
+              <b>{{ date(ed) | date: 'EEEE d MMMM' }}</b>{{ r.eventTime ? ' · ' + r.eventTime : '' }}
+              @if (isSunday(ed)) {<span class="warn">Sunday</span>}
+              @if (daysTo(ed) >= 0) {<small class="ad-muted">in {{ daysTo(ed) }} day{{ daysTo(ed) === 1 ? '' : 's' }}</small>} @else {<small class="ad-muted">past</small>}
+            } @else {
+              <b>No date yet</b>
+            }
           </p>
-          <p class="where">{{ r.eventType }} · {{ r.city }}{{ r.venue ? ', ' + r.venue : '' }} · {{ r.indoor ? 'indoors' : 'outdoors' }}</p>
-          <p class="what"><b>{{ baseLabel(r.base) }}</b> · ~{{ r.balloonCount }} balloons @if (sizes(r)) {<span class="ad-muted">({{ sizes(r) }})</span>}</p>
+          <p class="where">{{ r.eventType }}{{ r.city ? ' · ' + r.city : '' }}{{ r.venue ? ', ' + r.venue : '' }}@if (r.source !== 'catalog') { · {{ r.indoor ? 'indoors' : 'outdoors' }}}</p>
+          @if (r.source !== 'catalog') {
+            <p class="what"><b>{{ baseLabel(r.base) }}</b> · ~{{ r.balloonCount }} balloons @if (sizes(r)) {<span class="ad-muted">({{ sizes(r) }})</span>}</p>
+          } @else {
+            <p class="what"><b>{{ r.summary }}</b></p>
+          }
           <div class="who">
             <b>{{ r.customerName }}</b>
-            <a class="ad-b ad-b--sm" [href]="tel(r.phone)">Call {{ r.phone }}</a>
-            <a class="ad-b ad-b--sm" [href]="wa(r.phone)" target="_blank" rel="noopener">WhatsApp</a>
+            @if (r.contactVia && r.contactVia !== 'phone') {
+              <span class="pref">Prefers {{ contactLabels[r.contactVia] || r.contactVia }}</span>
+            }
+            @if (r.contactVia === 'ig' && r.instagram) {
+              <a class="ad-b ad-b--sm ad-b--primary" [href]="igUrl(r.instagram)" target="_blank" rel="noopener">Message {{ igName(r.instagram) }}</a>
+            }
+            <a class="ad-b ad-b--sm" [class.ad-b--primary]="!r.contactVia || r.contactVia === 'phone'" [href]="tel(r.phone)">Call {{ r.phone }}</a>
+            <a class="ad-b ad-b--sm" [class.ad-b--primary]="r.contactVia === 'wa'" [href]="wa(r.phone)" target="_blank" rel="noopener">WhatsApp</a>
+            <a class="ad-b ad-b--sm" [class.ad-b--primary]="r.contactVia === 'viber'" [href]="viber(r.phone)">Viber</a>
           </div>
           @if (r.note) {
             <p class="note">“{{ r.note }}”</p>
@@ -119,7 +139,7 @@
             }
           }
           @if (origin(r); as o) {
-            <p class="orig ad-muted">✨ {{ o }}</p>
+            <p class="orig ad-muted">{{ o }}</p>
           }
 
           <details class="brief" [open]="open() === r.id" (toggle)="open.set($any($event.target).open ? r.id : open() === r.id ? null : open())">

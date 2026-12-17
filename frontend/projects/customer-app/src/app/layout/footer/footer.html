@@ -32,6 +32,7 @@
         @for (c of types(); track c.id) {
           <a [routerLink]="link('shop')" [queryParams]="{ category: c.name }">{{ catName(c) }}</a>
         }
+        <a [routerLink]="link('decorations')">{{ 'ui.dg.menu' | translate }}</a>
         <a [routerLink]="link('decor-designer')">{{ 'ui.decor.menu' | translate }}</a>
       </nav>
       <nav class="col" [attr.aria-label]="'ui.footer.helpHead' | translate">
@@ -84,7 +85,7 @@
           <button type="button" [class.on]="translation.currentLocale() === l" [attr.aria-pressed]="translation.currentLocale() === l" (click)="switchLanguage(l)">{{ localeLabel[l] }}</button>
         }
       </div>
-      <p class="sign">{{ 'ui.footer.madeWith1' | translate }} <span class="heart" aria-label="love">♥</span> {{ 'ui.footer.madeWith2' | translate }}</p>
+      <p class="sign">{{ 'ui.footer.madeWith1' | translate }} <span class="heart" aria-label="love"><svg viewBox="0 0 24 24" width="1em" height="1em" fill="currentColor" aria-hidden="true" style="vertical-align:-0.12em"><path d="M12 21s-7.5-4.6-9.6-9.2C.9 8.4 2.9 4.5 6.6 4.5c2.2 0 3.7 1.2 5.4 3.2 1.7-2 3.2-3.2 5.4-3.2 3.7 0 5.7 3.9 4.2 7.3C19.5 16.4 12 21 12 21z"/></svg></span> {{ 'ui.footer.madeWith2' | translate }}</p>
       <p class="copy">© {{ year }} Dekora</p>
     </div>
   </div>

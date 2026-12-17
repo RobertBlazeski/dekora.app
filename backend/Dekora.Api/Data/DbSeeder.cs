@@ -128,9 +128,9 @@ public static class DbSeeder
                 new FaqEntry
                 {
                     Question = "Што ако нешто е распродадено?", QuestionEn = "What if something is sold out?", QuestionSq = "Po nëse diçka është shitur?",
-                    Answer = "Распродадените производи и бои се јасно означени и не може да се додадат во кошничката. Зачувајте го производот со ♥ и ќе ви јавиме кога пак ќе го имаме.",
-                    AnswerEn = "Sold-out products and colours are clearly marked and can't be added to the bag. Save the product with ♥ and we'll let you know when it's back.",
-                    AnswerSq = "Produktet dhe ngjyrat e shitura shënohen qartë dhe nuk mund të shtohen në shportë. Ruajeni produktin me ♥ dhe do t'ju njoftojmë kur të kthehet.",
+                    Answer = "Распродадените производи и бои се јасно означени и не може да се додадат во кошничката. Зачувајте го производот со (♡) и ќе ви јавиме кога пак ќе го имаме.",
+                    AnswerEn = "Sold-out products and colours are clearly marked and can't be added to the bag. Save the product with (♡) and we'll let you know when it's back.",
+                    AnswerSq = "Produktet dhe ngjyrat e shitura shënohen qartë dhe nuk mund të shtohen në shportë. Ruajeni produktin me (♡) dhe do t'ju njoftojmë kur të kthehet.",
                     SortOrder = 4,
                 },
                 new FaqEntry

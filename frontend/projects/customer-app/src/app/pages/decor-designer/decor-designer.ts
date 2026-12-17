@@ -7,7 +7,7 @@ import { SeoService } from '../../core/seo.service';
 import { TranslationService } from '../../i18n/translation.service';
 
 /** Bump when designer.html changes, so browsers fetch the new version. */
-const DESIGNER_VERSION = '2';
+const DESIGNER_VERSION = '3';
 
 /**
  * "Дизајнирај декорација": the approved designer (public/designer/designer.html, built from the

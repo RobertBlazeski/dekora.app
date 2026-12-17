@@ -3,6 +3,7 @@ import { HttpClient } from '@angular/common/http';
 import { Component, computed, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { environment } from '../../../environments/environment';
+import { DecorTabs } from '../../components/decor-tabs/decor-tabs';
 
 export interface DecorRequest {
   id: string;
@@ -13,7 +14,11 @@ export interface DecorRequest {
   balloonCount: number;
   sizesJson: string;
   eventType: string;
-  eventDate: string;
+  eventDate: string | null;
+  contactVia?: string;
+  instagram?: string | null;
+  source?: string;
+  decorItemId?: string | null;
   eventTime: string | null;
   city: string;
   venue: string;
@@ -57,7 +62,7 @@ const BASES: Record<string, string> = { arch1: 'Arch panel', arch2: 'Two arch pa
  */
 @Component({
   selector: 'app-decorations',
-  imports: [DatePipe, FormsModule],
+  imports: [DatePipe, FormsModule, DecorTabs],
   templateUrl: './decorations.html',
   styleUrl: './decorations.scss',
 })
@@ -143,11 +148,11 @@ export class Decorations {
       return null;
     }
   }
-  protected date(iso: string): Date {
+  protected date(iso: string | null): Date {
     return new Date(`${iso}T12:00:00`);
   }
-  protected isSunday(iso: string): boolean {
-    return this.date(iso).getDay() === 0;
+  protected isSunday(iso: string | null): boolean {
+    return !!iso && this.date(iso).getDay() === 0;
   }
   protected daysTo(iso: string): number {
     const d = this.date(iso);
@@ -158,9 +163,27 @@ export class Decorations {
   protected tel(p: string): string {
     return `tel:${p.replace(/\s/g, '')}`;
   }
-  protected wa(p: string): string {
-    return `https://wa.me/${p.replace(/[^\d]/g, '')}`;
+  /** 070 123 456 -> 38970123456 (wa.me and Viber need the international number). */
+  protected intl(p: string): string {
+    const d = p.replace(/[^\d+]/g, '');
+    if (d.startsWith('+')) return d.slice(1);
+    if (d.startsWith('00')) return d.slice(2);
+    if (d.startsWith('0')) return '389' + d.slice(1);
+    return d;
   }
+  protected wa(p: string): string {
+    return `https://wa.me/${this.intl(p)}`;
+  }
+  protected viber(p: string): string {
+    return `viber://chat?number=%2B${this.intl(p)}`;
+  }
+  protected igUrl(h: string): string {
+    return `https://ig.me/m/${h.replace(/^@/, '')}`;
+  }
+  protected igName(h: string): string {
+    return '@' + h.replace(/^@/, '');
+  }
+  protected readonly contactLabels: Record<string, string> = { phone: 'a call', viber: 'Viber', wa: 'WhatsApp', ig: 'Instagram' };
 
   // ---------- actions ----------
   protected setStatus(r: DecorRequest, status: Status): void {

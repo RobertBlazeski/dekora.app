@@ -34,16 +34,22 @@ public record CreateDecorRequest(
     string? Locale,
     string? Preview,
     List<DecorImageInput>? Images,
+    string? ContactVia,
+    string? Instagram,
     string? Website);
 
 public record DecorImageInput(string Kind, string Data);
+
+public record DecorInquiryRequest(
+    string Name, string Phone, string? ContactVia, string? Instagram, string? Date, string? City, string? Note, string? Locale, string? Website);
 public record DecorAttachment(string Kind, string Url);
 
 public record DecorRequestDto(
     Guid Id, string Reference, string Status, string Summary, string Base, int BalloonCount, string SizesJson,
-    string EventType, string EventDate, string? EventTime, string City, string Venue, bool Indoor,
+    string EventType, string? EventDate, string? EventTime, string City, string Venue, bool Indoor,
     string CustomerName, string Phone, string? Note, string Locale, string? PreviewUrl,
-    decimal? QuotedPrice, string? OwnerNote, DateTimeOffset CreatedAt, string ConfigJson, string AttachmentsJson);
+    decimal? QuotedPrice, string? OwnerNote, DateTimeOffset CreatedAt, string ConfigJson, string AttachmentsJson,
+    string ContactVia, string? Instagram, string Source, Guid? DecorItemId);
 
 public record UpdateDecorRequest(string? Status, decimal? QuotedPrice, string? OwnerNote);
 
@@ -113,6 +119,9 @@ public class DecorController(DekoraDbContext db, INotificationSender notificatio
         if (phone is null) return Problem("Внеси телефон, пр. 070 123 456.", statusCode: 400);
         if (string.IsNullOrWhiteSpace(r.City) || r.City.Length > 60) return Problem("Избери град.", statusCode: 400);
         if ((r.Note ?? "").Length > 600) return Problem("Белешката е предолга.", statusCode: 400);
+        var via = NormalizeContactVia(r.ContactVia);
+        var instagram = NormalizeInstagram(r.Instagram);
+        if (via == "ig" && instagram is null) return Problem("Внеси го твојот Instagram профил.", statusCode: 400);
         if (r.Config.Length > 200_000) return Problem("Дизајнот е преголем.", statusCode: 400);
         try { using var _ = JsonDocument.Parse(r.Config); }
         catch (JsonException) { return Problem("Дизајнот не можеше да се прочита.", statusCode: 400); }
@@ -139,6 +148,8 @@ public class DecorController(DekoraDbContext db, INotificationSender notificatio
             Indoor = r.Indoor,
             CustomerName = name,
             Phone = phone,
+            ContactVia = via,
+            Instagram = instagram,
             Note = string.IsNullOrWhiteSpace(r.Note) ? null : r.Note.Trim(),
             Locale = r.Locale is "en" or "sq" ? r.Locale : "mk",
         };
@@ -218,7 +229,8 @@ public class DecorController(DekoraDbContext db, INotificationSender notificatio
     {
         var confirmed = await db.DecorRequests.AsNoTracking()
             .Where(r => r.Status == DecorRequestStatus.Confirmed)
-            .Select(r => r.EventDate).ToListAsync();
+            .Where(r => r.EventDate != null)
+            .Select(r => r.EventDate!.Value).ToListAsync();
         return s.BlockedDates.Concat(confirmed).Distinct().OrderBy(d => d).Select(d => d.ToString("yyyy-MM-dd")).ToList();
     }
 
@@ -232,6 +244,68 @@ public class DecorController(DekoraDbContext db, INotificationSender notificatio
     }
 
     private static readonly JsonSerializerOptions JsonOpts = new(JsonSerializerDefaults.Web);
+
+    // "Побарај цена" on a showcase decoration: a short question that lands in the same inbox.
+    [HttpPost("api/decor-items/{id:guid}/inquiry")]
+    [EnableRateLimiting("public-write")]
+    public async Task<ActionResult<object>> Inquiry(Guid id, DecorInquiryRequest r, CancellationToken ct)
+    {
+        if (!string.IsNullOrEmpty(r.Website)) return Ok(new { reference = "DK-0000-0000" });
+        var item = await db.DecorItems.AsNoTracking().FirstOrDefaultAsync(i => i.Id == id && i.IsVisible, ct);
+        if (item is null) return NotFound();
+
+        var name = (r.Name ?? "").Trim();
+        if (name.Length is < 2 or > 80) return Problem("Внеси име.", statusCode: 400);
+        var phone = NormalizePhone(r.Phone);
+        if (phone is null) return Problem("Внеси телефон, пр. 070 123 456.", statusCode: 400);
+        var via = NormalizeContactVia(r.ContactVia);
+        var instagram = NormalizeInstagram(r.Instagram);
+        if (via == "ig" && instagram is null) return Problem("Внеси го твојот Instagram профил.", statusCode: 400);
+        if ((r.Note ?? "").Length > 600) return Problem("Белешката е предолга.", statusCode: 400);
+
+        DateOnly? date = null;
+        if (!string.IsNullOrWhiteSpace(r.Date))
+        {
+            if (!DateOnly.TryParse(r.Date, out var d)) return Problem("Избери датум.", statusCode: 400);
+            var today = DateOnly.FromDateTime(TimeZoneInfo.ConvertTime(DateTimeOffset.UtcNow, Skopje).DateTime);
+            if (d < today) return Problem("Датумот е веќе поминат.", statusCode: 400);
+            date = d;
+        }
+
+        var city = Cap(r.City, 60);
+        var summary = string.Join("\n", new[]
+        {
+            $"Барање за цена: {item.Title}",
+            date is null ? "• Датум: уште не е одлучен" : $"• Датум: {date:dd.MM.yyyy}",
+            string.IsNullOrEmpty(city) ? null : $"• Град: {city}",
+            string.IsNullOrWhiteSpace(r.Note) ? null : $"• Порака: {r.Note!.Trim()}",
+        }.Where(x => x is not null));
+
+        var request = new DecorRequest
+        {
+            Id = Guid.CreateVersion7(),
+            Reference = await NextReferenceAsync((date ?? DateOnly.FromDateTime(DateTime.UtcNow)).Year),
+            Source = "catalog",
+            DecorItemId = item.Id,
+            Base = "catalog",
+            Summary = Cap(summary, 3000),
+            EventType = Cap(item.Title, 60),
+            EventDate = date,
+            City = string.IsNullOrEmpty(city) ? "—" : city,
+            CustomerName = name,
+            Phone = phone,
+            ContactVia = via,
+            Instagram = instagram,
+            Note = string.IsNullOrWhiteSpace(r.Note) ? null : r.Note.Trim(),
+            Locale = r.Locale is "en" or "sq" ? r.Locale : "mk",
+            PreviewUrl = item.Images.FirstOrDefault() is { } img ? (img.StartsWith("http") ? img : $"{PublicBase()}{img}") : null,
+        };
+        db.DecorRequests.Add(request);
+        await db.SaveChangesAsync(ct);
+        try { await notifications.NotifyDecorRequestAsync(request, ct); }
+        catch (Exception ex) { logger.LogWarning(ex, "Decor inquiry {Reference} saved but the notification failed", request.Reference); }
+        return Ok(new { id = request.Id, reference = request.Reference });
+    }
 
     private string? SavePreview(string? dataUrl) => SaveImage(dataUrl, keepAlpha: false);
 
@@ -278,6 +352,20 @@ public class DecorController(DekoraDbContext db, INotificationSender notificatio
         return Regex.IsMatch(digits, @"^\+\d{8,15}$") ? digits : null;
     }
 
+    internal static string NormalizeContactVia(string? v) => v is "viber" or "wa" or "ig" ? v : "phone";
+
+    // "@ana.petrovska", "instagram.com/ana.petrovska/" → "ana.petrovska"
+    internal static string? NormalizeInstagram(string? raw)
+    {
+        var h = (raw ?? "").Trim();
+        h = Regex.Replace(h, @"^https?://(www\.)?instagram\.com/", "", RegexOptions.IgnoreCase).TrimStart('@');
+        var slash = h.IndexOfAny(['/', '?']);
+        if (slash >= 0) h = h[..slash];
+        return Regex.IsMatch(h, @"^[A-Za-z0-9._]{2,30}$") ? h : null;
+    }
+
+    internal static string? NormalizePhonePublic(string? raw) => NormalizePhone(raw);
+
     private static string Cap(string? s, int max) => (s ?? "").Trim() is var t && t.Length > max ? t[..max] : (s ?? "").Trim();
 
     private static DecorSettingsDto ToDto(DecorSettings s) =>
@@ -285,8 +373,9 @@ public class DecorController(DekoraDbContext db, INotificationSender notificatio
 
     private static DecorRequestDto ToDto(DecorRequest r) => new(
         r.Id, r.Reference, r.Status, r.Summary, r.Base, r.BalloonCount, r.SizesJson, r.EventType,
-        r.EventDate.ToString("yyyy-MM-dd"), r.EventTime, r.City, r.Venue, r.Indoor, r.CustomerName, r.Phone,
-        r.Note, r.Locale, r.PreviewUrl, r.QuotedPrice, r.OwnerNote, r.CreatedAt, r.ConfigJson, r.AttachmentsJson);
+        r.EventDate?.ToString("yyyy-MM-dd"), r.EventTime, r.City, r.Venue, r.Indoor, r.CustomerName, r.Phone,
+        r.Note, r.Locale, r.PreviewUrl, r.QuotedPrice, r.OwnerNote, r.CreatedAt, r.ConfigJson, r.AttachmentsJson,
+        r.ContactVia, r.Instagram, r.Source, r.DecorItemId);
 
     private static TimeZoneInfo FindSkopje()
     {

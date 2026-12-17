@@ -11,7 +11,7 @@ import { ChangeDetectionStrategy, Component, computed, input } from '@angular/co
           @if (left() > 0) {
             {{ leftText() }}
           } @else {
-            <span class="fd-heart" aria-hidden="true">♥</span> {{ doneText() }}
+            <span class="fd-heart" aria-hidden="true"><svg viewBox="0 0 24 24" width="1em" height="1em" fill="currentColor" aria-hidden="true" style="vertical-align:-0.12em"><path d="M12 21s-7.5-4.6-9.6-9.2C.9 8.4 2.9 4.5 6.6 4.5c2.2 0 3.7 1.2 5.4 3.2 1.7-2 3.2-3.2 5.4-3.2 3.7 0 5.7 3.9 4.2 7.3C19.5 16.4 12 21 12 21z"/></svg></span> {{ doneText() }}
           }
         </p>
         <span class="fd-track" aria-hidden="true"><span class="fd-fill" [style.width.%]="pct()"></span></span>

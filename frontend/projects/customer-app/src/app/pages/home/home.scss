@@ -1739,3 +1739,20 @@ $hero-cream: #f4e5da;
     transition: none;
   }
 }
+.dz-gal {
+  display: block;
+  margin-top: 10px;
+  min-height: 40px;
+  line-height: 40px;
+  text-align: center;
+  font-size: 14px;
+  font-weight: 600;
+  color: #8e1330;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+@media (min-width: 900px) {
+  .dz-gal {
+    text-align: left;
+  }
+}

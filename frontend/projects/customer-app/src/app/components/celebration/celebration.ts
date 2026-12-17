@@ -25,7 +25,7 @@ const BURST = Array.from({ length: 14 }, (_, i) => {
               <span class="cel-main"><dk-coin [size]="64" motion="spin" /></span>
             } @else {
               @for (b of burst; track $index) {
-                <span class="cel-b cel-heart" [style.--x.px]="b.x" [style.--y.px]="b.y" [style.animation-delay.ms]="b.d">♥</span>
+                <span class="cel-b cel-heart" [style.--x.px]="b.x" [style.--y.px]="b.y" [style.animation-delay.ms]="b.d"><svg viewBox="0 0 24 24" width="1em" height="1em" fill="currentColor" aria-hidden="true" style="vertical-align:-0.12em"><path d="M12 21s-7.5-4.6-9.6-9.2C.9 8.4 2.9 4.5 6.6 4.5c2.2 0 3.7 1.2 5.4 3.2 1.7-2 3.2-3.2 5.4-3.2 3.7 0 5.7 3.9 4.2 7.3C19.5 16.4 12 21 12 21z"/></svg></span>
               }
               <span class="cel-main cel-truck">
                 <svg width="60" height="60" viewBox="0 0 24 24" fill="none" stroke="#8E1330" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"><path d="M3 7h11v9H3zM14 10h4l3 3v3h-7z" /><circle cx="7" cy="17.5" r="1.8" /><circle cx="17.5" cy="17.5" r="1.8" /></svg>

@@ -41,6 +41,8 @@ export const routes: Routes = [
       },
       { path: 'profile', loadComponent: () => import('./pages/profile/profile').then((m) => m.Profile), data: { private: 'ui.seo.account' } },
       { path: 'wishlist', loadComponent: () => import('./pages/wishlist/wishlist').then((m) => m.Wishlist), data: { private: 'ui.seo.saved' } },
+      { path: 'decorations', loadComponent: () => import('./pages/decorations/decorations').then((m) => m.Decorations) },
+      { path: 'decorations/:slug', loadComponent: () => import('./pages/decoration/decoration').then((m) => m.Decoration) },
       { path: 'decor-designer', loadComponent: () => import('./pages/decor-designer/decor-designer').then((m) => m.DecorDesigner) },
       { path: 'faq', loadComponent: () => import('./pages/faq/faq').then((m) => m.Faq) },
       {

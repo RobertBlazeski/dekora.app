@@ -107,7 +107,7 @@
     </div>
     @if (featured(); as f) {
       <a class="feat hm-mi" [style.animation-delay]="menuDelay(0)" [routerLink]="shopLink(f).path" [queryParams]="shopLink(f).query">
-        <span class="feat-heart" aria-hidden="true">♥</span>
+        <span class="feat-heart" aria-hidden="true"><svg viewBox="0 0 24 24" width="1em" height="1em" fill="currentColor" aria-hidden="true" style="vertical-align:-0.12em"><path d="M12 21s-7.5-4.6-9.6-9.2C.9 8.4 2.9 4.5 6.6 4.5c2.2 0 3.7 1.2 5.4 3.2 1.7-2 3.2-3.2 5.4-3.2 3.7 0 5.7 3.9 4.2 7.3C19.5 16.4 12 21 12 21z"/></svg></span>
         <span class="feat-t"><b>{{ catName(f) }}</b><small>{{ 'ui.menu.featSub' | translate }}</small></span>
         <span aria-hidden="true">→</span>
       </a>
@@ -117,6 +117,10 @@
       <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20l4-1 11-11-3-3L5 16l-1 4zM14 6l3 3" /></svg>
       <span class="dz-t"><b>{{ 'ui.decor.menu' | translate }}</b><small>{{ 'ui.decor.menuSub' | translate }}</small></span>
       <span class="dz-new">{{ 'ui.decor.new' | translate }}</span>
+    </a>
+    <a class="dz-link dz-link--2 hm-mi" [style.animation-delay]="menuDelay(1)" [routerLink]="link('decorations')">
+      <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="3" /><circle cx="9" cy="10" r="2" /><path d="M21 16l-5-5-9 9" /></svg>
+      <span class="dz-t"><b>{{ 'ui.dg.menu' | translate }}</b><small>{{ 'ui.dg.menuSub' | translate }}</small></span>
     </a>
 
     <div class="grp-row">

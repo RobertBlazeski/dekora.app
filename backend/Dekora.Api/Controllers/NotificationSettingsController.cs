@@ -68,7 +68,7 @@ public class NotificationSettingsController(DekoraDbContext db, IEmailSender ema
         {
             telegramResult = await telegramSender.SendAsync(
                 settings.TelegramHandle,
-                "✅ Test notification from your Dekora admin dashboard — Telegram notifications are working.",
+                "Test notification from your Dekora admin dashboard — Telegram notifications are working.",
                 cancellationToken);
         }
 

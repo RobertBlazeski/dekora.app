@@ -14,13 +14,17 @@ public class DecorRequest
     public int BalloonCount { get; set; }
     public string SizesJson { get; set; } = "{}";            // {"18":4,"12":22,"10":18,"5":9}
     public string EventType { get; set; } = string.Empty;
-    public DateOnly EventDate { get; set; }
+    public DateOnly? EventDate { get; set; }                  // empty only for a price question about a showcase decoration
     public string? EventTime { get; set; }
     public string City { get; set; } = string.Empty;
     public string Venue { get; set; } = string.Empty;
     public bool Indoor { get; set; } = true;
     public string CustomerName { get; set; } = string.Empty;
     public string Phone { get; set; } = string.Empty;
+    public string ContactVia { get; set; } = "phone";        // phone | viber | wa | ig: how the customer wants to hear from us
+    public string? Instagram { get; set; }                   // their Instagram username, without @
+    public string Source { get; set; } = "designer";         // designer | catalog (a price question about a DecorItem)
+    public Guid? DecorItemId { get; set; }
     public string? Note { get; set; }
     public string Locale { get; set; } = "mk";
     public string? PreviewUrl { get; set; }

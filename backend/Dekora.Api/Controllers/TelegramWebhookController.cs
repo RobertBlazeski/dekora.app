@@ -84,7 +84,7 @@ public class TelegramWebhookController(
             .SumAsync(m => m.VisitorCount, cancellationToken);
 
         return $"""
-            📊 Stats for {label}
+            Stats for {label}
 
             Orders: {orderCount} ({loggedInOrders} from logged-in customers)
             Revenue: {revenue} ден

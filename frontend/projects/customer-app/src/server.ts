@@ -45,10 +45,12 @@ async function buildSitemap(): Promise<string> {
       return [];
     }
   };
-  const [products, categories] = await Promise.all([
+  const [products, categories, decor] = await Promise.all([
     get<{ id: string; slug?: string | null; primaryImageUrl?: string | null; name: string }>('/products'),
     get<{ name: string }>('/categories'),
+    get<{ slug: string; title: string; images: string[] }>('/decor-items'),
   ]);
+  const abs = (u?: string | null) => (u ? (/^https?:/.test(u) ? u : `${SITE_URL}${u}`) : undefined);
   const pages: { path: string; priority: string; changefreq: string; image?: string; title?: string }[] = [
     { path: '', priority: '1.0', changefreq: 'daily' },
     { path: '/shop', priority: '0.9', changefreq: 'daily' },
@@ -61,6 +63,9 @@ async function buildSitemap(): Promise<string> {
       image: p.primaryImageUrl ? (/^https?:/.test(p.primaryImageUrl) ? p.primaryImageUrl : `${SITE_URL}${p.primaryImageUrl}`) : undefined,
       title: p.name,
     })),
+    { path: '/decorations', priority: '0.8', changefreq: 'weekly' },
+    ...decor.map((d) => ({ path: `/decorations/${d.slug}`, priority: '0.7', changefreq: 'monthly', image: abs(d.images[0]), title: d.title })),
+    { path: '/decor-designer', priority: '0.6', changefreq: 'monthly' },
     { path: '/faq', priority: '0.5', changefreq: 'monthly' },
     { path: '/track', priority: '0.3', changefreq: 'yearly' },
     { path: '/terms', priority: '0.2', changefreq: 'yearly' },

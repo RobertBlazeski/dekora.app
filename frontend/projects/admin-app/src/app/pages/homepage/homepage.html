@@ -493,7 +493,7 @@
           <div class="ad-chips">
             <button type="button" class="ad-chip" [class.ad-chip--on]="!menu().featuredId" (click)="setFeatured(null)">None</button>
             @for (c of menuCats(); track c.id) {
-              <button type="button" class="ad-chip" [class.ad-chip--on]="menu().featuredId === c.id" (click)="setFeatured(c.id)">♥ {{ c.name }}</button>
+              <button type="button" class="ad-chip" [class.ad-chip--on]="menu().featuredId === c.id" (click)="setFeatured(c.id)"><svg viewBox="0 0 24 24" width="1em" height="1em" fill="currentColor" aria-hidden="true" style="vertical-align:-0.12em"><path d="M12 21s-7.5-4.6-9.6-9.2C.9 8.4 2.9 4.5 6.6 4.5c2.2 0 3.7 1.2 5.4 3.2 1.7-2 3.2-3.2 5.4-3.2 3.7 0 5.7 3.9 4.2 7.3C19.5 16.4 12 21 12 21z"/></svg> {{ c.name }}</button>
             }
           </div>
 
@@ -547,7 +547,7 @@
                 }
                 <span class="p-ctas">
                   <span class="p-cta">{{ banner().cta.trim() || defaults.cta }} →</span>
-                  <span class="p-dm" aria-hidden="true">✉</span>
+                  <span class="p-dm" aria-hidden="true"><svg viewBox="0 0 24 24" width="1em" height="1em" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-0.12em"><rect x="3" y="5.5" width="18" height="13" rx="2.5"/><path d="M4 7l8 6 8-6"/></svg></span>
                 </span>
               </span>
             </button>
@@ -628,7 +628,7 @@
             <button type="button" class="p-menu hot" data-sec="menu" [class.glow]="focus() === 'menu'" (click)="goTo('menu')">
               <span class="p-h">Мени <i>на телефон</i></span>
               @if (menuFeatured(); as f) {
-                <span class="pm-feat"><span aria-hidden="true">♥</span><b>{{ f.name }}</b><span aria-hidden="true">→</span></span>
+                <span class="pm-feat"><span aria-hidden="true"><svg viewBox="0 0 24 24" width="1em" height="1em" fill="currentColor" aria-hidden="true" style="vertical-align:-0.12em"><path d="M12 21s-7.5-4.6-9.6-9.2C.9 8.4 2.9 4.5 6.6 4.5c2.2 0 3.7 1.2 5.4 3.2 1.7-2 3.2-3.2 5.4-3.2 3.7 0 5.7 3.9 4.2 7.3C19.5 16.4 12 21 12 21z"/></svg></span><b>{{ f.name }}</b><span aria-hidden="true">→</span></span>
               }
               <span class="pm-grid">
                 @for (c of menuPreview().types; track c.id) {
