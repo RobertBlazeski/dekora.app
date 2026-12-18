@@ -37,7 +37,7 @@ $soft: #6e5f61;
   position: absolute;
   left: 50%;
   bottom: -18px;
-  width: 150px;
+  width: 124px;
   height: auto;
   border-radius: 18px;
   box-shadow: 0 18px 34px -20px rgba(60, 20, 30, 0.55);
@@ -45,15 +45,16 @@ $soft: #6e5f61;
   transition: transform 0.9s $ease 0.25s;
 }
 .dh-img--c {
-  width: 172px;
+  width: 150px;
   transform: translateX(-50%);
   z-index: 2;
 }
+// Sized so the whole fan stays inside the card on a 320px phone.
 .dh-img--l {
-  transform: translateX(-118%) rotate(-8deg);
+  transform: translateX(-108%) rotate(-7deg);
 }
 .dh-img--r {
-  transform: translateX(18%) rotate(8deg);
+  transform: translateX(8%) rotate(7deg);
 }
 // Closed until the section is seen, then the side pictures fan out from behind the middle one.
 .dh:not(.is-visible) {
@@ -68,11 +69,11 @@ $soft: #6e5f61;
 }
 .dh-card:hover {
   .dh-img--l {
-    transform: translateX(-128%) rotate(-11deg);
+    transform: translateX(-114%) rotate(-9deg);
     transition-delay: 0s;
   }
   .dh-img--r {
-    transform: translateX(28%) rotate(11deg);
+    transform: translateX(14%) rotate(9deg);
     transition-delay: 0s;
   }
 }
@@ -80,7 +81,7 @@ $soft: #6e5f61;
   position: absolute;
   z-index: 3;
   top: 22px;
-  right: calc(50% - 104px);
+  right: calc(50% - 92px);
   width: 40px;
   height: 40px;
   border-radius: 50%;
