@@ -105,6 +105,10 @@
   overflow-y: auto;
   display: flex;
   flex-direction: column;
+  // Larger phone font settings must grow the items, never squeeze them.
+  > * {
+    flex-shrink: 0;
+  }
 }
 .drawer-top {
   display: flex;
@@ -720,7 +724,7 @@
 }
 .tgrid {
   display: grid;
-  grid-template-columns: 1fr 1fr;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 8px;
 }
 .tcell {
@@ -739,6 +743,14 @@
   transition: border-color 0.2s, transform 0.15s;
   &:active {
     transform: scale(0.97);
+  }
+  // With a large phone font the words no longer fit beside the icon: the text then moves under it
+  // instead of breaking mid-word.
+  flex-wrap: wrap;
+  > span {
+    flex: 1 1 0;
+    min-width: min(100%, 6.4em);
+    overflow-wrap: break-word;
   }
   &:hover {
     border-color: #c9a9a6;
@@ -788,39 +800,16 @@
   font-size: 14px;
 }
 
-// Decoration designer link in the phone menu (under the featured category, quieter than it).
-.dz-link {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  margin-top: 10px;
-  min-height: 52px;
-  padding: 10px 14px;
-  border-radius: 16px;
-  border: 1px solid #eadad2;
-  background: #fffdf9;
-  color: #8e1330;
-  text-decoration: none;
-}
-.dz-link--2 {
-  margin-top: 8px;
-}
-.dz-t {
-  flex: 1;
-  display: flex;
-  flex-direction: column;
-  color: #2b1e21;
-  b {
-    font-size: 15px;
-    font-weight: 600;
-  }
-  small {
-    font-size: 12px;
-    color: #6e5f61;
-  }
+// Balloon decorations in the phone menu: two tiles under the products, like "By type".
+.tcell--dz {
+  position: relative;
 }
 .dz-new {
-  padding: 3px 9px;
+  position: absolute;
+  top: -7px;
+  right: 8px;
+  font-style: normal;
+  padding: 2px 8px;
   border-radius: 999px;
   background: #f3e3de;
   color: #8e1330;

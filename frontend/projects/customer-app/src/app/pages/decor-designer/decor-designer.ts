@@ -8,7 +8,7 @@ import { TranslationService } from '../../i18n/translation.service';
 import { TranslatePipe } from '../../i18n/translate.pipe';
 
 /** Bump when designer.html changes, so browsers fetch the new version. */
-const DESIGNER_VERSION = '5';
+const DESIGNER_VERSION = '6';
 
 /**
  * "Дизајнирај декорација": the approved designer (public/designer/designer.html, built from the

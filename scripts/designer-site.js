@@ -477,7 +477,8 @@ const SG_CSS = `
 #sg .sc .n{font-size:11px;letter-spacing:.14em;text-transform:uppercase;color:var(--bur);font-weight:700}
 #sg .sc h3{font-size:20px;line-height:1.2}
 #sg .sc p{margin:0 0 10px;font-size:13px;color:var(--mut)}
-#sg .sc .btn{margin-top:auto;min-height:48px;border-radius:14px;width:100%}
+#sg .sc .acts{margin-top:auto;display:grid;gap:8px}
+#sg .sc .btn{min-height:48px;border-radius:14px;width:100%}
 #sg .pager{display:flex;justify-content:center;gap:6px;margin-top:2px}
 #sg .pager i{width:7px;height:7px;border-radius:4px;background:var(--line);transition:all .2s}
 #sg .pager i.on{background:var(--bur);width:18px}
@@ -552,8 +553,8 @@ function sgRender() {
       ${SGA.ev === 'biz' ? '' : `<label>Каде е прославата?</label><div class="seg2"><button type="button" class="chip" data-sgin="1" aria-pressed="${SGA.indoor}">Внатре</button><button type="button" class="chip" data-sgin="0" aria-pressed="${!SGA.indoor}">Надвор</button></div>`}
       <div class="foot"><button type="button" class="btn pri" data-sg="show">Покажи ми дизајни</button></div>`;
   } else {
-    h = `${sgTop(true)}<p class="kick">Твоите предлози</p><h2>Избери еден и уреди го по твое</h2><p class="lead">Сè може да се смени: основа, бои, текст и додатоци.</p>
-      <div class="cards" id="sgcards">${SG_LIST.map((x, i) => `<article class="sc"><button type="button" class="pv" data-sgzoom="${i}" aria-label="Зголеми: ${esc(x.title)}">${sgSvg(x.st, 'c' + SG_PAGE + i + '_')}<span class="zoom" aria-hidden="true"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M14 4h6v6M10 20H4v-6M20 4l-7 7M4 20l7-7"/></svg></span></button><div class="bd"><span class="n">Предлог ${SG_PAGE * 3 + i + 1}</span><h3>${esc(x.title)}</h3><p>${esc(x.inc)}</p><button type="button" class="btn pri" data-sgpick="${i}">Уреди го</button></div></article>`).join('')}</div>
+    h = `${sgTop(true)}<p class="kick">Твоите предлози</p><h2>Избери еден и уреди го по твое</h2><p class="lead">Сè може да се смени: основа, бои, текст и додатоци.</p>${SG_FROM_EDIT ? '<button type="button" class="resume" data-sg="resume">Врати се на мојот дизајн</button>' : ''}
+      <div class="cards" id="sgcards">${SG_LIST.map((x, i) => `<article class="sc"><button type="button" class="pv" data-sgzoom="${i}" aria-label="Зголеми: ${esc(x.title)}">${sgSvg(x.st, 'c' + SG_PAGE + i + '_')}<span class="zoom" aria-hidden="true"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M14 4h6v6M10 20H4v-6M20 4l-7 7M4 20l7-7"/></svg></span></button><div class="bd"><span class="n">Предлог ${SG_PAGE * 3 + i + 1}</span><h3>${esc(x.title)}</h3><p>${esc(x.inc)}</p><div class="acts"><button type="button" class="btn pri" data-sgreq="${i}">Побарај го овој дизајн</button><button type="button" class="btn" data-sgpick="${i}">Уреди го</button></div></div></article>`).join('')}</div>
       <div class="pager" id="sgpager" aria-hidden="true">${SG_LIST.map((_, i) => `<i class="${i ? '' : 'on'}"></i>`).join('')}</div>
       <div class="more"><button type="button" class="btn" data-sg="again"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="vertical-align:-4px;margin-right:6px"><path d="M20 12a8 8 0 1 1-2.3-5.6"/><path d="M20 4v4.5h-4.5"/></svg>Сакам други</button><button type="button" class="btn ghost" data-sg="own">Сам ќе направам</button></div>`;
   }
@@ -580,7 +581,7 @@ function sgInput(e) {
   else SGA[f] = e.target.value;
 }
 function sgShow(page) { SG_PAGE = page; SG_LIST = sgMake(page); SG_SCREEN = 4; sgRender(); }
-function sgUse(i) {
+function sgUse(i, toRequest) {
   const x = SG_LIST[i]; if (!x) return;
   const n = normalize(JSON.parse(JSON.stringify(x.st)));
   if (!n) return;
@@ -588,7 +589,24 @@ function sgUse(i) {
   ORIGIN.start = 'suggest'; ORIGIN.pick = `${x.key}#${SG_PAGE * 3 + i + 1}`; ORIGIN.snap = snap(); saveOrigin();
   closeStart(); resetVB(); render(); paint(); persist(); buzz();
   const r = document.querySelector('.right'); if (window.innerWidth >= 960 && r) r.scrollTo({ top: 0 }); else window.scrollTo({ top: 0 });
+  SG_FROM_EDIT = false; sgHomeLink();
+  if (toRequest) { go(STEPS.length - 1); setTimeout(() => toast('Уште датумот и контактот. Дизајнот може да го смениш и подоцна.', 4200), 250); return; }
   setTimeout(() => toast('Ова е твојот дизајн. Допри било кој чекор горе за да смениш нешто.', 4200), 250);
+}
+// After picking a suggestion, the top-left button leads back to the suggestions instead of the shop.
+let SG_FROM_EDIT = false;
+function sgHomeLink() {
+  const a = document.getElementById('homeLink'); if (!a) return;
+  const back = SG_LIST.length > 0 && ORIGIN.start === 'suggest';
+  a.setAttribute('aria-label', back ? 'Назад на предлозите' : 'Назад на почетната страница');
+  const t = a.querySelector('span'); if (t) t.textContent = back ? 'Предлози' : 'Почетна';
+  if (!a.dataset.sgBound) {
+    a.dataset.sgBound = '1';
+    a.addEventListener('click', (e) => {
+      if (!(SG_LIST.length > 0 && ORIGIN.start === 'suggest') || document.getElementById('sg')) return;
+      e.preventDefault(); SG_FROM_EDIT = true; openStart(4);
+    });
+  }
 }
 function sgZoom(i) {
   const x = SG_LIST[i]; if (!x) return;
@@ -617,12 +635,13 @@ function sgClick(e) {
   if (d.sgrm !== undefined) { SGA.cols.splice(+d.sgrm, 1); buzz(); sgPickRefresh(); return; }
   if (d.sgin) { SGA.indoor = d.sgin === '1'; document.querySelectorAll('[data-sgin]').forEach((b) => b.setAttribute('aria-pressed', String((b.dataset.sgin === '1') === SGA.indoor))); return; }
   if (d.sgpick) { sgUse(+d.sgpick); return; }
+  if (d.sgreq) { sgUse(+d.sgreq, true); return; }
   if (d.sgzoom) { sgZoom(+d.sgzoom); return; }
   switch (d.sg) {
     case 'own': closeStart(); ORIGIN.start = 'own'; ORIGIN.pick = null; ORIGIN.snap = null; saveOrigin(); if (!ALLDONE) { S.step = 0; render(); paint(); } return;
-    case 'resume': closeStart(); return;
+    case 'resume': SG_FROM_EDIT = false; closeStart(); return;
     case 'suggest': SG_SCREEN = 1; sgRender(); return;
-    case 'back': SG_SCREEN = SG_SCREEN === 4 ? 3 : Math.max(0, SG_SCREEN - 1); sgRender(); return;
+    case 'back': SG_FROM_EDIT = false; SG_SCREEN = SG_SCREEN === 4 ? 3 : Math.max(0, SG_SCREEN - 1); sgRender(); return;
     case 'n1': if (!SGA.ev) SGA.ev = 'other'; SG_SCREEN = 2; sgRender(); return;
     case 'n2': SG_SCREEN = 3; sgRender(); return;
     case 'skip': if (SG_SCREEN === 1) { SGA.ev = SGA.ev || 'other'; SG_SCREEN = 2; sgRender(); } else if (SG_SCREEN === 2) { SG_SCREEN = 3; sgRender(); } else sgShow(0); return;
@@ -736,8 +755,8 @@ sgRender = function () { sgRenderPlain(); sgMotion(); };
 const closeStartPlain = closeStart;
 closeStart = function () { SG_SHOWN = -1; closeStartPlain(); };
 const sgUsePlain = sgUse;
-sgUse = function (i) {
-  sgUsePlain(i);
+sgUse = function (i, toRequest) {
+  sgUsePlain(i, toRequest);
   const h = document.documentElement;
   h.classList.add('dk-arrive');
   setTimeout(() => h.classList.remove('dk-arrive'), 1200);
