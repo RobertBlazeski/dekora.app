@@ -75,15 +75,62 @@
   p { margin: 0 0 18px; color: var(--color-muted); font-size: 15px; line-height: 1.5; }
 }
 .empty-acts { display: flex; flex-wrap: wrap; gap: 10px; justify-content: center; }
+// "Want something of your own?": a burgundy card with drawn balloons and the two ways in.
 .own {
-  margin-top: 36px; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 16px 24px;
-  padding: 24px; border-radius: 24px; background: linear-gradient(135deg, var(--color-blush), var(--color-paper-2));
-  border: 1px solid var(--color-line-rose);
-  h2 { margin: 0 0 4px; font-family: var(--font-display); font-weight: 400; font-size: 28px; line-height: 1.1; }
-  p { margin: 0; color: var(--color-muted); font-size: 15px; max-width: 520px; }
-  .dk-btn { flex: none; }
-  @media (max-width: 560px) { .dk-btn { width: 100%; } }
+  position: relative; overflow: hidden; margin-top: 40px; padding: 26px 20px 20px; border-radius: 28px;
+  color: #fbf1ea;
+  background:
+    radial-gradient(120% 90% at 100% 0%, rgba(255, 255, 255, .1) 0%, transparent 55%),
+    linear-gradient(150deg, #a3183a 0%, #8e1330 50%, #6c0c24 100%);
+  box-shadow: 0 24px 44px -28px rgba(110, 14, 36, .9);
+  display: grid; gap: 18px;
+  .kick { color: #f1cfa0; margin-bottom: 8px; }
+  h2 { margin: 0 0 8px; font-family: var(--font-display); font-weight: 400; font-size: 30px; line-height: 1.1; color: #fff8f2; padding-right: 76px; }
+  .own-txt > p:last-child { margin: 0; font-size: 15px; line-height: 1.55; color: rgba(251, 241, 234, .82); max-width: 520px; }
 }
+.own-art {
+  position: absolute; top: 14px; right: 12px; width: 84px; height: auto; overflow: visible;
+  ellipse { fill: currentColor; }
+  path { fill: currentColor; }
+  g > path:first-child { fill: none; stroke: currentColor; stroke-width: 1.4; opacity: .55; }
+  .b { animation: ownFloat 6s ease-in-out infinite alternate; transform-box: fill-box; transform-origin: 50% 100%; }
+  .b1 { color: #f3d9de; }
+  .b2 { color: #e0a7b2; animation-duration: 7.5s; animation-delay: -2s; }
+  .b3 { color: #dcb67a; animation-duration: 8.5s; animation-delay: -4s; }
+}
+@keyframes ownFloat { from { transform: translateY(0) rotate(-3deg); } to { transform: translateY(-7px) rotate(3deg); } }
+.own-acts { display: grid; gap: 10px; }
+.oc-btn {
+  display: flex; align-items: center; gap: 12px; min-height: 66px; padding: 10px 14px; border-radius: 18px;
+  text-decoration: none; transition: transform .3s cubic-bezier(.2, .8, .2, 1), background .2s, box-shadow .3s;
+  > svg { flex: none; width: 42px; height: 42px; padding: 10px; border-radius: 13px; box-sizing: border-box; }
+  span { flex: 1; min-width: 0; display: grid; gap: 2px; }
+  b { font-size: 15.5px; font-weight: 600; line-height: 1.25; }
+  small { font-size: 12.5px; line-height: 1.35; }
+  i { font-style: normal; font-size: 18px; transition: transform .3s cubic-bezier(.2, .8, .2, 1); }
+  &:hover { transform: translateY(-2px); i { transform: translateX(4px); } }
+  &:active { transform: scale(.98); transition-duration: .12s; }
+}
+.oc-btn--sug {
+  background: #fffaf5; color: var(--color-ink); box-shadow: 0 14px 26px -18px rgba(0, 0, 0, .6);
+  > svg { background: var(--color-blush); color: var(--color-burgundy); }
+  small { color: var(--color-muted); }
+  i { color: var(--color-burgundy); }
+}
+.oc-btn--own {
+  border: 1.5px solid rgba(251, 241, 234, .55); color: #fff8f2;
+  > svg { background: rgba(255, 255, 255, .12); color: #fff8f2; }
+  small { color: rgba(251, 241, 234, .78); }
+  &:hover { background: rgba(255, 255, 255, .08); }
+}
+@media (min-width: 900px) {
+  .own {
+    grid-template-columns: 120px 1fr minmax(300px, 360px); align-items: center; gap: 28px; padding: 34px 36px; border-radius: 32px;
+    h2 { font-size: 34px; padding-right: 0; }
+  }
+  .own-art { position: static; width: 120px; }
+}
+@media (prefers-reduced-motion: reduce) { .own-art .b { animation: none; } }
 @media (prefers-reduced-motion: reduce) {
   .ph img, .sk * { transition: none !important; animation: none !important; }
 }
