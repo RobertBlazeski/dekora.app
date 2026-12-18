@@ -1,17 +1,21 @@
 import { ChangeDetectionStrategy, Component, computed, input } from '@angular/core';
 
 /**
- * Ribbon lettering preview: a satin burgundy ribbon with stitched gold edges, notched tails
- * folding behind, and gold-foil italic lettering with an occasional shimmer. Updates live as the
- * customer types. Used on Home (demo), the product page and the owner's "To make" list (flat).
+ * Ribbon lettering preview: a soft satin ribbon with rounded edges, a gentle sheen, rounded
+ * notched tails folding behind and cream lettering. Updates live as the customer types. Used on
+ * Home (demo), the product page and the owner's "To make" list (flat).
  */
 @Component({
   selector: 'dk-ribbon-preview',
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `<div class="rib" [class.flat]="flat()" [style.height.px]="height()">
     @if (!flat()) {
-      <span class="tail tail--l" aria-hidden="true"></span>
-      <span class="tail tail--r" aria-hidden="true"></span>
+      <svg class="tail tail--l" viewBox="0 0 46 46" preserveAspectRatio="none" aria-hidden="true">
+        <path d="M46 3H9C4 3 2.4 6.6 4.6 10.4l7 11.2c.6 1 .6 2 0 3l-7 11.2C2.4 39.4 4 43 9 43h37z" />
+      </svg>
+      <svg class="tail tail--r" viewBox="0 0 46 46" preserveAspectRatio="none" aria-hidden="true">
+        <path d="M0 3h37c5 0 6.6 3.6 4.4 7.4l-7 11.2c-.6 1-.6 2 0 3l7 11.2C43.6 39.4 42 43 37 43H0z" />
+      </svg>
     }
     <div class="band">
       <span class="txt" [style.font-size.px]="size()">{{ text() }}</span>
@@ -22,41 +26,37 @@ import { ChangeDetectionStrategy, Component, computed, input } from '@angular/co
   </div>`,
   styles: `
     :host { display: block; }
-    .rib { position: relative; height: 46px; transform: rotate(-3deg); filter: drop-shadow(0 10px 14px rgba(110, 14, 36, .22)); }
+    .rib { position: relative; height: 46px; transform: rotate(-2deg); filter: drop-shadow(0 10px 14px rgba(110, 14, 36, .18)); }
     .band {
-      position: absolute; inset: 0 22px; z-index: 1; overflow: hidden;
+      position: absolute; inset: 0 24px; z-index: 1; overflow: hidden; border-radius: 12px;
       display: flex; align-items: center; justify-content: center; padding: 0 18px;
-      background: linear-gradient(180deg, #b0284a 0%, #962039 22%, #8e1330 52%, #73102a 100%);
+      background: linear-gradient(180deg, #c4536d 0%, #a82a47 28%, #941a37 58%, #82132f 100%);
     }
-    /* Gold stitching along both edges */
-    .band::before, .band::after {
-      content: ''; position: absolute; left: 6px; right: 6px; height: 0;
-      border-top: 1px dashed rgba(233, 203, 146, .6);
+    /* Satin light along the top, a soft fold along the bottom */
+    .band::before {
+      content: ''; position: absolute; left: 10px; right: 10px; top: 3px; height: 38%; border-radius: 999px;
+      background: linear-gradient(180deg, rgba(255, 255, 255, .3), rgba(255, 255, 255, 0));
     }
-    .band::before { top: 5px; }
-    .band::after { bottom: 5px; }
-    /* Tails: darker, notched, folded slightly behind the band */
-    .tail {
-      position: absolute; top: 7px; width: 44px; height: 100%;
-      background: linear-gradient(180deg, #7d1129, #5c0a1e);
+    .band::after {
+      content: ''; position: absolute; left: 0; right: 0; bottom: 0; height: 30%;
+      background: linear-gradient(0deg, rgba(70, 6, 22, .18), rgba(70, 6, 22, 0));
     }
-    .tail--l { left: 0; clip-path: polygon(0 0, 100% 0, 100% 100%, 0 100%, 34% 50%); }
-    .tail--r { right: 0; clip-path: polygon(0 0, 100% 0, 66% 50%, 100% 100%, 0 100%); }
+    /* Tails sit a little lower, folded behind the band */
+    .tail { position: absolute; top: 13px; width: 44px; height: calc(100% - 6px); fill: #84172f; }
+    .tail--l { left: 0; }
+    .tail--r { right: 0; }
     .txt {
       position: relative; z-index: 1;
-      font-family: var(--font-display); font-style: italic; letter-spacing: .03em;
+      font-family: var(--font-display); font-style: italic; letter-spacing: .02em;
       white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%;
-      /* Gold foil */
-      background: linear-gradient(180deg, #fbe7b8 0%, #e9cb92 45%, #c79a55 70%, #f2d9a0 100%);
-      -webkit-background-clip: text; background-clip: text; color: transparent;
-      filter: drop-shadow(0 1px 0 rgba(60, 6, 18, .45));
+      color: #fff4ec; text-shadow: 0 1px 1px rgba(80, 8, 24, .35);
       padding: 0 2px;
     }
     .sheen {
       position: absolute; top: 0; bottom: 0; left: -40%; width: 30%;
-      background: linear-gradient(100deg, transparent, rgba(255, 245, 230, .28), transparent);
+      background: linear-gradient(100deg, transparent, rgba(255, 245, 240, .22), transparent);
       transform: skewX(-20deg);
-      animation: ribSheen 5.5s ease-in-out 1.2s infinite;
+      animation: ribSheen 6s ease-in-out 1.2s infinite;
     }
     @keyframes ribSheen { 0%, 70% { left: -40%; } 100% { left: 130%; } }
     .flat { transform: none; filter: none; }
@@ -80,7 +80,7 @@ export class RibbonPreview {
 
 /**
  * Balloon lettering preview: a glossy blush balloon with a highlight, knot and curly string;
- * cream lettering that shrinks for longer text. Gently bobs.
+ * burgundy lettering that shrinks for longer text. Gently bobs.
  */
 @Component({
   selector: 'dk-balloon-preview',
@@ -117,9 +117,12 @@ export class RibbonPreview {
       border-left: 6px solid transparent; border-right: 6px solid transparent; border-bottom: 8px solid #c97080;
       transform: rotate(180deg);
     }
+    /* Burgundy lettering, like vinyl on the balloon, with a soft light edge so it sits on the surface */
     .txt {
-      position: relative; font-family: var(--font-display); font-style: italic; line-height: 1.08;
-      color: #fffdf9; overflow-wrap: anywhere; text-shadow: 0 1px 2px rgba(110, 20, 40, .35);
+      position: relative; font-family: var(--font-display); font-style: italic; font-weight: 500; line-height: 1.08;
+      letter-spacing: .01em; color: #8e1330; overflow-wrap: anywhere;
+      text-shadow: 0 1px 1px rgba(255, 255, 255, .3);
+      transform: translateY(-4%);
       display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden;
     }
     .string { margin-top: -1px; }
@@ -135,7 +138,7 @@ export class BalloonPreview {
     const f = this.fontSize();
     if (f) return f;
     const n = this.text().length;
-    const base = this.width() / 6;
+    const base = this.width() / 5.2;
     return Math.round(n > 12 ? base * 0.7 : n > 7 ? base * 0.85 : base);
   });
 }

@@ -1916,12 +1916,12 @@ const MOTION_CSS = `
 #sg .in.enter>*:nth-child(2){animation-delay:.04s}#sg .in.enter>*:nth-child(3){animation-delay:.08s}
 #sg .in.enter>*:nth-child(4){animation-delay:.12s}#sg .in.enter>*:nth-child(5){animation-delay:.16s}
 #sg .in.enter>*:nth-child(6){animation-delay:.2s}#sg .in.enter>*:nth-child(n+7){animation-delay:.24s}
-#sg .in.enter.back>*{animation:dkFade .3s ease both;animation-delay:0s}
+#sg .in.enter.rev>*{animation:dkFade .3s ease both;animation-delay:0s}
 #sg .in.enter>.top{animation:none}
 #sg .in .fan,#sg .in.enter>.fan{animation:dkFloat 6s ease-in-out 1.3s infinite}
 #sg .in.enter .fan .pv{animation:dkDeal .7s cubic-bezier(.2,.8,.2,1) both}
 #sg .in.enter .fan .p1{animation-delay:.05s}#sg .in.enter .fan .p2{animation-delay:.15s}#sg .in.enter .fan .p0{animation-delay:.28s}
-#sg .in.enter:not(.back) .dots i.on:not(:has(+ i.on)){transform-origin:left center;animation:dkDot .45s cubic-bezier(.2,.8,.2,1) .1s both}
+#sg .in.enter:not(.rev) .dots i.on:not(:has(+ i.on)){transform-origin:left center;animation:dkDot .45s cubic-bezier(.2,.8,.2,1) .1s both}
 #sg .in.enter .sc{animation:dkIn .6s cubic-bezier(.2,.8,.2,1) both}
 #sg .in.enter .sc:nth-child(1){animation-delay:.14s}#sg .in.enter .sc:nth-child(2){animation-delay:.26s}#sg .in.enter .sc:nth-child(3){animation-delay:.38s}
 #sg .pop{animation:dkPop .38s cubic-bezier(.34,1.56,.64,1)}
@@ -1959,7 +1959,7 @@ function sgMotion() {
   if (!inEl) return;
   if (SG_SCREEN !== SG_SHOWN) {
     inEl.classList.add('enter');
-    if (SG_SHOWN >= 0 && SG_SCREEN < SG_SHOWN) inEl.classList.add('back');
+    if (SG_SHOWN >= 0 && SG_SCREEN < SG_SHOWN) inEl.classList.add('rev');
   }
   SG_SHOWN = SG_SCREEN;
   if (SG_TAP) {
