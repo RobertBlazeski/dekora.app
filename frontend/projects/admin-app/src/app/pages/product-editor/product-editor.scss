@@ -541,7 +541,9 @@
 }
 .sets {
   display: flex;
-  flex-wrap: wrap;
+  overflow-x: auto;
+  scrollbar-width: none;
+  padding-bottom: 2px;
   gap: 8px;
   margin-bottom: 10px;
 }
@@ -556,6 +558,8 @@
   background: #fffdf9;
   font-family: inherit;
   font-size: 13px;
+  white-space: nowrap;
+  flex: none;
   cursor: pointer;
   transition: all 0.2s;
   &:hover {
@@ -575,33 +579,6 @@
   span:first-child {
     margin-left: 0;
   }
-}
-.g-grid {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(140px, 1fr));
-  gap: 6px;
-  margin-bottom: 10px;
-}
-.g-col {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  min-height: 40px;
-  padding: 0 10px;
-  border-radius: 12px;
-  border: 1px solid #e8dcd2;
-  background: #fffdf9;
-  font-family: inherit;
-  font-size: 13px;
-  cursor: pointer;
-  text-align: left;
-  &:hover:not(:disabled) {
-    border-color: #8e1330;
-  }
-}
-.g-col--used {
-  opacity: 0.45;
-  cursor: default;
 }
 .g-dot {
   width: 22px;
@@ -1005,23 +982,6 @@
 }
 
 // ---------- Complete the gift: pinned add-ons ----------
-.pins {
-  padding: 12px 0 4px;
-}
-.pins-h {
-  margin: 0 0 10px;
-  b {
-    display: block;
-    font-size: 15px;
-    font-weight: 600;
-  }
-  small {
-    display: block;
-    margin-top: 2px;
-    font-size: 13px;
-    color: #6e5f61;
-  }
-}
 .pin {
   display: flex;
   align-items: center;
@@ -1053,44 +1013,351 @@
     color: #6e5f61;
   }
 }
-.pin-btn {
-  flex: none;
-  width: 40px;
-  height: 40px;
-  border: 1px solid #e8dcd2;
-  border-radius: 12px;
-  background: #fff;
-  font-size: 16px;
-  color: #2b1e21;
-  cursor: pointer;
-  &:disabled {
-    opacity: 0.35;
-    cursor: default;
-  }
-}
-.pin-select {
-  width: 100%;
-  height: 46px;
-  padding: 0 12px;
-  border: 1px dashed #cdb3a8;
-  border-radius: 14px;
-  background: #fffdf9;
-  font-family: inherit;
-  font-size: 14px;
-  color: #8e1330;
-  cursor: pointer;
-}
 .pins-note {
   margin: 10px 0 4px;
   font-size: 13px;
   color: #6e5f61;
 }
 
-.pins--never {
-  border-top: 1px solid #f0e6de;
-  margin-top: 8px;
+
+.hint.tight {
+  margin: 2px 0 8px;
 }
-.pin--never .pin-ph {
-  filter: grayscale(0.7);
-  opacity: 0.7;
+
+// ---------- search words as chips ----------
+.tags {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  min-height: 48px;
+  padding: 6px 8px;
+  border: 1px solid #d6c6bc;
+  border-radius: 14px;
+  background: #fffdf9;
+  cursor: text;
+  &:focus-within {
+    border-color: #8e1330;
+    box-shadow: 0 0 0 3px rgba(142, 19, 48, 0.12);
+  }
+}
+.tag {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  height: 34px;
+  padding: 0 4px 0 12px;
+  border-radius: 999px;
+  background: #f3e3de;
+  color: #5a1a2a;
+  font-size: 14px;
+  button {
+    width: 28px;
+    height: 28px;
+    border: 0;
+    border-radius: 14px;
+    background: transparent;
+    color: #8e1330;
+    font-size: 16px;
+    cursor: pointer;
+    &:hover {
+      background: #fffdf9;
+    }
+  }
+}
+.tag-in {
+  flex: 1 1 140px;
+  min-width: 120px;
+  height: 34px;
+  border: 0;
+  outline: 0;
+  background: transparent;
+  font-family: inherit;
+  font-size: 15px;
+  color: #2b1e21;
+}
+.tag-sugg {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  margin-top: 8px;
+  font-size: 13px;
+}
+.tag-s {
+  min-height: 40px;
+  padding: 0 12px;
+  border: 1px dashed #c9a9a6;
+  border-radius: 999px;
+  background: transparent;
+  font-family: inherit;
+  font-size: 13px;
+  color: #8e1330;
+  cursor: pointer;
+  &:hover {
+    background: #f3e3de;
+    border-style: solid;
+  }
+}
+
+// ---------- step 2: small extra ----------
+.addon-row {
+  margin-top: 14px;
+  border-top: 1px solid #f0e6de;
+  border-bottom: 0;
+}
+
+// ---------- step 4: colours ----------
+.usual {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+  gap: 8px;
+  margin-bottom: 16px;
+}
+@media (max-width: 760px) {
+  // A swipeable row on phones, so the usual groups don't push everything down.
+  .usual {
+    display: flex;
+    overflow-x: auto;
+    scroll-snap-type: x mandatory;
+    scrollbar-width: none;
+    margin: 0 -16px 16px;
+    padding: 2px 16px 4px;
+  }
+  .usual-c {
+    flex: 0 0 210px;
+    scroll-snap-align: start;
+  }
+}
+.usual-c {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 4px;
+  padding: 12px 14px;
+  border: 1px solid #e8dcd2;
+  border-radius: 16px;
+  background: #fffdf9;
+  font-family: inherit;
+  text-align: left;
+  color: #2b1e21;
+  cursor: pointer;
+  transition: border-color 0.2s, transform 0.2s, box-shadow 0.2s;
+  b {
+    font-size: 15px;
+    font-weight: 600;
+  }
+  small {
+    font-size: 12px;
+    color: #6e5f61;
+  }
+  &:hover {
+    border-color: #8e1330;
+    transform: translateY(-1px);
+    box-shadow: 0 6px 16px -10px rgba(90, 26, 42, 0.4);
+  }
+}
+.usual-dots {
+  display: flex;
+  align-items: center;
+  margin-bottom: 4px;
+  span {
+    width: 22px;
+    height: 22px;
+    border-radius: 11px;
+    margin-left: -6px;
+    box-shadow: 0 0 0 2px #fffdf9, inset 0 0 0 1px rgba(34, 23, 25, 0.15);
+  }
+  span:first-child {
+    margin-left: 0;
+  }
+  em {
+    margin-left: 6px;
+    font-style: normal;
+    font-size: 12px;
+    color: #6e5f61;
+  }
+}
+.g-count {
+  font-size: 13px;
+  white-space: nowrap;
+  margin-right: auto;
+}
+.sw-hint {
+  margin: 8px 0 0;
+  font-size: 12px;
+  color: #6e5f61;
+}
+.g-fam {
+  margin: 10px 0 2px;
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: #8a7d76;
+}
+.g-dots {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(72px, 1fr));
+  gap: 2px;
+  margin-bottom: 6px;
+}
+.g-pick {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  min-height: 72px;
+  padding: 6px 2px;
+  border: 0;
+  border-radius: 12px;
+  background: transparent;
+  font-family: inherit;
+  cursor: pointer;
+  &:hover {
+    background: #fffdf9;
+  }
+  .g-dot {
+    position: relative;
+    width: 38px;
+    height: 38px;
+    border-radius: 19px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    transition: transform 0.2s, box-shadow 0.2s;
+  }
+}
+.g-pick--on .g-dot {
+  box-shadow: 0 0 0 2px #f7f1ea, 0 0 0 4px #8e1330;
+  transform: scale(0.92);
+}
+.g-tick {
+  width: 20px;
+  height: 20px;
+  border-radius: 10px;
+  background: #8e1330;
+  color: #f7f1ea;
+  font-size: 12px;
+  line-height: 20px;
+  text-align: center;
+}
+.g-name {
+  font-size: 12px;
+  color: #2b1e21;
+  text-align: center;
+  line-height: 1.2;
+  overflow-wrap: anywhere;
+}
+.picker-wrap {
+  position: relative;
+  flex: none;
+  width: 44px;
+  height: 44px;
+  border-radius: 22px;
+  box-shadow: inset 0 0 0 1px rgba(34, 23, 25, 0.2);
+  cursor: pointer;
+  overflow: hidden;
+  .picker {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    opacity: 0;
+    cursor: pointer;
+  }
+}
+
+// ---------- step 6: small extras offered with it ----------
+.xo {
+  margin-top: 12px;
+  border: 1px solid #e8dcd2;
+  border-radius: 16px;
+  background: #fffdf9;
+  overflow: hidden;
+}
+.xo-head {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  min-height: 64px;
+  padding: 12px 14px;
+  border: 0;
+  background: transparent;
+  font-family: inherit;
+  text-align: left;
+  color: #2b1e21;
+  cursor: pointer;
+  > span:first-child {
+    flex: 1;
+    b {
+      display: block;
+      font-size: 15px;
+      font-weight: 600;
+    }
+    small {
+      font-size: 13px;
+      color: #6e5f61;
+    }
+  }
+}
+.xo-act {
+  font-size: 14px;
+  font-weight: 600;
+  color: #8e1330;
+}
+.xo-body {
+  padding: 0 14px 12px;
+}
+.xo-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 6px 0;
+  border-top: 1px solid #f0e6de;
+}
+.xo-row--never {
+  .pin-ph {
+    filter: grayscale(0.7);
+    opacity: 0.6;
+  }
+  .pin-name {
+    color: #9c8e90;
+  }
+}
+.xo-seg {
+  flex: none;
+  button {
+    min-width: 54px;
+    height: 40px;
+  }
+}
+@media (max-width: 520px) {
+  .xo-row {
+    flex-wrap: wrap;
+    row-gap: 6px;
+  }
+  .xo-seg {
+    display: flex;
+    margin-left: 54px;
+    width: calc(100% - 54px);
+    button {
+      flex: 1;
+      min-width: 0;
+    }
+  }
+}
+
+@media (max-width: 760px) {
+  .g-dots {
+    grid-template-columns: repeat(auto-fill, minmax(58px, 1fr));
+  }
+  .g-pick .g-dot {
+    width: 34px;
+    height: 34px;
+  }
+  .g-name {
+    font-size: 11px;
+  }
 }

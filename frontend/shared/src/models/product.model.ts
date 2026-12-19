@@ -190,3 +190,15 @@ export interface UpsertProductRequest {
   addonProductIds?: string[];
   addonExcludedIds?: string[];
 }
+
+/** GET /products/authoring-hints: what the editor learns from the owner's own products. */
+export interface ColourGroupHint {
+  name: string;
+  colors: { name: string; hexValue: string }[];
+  usedIn: number;
+  lastProduct: string;
+}
+export interface AuthoringHints {
+  colourGroups: ColourGroupHint[];
+  tags: { tag: string; count: number }[];
+}

@@ -1,7 +1,7 @@
 import { HttpClient } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
 import { Observable } from 'rxjs';
-import { ProductDetail, ProductListItem, UpsertProductRequest } from '@dekora/shared';
+import { AuthoringHints, ProductDetail, ProductListItem, UpsertProductRequest } from '@dekora/shared';
 import { environment } from '../../../environments/environment';
 
 @Injectable({ providedIn: 'root' })
@@ -10,6 +10,11 @@ export class ProductsApi {
 
   getAll(): Observable<ProductListItem[]> {
     return this.http.get<ProductListItem[]>(`${environment.apiUrl}/products`);
+  }
+
+  /** Colour groups and search words the owner already uses, learned from their products. */
+  getAuthoringHints(): Observable<AuthoringHints> {
+    return this.http.get<AuthoringHints>(`${environment.apiUrl}/products/authoring-hints`);
   }
 
   getById(id: string): Observable<ProductDetail> {

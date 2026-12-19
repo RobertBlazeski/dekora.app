@@ -177,6 +177,41 @@ public class ProductsController(DekoraDbContext db, IWebHostEnvironment env, ILo
         (p.SizesEnabled && p.Sizes.Count > 1) || p.CustomSizeEnabled
         || p.ColorGroups.Any(g => g.Colors.Count(c => !c.SoldOut) > 1);
 
+    // What the product editor learns from the owner's own products, so nothing has to be set up:
+    // the colour groups already used (one tap copies a whole group with its colours) and the
+    // search words already used (offered as chips). Most used first.
+    [Authorize(Roles = Roles.Admin)]
+    [HttpGet("authoring-hints")]
+    public async Task<ActionResult<AuthoringHintsDto>> GetAuthoringHints()
+    {
+        var groups = await db.Set<ProductColorGroup>().AsNoTracking()
+            .Where(g => g.Colors.Count > 0)
+            .Select(g => new { g.Name, ProductName = g.Product!.Name, g.Product.CreatedAt, Colors = g.Colors.OrderBy(c => c.Id).Select(c => new { c.Name, c.HexValue }).ToList() })
+            .ToListAsync();
+        var colourGroups = groups
+            .GroupBy(g => g.Name.Trim().ToLowerInvariant() + "|" + string.Join(",", g.Colors.Select(c => c.Name.Trim().ToLowerInvariant()).Order()))
+            .Select(x =>
+            {
+                var latest = x.OrderByDescending(g => g.CreatedAt).First();
+                return new { Dto = new ColourGroupHintDto(latest.Name.Trim(), latest.Colors.Select(c => new ColourHintDto(c.Name, c.HexValue)).ToList(), x.Count(), latest.ProductName), latest.CreatedAt };
+            })
+            .OrderByDescending(x => x.Dto.UsedIn).ThenByDescending(x => x.CreatedAt)
+            .Take(12)
+            .Select(x => x.Dto)
+            .ToList();
+
+        var tagLists = await db.Products.AsNoTracking().Select(p => p.Tags).ToListAsync();
+        var tags = tagLists.SelectMany(t => t)
+            .Select(t => t.Trim()).Where(t => t.Length > 0)
+            .GroupBy(t => t.ToLowerInvariant())
+            .OrderByDescending(g => g.Count())
+            .Take(40)
+            .Select(g => new TagHintDto(g.First(), g.Count()))
+            .ToList();
+
+        return Ok(new AuthoringHintsDto(colourGroups, tags));
+    }
+
     // Product pages use readable addresses (/mk/product/buket-srce-od-satenski-rozi).
     [HttpGet("by-slug/{slug}")]
     public async Task<ActionResult<ProductDetailDto>> GetBySlug(string slug)

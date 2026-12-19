@@ -1,7 +1,7 @@
 import { Component, computed, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
-import { Category, ProductDetail, ProductListItem, SavedColor, UpsertProductRequest, resolveAssetUrl } from '@dekora/shared';
+import { AuthoringHints, COLOUR_FAMILIES, COLOUR_MIXES, Category, ColourGroupHint, PALETTE_COLOURS, ProductDetail, ProductListItem, SavedColor, UpsertProductRequest, resolveAssetUrl } from '@dekora/shared';
 import { environment } from '../../../environments/environment';
 import { ImageCropper } from '../../components/image-cropper/image-cropper';
 import { CategoriesApi } from '../../core/api/categories.api';
@@ -38,15 +38,29 @@ interface Extra {
 
 const STEPS = ['Photos & name', 'Category', 'Price & sizes', 'Colours', 'Personal touches', 'Check & publish'];
 
-/** Ready-made colour sets: one tap adds the whole palette to a group. */
-const COLOUR_SETS: { name: string; colors: [string, string][] }[] = [
-  { name: "Valentine's reds", colors: [['Бордо', '#6B0E24'], ['Црвена', '#B3122E'], ['Розева', '#E9C3BA'], ['Бела', '#F7F4EF']] },
-  { name: 'Soft pastels', colors: [['Пудра', '#F2D3D3'], ['Лаванда', '#D9CDE8'], ['Нане', '#CFE6DA'], ['Крем', '#F4EBDD']] },
-  { name: 'Gold & cream', colors: [['Злато', '#C9A36A'], ['Шампањ', '#E8D7B5'], ['Крем', '#F4EBDD'], ['Бела', '#F7F4EF']] },
-  { name: 'Bright & playful', colors: [['Сина', '#8DB9E2'], ['Розева', '#F3B6C8'], ['Жолта', '#F6DD86'], ['Тиркизна', '#7FCFC6']] },
-  { name: 'Classic neutrals', colors: [['Црна', '#2B1E21'], ['Бела', '#F7F4EF'], ['Сребрена', '#C8C6C4'], ['Крафт', '#C9A37A']] },
-];
 const QUICK_GROUPS = ['Рози', 'Хартија', 'Лента', 'Кутија', 'Балони'];
+
+const rgb = (h: string) => {
+  const n = parseInt(h.replace('#', '').padEnd(6, '0').slice(0, 6), 16);
+  return [(n >> 16) & 255, (n >> 8) & 255, n & 255];
+};
+/** CIE Lab, so "nearest colour" matches how eyes see it (hue matters more than raw RGB). */
+const lab = (h: string) => {
+  const lin = (v: number) => ((v /= 255) <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4);
+  const [r, g, b] = rgb(h).map(lin);
+  const f = (t: number) => (t > 0.008856 ? Math.cbrt(t) : 7.787 * t + 16 / 116);
+  const x = f((r * 0.4124 + g * 0.3576 + b * 0.1805) / 0.95047);
+  const y = f(r * 0.2126 + g * 0.7152 + b * 0.0722);
+  const z = f((r * 0.0193 + g * 0.1192 + b * 0.9505) / 1.08883);
+  return [116 * y - 16, 500 * (x - y), 200 * (y - z)];
+};
+/** Colour difference (ΔE): under ~10 reads as the same colour. */
+const dist = (a: string, b: string) => {
+  const [l1, a1, b1] = lab(a);
+  const [l2, a2, b2] = lab(b);
+  return Math.hypot(l1 - l2, a1 - a2, b1 - b2);
+};
+type AddonMode = 'auto' | 'first' | 'never';
 
 /** Add / edit product (prototype AdminProduct.dc.html): six steps instead of one long form. */
 @Component({
@@ -64,7 +78,8 @@ export class ProductEditor {
   private readonly route = inject(ActivatedRoute);
 
   protected readonly steps = STEPS;
-  protected readonly sets = COLOUR_SETS;
+  protected readonly families = COLOUR_FAMILIES;
+  protected readonly mixes = COLOUR_MIXES;
   protected readonly quickGroups = QUICK_GROUPS;
   protected readonly step = signal(0);
   protected readonly maxReached = signal(0);
@@ -95,7 +110,14 @@ export class ProductEditor {
   protected readonly descSq = signal<string | null>(null);
   protected readonly manual = signal({ nameEn: false, nameSq: false, descEn: false, descSq: false });
   protected readonly editTranslations = signal(false);
-  protected readonly tags = signal('');
+  protected readonly tagList = signal<string[]>([]);
+  protected readonly tagDraft = signal('');
+  protected readonly hints = signal<AuthoringHints>({ colourGroups: [], tags: [] });
+  /** Words used on other products, not on this one yet: one tap adds them. */
+  protected readonly tagSuggestions = computed(() => {
+    const have = new Set(this.tagList().map((t) => t.toLowerCase()));
+    return this.hints().tags.filter((t) => !have.has(t.tag.toLowerCase())).slice(0, 8).map((t) => t.tag);
+  });
   private original = { name: '', description: '' };
 
   // ---------- step 2 ----------
@@ -125,6 +147,33 @@ export class ProductEditor {
   protected readonly galleryFor = signal<number | null>(null);
   protected readonly newColorName = signal('');
   protected readonly newColorHex = signal('#8E1330');
+  private newNameTyped = false;
+  /** Groups the owner already used on other products (most used first), minus ones already here. */
+  protected readonly usualGroups = computed(() => {
+    const key = (name: string, cols: { name: string }[]) => name.trim().toLowerCase() + '|' + cols.map((c) => c.name.toLowerCase()).sort().join(',');
+    const here = new Set(this.groups().map((g) => key(g.name, g.colors)));
+    return this.hints().colourGroups.filter((h) => !here.has(key(h.name, h.colors)));
+  });
+  /** Group names to start from: the owner's own first, then the usual ones. */
+  protected readonly groupNames = computed(() => {
+    const seen = new Set<string>();
+    return [...this.hints().colourGroups.map((h) => h.name), ...QUICK_GROUPS].filter((n) => {
+      const k = n.toLowerCase();
+      if (seen.has(k)) return false;
+      seen.add(k);
+      return true;
+    }).slice(0, 8);
+  });
+  /** Every colour: Dekora's palette (same as the balloon designer) plus the owner's own, one per name. */
+  protected readonly palette = computed(() => {
+    const m = new Map<string, { name: string; hexValue: string }>();
+    for (const c of PALETTE_COLOURS) m.set(c.name.toLowerCase(), c);
+    for (const c of this.gallery()) if (!m.has(c.name.toLowerCase())) m.set(c.name.toLowerCase(), { name: c.name, hexValue: c.hexValue });
+    for (const g of this.hints().colourGroups) for (const c of g.colors) if (!m.has(c.name.toLowerCase())) m.set(c.name.toLowerCase(), c);
+    return [...m.values()];
+  });
+  /** The owner's colours that aren't in Dekora's palette (older products, custom shades). */
+  protected readonly ownColours = computed(() => this.palette().slice(PALETTE_COLOURS.length));
 
   // ---------- step 5 ----------
   protected readonly customText = signal(false);
@@ -149,26 +198,20 @@ export class ProductEditor {
   /** Add-ons never offered with this product (e.g. no teddy next to a box with a teddy inside). */
   protected readonly excluded = signal<string[]>([]);
   protected readonly allProducts = signal<ProductListItem[]>([]);
-  protected readonly excludedItems = computed(() => {
-    const byId = new Map(this.allProducts().map((p) => [p.id, p]));
-    return this.excluded().map((id) => byId.get(id)).filter((p): p is ProductListItem => !!p);
+  protected readonly extrasOpen = signal(false);
+  /** Every add-on in the shop, plus anything already chosen for this product (cheapest first). */
+  protected readonly addonRows = computed(() => {
+    const chosen = new Set([...this.pinned(), ...this.excluded()]);
+    return this.allProducts()
+      .filter((p) => p.id !== this.id() && (p.isAddon || chosen.has(p.id)))
+      .sort((a, b) => a.lowestPrice - b.lowestPrice);
   });
-  protected readonly excludeOptions = computed(() => {
-    const taken = new Set([...this.excluded(), ...this.pinned(), this.id() ?? '']);
-    return this.allProducts().filter((p) => p.isAddon && !taken.has(p.id)).sort((a, b) => a.lowestPrice - b.lowestPrice);
+  protected readonly extrasSummary = computed(() => {
+    const f = this.pinned().length;
+    const n = this.excluded().length;
+    if (!f && !n) return 'Automatic: the shop picks the best fit';
+    return [f ? `${f} shown first` : '', n ? `${n} never` : ''].filter(Boolean).join(' · ') + ' · the rest automatic';
   });
-  protected readonly pinnedItems = computed(() => {
-    const byId = new Map(this.allProducts().map((p) => [p.id, p]));
-    return this.pinned().map((id) => byId.get(id)).filter((p): p is ProductListItem => !!p);
-  });
-  /** What can still be pinned: add-ons first, then everything else (cheapest first). */
-  protected readonly pinOptions = computed(() => {
-    const taken = new Set([...this.pinned(), this.id() ?? '']);
-    const rest = this.allProducts().filter((p) => !taken.has(p.id));
-    const sort = (a: ProductListItem, b: ProductListItem) => a.lowestPrice - b.lowestPrice;
-    return { addons: rest.filter((p) => p.isAddon).sort(sort), others: rest.filter((p) => !p.isAddon).sort(sort) };
-  });
-
   // ---------- derived ----------
   protected readonly isEdit = computed(() => !!this.id());
   protected readonly progress = computed(() => ((this.step() + 1) / STEPS.length) * 100);
@@ -212,38 +255,27 @@ export class ProductEditor {
         return null;
     }
   });
-  protected pin(e: Event): void {
-    const sel = e.target as HTMLSelectElement;
-    const id = sel.value;
-    sel.value = '';
-    if (id && this.pinned().length < 6 && !this.pinned().includes(id)) this.pinned.update((l) => [...l, id]);
+  protected addonMode(id: string): AddonMode {
+    return this.pinned().includes(id) ? 'first' : this.excluded().includes(id) ? 'never' : 'auto';
   }
-  protected exclude(e: Event): void {
-    const sel = e.target as HTMLSelectElement;
-    const id = sel.value;
-    sel.value = '';
-    if (id && !this.excluded().includes(id)) this.excluded.update((l) => [...l, id]);
-  }
-  protected unexclude(id: string): void {
-    this.excluded.update((l) => l.filter((x) => x !== id));
-  }
-  protected unpin(id: string): void {
+  protected setAddonMode(id: string, mode: AddonMode): void {
     this.pinned.update((l) => l.filter((x) => x !== id));
-  }
-  protected movePin(i: number, d: -1 | 1): void {
-    this.pinned.update((l) => {
-      const n = [...l];
-      const j = i + d;
-      if (j < 0 || j >= n.length) return l;
-      [n[i], n[j]] = [n[j], n[i]];
-      return n;
-    });
+    this.excluded.update((l) => l.filter((x) => x !== id));
+    if (mode === 'first') {
+      if (this.pinned().length >= 6) {
+        this.flash('Up to 6 can be shown first.');
+        return;
+      }
+      this.pinned.update((l) => [...l, id]);
+    }
+    if (mode === 'never') this.excluded.update((l) => [...l, id]);
   }
 
   constructor() {
     this.catsApi.getAll().subscribe({ next: (c) => this.categories.set([...c].sort((a, b) => a.sortOrder - b.sortOrder)), error: () => {} });
     this.colorsApi.getAll().subscribe({ next: (c) => this.gallery.set(c), error: () => {} });
     this.api.getAll().subscribe({ next: (p) => this.allProducts.set(p), error: () => {} });
+    this.api.getAuthoringHints().subscribe({ next: (h) => this.hints.set(h), error: () => {} });
     const id = this.route.snapshot.paramMap.get('id');
     const copy = this.route.snapshot.queryParamMap.get('copy');
     if (id && id !== 'new') {
@@ -278,7 +310,7 @@ export class ProductEditor {
     this.nameSq.set(asCopy ? null : p.nameSq);
     this.descEn.set(p.descriptionEn);
     this.descSq.set(p.descriptionSq);
-    this.tags.set(p.tags.join(', '));
+    this.tagList.set([...p.tags]);
     this.picked.set(new Set(p.categories));
     this.showcase = asCopy ? [] : p.showcaseCategories;
     this.sizesEnabled.set(p.sizesEnabled);
@@ -419,6 +451,32 @@ export class ProductEditor {
     this.manual.update((m) => ({ ...m, [field]: true }));
   }
 
+  // ---------- search words ----------
+  private splitTags(v: string): string[] {
+    return v.split(',').map((t) => t.trim()).filter(Boolean);
+  }
+  protected addTags(v: string): void {
+    const add = this.splitTags(v).filter((t) => !this.tagList().some((x) => x.toLowerCase() === t.toLowerCase()));
+    if (add.length) this.tagList.update((l) => [...l, ...add]);
+    this.tagDraft.set('');
+  }
+  protected onTagInput(v: string): void {
+    // A comma finishes a word, like on a phone keyboard.
+    if (v.includes(',')) this.addTags(v);
+    else this.tagDraft.set(v);
+  }
+  protected onTagKey(e: KeyboardEvent): void {
+    if (e.key === 'Enter') {
+      e.preventDefault();
+      this.addTags(this.tagDraft());
+    } else if (e.key === 'Backspace' && !this.tagDraft() && this.tagList().length) {
+      this.tagList.update((l) => l.slice(0, -1));
+    }
+  }
+  protected removeTag(t: string): void {
+    this.tagList.update((l) => l.filter((x) => x !== t));
+  }
+
   // ---------- step 2 ----------
   protected toggleCat(name: string): void {
     const s = new Set(this.picked());
@@ -460,9 +518,58 @@ export class ProductEditor {
   });
 
   // ---------- step 4 ----------
+  /** Starting a group by name: if the owner used that group before, it comes with its colours. */
   protected addGroup(name: string): void {
+    const usual = this.hints().colourGroups.find((h) => h.name.toLowerCase() === name.toLowerCase());
+    if (usual) return this.addUsualGroup(usual);
     this.groups.update((g) => [...g, { name, colors: [] }]);
     this.galleryFor.set(this.groups().length - 1);
+  }
+  protected addUsualGroup(h: ColourGroupHint): void {
+    this.groups.update((g) => [...g, { name: h.name, colors: h.colors.map((c) => ({ name: c.name, hexValue: c.hexValue, soldOut: false })) }]);
+    this.galleryFor.set(null);
+    this.flash(`Added ${h.name} · ${h.colors.length} colours. Tap × to drop any you don’t have.`);
+  }
+  /** In the picker a colour is a toggle: tap to add, tap again to take it out. */
+  protected toggleColour(i: number, name: string, hexValue: string): void {
+    const k = this.groups()[i]?.colors.findIndex((c) => c.name.toLowerCase() === name.toLowerCase()) ?? -1;
+    if (k >= 0) this.removeColour(i, k);
+    else this.addColour(i, name, hexValue);
+  }
+  protected onPickHex(hex: string): void {
+    this.newColorHex.set(hex);
+    if (!this.newNameTyped) this.newColorName.set(this.nameFor(hex));
+  }
+  protected onNewName(v: string): void {
+    this.newNameTyped = v.trim().length > 0;
+    this.newColorName.set(v);
+  }
+  /** The nearest name from the owner's own colours or the usual ones. */
+  private nameFor(hex: string): string {
+    const near = (list: [string, string][]) => list.reduce((best, c) => (dist(hex, c[1]) < dist(hex, best[1]) ? c : best));
+    // Dekora's names first (same as the designer), then the owner's own colours.
+    const std = near(PALETTE_COLOURS.map((c) => [c.name, c.hexValue] as [string, string]));
+    if (dist(hex, std[1]) < 10) return std[0];
+    const own = this.ownColours().map((c) => [c.name, c.hexValue] as [string, string]);
+    if (own.length) {
+      const o = near(own);
+      if (dist(hex, o[1]) < 10) return o[0];
+    }
+    return this.uniqueName(std[0], hex);
+  }
+  /** Never reuse a saved name for a different shade (saving would repaint the saved one). */
+  private uniqueName(name: string, hex: string): string {
+    const taken = (n: string) => this.palette().some((c) => c.name.toLowerCase() === n.toLowerCase() && dist(c.hexValue, hex) >= 10);
+    if (!taken(name)) return name;
+    const [r, g, b] = rgb(hex);
+    const saved = this.palette().find((c) => c.name.toLowerCase() === name.toLowerCase())!;
+    const [r2, g2, b2] = rgb(saved.hexValue);
+    const lighter = r + g + b > r2 + g2 + b2;
+    const alt = (lighter ? 'Светло ' : 'Темно ') + name.toLowerCase();
+    if (!taken(alt)) return alt;
+    let i = 2;
+    while (taken(`${name} ${i}`)) i++;
+    return `${name} ${i}`;
   }
   protected renameGroup(i: number, name: string): void {
     this.groups.update((g) => g.map((x, j) => (j === i ? { ...x, name } : x)));
@@ -478,8 +585,8 @@ export class ProductEditor {
     if (this.hasColour(i, name)) return;
     this.groups.update((g) => g.map((x, j) => (j === i ? { ...x, colors: [...x.colors, { name, hexValue, soldOut: false }] } : x)));
   }
-  protected addSet(i: number, set: (typeof COLOUR_SETS)[number]): void {
-    for (const [n, h] of set.colors) this.addColour(i, n, h);
+  protected addSet(i: number, set: (typeof COLOUR_MIXES)[number]): void {
+    for (const c of set.colors) this.addColour(i, c.name, c.hexValue);
     this.flash(`Added ${set.name}`);
   }
   protected toggleColourOut(i: number, k: number): void {
@@ -489,9 +596,18 @@ export class ProductEditor {
     this.groups.update((g) => g.map((x, j) => (j === i ? { ...x, colors: x.colors.filter((_, m) => m !== k) } : x)));
   }
   protected addNewColour(i: number): void {
-    const name = this.newColorName().trim();
-    if (!name) return;
     const hex = this.newColorHex();
+    const typed = this.newColorName().trim();
+    if (!typed) return;
+    // Same name as a saved colour: if it's that colour, reuse it; if not, keep both apart.
+    const same = this.palette().find((c) => c.name.toLowerCase() === typed.toLowerCase());
+    if (same && dist(same.hexValue, hex) < 10) {
+      this.addColour(i, same.name, same.hexValue);
+      this.newColorName.set('');
+      this.newNameTyped = false;
+      return;
+    }
+    const name = same ? this.uniqueName(typed, hex) : typed;
     this.addColour(i, name, hex);
     this.colorsApi.save({ name, hexValue: hex }).subscribe({
       next: (c) => {
@@ -501,6 +617,7 @@ export class ProductEditor {
       error: () => {},
     });
     this.newColorName.set('');
+    this.newNameTyped = false;
   }
 
   // ---------- step 5 ----------
@@ -544,7 +661,7 @@ export class ProductEditor {
       basePrice: this.sizesEnabled() ? this.basePrice() : this.calcEnabled() ? this.calcUnitPrice() ?? 0 : this.price() ?? 0,
       discountedPrice: this.sizesEnabled() || this.calcEnabled() ? null : this.saleFor(this.price()),
       categories: [...this.picked()],
-      tags: this.tags().split(',').map((t) => t.trim()).filter(Boolean),
+      tags: [...this.tagList(), ...this.splitTags(this.tagDraft())].filter((t, i, a) => a.findIndex((x) => x.toLowerCase() === t.toLowerCase()) === i),
       showcaseCategories: this.showcase.filter((c) => this.picked().has(c)),
       soldOut: this.soldOut(),
       sizesEnabled: this.sizesEnabled(),

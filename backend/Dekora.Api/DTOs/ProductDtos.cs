@@ -120,3 +120,9 @@ public record AddonSuggestionDto(
     int OrderedTogether,
     // The size that fits the gift best (null = no sizes). LowestPrice is that size's price.
     string? SuggestedSize = null);
+
+// GET /products/authoring-hints: learned from the owner's own products for the editor.
+public record ColourHintDto(string Name, string HexValue);
+public record ColourGroupHintDto(string Name, IReadOnlyList<ColourHintDto> Colors, int UsedIn, string LastProduct);
+public record TagHintDto(string Tag, int Count);
+public record AuthoringHintsDto(IReadOnlyList<ColourGroupHintDto> ColourGroups, IReadOnlyList<TagHintDto> Tags);

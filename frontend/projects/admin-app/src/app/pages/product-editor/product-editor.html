@@ -90,8 +90,22 @@
                     <textarea class="ad-in" rows="3" [ngModel]="descSq()" (ngModelChange)="setTranslation('descSq', $event)"></textarea>
                   </div>
                 }
-                <label class="ad-lab" for="tg">Search words <span class="ad-muted">· comma separated</span></label>
-                <input id="tg" class="ad-in" [ngModel]="tags()" (ngModelChange)="tags.set($event)" placeholder="рози, срце, за неа, valentine" />
+                <label class="ad-lab" for="tg">Search words</label>
+                <p class="hint tight">How people search for it (рози, за неа, 18…). Shared words also help the shop suggest the right small extras with it.</p>
+                <div class="tags" (click)="tagIn.focus()">
+                  @for (t of tagList(); track t) {
+                    <span class="tag">{{ t }}<button type="button" (click)="removeTag(t); $event.stopPropagation()" [attr.aria-label]="'Remove ' + t">×</button></span>
+                  }
+                  <input #tagIn id="tg" class="tag-in" [ngModel]="tagDraft()" (ngModelChange)="onTagInput($event)" (keydown)="onTagKey($event)" (blur)="addTags(tagDraft())" [placeholder]="tagList().length ? 'Add another…' : 'Type a word, then Enter'" enterkeyhint="done" />
+                </div>
+                @if (tagSuggestions().length) {
+                  <div class="tag-sugg">
+                    <span class="ad-muted">You often use:</span>
+                    @for (t of tagSuggestions(); track t) {
+                      <button type="button" class="tag-s" (click)="addTags(t)">+ {{ t }}</button>
+                    }
+                  </div>
+                }
               }
 
               <!-- 2 · Category -->
@@ -117,6 +131,10 @@
                     }
                   </div>
                 }
+                <div class="switch-row addon-row">
+                  <span><b>It’s a small extra</b><small>Teddies, chocolates, a card… Offered next to bouquets and boxes as “Add a little surprise”.</small></span>
+                  <button type="button" class="ad-switch" [class.on]="isAddon()" role="switch" [attr.aria-checked]="isAddon()" (click)="isAddon.set(!isAddon())"></button>
+                </div>
               }
 
               <!-- 3 · Price & sizes -->
@@ -183,13 +201,35 @@
 
               <!-- 4 · Colours -->
               @case (3) {
-                <p class="ad-h2"><i>Colours</i></p>
-                <p class="ad-muted sub">Add a group, then pick colours from your gallery or add a whole set at once. Tap a colour to mark it sold out.</p>
+<p class="ad-h2"><i>Colours</i></p>
+                @if (!groups().length) {
+                  <p class="ad-muted sub">Skip this step if the product comes in one look. Add colours only when the customer picks one.</p>
+                }
+                @if (usualGroups().length) {
+                  <p class="ad-lab">Your usual groups <span class="ad-muted">· one tap copies the group with all its colours</span></p>
+                  <div class="usual">
+                    @for (h of usualGroups().slice(0, 6); track h.name + h.lastProduct + $index) {
+                      <button type="button" class="usual-c" (click)="addUsualGroup(h)">
+                        <span class="usual-dots">
+                          @for (c of h.colors.slice(0, 8); track $index) {
+                            <span [style.background]="c.hexValue"></span>
+                          }
+                          @if (h.colors.length > 8) {
+                            <em>+{{ h.colors.length - 8 }}</em>
+                          }
+                        </span>
+                        <b>{{ h.name }}</b>
+                        <small>{{ h.colors.length }} colours · {{ h.usedIn > 1 ? 'on ' + h.usedIn + ' products' : 'from ' + h.lastProduct }}</small>
+                      </button>
+                    }
+                  </div>
+                }
                 @for (g of groups(); track $index; let i = $index) {
                   <div class="group ad-in-anim">
                     <div class="group-head">
                       <input class="ad-in group-name" [ngModel]="g.name" (ngModelChange)="renameGroup(i, $event)" aria-label="Group name" />
-                      <button type="button" class="link link--muted" (click)="removeGroup(i)">Remove group</button>
+                      <span class="ad-muted g-count">{{ g.colors.length }} {{ g.colors.length === 1 ? 'colour' : 'colours' }}</span>
+                      <button type="button" class="link link--muted" (click)="removeGroup(i)">Remove</button>
                     </div>
                     <div class="swatches">
                       @for (c of g.colors; track c.name; let k = $index) {
@@ -203,49 +243,76 @@
                           <button type="button" class="sw-x" (click)="removeColour(i, k)" [attr.aria-label]="'Remove ' + c.name">×</button>
                         </span>
                       }
-                      <button type="button" class="ad-b ad-b--dashed ad-b--sm" (click)="galleryFor.set(galleryFor() === i ? null : i)">{{ galleryFor() === i ? 'Close gallery' : '+ Add colour' }}</button>
+                      <button type="button" class="ad-b ad-b--dashed ad-b--sm" (click)="galleryFor.set(galleryFor() === i ? null : i)">{{ galleryFor() === i ? 'Done' : g.colors.length ? '+ Add or remove' : '+ Add colours' }}</button>
                     </div>
+                    @if (g.colors.length) {
+                      <p class="sw-hint">Tap a colour to mark it sold out for now.</p>
+                    }
                     @if (galleryFor() === i) {
                       <div class="gallery cu-a">
-                        <p class="g-t">Colour sets <span class="ad-muted">· one tap adds the whole set</span></p>
+                        <p class="g-t">Ready combos <span class="ad-muted">· one tap adds them all</span></p>
                         <div class="sets">
-                          @for (s of sets; track s.name) {
+                          @for (s of mixes; track s.name) {
                             <button type="button" class="set" (click)="addSet(i, s)">
                               <span class="set-dots">
-                                @for (c of s.colors; track c[0]) {
-                                  <span [style.background]="c[1]"></span>
+                                @for (c of s.colors; track c.hexValue) {
+                                  <span [style.background]="c.hexValue"></span>
                                 }
                               </span>
                               {{ s.name }}
                             </button>
                           }
                         </div>
-                        @if (gallery().length) {
-                          <p class="g-t">Your gallery</p>
-                          <div class="g-grid">
-                            @for (c of gallery(); track c.id) {
-                              <button type="button" class="g-col" [class.g-col--used]="hasColour(i, c.name)" (click)="addColour(i, c.name, c.hexValue)" [disabled]="hasColour(i, c.name)">
-                                <span class="g-dot" [style.background]="c.hexValue"></span>{{ c.name }}
+                        <p class="g-t">Dekora colours <span class="ad-muted">· the same as the balloon designer · tap to add, tap again to remove</span></p>
+                        @for (f of families; track f.name) {
+                          <p class="g-fam">{{ f.name }}</p>
+                          <div class="g-dots">
+                            @for (c of f.colors; track c.name) {
+                              <button type="button" class="g-pick" [class.g-pick--on]="hasColour(i, c.name)" (click)="toggleColour(i, c.name, c.hexValue)" [attr.aria-pressed]="hasColour(i, c.name)">
+                                <span class="g-dot" [style.background]="c.hexValue">
+                                  @if (hasColour(i, c.name)) {
+                                    <span class="g-tick">✓</span>
+                                  }
+                                </span>
+                                <span class="g-name">{{ c.name }}</span>
                               </button>
                             }
                           </div>
                         }
-                        <p class="g-t">Not in the gallery? <span class="ad-muted">· add a new colour</span></p>
+                        @if (ownColours().length) {
+                          <p class="g-fam">Your own colours</p>
+                          <div class="g-dots">
+                            @for (c of ownColours(); track c.name) {
+                              <button type="button" class="g-pick" [class.g-pick--on]="hasColour(i, c.name)" (click)="toggleColour(i, c.name, c.hexValue)" [attr.aria-pressed]="hasColour(i, c.name)">
+                                <span class="g-dot" [style.background]="c.hexValue">
+                                  @if (hasColour(i, c.name)) {
+                                    <span class="g-tick">✓</span>
+                                  }
+                                </span>
+                                <span class="g-name">{{ c.name }}</span>
+                              </button>
+                            }
+                          </div>
+                        }
+                        <p class="g-t">A shade that’s not here?</p>
                         <div class="new-col">
-                          <input type="color" class="picker" [ngModel]="newColorHex()" (ngModelChange)="newColorHex.set($event)" aria-label="Colour" />
-                          <input class="ad-in" placeholder="Име, на пр. Пудра" [ngModel]="newColorName()" (ngModelChange)="newColorName.set($event)" (keydown.enter)="addNewColour(i)" aria-label="Colour name" />
-                          <button type="button" class="ad-b ad-b--primary ad-b--sm" (click)="addNewColour(i)">Add &amp; save to gallery</button>
+                          <label class="picker-wrap" [style.background]="newColorHex()">
+                            <input type="color" class="picker" [ngModel]="newColorHex()" (ngModelChange)="onPickHex($event)" aria-label="Pick the colour" />
+                          </label>
+                          <input class="ad-in" placeholder="Pick the colour, the name fills in" [ngModel]="newColorName()" (ngModelChange)="onNewName($event)" (keydown.enter)="addNewColour(i)" aria-label="Colour name" />
+                          <button type="button" class="ad-b ad-b--primary ad-b--sm" [disabled]="!newColorName().trim()" (click)="addNewColour(i)">Add</button>
                         </div>
+                        <p class="hint tight">New colours are saved, so next time they’re one tap away.</p>
                       </div>
                     }
                   </div>
                 }
-                <p class="ad-lab">Add a group</p>
+                <p class="ad-lab">{{ groups().length ? 'Another group' : 'Start a group' }} <span class="ad-muted">· e.g. paper, ribbon, balloons</span></p>
                 <div class="chips">
-                  @for (q of quickGroups; track q) {
+                  @for (q of groupNames(); track q) {
                     <button type="button" class="cchip cchip--new" (click)="addGroup(q)">+ {{ q }}</button>
                   }
-                  <button type="button" class="cchip cchip--new" (click)="addGroup('Боја')">+ Custom group</button>
+                  <button type="button" class="cchip cchip--new" (click)="addGroup('Боја')">+ Other</button>
                 </div>
               }
 
@@ -300,6 +367,7 @@
                   <div class="srow"><span>Category</span><b>{{ pickedText() || '—' }}</b><button type="button" class="link" (click)="go(1)">Edit</button></div>
                   <div class="srow"><span>Price</span><b>{{ displayPrice() ? (displayPrice()!.from ? 'from ' : '') + den(displayPrice()!.now) + ' ден' : '—' }}{{ sizesEnabled() ? ' · ' + sizes().length + ' sizes' : '' }}</b><button type="button" class="link" (click)="go(2)">Edit</button></div>
                   <div class="srow"><span>Colours</span><b>{{ coloursText() || 'None' }}</b><button type="button" class="link" (click)="go(3)">Edit</button></div>
+                  <div class="srow"><span>Type</span><b>{{ isAddon() ? 'Small extra · offered next to bigger gifts' : 'Gift' }}</b><button type="button" class="link" (click)="go(1)">Edit</button></div>
                   <div class="srow"><span>Personal touches</span><b>{{ letteringEffective() === 'none' ? 'No lettering' : letteringEffective() === 'balloon' ? 'Lettering on the balloon' : 'Lettering on the ribbon' }}{{ cardEnabled() ? ' · card' : '' }} · {{ extras().length }} extras{{ customText() ? ' · customer describes' : '' }}</b><button type="button" class="link" (click)="go(4)">Edit</button></div>
                 </div>
                 <p class="ad-lab">Where it <i>shows</i></p>
@@ -315,60 +383,29 @@
                   <span><b>Most ordered</b><small>Shows the “Bestseller” tag</small></span>
                   <button type="button" class="ad-switch" [class.on]="featured()" role="switch" [attr.aria-checked]="featured()" (click)="featured.set(!featured())"></button>
                 </div>
-                <p class="ad-lab">Complete the <i>gift</i></p>
-                <div class="switch-row">
-                  <span><b>Gift add-on</b><small>A small extra (teddy, chocolates, a card) offered next to bigger gifts after they go in the bag</small></span>
-                  <button type="button" class="ad-switch" [class.on]="isAddon()" role="switch" [attr.aria-checked]="isAddon()" (click)="isAddon.set(!isAddon())"></button>
-                </div>
-                @if (!isAddon()) {
-                <div class="pins">
-                  <p class="pins-h"><b>Show first with this product</b><small>Optional, up to 6, in this order. All your add-ons are offered anyway; the shop puts the best fit first (by price, occasion and real orders).</small></p>
-                  @for (a of pinnedItems(); track a.id; let i = $index) {
-                    <div class="pin">
-                      <span class="pin-ph" [style.background-image]="img(a.primaryImageUrl) ? 'url(' + img(a.primaryImageUrl) + ')' : null"></span>
-                      <span class="pin-name">{{ a.name }}<small>{{ den(a.lowestPrice) }} ден{{ a.isAddon ? '' : ' · not marked as add-on' }}</small></span>
-                      <button type="button" class="pin-btn" [disabled]="i === 0" (click)="movePin(i, -1)" aria-label="Move up">↑</button>
-                      <button type="button" class="pin-btn" (click)="unpin(a.id)" aria-label="Remove">×</button>
-                    </div>
-                  }
-                  @if (pinned().length < 6) {
-                    <select class="pin-select" (change)="pin($event)" aria-label="Add an add-on to offer">
-                      <option value="">+ Choose an add-on…</option>
-                      @if (pinOptions().addons.length) {
-                        <optgroup label="Add-ons">
-                          @for (o of pinOptions().addons; track o.id) {
-                            <option [value]="o.id">{{ o.name }} · {{ den(o.lowestPrice) }} ден</option>
-                          }
-                        </optgroup>
-                      }
-                      <optgroup label="Other products">
-                        @for (o of pinOptions().others; track o.id) {
-                          <option [value]="o.id">{{ o.name }} · {{ den(o.lowestPrice) }} ден</option>
+@if (!isAddon() && addonRows().length) {
+                  <div class="xo">
+                    <button type="button" class="xo-head" (click)="extrasOpen.set(!extrasOpen())" [attr.aria-expanded]="extrasOpen()">
+                      <span><b>Small extras offered with it</b><small>{{ extrasSummary() }}</small></span>
+                      <span class="xo-act">{{ extrasOpen() ? 'Close' : 'Change' }}</span>
+                    </button>
+                    @if (extrasOpen()) {
+                      <div class="xo-body cu-a">
+                        <p class="hint tight">Leave them on <b>Auto</b> and the shop offers what fits the price and the occasion. Use <b>First</b> for your favourites (up to 6) and <b>Never</b> for what makes no sense here, e.g. a teddy next to a box that has one.</p>
+                        @for (a of addonRows(); track a.id) {
+                          <div class="xo-row" [class.xo-row--never]="addonMode(a.id) === 'never'">
+                            <span class="pin-ph" [style.background-image]="img(a.primaryImageUrl) ? 'url(' + img(a.primaryImageUrl) + ')' : null"></span>
+                            <span class="pin-name">{{ a.name }}<small>{{ den(a.lowestPrice) }} ден</small></span>
+                            <div class="seg-mini xo-seg" role="radiogroup" [attr.aria-label]="a.name">
+                              @for (m of ['auto', 'first', 'never']; track m) {
+                                <button type="button" role="radio" [class.on]="addonMode(a.id) === m" [attr.aria-checked]="addonMode(a.id) === m" (click)="setAddonMode(a.id, $any(m))">{{ m === 'auto' ? 'Auto' : m === 'first' ? 'First' : 'Never' }}</button>
+                              }
+                            </div>
+                          </div>
                         }
-                      </optgroup>
-                    </select>
-                  }
-                </div>
-                  <div class="pins pins--never">
-                    <p class="pins-h"><b>Never offer with this product</b><small>For add-ons that don’t make sense here, e.g. a teddy next to a box that already has one.</small></p>
-                    @for (a of excludedItems(); track a.id) {
-                      <div class="pin pin--never">
-                        <span class="pin-ph" [style.background-image]="img(a.primaryImageUrl) ? 'url(' + img(a.primaryImageUrl) + ')' : null"></span>
-                        <span class="pin-name">{{ a.name }}<small>{{ den(a.lowestPrice) }} ден</small></span>
-                        <button type="button" class="pin-btn" (click)="unexclude(a.id)" aria-label="Offer it again">×</button>
                       </div>
                     }
-                    @if (excludeOptions().length) {
-                      <select class="pin-select" (change)="exclude($event)" aria-label="Choose an add-on never to offer here">
-                        <option value="">+ Choose an add-on…</option>
-                        @for (o of excludeOptions(); track o.id) {
-                          <option [value]="o.id">{{ o.name }} · {{ den(o.lowestPrice) }} ден</option>
-                        }
-                      </select>
-                    }
                   </div>
-                } @else {
-                  <p class="pins-note">This is an add-on itself, so it isn’t given add-ons of its own. It’s offered next to bigger gifts.</p>
                 }
               }
             }
