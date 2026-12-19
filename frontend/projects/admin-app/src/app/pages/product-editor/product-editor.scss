@@ -1003,3 +1003,80 @@
     display: none;
   }
 }
+
+// ---------- Complete the gift: pinned add-ons ----------
+.pins {
+  padding: 12px 0 4px;
+}
+.pins-h {
+  margin: 0 0 10px;
+  b {
+    display: block;
+    font-size: 15px;
+    font-weight: 600;
+  }
+  small {
+    display: block;
+    margin-top: 2px;
+    font-size: 13px;
+    color: #6e5f61;
+  }
+}
+.pin {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 6px;
+  margin-bottom: 8px;
+  border: 1px solid #e8dcd2;
+  border-radius: 14px;
+  background: #fffdf9;
+}
+.pin-ph {
+  flex: none;
+  width: 44px;
+  height: 44px;
+  border-radius: 10px;
+  background: #e6d6cc center / cover;
+}
+.pin-name {
+  flex: 1;
+  min-width: 0;
+  font-size: 14px;
+  font-weight: 500;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  small {
+    display: block;
+    font-size: 12px;
+    font-weight: 400;
+    color: #6e5f61;
+  }
+}
+.pin-btn {
+  flex: none;
+  width: 40px;
+  height: 40px;
+  border: 1px solid #e8dcd2;
+  border-radius: 12px;
+  background: #fff;
+  font-size: 16px;
+  color: #2b1e21;
+  cursor: pointer;
+  &:disabled {
+    opacity: 0.35;
+    cursor: default;
+  }
+}
+.pin-select {
+  width: 100%;
+  height: 46px;
+  padding: 0 12px;
+  border: 1px dashed #cdb3a8;
+  border-radius: 14px;
+  background: #fffdf9;
+  font-family: inherit;
+  font-size: 14px;
+  color: #8e1330;
+  cursor: pointer;
+}

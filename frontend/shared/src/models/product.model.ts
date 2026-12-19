@@ -62,6 +62,26 @@ export interface ProductListItem {
   trendingOrder?: number | null;
   /** Readable web address part, e.g. "buket-blagodaram". */
   slug?: string | null;
+  /** A small gift offered in "Complete the gift" (teddy, chocolates, a card...). */
+  isAddon?: boolean;
+}
+
+/** One card in the "Complete the gift" row (GET /products/addons). */
+export interface AddonSuggestion {
+  id: string;
+  name: string;
+  nameEn: string | null;
+  nameSq: string | null;
+  slug: string | null;
+  basePrice: number;
+  lowestPrice: number;
+  isDiscounted: boolean;
+  primaryImageUrl: string | null;
+  isAddon: boolean;
+  /** More than one size or colour to choose: the card opens the quick view. */
+  hasOptions: boolean;
+  /** Real orders that had this together with what's in the bag. */
+  orderedTogether: number;
 }
 
 export interface ProductDetail {
@@ -99,6 +119,9 @@ export interface ProductDetail {
   letteringType: LetteringType | null;
   cardEnabled: boolean;
   slug?: string | null;
+  isAddon?: boolean;
+  /** Add-ons the owner pinned for this product, in order (max 3). */
+  addonProductIds?: string[];
 }
 
 export interface UpsertProductImageRequest {
@@ -159,4 +182,6 @@ export interface UpsertProductRequest {
   extras: UpsertProductExtraRequest[];
   letteringType?: LetteringType | null;
   cardEnabled?: boolean;
+  isAddon?: boolean;
+  addonProductIds?: string[];
 }

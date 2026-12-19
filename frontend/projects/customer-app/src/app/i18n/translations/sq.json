@@ -473,7 +473,7 @@
       "waiting": "Në pritje të publikimit",
       "coinsLand": "+{{n}} monedha vijnë në llogarinë tuaj kur të publikohet.",
       "trending": "Në *trend*",
-      "alsoOrdering": "Klientët *porosisin edhe*",
+      "alsoOrdering": "Mund t’ju *pëlqejë*",
       "wrappedTitle": "Tashmë në *shportën* tuaj",
       "makeSet": "Bëjeni set",
       "wrappedTick": "U shtua ✓",
@@ -936,6 +936,22 @@
       "msgHello": "Përshëndetje! Më intereson dekorimi \"{{title}}\". Sa kushton dhe a jeni të lirë në datën time?",
       "ownTitle": "Dëshiron ngjyra ose shtesa të tjera?",
       "ownText": "Dizajno tëndin dhe shikoje para se ta kërkosh."
+    },
+    "ga": {
+      "title": "Plotësojeni *dhuratën*",
+      "sub": "Gjëra të vogla që shkojnë me të",
+      "add": "Shto",
+      "added": "U shtua ✓",
+      "remove": "Hiqe nga shporta",
+      "together": "Shpesh bashkë",
+      "back": "Kthehu",
+      "more": "Më shumë",
+      "less": "Më pak",
+      "size": "Madhësia",
+      "addBtn": "Shtoje te dhurata · {{p}} ден",
+      "full": "Shiko faqen e plotë",
+      "custom": "Sasia zgjidhet në faqen e produktit.",
+      "view": "Shiko: {{name}}"
     }
   }
 }

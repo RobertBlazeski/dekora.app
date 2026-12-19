@@ -157,6 +157,29 @@ public class AnalyticsController(DekoraDbContext db) : ControllerBase
         return Ok(result);
     }
 
+    [HttpGet("channels")]
+    [Authorize(Roles = Roles.Admin)]
+    public async Task<ActionResult<ChannelSplitDto>> GetChannels([FromQuery] string range = "7d")
+    {
+        var days = range == "30d" ? 30 : 7;
+        var since = new DateTimeOffset(DateTimeOffset.UtcNow.UtcDateTime.Date.AddDays(-(days - 1)), TimeSpan.Zero);
+
+        var orders = await db.Orders.AsNoTracking().Include(o => o.Items).Where(o => o.CreatedAt >= since).ToListAsync();
+        var live = orders.Where(o => o.Status != OrderStatus.Cancelled).ToList();
+        var web = live.Where(o => !o.IsManualEntry).ToList();
+        var byHand = live.Where(o => o.IsManualEntry).ToList();
+
+        var addonIds = (await db.Products.AsNoTracking().Where(p => p.IsAddon).Select(p => p.Id).ToListAsync()).ToHashSet();
+        var addonLines = live.SelectMany(o => o.Items.Where(i => addonIds.Contains(i.ProductId)).Select(i => (o.Id, i.LineTotal))).ToList();
+        var taps = await db.DmLeads.CountAsync(l => l.CreatedAt >= since);
+
+        return Ok(new ChannelSplitDto(
+            web.Count, web.Sum(o => o.Subtotal),
+            byHand.Count, byHand.Sum(o => o.Subtotal),
+            orders.Count - live.Count, taps,
+            addonLines.Select(x => x.Id).Distinct().Count(), addonLines.Sum(x => x.LineTotal)));
+    }
+
     [HttpGet("overview")]
     [Authorize(Roles = Roles.Admin)]
     public async Task<ActionResult<AnalyticsOverviewDto>> GetOverview()

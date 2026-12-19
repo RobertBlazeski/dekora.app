@@ -1,3 +1,4 @@
+import { MarketingTagsService } from '../../core/marketing-tags.service';
 import { DOCUMENT, isPlatformBrowser } from '@angular/common';
 import { Component, ElementRef, PLATFORM_ID, computed, effect, inject, signal, viewChild } from '@angular/core';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
@@ -17,7 +18,7 @@ import { BalloonPreview, BottomSheet, FreeDelivery, Coin, EmText, Marquee, Produ
 import { environment } from '../../../environments/environment';
 import { BusinessRulesApi } from '../../core/api/business-rules.api';
 import { ShopSettingsStore } from '../../core/shop-settings.store';
-import { QuickAddService } from '../../core/cart/quick-add.service';
+import { GiftAddons } from '../../components/gift-addons/gift-addons';
 import { CoinProgress } from '../../components/coin-progress/coin-progress';
 import { SITE_URL, SeoService } from '../../core/seo.service';
 import { CategoriesApi } from '../../core/api/categories.api';
@@ -46,7 +47,7 @@ const STAR_WORDS = ['', 'ui.pd.star1', 'ui.pd.star2', 'ui.pd.star3', 'ui.pd.star
 /** Product page (prototype Main.dc.html). */
 @Component({
   selector: 'app-product-detail',
-  imports: [TranslatePipe, RouterLink, Coin, EmText, Marquee, ProductCard, SaveHeart, BottomSheet, RibbonPreview, BalloonPreview, FreeDelivery, CoinProgress],
+  imports: [TranslatePipe, RouterLink, Coin, EmText, Marquee, ProductCard, SaveHeart, BottomSheet, RibbonPreview, BalloonPreview, FreeDelivery, CoinProgress, GiftAddons],
   templateUrl: './product-detail.html',
   styleUrl: './product-detail.scss',
 })
@@ -68,7 +69,7 @@ export class ProductDetail {
 
   protected readonly tints = TINTS;
   protected readonly shop = inject(ShopSettingsStore);
-  private readonly quickAdd = inject(QuickAddService);
+  private readonly marketing = inject(MarketingTagsService);
   protected readonly reviewCoins = this.shop.reviewCoins;
   /** Personalisation price and limits from the owner's Storefront settings. */
   protected readonly personal = this.shop.personal;
@@ -79,8 +80,6 @@ export class ProductDetail {
   protected readonly alsoOrdered = signal<ProductListItem[]>([]);
   protected readonly trending = signal<ProductListItem[]>([]);
   protected readonly coinRate = signal(0.05);
-  /** "Make it a set": only gifts that can actually be ordered. */
-  protected readonly setAddons = computed(() => this.alsoOrdered().filter((p) => !p.soldOut).slice(0, 6));
 
   // ---------- selection ----------
   protected readonly photoIndex = signal(0);
@@ -100,8 +99,8 @@ export class ProductDetail {
   protected readonly flyVector = signal({ x: 171, y: -494, left: 159, top: 640 });
   protected readonly bagSheet = signal(false);
   protected readonly lastAdded = signal<{ name: string; summary: string; lettering: string; price: number; image: string | null } | null>(null);
-  protected readonly wrappedAddons = signal<Set<string>>(new Set());
-  protected readonly addonBusy = signal<string | null>(null);
+  /** The "Complete the gift" quick view is open inside the bag sheet. */
+  protected readonly addonPeek = signal(false);
 
   // ---------- DM ----------
   protected readonly dmOpen = signal(false);
@@ -349,12 +348,13 @@ export class ProductDetail {
     this.note.set('');
     this.mine.set(null);
     this.bagSheet.set(false);
-    this.wrappedAddons.set(new Set());
+    this.addonPeek.set(false);
 
     this.reviews.set([]);
     this.productsApi.getById(id).subscribe({
       next: (p) => {
         this.product.set(p);
+        if (this.isBrowser) this.marketing.viewItem({ id: p.id, name: p.name, price: p.discountedPrice ?? p.basePrice });
         // By the real id: the address may be the readable slug.
         this.reviewsApi.getForProduct(p.id).subscribe({ next: (r) => this.reviews.set(r), error: () => {} });
         this.productsApi.getAlsoOrdered(p.id, 4).subscribe({ next: (a) => this.alsoOrdered.set(a), error: () => {} });
@@ -543,28 +543,7 @@ export class ProductDetail {
       personalNote: this.note().trim() || null,
     });
     this.lastAdded.set({ name: this.name(), summary: this.summary(), lettering, price: this.unitPrice(), image: this.img(imageUrl) });
-  }
-
-  /** "Make it a set": tapping wraps the add-on and adds it to the bag (cheapest size). */
-  protected toggleAddon(item: ProductListItem): void {
-    const wrapped = new Set(this.wrappedAddons());
-    if (wrapped.has(item.id)) {
-      const line = [...this.cart.cartItems()].reverse().find((l) => l.productId === item.id);
-      if (line) this.cart.removeItem(line.id);
-      wrapped.delete(item.id);
-      this.wrappedAddons.set(wrapped);
-      return;
-    }
-    if (this.addonBusy()) return;
-    this.addonBusy.set(item.id);
-    this.quickAdd.add(item.id).subscribe({
-      next: () => {
-        wrapped.add(item.id);
-        this.wrappedAddons.set(new Set(wrapped));
-        this.addonBusy.set(null);
-      },
-      error: () => this.addonBusy.set(null),
-    });
+    this.marketing.addToCart({ id: p.id, name: p.name, price: this.unitPrice() });
   }
 
   protected goCheckout(): void {
@@ -579,7 +558,10 @@ export class ProductDetail {
   // ---------- DM ----------
   protected openDm(): void {
     const p = this.product();
-    if (p) this.shop.logDmLead(p.id);
+    if (p) {
+      this.shop.logDmLead(p.id);
+      this.marketing.instagramContact({ id: p.id, name: p.name, price: this.unitPrice() });
+    }
     this.dmCopied.set(false);
     this.dmOpen.set(true);
   }

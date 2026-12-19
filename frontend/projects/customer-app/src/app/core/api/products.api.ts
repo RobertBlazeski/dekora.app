@@ -1,7 +1,7 @@
 import { HttpClient, HttpParams } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
 import { Observable } from 'rxjs';
-import { ProductCategory, ProductDetail, ProductListItem } from '@dekora/shared';
+import { AddonSuggestion, ProductCategory, ProductDetail, ProductListItem } from '@dekora/shared';
 import { environment } from '../../../environments/environment';
 
 export interface ProductSearchParams {
@@ -33,6 +33,13 @@ export class ProductsApi {
 
   getTrending(take = 12): Observable<ProductListItem[]> {
     return this.http.get<ProductListItem[]>(`${environment.apiUrl}/products/trending`, { params: { take } });
+  }
+
+  /** "Complete the gift": small things that go with what's in the bag. */
+  getAddons(forIds: string[], exclude: string[] = [], take = 3): Observable<AddonSuggestion[]> {
+    return this.http.get<AddonSuggestion[]>(`${environment.apiUrl}/products/addons`, {
+      params: { for: forIds.join(','), exclude: exclude.join(','), take },
+    });
   }
 
   getAlsoOrdered(productId: string, take = 8): Observable<ProductListItem[]> {

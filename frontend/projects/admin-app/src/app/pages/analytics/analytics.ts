@@ -1,7 +1,7 @@
 import { DecimalPipe } from '@angular/common';
 import { Component, ElementRef, computed, effect, inject, signal, viewChild } from '@angular/core';
 import { Chart, registerables } from 'chart.js';
-import { AnalyticsOverview, CategorySales, DailyMetric, DailySales, TopProduct } from '@dekora/shared';
+import { AnalyticsOverview, CategorySales, ChannelSplit, DailyMetric, DailySales, TopProduct } from '@dekora/shared';
 import { AnalyticsApi } from '../../core/api/analytics.api';
 
 Chart.register(...registerables);
@@ -21,6 +21,7 @@ export class Analytics {
 
   protected readonly range = signal<Range>('7d');
   protected readonly overview = signal<AnalyticsOverview | null>(null);
+  protected readonly channels = signal<ChannelSplit | null>(null);
   protected readonly salesPerDay = signal<DailySales[]>([]);
   protected readonly dailyMetrics = signal<DailyMetric[]>([]);
   protected readonly categorySales = signal<CategorySales[]>([]);
@@ -88,6 +89,7 @@ export class Analytics {
 
   private load(): void {
     this.analyticsApi.getOverview().subscribe((data) => this.overview.set(data));
+    this.analyticsApi.getChannels(this.range()).subscribe({ next: (data) => this.channels.set(data), error: () => {} });
     this.analyticsApi.getSalesPerDay(this.range()).subscribe((data) => this.salesPerDay.set(data));
     this.analyticsApi.getDaily(this.range()).subscribe((data) => this.dailyMetrics.set(data));
     this.analyticsApi.getSalesByCategory(this.range()).subscribe((data) => this.categorySales.set(data));

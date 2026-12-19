@@ -81,6 +81,9 @@ public class DekoraDbContext(DbContextOptions<DekoraDbContext> options)
             // enum, so no explicit PrimitiveCollection/HasConversion config is needed here
             // anymore (that was only required to keep the enum-typed version SQL-translatable).
 
+            // uuid[]; existing rows start with no pinned add-ons.
+            e.Property(p => p.AddonProductIds).HasDefaultValueSql("'{}'");
+
             e.HasIndex(p => p.Slug).IsUnique();
             e.HasMany(p => p.Images).WithOne(i => i.Product!).HasForeignKey(i => i.ProductId).OnDelete(DeleteBehavior.Cascade);
             e.HasMany(p => p.Sizes).WithOne(s => s.Product!).HasForeignKey(s => s.ProductId).OnDelete(DeleteBehavior.Cascade);

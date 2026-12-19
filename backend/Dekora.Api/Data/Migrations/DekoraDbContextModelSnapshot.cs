@@ -820,6 +820,9 @@ namespace Dekora.Api.Data.Migrations
                     b.Property<decimal>("PromoDiscount")
                         .HasColumnType("numeric");
 
+                    b.Property<DateTimeOffset?>("ReviewReminderSentAt")
+                        .HasColumnType("timestamp with time zone");
+
                     b.Property<string>("Status")
                         .IsRequired()
                         .HasMaxLength(30)
@@ -915,6 +918,12 @@ namespace Dekora.Api.Data.Migrations
                         .ValueGeneratedOnAdd()
                         .HasColumnType("uuid");
 
+                    b.PrimitiveCollection<List<Guid>>("AddonProductIds")
+                        .IsRequired()
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid[]")
+                        .HasDefaultValueSql("'{}'");
+
                     b.Property<decimal>("BasePrice")
                         .HasPrecision(18, 2)
                         .HasColumnType("numeric(18,2)");
@@ -961,6 +970,9 @@ namespace Dekora.Api.Data.Migrations
                         .HasColumnType("numeric(18,2)");
 
                     b.Property<bool>("ExtrasEnabled")
+                        .HasColumnType("boolean");
+
+                    b.Property<bool>("IsAddon")
                         .HasColumnType("boolean");
 
                     b.Property<bool>("IsFeatured")

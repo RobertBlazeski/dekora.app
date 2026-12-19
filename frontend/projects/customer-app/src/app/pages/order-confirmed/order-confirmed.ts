@@ -24,7 +24,7 @@ export class OrderConfirmed {
   // Purchase event for Google Analytics / Meta ads (only sent when the owner has them set up).
   private readonly purchaseSent = (() => {
     const o = this.placed()?.order;
-    if (o) inject(MarketingTagsService).purchase(o.total, o.orderNumber);
+    if (o) inject(MarketingTagsService).purchase(o.total, o.orderNumber, o.items.map((i) => ({ id: i.productId, name: i.productNameSnapshot, price: i.unitPrice, quantity: i.quantity })));
     return true;
   })();
   protected readonly coins = [

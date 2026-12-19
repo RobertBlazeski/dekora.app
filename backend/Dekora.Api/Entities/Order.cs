@@ -66,6 +66,9 @@ public class Order
 
     public DateTimeOffset CreatedAt { get; set; } = DateTimeOffset.UtcNow;
     public DateTimeOffset StatusUpdatedAt { get; set; } = DateTimeOffset.UtcNow;
+    // When the "how was your gift?" email went out (two days after Delivered, see
+    // ReviewReminderService). Null = not sent yet.
+    public DateTimeOffset? ReviewReminderSentAt { get; set; }
 
     public List<OrderItem> Items { get; set; } = new();
 }

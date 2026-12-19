@@ -158,23 +158,28 @@ public class CustomerEmails(IEmailSender sender, IOptions<FrontendOptions> front
                 subject = t["shippedElsS"];
                 body = o.PreferredDate is { } d ? string.Format(t["shippedElsDateB"], "", d.ToString("d.M.yyyy")) : t["shippedElsB"];
                 break;
-            case OrderStatus.Delivered:
-            {
-                var settings = await db.ShopSettings.AsNoTracking().FirstOrDefaultAsync();
-                var first = o.Items.FirstOrDefault();
-                var slug = first is null ? null : await db.Products.Where(p => p.Id == first.ProductId).Select(p => p.Slug ?? p.Id.ToString()).FirstOrDefaultAsync();
-                subject = t["deliveredS"];
-                body = string.Format(t["deliveredB"], "", settings?.CoinsForReview ?? 30);
-                btn = t["deliveredBtn"];
-                url = slug is null ? $"{Site}/{l}/shop" : $"{Site}/{l}/product/{slug}?review=5";
-                break;
-            }
+            // Delivered: no email right away. ReviewReminderService asks for a review two days
+            // later, when the gift has actually been enjoyed (ReviewReminderAsync below).
             case OrderStatus.Cancelled:
                 subject = t["cancelledS"]; body = t["cancelledB"]; btn = null; break;
             default:
                 return; // New / confirmed by phone: no email.
         }
         await sender.SendAsync(o.Email, string.Format(subject, o.OrderNumber), Layout(l, o.CustomerName, body, btn, url, to == OrderStatus.Cancelled ? OrderBox(l, o) : null));
+    }
+
+    /// <summary>"How was your gift?" with a link straight to the review form of the first product.</summary>
+    public async Task ReviewReminderAsync(Order o)
+    {
+        if (string.IsNullOrWhiteSpace(o.Email)) return;
+        var l = L(o.Locale);
+        var t = T[l];
+        var settings = await db.ShopSettings.AsNoTracking().FirstOrDefaultAsync();
+        var first = o.Items.FirstOrDefault();
+        var slug = first is null ? null : await db.Products.Where(p => p.Id == first.ProductId).Select(p => p.Slug ?? p.Id.ToString()).FirstOrDefaultAsync();
+        var body = string.Format(t["deliveredB"], "", settings?.CoinsForReview ?? 30);
+        var url = slug is null ? $"{Site}/{l}/shop" : $"{Site}/{l}/product/{slug}?review=5";
+        await sender.SendAsync(o.Email, string.Format(t["deliveredS"], o.OrderNumber), Layout(l, o.CustomerName, body, t["deliveredBtn"], url));
     }
 
     /// <summary>Tells everyone waiting for this product that it's back (once each).</summary>

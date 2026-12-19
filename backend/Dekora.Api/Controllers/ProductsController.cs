@@ -117,6 +117,64 @@ public class ProductsController(DekoraDbContext db, IWebHostEnvironment env, ILo
         return Ok(result);
     }
 
+    // "Complete the gift": small things to add to what's in the bag (see AddonRanker).
+    // for = the product(s) in the bag, exclude = anything else already there.
+    [HttpGet("addons")]
+    public async Task<ActionResult<IReadOnlyList<AddonSuggestionDto>>> GetAddons([FromQuery] string? @for, [FromQuery] string? exclude, [FromQuery] int take = 3)
+    {
+        static HashSet<Guid> Ids(string? csv) =>
+            (csv ?? "").Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)
+                .Select(x => Guid.TryParse(x, out var g) ? g : Guid.Empty).Where(g => g != Guid.Empty).Take(30).ToHashSet();
+        var mainIds = Ids(@for);
+        var excluded = Ids(exclude);
+        take = Math.Clamp(take, 1, 6);
+        if (mainIds.Count == 0) return Ok(Array.Empty<AddonSuggestionDto>());
+
+        var products = await db.Products.AsNoTracking()
+            .Include(p => p.Sizes)
+            .Include(p => p.Images)
+            .Include(p => p.ColorGroups).ThenInclude(g => g.Colors)
+            .AsSplitQuery()
+            .ToListAsync();
+        var mains = products.Where(p => mainIds.Contains(p.Id)).ToList();
+        var candidates = products.Where(p => !mainIds.Contains(p.Id) && !excluded.Contains(p.Id)).ToList();
+        var types = (await db.Categories.AsNoTracking().Where(c => c.IsProductType).Select(c => c.Name).ToListAsync()).ToHashSet();
+
+        // Real orders: what was bought together with these products, and what sells lately.
+        var orderIds = await db.OrderItems
+            .Where(i => mainIds.Contains(i.ProductId) && i.Order!.Status != Enums.OrderStatus.Cancelled)
+            .Select(i => i.OrderId).Distinct().ToListAsync();
+        var pairs = orderIds.Count == 0 ? [] : await db.OrderItems
+            .Where(i => orderIds.Contains(i.OrderId))
+            .Select(i => new { i.OrderId, i.ProductId }).Distinct().ToListAsync();
+        var together = new Dictionary<(Guid, Guid), int>();
+        foreach (var order in pairs.GroupBy(p => p.OrderId))
+        {
+            var inOrder = order.Select(p => p.ProductId).ToHashSet();
+            foreach (var m in inOrder.Where(mainIds.Contains))
+                foreach (var c in inOrder.Where(x => x != m))
+                    together[(m, c)] = together.GetValueOrDefault((m, c)) + 1;
+        }
+        var since = DateTimeOffset.UtcNow.AddDays(-180);
+        var recent = await db.OrderItems
+            .Where(i => i.Order!.CreatedAt >= since && i.Order.Status != Enums.OrderStatus.Cancelled)
+            .GroupBy(i => i.ProductId)
+            .Select(g => new { g.Key, Count = g.Select(i => i.OrderId).Distinct().Count() })
+            .ToDictionaryAsync(x => x.Key, x => x.Count);
+
+        var sale = await CustomerSaleAsync();
+        var picks = AddonRanker.Rank(new AddonRanker.Input(mains, candidates, types, together, recent, sale), take);
+        return Ok(picks.Select(p => new AddonSuggestionDto(
+            p.Product.Id, p.Product.Name, p.Product.NameEn, p.Product.NameSq, p.Product.Slug,
+            p.Product.BasePrice, p.Price, ProductPricing.Summarize(p.Product, sale).IsDiscounted,
+            p.Product.Images.OrderBy(i => i.SortOrder).Select(i => i.Url).FirstOrDefault(),
+            p.Product.IsAddon, HasOptions(p.Product), p.OrderedTogether)).ToList());
+    }
+
+    private static bool HasOptions(Product p) =>
+        (p.SizesEnabled && p.Sizes.Count > 1) || p.CustomSizeEnabled
+        || p.ColorGroups.Any(g => g.Colors.Count(c => !c.SoldOut) > 1);
+
     // Product pages use readable addresses (/mk/product/buket-srce-od-satenski-rozi).
     [HttpGet("by-slug/{slug}")]
     public async Task<ActionResult<ProductDetailDto>> GetBySlug(string slug)
@@ -286,6 +344,18 @@ public class ProductsController(DekoraDbContext db, IWebHostEnvironment env, ILo
         return NoContent();
     }
 
+    [HttpPatch("{id:guid}/addon")]
+    [Authorize(Roles = Roles.Admin)]
+    public async Task<IActionResult> SetAddon(Guid id, SetAddonRequest request)
+    {
+        var product = await db.Products.FindAsync(id);
+        if (product is null) return NotFound();
+
+        product.IsAddon = request.IsAddon;
+        await db.SaveChangesAsync();
+        return NoContent();
+    }
+
     [HttpPatch("{id:guid}/featured")]
     [Authorize(Roles = Roles.Admin)]
     public async Task<IActionResult> SetFeatured(Guid id, SetFeaturedRequest request)
@@ -341,6 +411,10 @@ public class ProductsController(DekoraDbContext db, IWebHostEnvironment env, ILo
         product.CustomTextEnabled = request.CustomTextEnabled;
         product.LetteringType = request.LetteringType is "ribbon" or "balloon" or "none" ? request.LetteringType : null;
         product.CardEnabled = request.CardEnabled;
+        product.IsAddon = request.IsAddon;
+        // Up to 3, no duplicates, never itself. Null = an older form that doesn't send it: keep.
+        if (request.AddonProductIds is { } pins)
+            product.AddonProductIds = pins.Where(x => x != product.Id && x != Guid.Empty).Distinct().Take(3).ToList();
 
         // SortOrder comes straight from the request array's own order — the admin form already
         // sends photos in exactly the order the owner arranged them in (see the reorder buttons).
@@ -376,7 +450,7 @@ public class ProductsController(DekoraDbContext db, IWebHostEnvironment env, ILo
         return new ProductListItemDto(
             p.Id, p.Name, p.NameEn, p.NameSq, p.BasePrice, pricing.LowestPrice, pricing.IsDiscounted, pricing.DiscountPercent,
             p.Categories, p.SoldOut, p.IsTrending, p.IsFeatured, p.Images.OrderBy(i => i.SortOrder).Select(i => i.Url).FirstOrDefault(),
-            p.TrendingOrder, p.Slug);
+            p.TrendingOrder, p.Slug, p.IsAddon);
     }
 
     private static ProductDetailDto ToDetailDto(Product p, ActiveSale? sale) => new(
@@ -402,5 +476,7 @@ public class ProductsController(DekoraDbContext db, IWebHostEnvironment env, ILo
         p.Extras.Select(x => new ProductExtraDto(x.Id, x.Name, x.NameEn, x.NameSq, x.Price, x.CustomTextEnabled)).ToList(),
         p.LetteringType,
         p.CardEnabled,
-        p.Slug);
+        p.Slug,
+        p.IsAddon,
+        p.AddonProductIds);
 }

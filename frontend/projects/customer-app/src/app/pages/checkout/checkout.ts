@@ -1,3 +1,4 @@
+import { MarketingTagsService } from '../../core/marketing-tags.service';
 import { DOCUMENT, NgTemplateOutlet, isPlatformBrowser } from '@angular/common';
 import { Component, PLATFORM_ID, computed, inject, signal } from '@angular/core';
 import { Router, RouterLink } from '@angular/router';
@@ -194,6 +195,13 @@ export class Checkout {
   protected readonly stock = inject(CartStockService);
 
   constructor() {
+    // Ads / analytics: checkout started (only counts when there's something in the bag).
+    const lines = this.cart.cartItems();
+    if (this.isBrowser && lines.length)
+      inject(MarketingTagsService).beginCheckout(
+        this.cart.subtotal(),
+        lines.map((l) => ({ id: l.productId, name: l.productName, price: l.unitPrice, quantity: l.quantity })),
+      );
     this.stock.refresh();
     inject(BusinessRulesApi).get().subscribe({
       next: (r) => {

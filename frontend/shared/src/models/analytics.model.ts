@@ -33,3 +33,18 @@ export interface AnalyticsOverview {
   salesToday: number;
   visitorsToday: number;
 }
+
+/** Where orders came from in the range (GET /analytics/channels). Cancelled are left out of revenue. */
+export interface ChannelSplit {
+  websiteOrders: number;
+  websiteRevenue: number;
+  /** Entered by the owner: Instagram DMs, phone. */
+  byHandOrders: number;
+  byHandRevenue: number;
+  cancelledOrders: number;
+  /** "Message us on Instagram" taps on product pages: enquiries, not orders. */
+  instagramTaps: number;
+  /** Orders that included a gift add-on, and what the add-ons brought in. */
+  addonOrders: number;
+  addonRevenue: number;
+}

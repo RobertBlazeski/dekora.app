@@ -6,6 +6,13 @@ import { ShopSettingsStore } from './shop-settings.store';
 
 export const CONSENT_KEY = 'dekora.consent-acknowledged';
 
+export interface TrackedItem {
+  id: string;
+  name: string;
+  price: number;
+  quantity?: number;
+}
+
 type Win = Window & { dataLayer?: unknown[]; gtag?: (...a: unknown[]) => void; fbq?: ((...a: unknown[]) => void) & { q?: unknown[]; loaded?: boolean } };
 
 /**
@@ -50,11 +57,63 @@ export class MarketingTagsService {
     this.consented.set(true);
   }
 
-  /** Purchase event for ads and analytics (order confirmed page). */
-  purchase(value: number, orderNumber: string): void {
-    const w = this.doc.defaultView as Win | null;
-    w?.gtag?.('event', 'purchase', { transaction_id: orderNumber, value, currency: 'MKD' });
-    w?.fbq?.('track', 'Purchase', { value, currency: 'MKD' });
+  /** Product page or quick view opened. `list` says where (e.g. "addon"). */
+  viewItem(item: TrackedItem, list?: string): void {
+    const w = this.win();
+    w?.gtag?.('event', 'view_item', { currency: 'MKD', value: item.price, items: [this.gaItem(item, list)] });
+    w?.fbq?.('track', 'ViewContent', { content_ids: [item.id], content_name: item.name, content_type: 'product', value: item.price, currency: 'MKD' });
+  }
+
+  /** A line went into the bag. `list` = "addon" when it came from "Complete the gift". */
+  addToCart(item: TrackedItem, list?: string): void {
+    const w = this.win();
+    w?.gtag?.('event', 'add_to_cart', { currency: 'MKD', value: item.price, items: [this.gaItem(item, list)] });
+    w?.fbq?.('track', 'AddToCart', { content_ids: [item.id], content_name: item.name, content_type: 'product', value: item.price, currency: 'MKD' });
+  }
+
+  /** Checkout page opened with something in the bag. */
+  beginCheckout(value: number, items: TrackedItem[]): void {
+    const w = this.win();
+    w?.gtag?.('event', 'begin_checkout', { currency: 'MKD', value, items: items.map((i) => this.gaItem(i)) });
+    w?.fbq?.('track', 'InitiateCheckout', { content_ids: items.map((i) => i.id), num_items: items.length, value, currency: 'MKD' });
+  }
+
+  /** Instagram "message us" tap: an enquiry, never counted as a purchase. */
+  instagramContact(item: TrackedItem): void {
+    const w = this.win();
+    w?.gtag?.('event', 'contact_instagram', { item_id: item.id, item_name: item.name, value: item.price, currency: 'MKD' });
+    w?.fbq?.('track', 'Contact', { content_ids: [item.id], content_name: item.name });
+  }
+
+  /**
+   * Purchase event for ads and analytics (order confirmed page). Sent once per order: a refresh
+   * or coming back to the page doesn't count the order again. The order number is also the
+   * event id, so Meta can match it with a server-side event later.
+   */
+  purchase(value: number, orderNumber: string, items: TrackedItem[] = []): void {
+    if (!this.isBrowser || this.alreadySent(orderNumber)) return;
+    const w = this.win();
+    w?.gtag?.('event', 'purchase', { transaction_id: orderNumber, value, currency: 'MKD', items: items.map((i) => this.gaItem(i)) });
+    w?.fbq?.('track', 'Purchase', { value, currency: 'MKD', content_ids: items.map((i) => i.id), content_type: 'product' }, { eventID: orderNumber });
+  }
+
+  private alreadySent(orderNumber: string): boolean {
+    const key = 'dekora.purchase-sent';
+    try {
+      const sent: string[] = JSON.parse(localStorage.getItem(key) ?? '[]');
+      if (sent.includes(orderNumber)) return true;
+      localStorage.setItem(key, JSON.stringify([...sent, orderNumber].slice(-20)));
+    } catch {
+      /* storage blocked: send it */
+    }
+    return false;
+  }
+
+  private win(): Win | null {
+    return this.isBrowser ? (this.doc.defaultView as Win | null) : null;
+  }
+  private gaItem(i: TrackedItem, list?: string) {
+    return { item_id: i.id, item_name: i.name, price: i.price, quantity: i.quantity ?? 1, ...(list ? { item_list_name: list } : {}) };
   }
 
   private loadGa(id: string): void {

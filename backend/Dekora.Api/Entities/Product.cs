@@ -48,6 +48,13 @@ public class Product
     // Separate from IsTrending — reserved for a future "Most ordered" home section; not
     // surfaced anywhere in the customer UI yet, just settable from the admin product form.
     public bool IsFeatured { get; set; }
+    // A small gift that goes with a bigger one (teddy, chocolates, a card, a single balloon).
+    // Offered in the "Complete the gift" row after something is added to the bag and in the bag
+    // itself. Still a normal product: it has its own page and can be bought alone.
+    public bool IsAddon { get; set; }
+    // Optional: the add-ons the owner wants offered with THIS product, in order. They always go
+    // first; the rest of the row is filled by AddonRanker.
+    public List<Guid> AddonProductIds { get; set; } = new();
 
     public bool SizesEnabled { get; set; }
 

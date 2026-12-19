@@ -19,3 +19,16 @@ public record AnalyticsOverviewDto(
     decimal AverageOrderValue,
     decimal SalesToday,
     int VisitorsToday);
+
+// Where orders come from in the chosen range. Website = placed on the site; ByHand = entered by
+// the owner (Instagram DMs, phone). Cancelled orders are counted apart and left out of revenue.
+// AddonOrders/AddonRevenue = orders that included an add-on product, and what the add-ons brought.
+public record ChannelSplitDto(
+    int WebsiteOrders,
+    decimal WebsiteRevenue,
+    int ByHandOrders,
+    decimal ByHandRevenue,
+    int CancelledOrders,
+    int InstagramTaps,
+    int AddonOrders,
+    decimal AddonRevenue);

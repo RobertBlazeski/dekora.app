@@ -315,6 +315,39 @@
                   <span><b>Most ordered</b><small>Shows the “Bestseller” tag</small></span>
                   <button type="button" class="ad-switch" [class.on]="featured()" role="switch" [attr.aria-checked]="featured()" (click)="featured.set(!featured())"></button>
                 </div>
+                <p class="ad-lab">Complete the <i>gift</i></p>
+                <div class="switch-row">
+                  <span><b>Gift add-on</b><small>A small extra (teddy, chocolates, a card) offered next to bigger gifts after they go in the bag</small></span>
+                  <button type="button" class="ad-switch" [class.on]="isAddon()" role="switch" [attr.aria-checked]="isAddon()" (click)="isAddon.set(!isAddon())"></button>
+                </div>
+                <div class="pins">
+                  <p class="pins-h"><b>Offer with this product</b><small>Optional, up to 3, in this order. Leave empty and the shop picks the best add-ons itself.</small></p>
+                  @for (a of pinnedItems(); track a.id; let i = $index) {
+                    <div class="pin">
+                      <span class="pin-ph" [style.background-image]="img(a.primaryImageUrl) ? 'url(' + img(a.primaryImageUrl) + ')' : null"></span>
+                      <span class="pin-name">{{ a.name }}<small>{{ den(a.lowestPrice) }} ден{{ a.isAddon ? '' : ' · not marked as add-on' }}</small></span>
+                      <button type="button" class="pin-btn" [disabled]="i === 0" (click)="movePin(i, -1)" aria-label="Move up">↑</button>
+                      <button type="button" class="pin-btn" (click)="unpin(a.id)" aria-label="Remove">×</button>
+                    </div>
+                  }
+                  @if (pinned().length < 3) {
+                    <select class="pin-select" (change)="pin($event)" aria-label="Add an add-on to offer">
+                      <option value="">+ Choose an add-on…</option>
+                      @if (pinOptions().addons.length) {
+                        <optgroup label="Add-ons">
+                          @for (o of pinOptions().addons; track o.id) {
+                            <option [value]="o.id">{{ o.name }} · {{ den(o.lowestPrice) }} ден</option>
+                          }
+                        </optgroup>
+                      }
+                      <optgroup label="Other products">
+                        @for (o of pinOptions().others; track o.id) {
+                          <option [value]="o.id">{{ o.name }} · {{ den(o.lowestPrice) }} ден</option>
+                        }
+                      </optgroup>
+                    </select>
+                  }
+                </div>
               }
             }
             @if (error(); as e) {

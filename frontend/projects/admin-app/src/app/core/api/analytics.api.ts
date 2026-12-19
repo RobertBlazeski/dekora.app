@@ -1,12 +1,16 @@
 import { HttpClient } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
 import { Observable } from 'rxjs';
-import { AnalyticsOverview, CategorySales, DailyMetric, DailySales, TopProduct } from '@dekora/shared';
+import { AnalyticsOverview, CategorySales, ChannelSplit, DailyMetric, DailySales, TopProduct } from '@dekora/shared';
 import { environment } from '../../../environments/environment';
 
 @Injectable({ providedIn: 'root' })
 export class AnalyticsApi {
   private readonly http = inject(HttpClient);
+
+  getChannels(range: '7d' | '30d'): Observable<ChannelSplit> {
+    return this.http.get<ChannelSplit>(`${environment.apiUrl}/analytics/channels`, { params: { range } });
+  }
 
   getOverview(): Observable<AnalyticsOverview> {
     return this.http.get<AnalyticsOverview>(`${environment.apiUrl}/analytics/overview`);

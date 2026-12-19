@@ -1,7 +1,7 @@
 import { Component, computed, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
-import { Category, ProductDetail, SavedColor, UpsertProductRequest, resolveAssetUrl } from '@dekora/shared';
+import { Category, ProductDetail, ProductListItem, SavedColor, UpsertProductRequest, resolveAssetUrl } from '@dekora/shared';
 import { environment } from '../../../environments/environment';
 import { ImageCropper } from '../../components/image-cropper/image-cropper';
 import { CategoriesApi } from '../../core/api/categories.api';
@@ -142,6 +142,22 @@ export class ProductEditor {
   protected readonly topPick = signal(false);
   protected readonly featured = signal(false);
   private originalFlags = { top: false, featured: false };
+  /** Small gift offered in "Complete the gift" (teddy, chocolates, a card...). */
+  protected readonly isAddon = signal(false);
+  /** Add-ons pinned for this product, in order (max 3). Empty = the shop picks. */
+  protected readonly pinned = signal<string[]>([]);
+  protected readonly allProducts = signal<ProductListItem[]>([]);
+  protected readonly pinnedItems = computed(() => {
+    const byId = new Map(this.allProducts().map((p) => [p.id, p]));
+    return this.pinned().map((id) => byId.get(id)).filter((p): p is ProductListItem => !!p);
+  });
+  /** What can still be pinned: add-ons first, then everything else (cheapest first). */
+  protected readonly pinOptions = computed(() => {
+    const taken = new Set([...this.pinned(), this.id() ?? '']);
+    const rest = this.allProducts().filter((p) => !taken.has(p.id));
+    const sort = (a: ProductListItem, b: ProductListItem) => a.lowestPrice - b.lowestPrice;
+    return { addons: rest.filter((p) => p.isAddon).sort(sort), others: rest.filter((p) => !p.isAddon).sort(sort) };
+  });
 
   // ---------- derived ----------
   protected readonly isEdit = computed(() => !!this.id());
@@ -186,9 +202,29 @@ export class ProductEditor {
         return null;
     }
   });
+  protected pin(e: Event): void {
+    const sel = e.target as HTMLSelectElement;
+    const id = sel.value;
+    sel.value = '';
+    if (id && this.pinned().length < 3 && !this.pinned().includes(id)) this.pinned.update((l) => [...l, id]);
+  }
+  protected unpin(id: string): void {
+    this.pinned.update((l) => l.filter((x) => x !== id));
+  }
+  protected movePin(i: number, d: -1 | 1): void {
+    this.pinned.update((l) => {
+      const n = [...l];
+      const j = i + d;
+      if (j < 0 || j >= n.length) return l;
+      [n[i], n[j]] = [n[j], n[i]];
+      return n;
+    });
+  }
+
   constructor() {
     this.catsApi.getAll().subscribe({ next: (c) => this.categories.set([...c].sort((a, b) => a.sortOrder - b.sortOrder)), error: () => {} });
     this.colorsApi.getAll().subscribe({ next: (c) => this.gallery.set(c), error: () => {} });
+    this.api.getAll().subscribe({ next: (p) => this.allProducts.set(p), error: () => {} });
     const id = this.route.snapshot.paramMap.get('id');
     const copy = this.route.snapshot.queryParamMap.get('copy');
     if (id && id !== 'new') {
@@ -247,6 +283,8 @@ export class ProductEditor {
     this.topPick.set(asCopy ? false : p.isTrending);
     this.featured.set(asCopy ? false : p.isFeatured);
     this.originalFlags = { top: asCopy ? false : p.isTrending, featured: asCopy ? false : p.isFeatured };
+    this.isAddon.set(!!p.isAddon);
+    this.pinned.set(p.addonProductIds ?? []);
   }
 
   protected readonly pickedText = computed(() => [...this.picked()].join(' · '));
@@ -498,6 +536,8 @@ export class ProductEditor {
       customTextEnabled: this.customText(),
       letteringType: this.lettering() ?? this.suggestedLettering(),
       cardEnabled: this.cardEnabled(),
+      isAddon: this.isAddon(),
+      addonProductIds: this.pinned(),
       images: this.photos().map((p) => ({ url: p.url, colorTag: p.colorTag })),
       sizes,
       colorGroups: this.groups()

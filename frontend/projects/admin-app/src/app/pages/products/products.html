@@ -111,6 +111,9 @@
             @if (p.isFeatured) {
               <span class="badge">Bestseller</span>
             }
+            @if (p.isAddon) {
+              <span class="badge">Add-on</span>
+            }
           </span>
           <button type="button" class="star" [class.star--on]="p.isTrending" (click)="$event.preventDefault(); $event.stopPropagation(); toggleTop(p)" [attr.aria-pressed]="p.isTrending" [attr.aria-label]="p.isTrending ? 'Remove from top picks' : 'Make a top pick'">★</button>
         </a>

@@ -24,7 +24,8 @@ public record ProductListItemDto(
     bool IsFeatured,
     string? PrimaryImageUrl,
     int? TrendingOrder = null,
-    string? Slug = null);
+    string? Slug = null,
+    bool IsAddon = false);
 
 public record ProductDetailDto(
     Guid Id,
@@ -55,7 +56,9 @@ public record ProductDetailDto(
     IReadOnlyList<ProductExtraDto> Extras,
     string? LetteringType,
     bool CardEnabled,
-    string? Slug = null);
+    string? Slug = null,
+    bool IsAddon = false,
+    IReadOnlyList<Guid>? AddonProductIds = null);
 
 public record UpsertProductSizeRequest(string Name, string? Description, decimal Price, decimal? DiscountedPrice);
 public record UpsertProductColorRequest(string Name, string HexValue, bool SoldOut);
@@ -88,8 +91,28 @@ public record UpsertProductRequest(
     List<UpsertProductColorGroupRequest> ColorGroups,
     List<UpsertProductExtraRequest> Extras,
     string? LetteringType = null,
-    bool CardEnabled = true);
+    bool CardEnabled = true,
+    bool IsAddon = false,
+    List<Guid>? AddonProductIds = null);
 
 public record SetSoldOutRequest(bool SoldOut);
 public record SetTrendingRequest(bool IsTrending, int? TrendingOrder);
 public record SetFeaturedRequest(bool IsFeatured);
+public record SetAddonRequest(bool IsAddon);
+
+// One card in the "Complete the gift" row. HasOptions = more than one size or colour to pick,
+// so the card opens the quick view instead of adding straight away. OrderedTogether = how many
+// real orders had this together with what's in the bag (only shown when it's a meaningful number).
+public record AddonSuggestionDto(
+    Guid Id,
+    string Name,
+    string? NameEn,
+    string? NameSq,
+    string? Slug,
+    decimal BasePrice,
+    decimal LowestPrice,
+    bool IsDiscounted,
+    string? PrimaryImageUrl,
+    bool IsAddon,
+    bool HasOptions,
+    int OrderedTogether);

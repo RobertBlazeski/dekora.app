@@ -46,32 +46,7 @@
             </div>
           </div>
         }
-        @if (smallAdds().length) {
-          <section class="small" aria-labelledby="small-h">
-            <p id="small-h" class="small-h">{{ 'ui.cg.smallTitle' | translate }}</p>
-            <p class="small-sub">{{ 'ui.cg.smallSub' | translate }}</p>
-            <div class="small-row no-scrollbar">
-              @for (p of smallAdds(); track p.id) {
-                @let unlock = g.unlocks(p.lowestPrice);
-                <div class="sm-card" [class.sm-card--hot]="unlock">
-                  <a class="sm-ph" [routerLink]="link('product', p.slug || p.id)" [attr.aria-label]="name(p)">
-                    @if (img(p.primaryImageUrl); as u) {<img [src]="u" alt="" loading="lazy" />}
-                    @if (unlock === 'delivery') {
-                      <span class="sm-badge">{{ 'ui.cg.unlockDelivery' | translate }}</span>
-                    } @else if (unlock === 'coins') {
-                      <span class="sm-badge sm-badge--gold">{{ 'ui.cg.unlockCoins' | translate: { n: g.min() } }}</span>
-                    }
-                  </a>
-                  <p class="sm-name">{{ name(p) }}</p>
-                  <p class="sm-meta"><b>{{ den(p.lowestPrice) }} ден</b> · +{{ g.coinsFor(p.lowestPrice) }} <dk-coin [size]="13" /></p>
-                  <button type="button" class="sm-add" [disabled]="adding() === p.id" (click)="addSmall(p)">
-                    {{ adding() === p.id ? '…' : ('ui.cg.add' | translate) }}
-                  </button>
-                </div>
-              }
-            </div>
-          </section>
-        }
+        <app-gift-addons variant="page" [take]="6" />
       </div>
 
       <aside class="summary">

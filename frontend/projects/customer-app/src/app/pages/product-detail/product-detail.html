@@ -298,7 +298,7 @@
       <button type="button" class="x" (click)="bagSheet.set(false)" [attr.aria-label]="'ui.common.close' | translate">×</button>
     </div>
     <div class="sh-line sheet-line"></div>
-    @if (lastAdded(); as la) {
+    @if (!addonPeek() && lastAdded(); as la) {
       <div class="sh-item added">
         <div class="added-ph" [style.background-image]="la.image ? 'url(' + la.image + ')' : null"><span class="ab-v"></span><span class="ab-h"></span></div>
         <div class="added-body">
@@ -313,25 +313,11 @@
         <span class="added-price">{{ den(la.price) }} ден</span>
       </div>
     }
-    @if (setAddons().length) {
-      <p class="sh-item2 set-label">{{ 'ui.pd.makeSet' | translate }}</p>
-      <div class="sh-item2 addons no-scrollbar">
-        @for (a of setAddons(); track a.id; let i = $index) {
-          <button type="button" class="addon" [class.addon--on]="wrappedAddons().has(a.id)" [attr.aria-pressed]="wrappedAddons().has(a.id)" (click)="toggleAddon(a)" [disabled]="addonBusy() === a.id">
-            <span class="addon-ph" [class.aw-press]="wrappedAddons().has(a.id)" [style.background-color]="tints[(i + 3) % tints.length]" [style.background-image]="img(a.primaryImageUrl) ? 'url(' + img(a.primaryImageUrl) + ')' : null">
-              @if (wrappedAddons().has(a.id)) {
-                <span class="aw-v addon-v"></span>
-                <span class="aw-h addon-h"></span>
-                <svg class="aw-bow addon-bow" width="30" height="16" viewBox="0 0 40 22" fill="none" aria-hidden="true"><path d="M20 12 C12 2 2 2 4 10 C6 16 16 14 20 12 C24 14 34 16 36 10 C38 2 28 2 20 12 Z" fill="#8E1330" /><circle cx="20" cy="12" r="3.4" fill="#6B0E24" /></svg>
-              }
-            </span>
-            <span class="addon-name">{{ listName(a) }}</span>
-            <span class="addon-state">{{ wrappedAddons().has(a.id) ? ('ui.pd.wrappedTick' | translate) : '+ ' + den(a.lowestPrice) + ' ден' }}</span>
-          </button>
-        }
-      </div>
+    @if (product(); as pp) {
+      <app-gift-addons [for]="[pp.id]" (peeking)="addonPeek.set($event)" />
     }
-    <div class="bag-line"><span>{{ 'ui.pd.bagItems' | translate: { n: cartSvc.itemCount() } }}</span><b>{{ den(cartSvc.subtotal()) }} ден</b></div>
+    @if (!addonPeek()) {
+      <div class="bag-line"><span>{{ 'ui.pd.bagItems' | translate: { n: cartSvc.itemCount() } }}</span><b>{{ den(cartSvc.subtotal()) }} ден</b></div>
     <app-coin-progress [compact]="true" />
     <dk-free-delivery [over]="shop.freeDeliveryOver()" [total]="cartSvc.subtotal()" [leftTemplate]="'ui.fd.left' | translate" [doneText]="'ui.fd.done' | translate" />
     <p class="bag-note">{{ 'ui.pd.bagNote' | translate }}</p>
@@ -340,6 +326,7 @@
       <button type="button" (click)="goBag()">{{ 'ui.pd.viewBag' | translate }}</button>
       <button type="button" (click)="bagSheet.set(false)">{{ 'ui.pd.keepShopping' | translate }}</button>
     </div>
+    }
   </dk-bottom-sheet>
 
   <!-- DM sheet -->

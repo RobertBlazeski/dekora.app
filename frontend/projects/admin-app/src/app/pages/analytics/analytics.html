@@ -35,6 +35,35 @@
   }
 </div>
 
+@if (channels(); as c) {
+  <section class="channels" aria-labelledby="ch-h">
+    <h2 id="ch-h">Where orders come from</h2>
+    <div class="ch-grid">
+      <div class="ch">
+        <span class="ch-label">Website</span>
+        <strong>{{ c.websiteOrders }} <small>orders</small></strong>
+        <span class="ch-sub">{{ c.websiteRevenue | number: '1.0-0' }} ден</span>
+      </div>
+      <div class="ch">
+        <span class="ch-label">Entered by hand</span>
+        <strong>{{ c.byHandOrders }} <small>orders</small></strong>
+        <span class="ch-sub">{{ c.byHandRevenue | number: '1.0-0' }} ден · Instagram, phone</span>
+      </div>
+      <div class="ch">
+        <span class="ch-label">Instagram taps</span>
+        <strong>{{ c.instagramTaps }}</strong>
+        <span class="ch-sub">“Message us” on a product. Enquiries, not orders</span>
+      </div>
+      <div class="ch">
+        <span class="ch-label">With a gift add-on</span>
+        <strong>{{ c.addonOrders }} <small>orders</small></strong>
+        <span class="ch-sub">Add-ons brought {{ c.addonRevenue | number: '1.0-0' }} ден</span>
+      </div>
+    </div>
+    <p class="ch-note">Cancelled orders are left out{{ c.cancelledOrders ? ' (' + c.cancelledOrders + ' in this range)' : '' }}. Revenue = products only, without delivery.</p>
+  </section>
+}
+
 <div class="chart-grid">
   <div class="chart-card span-2">
     <div class="chart-header">

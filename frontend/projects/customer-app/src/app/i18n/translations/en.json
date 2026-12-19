@@ -473,7 +473,7 @@
       "waiting": "Waiting to go live",
       "coinsLand": "+{{n}} coins land in your account when it goes live.",
       "trending": "Trending *now*",
-      "alsoOrdering": "Customers are *also ordering*",
+      "alsoOrdering": "You may also *like*",
       "wrappedTitle": "*Wrapped* & in your bag",
       "makeSet": "Make it a set",
       "wrappedTick": "Wrapped ✓",
@@ -936,6 +936,22 @@
       "msgHello": "Hi! I'm interested in the decoration \"{{title}}\". How much would it be, and are you free on my date?",
       "ownTitle": "Want other colours or extras?",
       "ownText": "Design your own and see it before you ask."
+    },
+    "ga": {
+      "title": "Complete the *gift*",
+      "sub": "Little things that go with it",
+      "add": "Add",
+      "added": "Added ✓",
+      "remove": "Take out of the bag",
+      "together": "Often together",
+      "back": "Back",
+      "more": "More",
+      "less": "Less",
+      "size": "Size",
+      "addBtn": "Add to the gift · {{p}} ден",
+      "full": "See the full page",
+      "custom": "The amount is chosen on the product page.",
+      "view": "View: {{name}}"
     }
   }
 }
