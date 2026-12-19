@@ -36,9 +36,9 @@ export class ProductsApi {
   }
 
   /** "Complete the gift": small things that go with what's in the bag. */
-  getAddons(forIds: string[], exclude: string[] = [], take = 3): Observable<AddonSuggestion[]> {
+  getAddons(forIds: string[], exclude: string[] = [], take = 3, mode?: 'bag'): Observable<AddonSuggestion[]> {
     return this.http.get<AddonSuggestion[]>(`${environment.apiUrl}/products/addons`, {
-      params: { for: forIds.join(','), exclude: exclude.join(','), take },
+      params: { for: forIds.join(','), exclude: exclude.join(','), take, ...(mode ? { mode } : {}) },
     });
   }
 

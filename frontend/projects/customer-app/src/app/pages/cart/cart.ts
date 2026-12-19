@@ -4,7 +4,7 @@ import { CoinGoalService } from '../../core/coin-goal.service';
 import { GiftAddons } from '../../components/gift-addons/gift-addons';
 import { RouterLink } from '@angular/router';
 import { resolveAssetUrl } from '@dekora/shared';
-import { Coin, EmText, FreeDelivery, QtyStepper } from '@dekora/ui';
+import { EmText, FreeDelivery, QtyStepper } from '@dekora/ui';
 import { environment } from '../../../environments/environment';
 import { ShopSettingsStore } from '../../core/shop-settings.store';
 import { BusinessRulesApi } from '../../core/api/business-rules.api';
@@ -19,7 +19,7 @@ import { formatDen } from '../home/home';
 /** Bag (prototype Cart.dc.html). */
 @Component({
   selector: 'app-cart',
-  imports: [TranslatePipe, RouterLink, Coin, EmText, QtyStepper, FreeDelivery, CoinProgress, GiftAddons],
+  imports: [TranslatePipe, RouterLink, EmText, QtyStepper, FreeDelivery, CoinProgress, GiftAddons],
   templateUrl: './cart.html',
   styleUrl: './cart.scss',
 })

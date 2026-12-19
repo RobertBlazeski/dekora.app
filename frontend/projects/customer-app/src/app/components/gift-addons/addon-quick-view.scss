@@ -1,0 +1,232 @@
+:host {
+  display: block;
+}
+
+// ---------- quick view ----------
+.qv {
+  animation: qvIn 0.42s cubic-bezier(0.16, 1, 0.3, 1) both;
+  padding-bottom: 4px;
+}
+.qv-back {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  height: 40px;
+  padding: 0 10px 0 4px;
+  margin: 0 0 6px -4px;
+  border: 0;
+  border-radius: 12px;
+  background: none;
+  font-family: inherit;
+  font-size: 15px;
+  color: var(--color-ink);
+  cursor: pointer;
+}
+.qv-photos-wrap {
+  position: relative;
+  margin-top: 14px; // room for the bow on top
+}
+.qv-photos {
+  display: flex;
+  border-radius: 18px;
+  background: var(--color-sand);
+  overflow-x: auto;
+  scroll-snap-type: x mandatory;
+  height: clamp(220px, 78vw, 380px);
+  max-height: 44vh;
+}
+.qv-photo {
+  flex: 0 0 100%;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  scroll-snap-align: center;
+}
+.qv-dots {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 10px;
+  display: flex;
+  justify-content: center;
+  gap: 6px;
+  i {
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    background: rgba(255, 253, 249, 0.6);
+    transition:
+      width 0.25s,
+      background 0.25s;
+  }
+  i.on {
+    width: 16px;
+    border-radius: 3px;
+    background: var(--color-paper);
+  }
+}
+.qv-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+  margin: 14px 0 4px;
+}
+.qv-name {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: 21px;
+  font-weight: 500;
+  line-height: 1.2;
+}
+.qv-price {
+  margin: 0;
+  flex: none;
+  text-align: right;
+  b {
+    font-size: 17px;
+  }
+  s {
+    display: block;
+    font-size: 13px;
+    color: var(--color-muted);
+  }
+}
+.qv-desc {
+  margin: 4px 0 0;
+  font-size: 14px;
+  line-height: 1.55;
+  color: var(--color-ink-soft);
+  white-space: pre-line;
+  display: -webkit-box;
+  -webkit-line-clamp: 3;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+.qv-desc--open {
+  display: block;
+}
+.qv-more {
+  height: 40px;
+  padding: 0;
+  border: 0;
+  background: none;
+  font-family: inherit;
+  font-size: 14px;
+  color: var(--color-burgundy);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  cursor: pointer;
+}
+.qv-label {
+  margin: 14px 0 8px;
+  font-size: 13px;
+  color: var(--color-muted);
+  b {
+    color: var(--color-ink);
+    font-weight: 600;
+  }
+}
+.qv-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.qv-swatches {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+.qv-sw {
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  border: 2px solid var(--color-card);
+  background: var(--c);
+  box-shadow: 0 0 0 1px var(--color-line-strong);
+  cursor: pointer;
+  transition: box-shadow 0.2s;
+  &:disabled {
+    opacity: 0.35;
+    cursor: not-allowed;
+  }
+}
+.qv-sw--on {
+  box-shadow: 0 0 0 2px var(--color-burgundy);
+}
+.qv-note {
+  margin: 14px 0 10px;
+  font-size: 14px;
+  color: var(--color-muted);
+}
+.qv-add {
+  margin-top: 18px;
+}
+.qv-full {
+  display: block;
+  width: 100%;
+  height: 44px;
+  margin-top: 4px;
+  border: 0;
+  background: none;
+  font-family: inherit;
+  font-size: 14px;
+  color: var(--color-ink);
+  text-decoration: underline;
+  text-underline-offset: 4px;
+  cursor: pointer;
+}
+
+// Wrapped: two satin bands across, the bow sitting on the top edge like on a present.
+.qv-wrap {
+  position: absolute;
+  inset: 0;
+  border-radius: 18px;
+  overflow: hidden;
+  pointer-events: none;
+}
+.qv-band-v {
+  position: absolute;
+  left: calc(50% - 6px);
+  top: 0;
+  width: 12px;
+  height: 100%;
+  background: var(--color-burgundy);
+  opacity: 0.88;
+}
+.qv-band-h {
+  position: absolute;
+  left: 0;
+  top: calc(50% - 6px);
+  width: 100%;
+  height: 12px;
+  background: var(--color-burgundy);
+  opacity: 0.88;
+}
+.qv-bow {
+  position: absolute;
+  left: calc(50% - 32px);
+  top: -22px;
+  filter: drop-shadow(0 2px 3px rgba(43, 30, 33, 0.25));
+}
+
+@keyframes qvIn {
+  from {
+    opacity: 0;
+    transform: translateX(18px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .qv {
+    animation: qvFade 0.15s both;
+  }
+  @keyframes qvFade {
+    from {
+      opacity: 0;
+    }
+  }
+}

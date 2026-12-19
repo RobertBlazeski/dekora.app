@@ -24,7 +24,10 @@ public static class AddonRanker
         IReadOnlyDictionary<(Guid Main, Guid Candidate), int> OrderedTogether,
         // candidateId -> number of recent orders that had it.
         IReadOnlyDictionary<Guid, int> RecentOrders,
-        ActiveSale? Sale);
+        ActiveSale? Sale,
+        // The bag page: besides add-ons, any related gift up to the price of what's in the bag
+        // (same kind allowed, ranked lower), to suggest a little more for the order.
+        bool Wide = false);
 
     public sealed record Pick(Product Product, decimal Price, int OrderedTogether, double Score);
 
@@ -86,8 +89,16 @@ public static class AddonRanker
 
         if (c.IsAddon)
         {
-            // An add-on of the same kind is only offered if people really buy them together.
+            // An add-on of the same kind is only offered if people really buy them together,
+            // and never one that costs more than the gift itself (pin it to override).
             if (sameKind && together == 0) return null;
+            if (ratio > 1) return null;
+        }
+        else if (input.Wide)
+        {
+            // Bag page: related (same occasion, tags or bought together) and not pricier.
+            if (ratio > 1) return null;
+            if (occasions == 0 && tags == 0 && together == 0) return null;
         }
         else
         {
@@ -98,6 +109,7 @@ public static class AddonRanker
         }
 
         double score = c.IsAddon ? 100 : 0;
+        if (sameKind && !c.IsAddon) score -= 25;
         score += Math.Min(occasions, 3) * 12;
         score += Math.Min(tags, 3) * 6;
         score += Math.Min(together, 4) * 25;

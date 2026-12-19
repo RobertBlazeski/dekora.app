@@ -1,6 +1,6 @@
 import { Component, DestroyRef, ElementRef, computed, effect, inject, input, output, signal, untracked } from '@angular/core';
 import { Router } from '@angular/router';
-import { AddonSuggestion, ProductDetail, resolveAssetUrl, resolveLocalizedText, resolveProductName } from '@dekora/shared';
+import { AddonSuggestion, ProductDetail, resolveAssetUrl, resolveProductName } from '@dekora/shared';
 import { EmText } from '@dekora/ui';
 import { environment } from '../../../environments/environment';
 import { ProductsApi } from '../../core/api/products.api';
@@ -10,24 +10,25 @@ import { MarketingTagsService } from '../../core/marketing-tags.service';
 import { TranslatePipe } from '../../i18n/translate.pipe';
 import { TranslationService } from '../../i18n/translation.service';
 import { formatDen } from '../../pages/home/home';
+import { AddonChoice, AddonQuickView, defaultChoice } from './addon-quick-view';
 
 /**
- * "Complete the gift": small things that go with what's in the bag (teddy, chocolates, a card).
- * The server picks them (AddonRanker). Tapping a card opens a quick view in place (bigger
- * photos, description, size and colour) so nobody has to leave the bag to decide; the round
- * button adds straight away when there is nothing to choose.
- *
- * `for` = the products to match (the one just added). Without it the whole bag is used and
- * anything added from here stays in the row (ticked) instead of disappearing.
+ * Small things to add to the bag, picked by the server (AddonRanker).
+ * - Bag sheet (variant "sheet"): "Add a little surprise", add-ons for the product just added.
+ * - Bag page (variant "page"): "Add something small", add-ons first, then other inexpensive
+ *   gifts related to what's in the bag.
+ * The round button wraps and adds at once (cheapest size, first colour). Tapping the photo opens
+ * the quick view in place to see more and choose the size or colour.
  */
 @Component({
   selector: 'app-gift-addons',
-  imports: [TranslatePipe, EmText],
+  imports: [TranslatePipe, EmText, AddonQuickView],
   templateUrl: './gift-addons.html',
   styleUrl: './gift-addons.scss',
   host: { '[class.ga--page]': "variant() === 'page'" },
 })
 export class GiftAddons {
+  /** The products to match (the one just added). Without it the whole bag is used. */
   readonly for = input<string[] | null>(null);
   readonly variant = input<'sheet' | 'page'>('sheet');
   readonly take = input(3);
@@ -53,10 +54,6 @@ export class GiftAddons {
     const id = this.peekId();
     return id ? (this.details()[id] ?? null) : null;
   });
-  protected readonly photo = signal(0);
-  protected readonly moreText = signal(false);
-  protected readonly size = signal<string | null>(null);
-  protected readonly colors = signal<Record<string, string>>({});
 
   /** What to match against: the given products, or the bag minus what was added here. */
   private readonly matchIds = computed(() => {
@@ -89,13 +86,13 @@ export class GiftAddons {
     }
     const mine = new Set(Object.keys(this.added()));
     const exclude = this.cart.cartItems().map((i) => i.productId).filter((id) => !ids.includes(id) && !mine.has(id));
-    this.api.getAddons(ids, exclude, this.take()).subscribe({
+    this.api.getAddons(ids, exclude, this.take(), this.variant() === 'page' ? 'bag' : undefined).subscribe({
       next: (list) => {
         // Keep the ones added from here in the row (ticked) even if the server would now skip them.
         const keep = this.items().filter((a) => mine.has(a.id) && !list.some((x) => x.id === a.id));
-        this.items.set([...list, ...keep].slice(0, Math.max(this.take(), list.length + keep.length)));
-        // Fetch details now so the quick view opens instantly.
-        for (const a of list) this.fetch(a.id);
+        this.items.set([...keep, ...list]);
+        // Fetch details now so "+" and the quick view are instant.
+        for (const a of list.slice(0, 4)) this.fetch(a.id);
       },
       error: () => this.items.set([]),
     });
@@ -115,12 +112,8 @@ export class GiftAddons {
     });
   }
 
-  // ---------- text ----------
   protected name(a: { name: string; nameEn: string | null; nameSq: string | null }): string {
     return resolveProductName(this.translation.currentLocale(), a);
-  }
-  protected desc(d: ProductDetail): string {
-    return resolveLocalizedText(this.translation.currentLocale(), d.description, d.descriptionEn, d.descriptionSq);
   }
   protected img(url: string | null | undefined): string | null {
     return resolveAssetUrl(environment.apiUrl, url ?? null);
@@ -128,28 +121,23 @@ export class GiftAddons {
   protected den(n: number): string {
     return formatDen(n);
   }
-  protected link(a: { slug?: string | null; id: string }): (string | number)[] {
+  private link(a: { slug?: string | null; id: string }): (string | number)[] {
     return ['/', this.translation.currentLocale(), 'product', a.slug || a.id];
   }
 
-  // ---------- cards ----------
   protected isAdded(id: string): boolean {
     return id in this.added();
   }
 
-  /** Round button: add (or open the quick view when there's something to choose), or take out. */
+  /** Round button: wrap and add right away, or take it back out. */
   protected tapAdd(a: AddonSuggestion): void {
     if (this.isAdded(a.id)) {
       this.remove(a.id);
       return;
     }
-    if (a.hasOptions) {
-      this.open(a);
-      return;
-    }
     this.fetch(a.id, () => {
       const d = this.details()[a.id];
-      if (d) this.addDetail(d, this.defaultSize(d), this.defaultColors(d));
+      if (d) this.addDetail(d, defaultChoice(d));
     });
   }
 
@@ -157,20 +145,34 @@ export class GiftAddons {
     this.fetch(a.id, () => {
       const d = this.details()[a.id];
       if (!d) return;
-      this.size.set(this.defaultSize(d));
-      this.colors.set(this.defaultColors(d));
-      this.photo.set(0);
-      this.moreText.set(false);
       this.peekId.set(a.id);
       this.peeking.emit(true);
       this.toTop();
-      this.marketing.viewItem({ id: d.id, name: d.name, price: this.priceOf(d, this.size()) }, 'addon');
+      this.marketing.viewItem({ id: d.id, name: d.name, price: a.lowestPrice }, 'addon');
     });
   }
   protected close(): void {
     this.peekId.set(null);
     this.peeking.emit(false);
     this.toTop();
+  }
+
+  protected confirmPeek(c: AddonChoice): void {
+    const d = this.peek();
+    if (!d) return;
+    if (this.isAdded(d.id)) {
+      this.remove(d.id);
+      return;
+    }
+    this.addDetail(d, c);
+    setTimeout(() => this.close(), 700);
+  }
+
+  protected fullPage(): void {
+    const d = this.peek();
+    if (!d) return;
+    this.close();
+    this.router.navigate(this.link(d));
   }
 
   /** In the bag sheet: back to the top of the sheet. On the bag page: bring this block into view. */
@@ -193,68 +195,19 @@ export class GiftAddons {
     });
   }
 
-  // ---------- quick view ----------
-  private defaultSize(d: ProductDetail): string | null {
-    if (!d.sizesEnabled || !d.sizes.length) return null;
-    return [...d.sizes].sort((x, y) => (x.discountedPrice ?? x.price) - (y.discountedPrice ?? y.price))[0].name;
-  }
-  private defaultColors(d: ProductDetail): Record<string, string> {
-    const out: Record<string, string> = {};
-    for (const grp of d.colorGroups) {
-      const c = grp.colors.find((x) => !x.soldOut);
-      if (c) out[grp.name] = c.name;
-    }
-    return out;
-  }
-  protected priceOf(d: ProductDetail, size: string | null): number {
-    const s = size ? d.sizes.find((x) => x.name === size) : null;
-    if (s) return s.discountedPrice ?? s.price;
-    return d.discountedPrice ?? d.basePrice;
-  }
-  protected regularOf(d: ProductDetail, size: string | null): number {
-    const s = size ? d.sizes.find((x) => x.name === size) : null;
-    return s ? s.price : d.basePrice;
-  }
-  protected pickColor(group: string, color: string): void {
-    this.colors.update((m) => ({ ...m, [group]: color }));
-  }
-  protected onPhotos(e: Event): void {
-    const el = e.target as HTMLElement;
-    this.photo.set(Math.round(el.scrollLeft / Math.max(1, el.clientWidth)));
-  }
-
-  protected addPeek(): void {
-    const d = this.peek();
-    if (!d || d.customSizeEnabled) return;
-    if (this.isAdded(d.id)) {
-      this.remove(d.id);
-      return;
-    }
-    this.addDetail(d, this.size(), this.colors());
-    setTimeout(() => this.close(), 650);
-  }
-
-  protected fullPage(): void {
-    const d = this.peek();
-    if (!d) return;
-    this.close();
-    this.router.navigate(this.link(d));
-  }
-
-  private addDetail(d: ProductDetail, size: string | null, colors: Record<string, string>): void {
+  private addDetail(d: ProductDetail, c: AddonChoice): void {
     if (d.customSizeEnabled || d.soldOut) {
       this.router.navigate(this.link(d));
       return;
     }
-    const price = this.priceOf(d, size);
     this.cart.addItem({
       productId: d.id,
       productName: this.name(d),
       imageUrl: d.images[0]?.url ?? null,
-      unitPrice: price,
+      unitPrice: c.price,
       quantity: 1,
-      selectedSize: size,
-      selectedColors: Object.entries(colors).map(([groupName, colorName]) => ({ groupName, colorName })),
+      selectedSize: c.size,
+      selectedColors: Object.entries(c.colors).map(([groupName, colorName]) => ({ groupName, colorName })),
       customText: null,
       selectedExtras: [],
       extraCustomTexts: [],
@@ -266,6 +219,6 @@ export class GiftAddons {
     const line = this.cart.cartItems().at(-1);
     if (line) this.added.update((m) => ({ ...m, [d.id]: line.id }));
     this.justAdded.set(d.id);
-    this.marketing.addToCart({ id: d.id, name: d.name, price }, 'addon');
+    this.marketing.addToCart({ id: d.id, name: d.name, price: c.price }, 'addon');
   }
 }

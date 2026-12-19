@@ -3,6 +3,7 @@ import { DOCUMENT, isPlatformBrowser } from '@angular/common';
 import { Component, ElementRef, PLATFORM_ID, computed, effect, inject, signal, viewChild } from '@angular/core';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import {
+  AddonSuggestion,
   Category,
   ProductColorGroup,
   ProductDetail as ProductDetailModel,
@@ -19,6 +20,7 @@ import { environment } from '../../../environments/environment';
 import { BusinessRulesApi } from '../../core/api/business-rules.api';
 import { ShopSettingsStore } from '../../core/shop-settings.store';
 import { GiftAddons } from '../../components/gift-addons/gift-addons';
+import { AddonChoice, AddonQuickView, choiceSummary, defaultChoice } from '../../components/gift-addons/addon-quick-view';
 import { CoinProgress } from '../../components/coin-progress/coin-progress';
 import { SITE_URL, SeoService } from '../../core/seo.service';
 import { CategoriesApi } from '../../core/api/categories.api';
@@ -47,7 +49,7 @@ const STAR_WORDS = ['', 'ui.pd.star1', 'ui.pd.star2', 'ui.pd.star3', 'ui.pd.star
 /** Product page (prototype Main.dc.html). */
 @Component({
   selector: 'app-product-detail',
-  imports: [TranslatePipe, RouterLink, Coin, EmText, Marquee, ProductCard, SaveHeart, BottomSheet, RibbonPreview, BalloonPreview, FreeDelivery, CoinProgress, GiftAddons],
+  imports: [TranslatePipe, RouterLink, Coin, EmText, Marquee, ProductCard, SaveHeart, BottomSheet, RibbonPreview, BalloonPreview, FreeDelivery, CoinProgress, GiftAddons, AddonQuickView],
   templateUrl: './product-detail.html',
   styleUrl: './product-detail.scss',
 })
@@ -98,7 +100,21 @@ export class ProductDetail {
   protected readonly flying = signal(false);
   protected readonly flyVector = signal({ x: 171, y: -494, left: 159, top: 640 });
   protected readonly bagSheet = signal(false);
-  protected readonly lastAdded = signal<{ name: string; summary: string; lettering: string; price: number; image: string | null } | null>(null);
+  protected readonly lastAdded = signal<{ name: string; summary: string; lettering: string; price: number; image: string | null; extras: { name: string; price: number }[] } | null>(null);
+
+  // ---------- little surprises on the page (add-ons picked before adding) ----------
+  protected readonly pageAddons = signal<AddonSuggestion[]>([]);
+  private readonly addonDetails = signal<Record<string, ProductDetailModel>>({});
+  /** Ticked add-ons: they go into the bag together with this product. */
+  protected readonly addonPicks = signal<Record<string, AddonChoice>>({});
+  protected readonly addonViewId = signal<string | null>(null);
+  protected readonly addonView = computed(() => {
+    const id = this.addonViewId();
+    return id ? (this.addonDetails()[id] ?? null) : null;
+  });
+  protected readonly addonViewPressed = signal(false);
+  protected readonly picksTotal = computed(() => Object.values(this.addonPicks()).reduce((n, c) => n + c.price, 0));
+  protected readonly picksCount = computed(() => Object.keys(this.addonPicks()).length);
   /** The "Complete the gift" quick view is open inside the bag sheet. */
   protected readonly addonPeek = signal(false);
 
@@ -349,6 +365,9 @@ export class ProductDetail {
     this.mine.set(null);
     this.bagSheet.set(false);
     this.addonPeek.set(false);
+    this.pageAddons.set([]);
+    this.addonPicks.set({});
+    this.addonViewId.set(null);
 
     this.reviews.set([]);
     this.productsApi.getById(id).subscribe({
@@ -357,6 +376,15 @@ export class ProductDetail {
         if (this.isBrowser) this.marketing.viewItem({ id: p.id, name: p.name, price: p.discountedPrice ?? p.basePrice });
         // By the real id: the address may be the readable slug.
         this.reviewsApi.getForProduct(p.id).subscribe({ next: (r) => this.reviews.set(r), error: () => {} });
+        if (!p.isAddon)
+          this.productsApi.getAddons([p.id], [], 3).subscribe({
+            next: (list) => {
+              this.pageAddons.set(list);
+              for (const a of list)
+                this.productsApi.getById(a.id).subscribe({ next: (d) => this.addonDetails.update((m) => ({ ...m, [d.id]: d })), error: () => {} });
+            },
+            error: () => {},
+          });
         this.productsApi.getAlsoOrdered(p.id, 4).subscribe({ next: (a) => this.alsoOrdered.set(a), error: () => {} });
         if (p.sizesEnabled && p.sizes.length) {
           this.sizeMode.set('fixed');
@@ -542,8 +570,93 @@ export class ProductDetail {
       cardMessage: card || null,
       personalNote: this.note().trim() || null,
     });
-    this.lastAdded.set({ name: this.name(), summary: this.summary(), lettering, price: this.unitPrice(), image: this.img(imageUrl) });
     this.marketing.addToCart({ id: p.id, name: p.name, price: this.unitPrice() });
+
+    // Ticked little surprises go in with it, each as its own line.
+    const extras: { name: string; price: number }[] = [];
+    for (const [id, c] of Object.entries(this.addonPicks())) {
+      const d = this.addonDetails()[id];
+      if (!d) continue;
+      const n = resolveProductName(this.locale(), d);
+      this.cart.addItem({
+        productId: d.id,
+        productName: n,
+        imageUrl: d.images[0]?.url ?? null,
+        unitPrice: c.price,
+        quantity: 1,
+        selectedSize: c.size,
+        selectedColors: Object.entries(c.colors).map(([groupName, colorName]) => ({ groupName, colorName })),
+        customText: null,
+        selectedExtras: [],
+        extraCustomTexts: [],
+        customSizeQuantity: null,
+        lettering: null,
+        letteringType: null,
+        cardMessage: null,
+      });
+      extras.push({ name: n, price: c.price });
+      this.marketing.addToCart({ id: d.id, name: d.name, price: c.price }, 'addon');
+    }
+    this.addonPicks.set({});
+    this.lastAdded.set({ name: this.name(), summary: this.summary(), lettering, price: this.unitPrice(), image: this.img(imageUrl), extras });
+  }
+
+  protected addonName(a: { name: string; nameEn: string | null; nameSq: string | null }): string {
+    return resolveProductName(this.locale(), a);
+  }
+  protected isPicked(id: string): boolean {
+    return id in this.addonPicks();
+  }
+  protected pickSummary(id: string): string {
+    const d = this.addonDetails()[id];
+    const c = this.addonPicks()[id];
+    return d && c ? choiceSummary(d, c) : '';
+  }
+  protected pickPrice(a: AddonSuggestion): number {
+    return this.addonPicks()[a.id]?.price ?? a.lowestPrice;
+  }
+  protected togglePick(a: AddonSuggestion): void {
+    if (this.isPicked(a.id)) {
+      this.unpick(a.id);
+      return;
+    }
+    const d = this.addonDetails()[a.id];
+    if (!d) return;
+    if (d.customSizeEnabled) {
+      this.router.navigate(this.link('product', d.slug || d.id));
+      return;
+    }
+    this.addonPicks.update((m) => ({ ...m, [a.id]: defaultChoice(d) }));
+  }
+  private unpick(id: string): void {
+    this.addonPicks.update((m) => {
+      const n = { ...m };
+      delete n[id];
+      return n;
+    });
+  }
+  protected openAddonView(a: AddonSuggestion): void {
+    if (!this.addonDetails()[a.id]) return;
+    this.addonViewPressed.set(false);
+    this.addonViewId.set(a.id);
+    const d = this.addonDetails()[a.id];
+    this.marketing.viewItem({ id: d.id, name: d.name, price: a.lowestPrice }, 'addon');
+  }
+  protected confirmAddonView(c: AddonChoice): void {
+    const id = this.addonViewId();
+    if (!id) return;
+    if (this.isPicked(id)) {
+      this.unpick(id);
+      return;
+    }
+    this.addonPicks.update((m) => ({ ...m, [id]: c }));
+    this.addonViewPressed.set(true);
+    setTimeout(() => this.addonViewId.set(null), 700);
+  }
+  protected addonFullPage(): void {
+    const d = this.addonView();
+    this.addonViewId.set(null);
+    if (d) this.router.navigate(this.link('product', d.slug || d.id));
   }
 
   protected goCheckout(): void {

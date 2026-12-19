@@ -320,6 +320,7 @@
                   <span><b>Gift add-on</b><small>A small extra (teddy, chocolates, a card) offered next to bigger gifts after they go in the bag</small></span>
                   <button type="button" class="ad-switch" [class.on]="isAddon()" role="switch" [attr.aria-checked]="isAddon()" (click)="isAddon.set(!isAddon())"></button>
                 </div>
+                @if (!isAddon()) {
                 <div class="pins">
                   <p class="pins-h"><b>Offer with this product</b><small>Optional, up to 3, in this order. Leave empty and the shop picks the best add-ons itself.</small></p>
                   @for (a of pinnedItems(); track a.id; let i = $index) {
@@ -348,6 +349,9 @@
                     </select>
                   }
                 </div>
+                } @else {
+                  <p class="pins-note">This is an add-on itself, so it isn’t given add-ons of its own. It’s offered next to bigger gifts.</p>
+                }
               }
             }
             @if (error(); as e) {

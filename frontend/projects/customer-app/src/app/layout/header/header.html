@@ -118,7 +118,7 @@
       <a class="grp-all" [routerLink]="link('shop')">{{ 'ui.menu.allGifts' | translate }} →</a>
     </div>
     <div class="tgrid">
-      @for (c of types(); track c.id; let i = $index) {
+      @for (c of typeTiles(); track c.id; let i = $index) {
         <a class="tcell hm-mi" [style.animation-delay]="menuDelay(i + 1)" [routerLink]="shopLink(c).path" [queryParams]="shopLink(c).query">
           <svg class="tic" viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
             @switch (typeKind(c)) {
@@ -131,6 +131,13 @@
             }
           </svg>
           <span>{{ catName(c) }}</span>
+        </a>
+      }
+      @if (allTile()) {
+        <a class="tcell tcell--all hm-mi" [style.animation-delay]="menuDelay(typeTiles().length + 1)" [routerLink]="link('shop')">
+          <svg class="tic" viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="5" width="9" height="9" rx="2.5" /><rect x="18" y="5" width="9" height="9" rx="2.5" /><rect x="5" y="18" width="9" height="9" rx="2.5" /><path d="M22.5 18v9M18 22.5h9" /></svg>
+          <span>{{ 'ui.menu.allGifts' | translate }}</span>
+          <i class="tcell-arrow" aria-hidden="true">→</i>
         </a>
       }
     </div>

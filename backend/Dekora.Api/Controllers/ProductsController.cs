@@ -82,7 +82,7 @@ public class ProductsController(DekoraDbContext db, IWebHostEnvironment env, ILo
         var others = await db.Products.AsNoTracking()
             .Include(p => p.Sizes)
             .Include(p => p.Images)
-            .Where(p => p.Id != id)
+            .Where(p => p.Id != id && !p.IsAddon)
             .OrderByDescending(p => p.CreatedAt)
             .ToListAsync();
 
@@ -120,14 +120,14 @@ public class ProductsController(DekoraDbContext db, IWebHostEnvironment env, ILo
     // "Complete the gift": small things to add to what's in the bag (see AddonRanker).
     // for = the product(s) in the bag, exclude = anything else already there.
     [HttpGet("addons")]
-    public async Task<ActionResult<IReadOnlyList<AddonSuggestionDto>>> GetAddons([FromQuery] string? @for, [FromQuery] string? exclude, [FromQuery] int take = 3)
+    public async Task<ActionResult<IReadOnlyList<AddonSuggestionDto>>> GetAddons([FromQuery] string? @for, [FromQuery] string? exclude, [FromQuery] int take = 3, [FromQuery] string? mode = null)
     {
         static HashSet<Guid> Ids(string? csv) =>
             (csv ?? "").Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)
                 .Select(x => Guid.TryParse(x, out var g) ? g : Guid.Empty).Where(g => g != Guid.Empty).Take(30).ToHashSet();
         var mainIds = Ids(@for);
         var excluded = Ids(exclude);
-        take = Math.Clamp(take, 1, 6);
+        take = Math.Clamp(take, 1, 10);
         if (mainIds.Count == 0) return Ok(Array.Empty<AddonSuggestionDto>());
 
         var products = await db.Products.AsNoTracking()
@@ -163,7 +163,7 @@ public class ProductsController(DekoraDbContext db, IWebHostEnvironment env, ILo
             .ToDictionaryAsync(x => x.Key, x => x.Count);
 
         var sale = await CustomerSaleAsync();
-        var picks = AddonRanker.Rank(new AddonRanker.Input(mains, candidates, types, together, recent, sale), take);
+        var picks = AddonRanker.Rank(new AddonRanker.Input(mains, candidates, types, together, recent, sale, mode == "bag"), take);
         return Ok(picks.Select(p => new AddonSuggestionDto(
             p.Product.Id, p.Product.Name, p.Product.NameEn, p.Product.NameSq, p.Product.Slug,
             p.Product.BasePrice, p.Price, ProductPricing.Summarize(p.Product, sale).IsDiscounted,
@@ -352,6 +352,7 @@ public class ProductsController(DekoraDbContext db, IWebHostEnvironment env, ILo
         if (product is null) return NotFound();
 
         product.IsAddon = request.IsAddon;
+        if (product.IsAddon) product.AddonProductIds = new();
         await db.SaveChangesAsync();
         return NoContent();
     }
@@ -413,7 +414,10 @@ public class ProductsController(DekoraDbContext db, IWebHostEnvironment env, ILo
         product.CardEnabled = request.CardEnabled;
         product.IsAddon = request.IsAddon;
         // Up to 3, no duplicates, never itself. Null = an older form that doesn't send it: keep.
-        if (request.AddonProductIds is { } pins)
+        // An add-on is the small extra itself: it doesn't get add-ons of its own.
+        if (product.IsAddon)
+            product.AddonProductIds = new();
+        else if (request.AddonProductIds is { } pins)
             product.AddonProductIds = pins.Where(x => x != product.Id && x != Guid.Empty).Distinct().Take(3).ToList();
 
         // SortOrder comes straight from the request array's own order — the admin form already

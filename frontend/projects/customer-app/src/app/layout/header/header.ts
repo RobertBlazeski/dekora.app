@@ -89,6 +89,12 @@ export class Header {
   protected readonly featured = computed(() => this.menuCats().find((c) => c.isFeatured) ?? null);
   protected readonly occasions = computed(() => this.menuCats().filter((c) => !c.isProductType));
   protected readonly types = computed(() => this.menuCats().filter((c) => c.isProductType && c !== this.featured()));
+  /** Phone menu tiles: at most 6. With an odd count the last cell is "All gifts", so the grid has no gap. */
+  protected readonly typeTiles = computed(() => {
+    const t = this.types();
+    return t.length > 6 ? t.slice(0, 5) : t;
+  });
+  protected readonly allTile = computed(() => this.typeTiles().length % 2 === 1);
   protected readonly otherOccasions = computed(() => this.occasions().filter((c) => c !== this.featured()));
   /** Home pills: campaign first, then product types, then the other occasions. */
   protected readonly pills = computed(() => {

@@ -177,6 +177,39 @@
         </div>
       }
 
+      <!-- Little surprises: separate gifts that go into the bag with this one -->
+      @if (pageAddons().length) {
+        <p class="label">{{ 'ui.ga.pdTitle' | translate }}</p>
+        <div class="extras">
+          @for (a of pageAddons(); track a.id) {
+            @let on = isPicked(a.id);
+            <div class="xa" [class.xa--on]="on">
+              <button type="button" class="xa-ph" (click)="openAddonView(a)" [attr.aria-label]="'ui.ga.view' | translate: { name: addonName(a) }">
+                @if (img(a.primaryImageUrl); as u) {
+                  <img [src]="u" alt="" loading="lazy" />
+                }
+              </button>
+              <button type="button" class="xa-main" [attr.aria-pressed]="on" (click)="togglePick(a)">
+                <span class="xa-name">
+                  {{ addonName(a) }}
+                  @if (on && pickSummary(a.id); as sum) {
+                    <small>{{ sum }}</small>
+                  }
+                </span>
+                <span class="extra-price">+{{ den(pickPrice(a)) }} ден</span>
+                <span class="tick">{{ on ? '✓' : '' }}</span>
+              </button>
+            </div>
+          }
+        </div>
+        <p class="xa-note">
+          @if (picksCount()) {
+            <b>{{ 'ui.ga.pdSum' | translate: { n: picksCount(), p: den(picksTotal()) } }}</b> ·
+          }
+          {{ 'ui.ga.pdSub' | translate }}
+        </p>
+      }
+
       <!-- Anything else -->
       <label for="note" class="label label--block">{{ (p.customTextEnabled ? 'ui.pd.describe' : 'ui.pd.anythingElse') | translate }}</label>
       <textarea id="note" class="note" rows="2" [value]="note()" (input)="onNote($event)" [placeholder]="(p.customTextEnabled ? 'ui.pd.describePh' : 'ui.pd.anythingElsePh') | translate"></textarea>
@@ -313,7 +346,14 @@
         <span class="added-price">{{ den(la.price) }} ден</span>
       </div>
     }
-    @if (product(); as pp) {
+    @if (!addonPeek() && lastAdded()?.extras?.length) {
+      <ul class="added-extras sh-item">
+        @for (x of lastAdded()!.extras; track $index) {
+          <li><span>+ {{ x.name }}</span><b>{{ den(x.price) }} ден</b></li>
+        }
+      </ul>
+    }
+    @if (bagSheet() && product(); as pp) {
       <app-gift-addons [for]="[pp.id]" (peeking)="addonPeek.set($event)" />
     }
     @if (!addonPeek()) {
@@ -326,6 +366,23 @@
       <button type="button" (click)="goBag()">{{ 'ui.pd.viewBag' | translate }}</button>
       <button type="button" (click)="bagSheet.set(false)">{{ 'ui.pd.keepShopping' | translate }}</button>
     </div>
+    }
+  </dk-bottom-sheet>
+
+  <!-- A little surprise up close (from the page list) -->
+  <dk-bottom-sheet [open]="!!addonView()" [label]="addonView() ? addonName(addonView()!) : ''" (closed)="addonViewId.set(null)">
+    @if (addonView(); as d) {
+      <app-addon-quick-view
+        [product]="d"
+        [initial]="addonPicks()[d.id] ?? null"
+        [added]="isPicked(d.id)"
+        [pressed]="addonViewPressed()"
+        addLabel="ui.ga.pickBtn"
+        addedLabel="ui.ga.picked"
+        (confirm)="confirmAddonView($event)"
+        (back)="addonViewId.set(null)"
+        (full)="addonFullPage()"
+      />
     }
   </dk-bottom-sheet>
 

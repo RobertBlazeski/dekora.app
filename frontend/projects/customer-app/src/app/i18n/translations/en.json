@@ -422,7 +422,9 @@
       "emptyHint": "Try another word or category, or message us and we'll make it.",
       "custom1": "Want something you don't see?",
       "custom2": "Message us",
-      "custom3": "and we'll make it."
+      "custom3": "and we'll make it.",
+      "customBody": "Tell us your idea: colours, flowers, lettering, the occasion. We’ll make it by hand, just for you.",
+      "customBtn": "Message us on Instagram"
     },
     "pd": {
       "photo": "Photo {{n}}",
@@ -938,8 +940,8 @@
       "ownText": "Design your own and see it before you ask."
     },
     "ga": {
-      "title": "Complete the *gift*",
-      "sub": "Little things that go with it",
+      "title": "Add a little *surprise*",
+      "sub": "Goes nicely with your gift",
       "add": "Add",
       "added": "Added ✓",
       "remove": "Take out of the bag",
@@ -951,7 +953,12 @@
       "addBtn": "Add to the gift · {{p}} ден",
       "full": "See the full page",
       "custom": "The amount is chosen on the product page.",
-      "view": "View: {{name}}"
+      "view": "View: {{name}}",
+      "pdTitle": "Little surprises",
+      "pdSub": "They go into the bag together with the gift.",
+      "pickBtn": "Choose · {{p}} ден",
+      "picked": "Chosen ✓",
+      "pdSum": "+ {{n}} extras · {{p}} ден"
     }
   }
 }

@@ -422,7 +422,9 @@
       "emptyHint": "Provoni një fjalë ose kategori tjetër, ose na shkruani dhe do ta bëjmë.",
       "custom1": "Dëshironi diçka që nuk e shihni?",
       "custom2": "Na shkruani",
-      "custom3": "dhe do ta bëjmë."
+      "custom3": "dhe do ta bëjmë.",
+      "customBody": "Na tregoni idenë: ngjyrat, lulet, mbishkrimin, rastin. Do ta punojmë me dorë, vetëm për ju.",
+      "customBtn": "Na shkruani në Instagram"
     },
     "pd": {
       "photo": "Foto {{n}}",
@@ -938,8 +940,8 @@
       "ownText": "Dizajno tëndin dhe shikoje para se ta kërkosh."
     },
     "ga": {
-      "title": "Plotësojeni *dhuratën*",
-      "sub": "Gjëra të vogla që shkojnë me të",
+      "title": "Shtoni një *surprizë* të vogël",
+      "sub": "Shkon bukur me dhuratën tuaj",
       "add": "Shto",
       "added": "U shtua ✓",
       "remove": "Hiqe nga shporta",
@@ -951,7 +953,12 @@
       "addBtn": "Shtoje te dhurata · {{p}} ден",
       "full": "Shiko faqen e plotë",
       "custom": "Sasia zgjidhet në faqen e produktit.",
-      "view": "Shiko: {{name}}"
+      "view": "Shiko: {{name}}",
+      "pdTitle": "Surpriza të vogla",
+      "pdSub": "Shtohen në shportë bashkë me dhuratën.",
+      "pickBtn": "Zgjidh · {{p}} ден",
+      "picked": "U zgjodh ✓",
+      "pdSum": "+ {{n}} shtesa · {{p}} ден"
     }
   }
 }

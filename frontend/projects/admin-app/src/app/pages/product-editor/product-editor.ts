@@ -537,7 +537,7 @@ export class ProductEditor {
       letteringType: this.lettering() ?? this.suggestedLettering(),
       cardEnabled: this.cardEnabled(),
       isAddon: this.isAddon(),
-      addonProductIds: this.pinned(),
+      addonProductIds: this.isAddon() ? [] : this.pinned(),
       images: this.photos().map((p) => ({ url: p.url, colorTag: p.colorTag })),
       sizes,
       colorGroups: this.groups()

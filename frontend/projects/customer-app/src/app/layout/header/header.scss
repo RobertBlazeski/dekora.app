@@ -818,3 +818,15 @@
   letter-spacing: 0.06em;
   text-transform: uppercase;
 }
+
+// "All gifts" closes an odd row of type tiles.
+.tcell--all {
+  background: #f3e3de;
+  border-color: #ecd2cb;
+  color: #8e1330;
+  font-weight: 600;
+}
+.tcell-arrow {
+  margin-left: auto;
+  font-style: normal;
+}
