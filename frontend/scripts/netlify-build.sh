@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Netlify build for the shop or the owner dashboard (browser-rendered versions).
+# Static build (Cloudflare Pages / Netlify) for the shop or the owner dashboard (browser-rendered versions).
 #   Base directory: frontend
 #   Build command:  bash scripts/netlify-build.sh shop     (or: admin)
 #   Publish:        frontend/dist/customer-app/browser      (or: frontend/dist/admin-app/browser)
@@ -28,6 +28,11 @@ fi
 
 # Every address opens the app (it handles its own pages).
 echo "/*  /index.html  200" > "$out/_redirects"
+
+if [ "$app" = "shop" ] && [ "${TEST_SITE:-}" != "true" ]; then
+  # A static host has no server for these: write them from the live catalogue.
+  node scripts/static-seo.mjs "$out"
+fi
 
 if [ "$app" = "admin" ] || [ "${TEST_SITE:-}" = "true" ]; then
   # Not for search engines: the owner dashboard always, the shop while it's a test.
