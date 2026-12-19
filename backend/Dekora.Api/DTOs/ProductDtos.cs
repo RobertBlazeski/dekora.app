@@ -100,7 +100,7 @@ public record SetTrendingRequest(bool IsTrending, int? TrendingOrder);
 public record SetFeaturedRequest(bool IsFeatured);
 public record SetAddonRequest(bool IsAddon);
 
-// One card in the "Complete the gift" row. HasOptions = more than one size or colour to pick,
+// One suggested add-on (product page set, bag sheet, bag page). HasOptions = more than one size or colour to pick,
 // so the card opens the quick view instead of adding straight away. OrderedTogether = how many
 // real orders had this together with what's in the bag (only shown when it's a meaningful number).
 public record AddonSuggestionDto(
@@ -115,4 +115,6 @@ public record AddonSuggestionDto(
     string? PrimaryImageUrl,
     bool IsAddon,
     bool HasOptions,
-    int OrderedTogether);
+    int OrderedTogether,
+    // The size that fits the gift best (null = no sizes). LowestPrice is that size's price.
+    string? SuggestedSize = null);

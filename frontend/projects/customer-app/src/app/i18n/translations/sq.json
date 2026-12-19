@@ -954,11 +954,11 @@
       "full": "Shiko faqen e plotë",
       "custom": "Sasia zgjidhet në faqen e produktit.",
       "view": "Shiko: {{name}}",
-      "pdTitle": "Surpriza të vogla",
-      "pdSub": "Shtohen në shportë bashkë me dhuratën.",
       "pickBtn": "Zgjidh · {{p}} ден",
       "picked": "U zgjodh ✓",
-      "pdSum": "+ {{n}} shtesa · {{p}} ден"
+      "pdSum": "+ {{n}} shtesa · {{p}} ден",
+      "setTitle": "Bëjeni *komplet*",
+      "setSub": "Dhurata që shkojnë me këtë. Të zgjedhurat shkojnë bashkë në shportë."
     }
   }
 }

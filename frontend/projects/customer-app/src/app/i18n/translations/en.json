@@ -954,11 +954,11 @@
       "full": "See the full page",
       "custom": "The amount is chosen on the product page.",
       "view": "View: {{name}}",
-      "pdTitle": "Little surprises",
-      "pdSub": "They go into the bag together with the gift.",
       "pickBtn": "Choose · {{p}} ден",
       "picked": "Chosen ✓",
-      "pdSum": "+ {{n}} extras · {{p}} ден"
+      "pdSum": "+ {{n}} extras · {{p}} ден",
+      "setTitle": "Make it a *set*",
+      "setSub": "Gifts that go with this one. The ones you pick go into the bag together."
     }
   }
 }

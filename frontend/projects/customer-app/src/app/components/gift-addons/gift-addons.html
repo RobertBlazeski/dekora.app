@@ -1,6 +1,7 @@
 @if (peek(); as d) {
   <app-addon-quick-view
     [product]="d"
+    [initial]="peekStart()"
     [added]="isAdded(d.id)"
     [pressed]="justAdded() === d.id"
     (confirm)="confirmPeek($event)"

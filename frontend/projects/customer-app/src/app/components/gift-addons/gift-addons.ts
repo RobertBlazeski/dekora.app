@@ -32,6 +32,8 @@ export class GiftAddons {
   readonly for = input<string[] | null>(null);
   readonly variant = input<'sheet' | 'page'>('sheet');
   readonly take = input(3);
+  /** What was paid for the gift just added: add-ons are sized to it. */
+  readonly price = input<number | null>(null);
   /** True while the quick view is open (the bag sheet hides its other parts meanwhile). */
   readonly peeking = output<boolean>();
 
@@ -53,6 +55,12 @@ export class GiftAddons {
   protected readonly peek = computed(() => {
     const id = this.peekId();
     return id ? (this.details()[id] ?? null) : null;
+  });
+  /** The quick view opens on the size that fits the gift. */
+  protected readonly peekStart = computed(() => {
+    const d = this.peek();
+    const a = this.items().find((x) => x.id === d?.id);
+    return d ? defaultChoice(d, a?.suggestedSize) : null;
   });
 
   /** What to match against: the given products, or the bag minus what was added here. */
@@ -86,7 +94,7 @@ export class GiftAddons {
     }
     const mine = new Set(Object.keys(this.added()));
     const exclude = this.cart.cartItems().map((i) => i.productId).filter((id) => !ids.includes(id) && !mine.has(id));
-    this.api.getAddons(ids, exclude, this.take(), this.variant() === 'page' ? 'bag' : undefined).subscribe({
+    this.api.getAddons(ids, exclude, this.take(), this.variant() === 'page' ? 'bag' : undefined, this.variant() === 'sheet' ? this.price() : null).subscribe({
       next: (list) => {
         // Keep the ones added from here in the row (ticked) even if the server would now skip them.
         const keep = this.items().filter((a) => mine.has(a.id) && !list.some((x) => x.id === a.id));
@@ -137,7 +145,7 @@ export class GiftAddons {
     }
     this.fetch(a.id, () => {
       const d = this.details()[a.id];
-      if (d) this.addDetail(d, defaultChoice(d));
+      if (d) this.addDetail(d, defaultChoice(d, a.suggestedSize));
     });
   }
 

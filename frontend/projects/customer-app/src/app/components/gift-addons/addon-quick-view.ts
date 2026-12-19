@@ -11,9 +11,13 @@ export interface AddonChoice {
   price: number;
 }
 
-/** Cheapest size, first colour in stock: what "+" adds without asking. */
-export function defaultChoice(d: ProductDetail): AddonChoice {
-  const size = d.sizesEnabled && d.sizes.length ? [...d.sizes].sort((x, y) => (x.discountedPrice ?? x.price) - (y.discountedPrice ?? y.price))[0].name : null;
+/**
+ * What "+" adds without asking: the size that fits the gift (suggested by the server), else the
+ * cheapest; the first colour in stock.
+ */
+export function defaultChoice(d: ProductDetail, suggestedSize?: string | null): AddonChoice {
+  const fits = suggestedSize && d.sizes.some((s) => s.name === suggestedSize) ? suggestedSize : null;
+  const size = !d.sizesEnabled || !d.sizes.length ? null : (fits ?? [...d.sizes].sort((x, y) => (x.discountedPrice ?? x.price) - (y.discountedPrice ?? y.price))[0].name);
   const colors: Record<string, string> = {};
   for (const g of d.colorGroups) {
     const c = g.colors.find((x) => !x.soldOut);

@@ -205,7 +205,7 @@
 }
 .qv-bow {
   position: absolute;
-  left: calc(50% - 32px);
+  left: 50%; // the bow animation centres it (translate -50%)
   top: -22px;
   filter: drop-shadow(0 2px 3px rgba(43, 30, 33, 0.25));
 }

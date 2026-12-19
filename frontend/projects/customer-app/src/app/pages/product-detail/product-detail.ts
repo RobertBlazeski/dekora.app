@@ -113,6 +113,12 @@ export class ProductDetail {
     return id ? (this.addonDetails()[id] ?? null) : null;
   });
   protected readonly addonViewPressed = signal(false);
+  /** The quick view opens on what was picked, else on the size that fits this gift. */
+  protected readonly addonViewStart = computed(() => {
+    const d = this.addonView();
+    if (!d) return null;
+    return this.addonPicks()[d.id] ?? defaultChoice(d, this.pageAddons().find((a) => a.id === d.id)?.suggestedSize);
+  });
   protected readonly picksTotal = computed(() => Object.values(this.addonPicks()).reduce((n, c) => n + c.price, 0));
   protected readonly picksCount = computed(() => Object.keys(this.addonPicks()).length);
   /** The "Complete the gift" quick view is open inside the bag sheet. */
@@ -377,7 +383,7 @@ export class ProductDetail {
         // By the real id: the address may be the readable slug.
         this.reviewsApi.getForProduct(p.id).subscribe({ next: (r) => this.reviews.set(r), error: () => {} });
         if (!p.isAddon)
-          this.productsApi.getAddons([p.id], [], 3).subscribe({
+          this.productsApi.getAddons([p.id], [], 9, 'page').subscribe({
             next: (list) => {
               this.pageAddons.set(list);
               for (const a of list)
@@ -626,7 +632,7 @@ export class ProductDetail {
       this.router.navigate(this.link('product', d.slug || d.id));
       return;
     }
-    this.addonPicks.update((m) => ({ ...m, [a.id]: defaultChoice(d) }));
+    this.addonPicks.update((m) => ({ ...m, [a.id]: defaultChoice(d, a.suggestedSize) }));
   }
   private unpick(id: string): void {
     this.addonPicks.update((m) => {

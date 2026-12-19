@@ -177,37 +177,47 @@
         </div>
       }
 
-      <!-- Little surprises: separate gifts that go into the bag with this one -->
+      <!-- Make it a set: the owner's add-ons, picked here go into the bag with this gift -->
       @if (pageAddons().length) {
-        <p class="label">{{ 'ui.ga.pdTitle' | translate }}</p>
-        <div class="extras">
+        <div class="set-head">
+          <p class="set-title"><dk-em [text]="'ui.ga.setTitle' | translate" /></p>
+          @if (picksCount()) {
+            <span class="set-sum">{{ 'ui.ga.pdSum' | translate: { n: picksCount(), p: den(picksTotal()) } }}</span>
+          }
+        </div>
+        <p class="set-sub">{{ 'ui.ga.setSub' | translate }}</p>
+        <div class="set-row no-scrollbar">
           @for (a of pageAddons(); track a.id) {
             @let on = isPicked(a.id);
-            <div class="xa" [class.xa--on]="on">
-              <button type="button" class="xa-ph" (click)="openAddonView(a)" [attr.aria-label]="'ui.ga.view' | translate: { name: addonName(a) }">
+            <div class="set-card" [class.set-card--on]="on">
+              <button type="button" class="set-ph" (click)="openAddonView(a)" [attr.aria-label]="'ui.ga.view' | translate: { name: addonName(a) }">
                 @if (img(a.primaryImageUrl); as u) {
                   <img [src]="u" alt="" loading="lazy" />
                 }
+                @if (on) {
+                  <span class="set-wrap" aria-hidden="true"><span class="aw-v set-band-v"></span><span class="aw-h set-band-h"></span></span>
+                  <svg class="aw-bow set-bow" width="36" height="20" viewBox="0 0 40 22" fill="none" aria-hidden="true"><path d="M20 12 C12 2 2 2 4 10 C6 16 16 14 20 12 C24 14 34 16 36 10 C38 2 28 2 20 12 Z" fill="#8E1330" /><circle cx="20" cy="12" r="3.4" fill="#6B0E24" /><path d="M18 14 L13 21 M22 14 L27 21" stroke="#8E1330" stroke-width="3" stroke-linecap="round" /></svg>
+                }
               </button>
-              <button type="button" class="xa-main" [attr.aria-pressed]="on" (click)="togglePick(a)">
-                <span class="xa-name">
-                  {{ addonName(a) }}
+              <button type="button" class="set-tick" [class.set-tick--on]="on" [attr.aria-pressed]="on" [attr.aria-label]="(on ? 'ui.ga.remove' : 'ui.ga.add') | translate" (click)="togglePick(a)">
+                @if (on) {
+                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5" /></svg>
+                } @else {
+                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14" /></svg>
+                }
+              </button>
+              <button type="button" class="set-text" tabindex="-1" (click)="openAddonView(a)">
+                <span class="set-name">{{ addonName(a) }}</span>
+                <span class="set-meta">
                   @if (on && pickSummary(a.id); as sum) {
-                    <small>{{ sum }}</small>
+                    {{ sum }} ·
                   }
+                  <b>+{{ den(pickPrice(a)) }} ден</b>
                 </span>
-                <span class="extra-price">+{{ den(pickPrice(a)) }} ден</span>
-                <span class="tick">{{ on ? '✓' : '' }}</span>
               </button>
             </div>
           }
         </div>
-        <p class="xa-note">
-          @if (picksCount()) {
-            <b>{{ 'ui.ga.pdSum' | translate: { n: picksCount(), p: den(picksTotal()) } }}</b> ·
-          }
-          {{ 'ui.ga.pdSub' | translate }}
-        </p>
       }
 
       <!-- Anything else -->
@@ -354,7 +364,7 @@
       </ul>
     }
     @if (bagSheet() && product(); as pp) {
-      <app-gift-addons [for]="[pp.id]" (peeking)="addonPeek.set($event)" />
+      <app-gift-addons [for]="[pp.id]" [price]="lastAdded()?.price ?? null" (peeking)="addonPeek.set($event)" />
     }
     @if (!addonPeek()) {
       <div class="bag-line"><span>{{ 'ui.pd.bagItems' | translate: { n: cartSvc.itemCount() } }}</span><b>{{ den(cartSvc.subtotal()) }} ден</b></div>
@@ -374,7 +384,7 @@
     @if (addonView(); as d) {
       <app-addon-quick-view
         [product]="d"
-        [initial]="addonPicks()[d.id] ?? null"
+        [initial]="addonViewStart()"
         [added]="isPicked(d.id)"
         [pressed]="addonViewPressed()"
         addLabel="ui.ga.pickBtn"

@@ -144,7 +144,7 @@ export class ProductEditor {
   private originalFlags = { top: false, featured: false };
   /** Small gift offered in "Complete the gift" (teddy, chocolates, a card...). */
   protected readonly isAddon = signal(false);
-  /** Add-ons pinned for this product, in order (max 3). Empty = the shop picks. */
+  /** Add-ons shown first with this product, in order (max 6). Empty = the shop orders them. */
   protected readonly pinned = signal<string[]>([]);
   protected readonly allProducts = signal<ProductListItem[]>([]);
   protected readonly pinnedItems = computed(() => {
@@ -206,7 +206,7 @@ export class ProductEditor {
     const sel = e.target as HTMLSelectElement;
     const id = sel.value;
     sel.value = '';
-    if (id && this.pinned().length < 3 && !this.pinned().includes(id)) this.pinned.update((l) => [...l, id]);
+    if (id && this.pinned().length < 6 && !this.pinned().includes(id)) this.pinned.update((l) => [...l, id]);
   }
   protected unpin(id: string): void {
     this.pinned.update((l) => l.filter((x) => x !== id));

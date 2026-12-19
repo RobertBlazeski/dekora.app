@@ -82,6 +82,8 @@ export interface AddonSuggestion {
   hasOptions: boolean;
   /** Real orders that had this together with what's in the bag. */
   orderedTogether: number;
+  /** The size that fits the gift best (its price is lowestPrice). */
+  suggestedSize?: string | null;
 }
 
 export interface ProductDetail {
@@ -120,7 +122,7 @@ export interface ProductDetail {
   cardEnabled: boolean;
   slug?: string | null;
   isAddon?: boolean;
-  /** Add-ons the owner pinned for this product, in order (max 3). */
+  /** Add-ons the owner wants shown first with this product, in order (max 6). */
   addonProductIds?: string[];
 }
 

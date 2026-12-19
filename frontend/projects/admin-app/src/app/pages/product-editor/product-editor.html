@@ -322,7 +322,7 @@
                 </div>
                 @if (!isAddon()) {
                 <div class="pins">
-                  <p class="pins-h"><b>Offer with this product</b><small>Optional, up to 3, in this order. Leave empty and the shop picks the best add-ons itself.</small></p>
+                  <p class="pins-h"><b>Show first with this product</b><small>Optional, up to 6, in this order. All your add-ons are offered anyway; the shop puts the best fit first (by price, occasion and real orders).</small></p>
                   @for (a of pinnedItems(); track a.id; let i = $index) {
                     <div class="pin">
                       <span class="pin-ph" [style.background-image]="img(a.primaryImageUrl) ? 'url(' + img(a.primaryImageUrl) + ')' : null"></span>
@@ -331,7 +331,7 @@
                       <button type="button" class="pin-btn" (click)="unpin(a.id)" aria-label="Remove">×</button>
                     </div>
                   }
-                  @if (pinned().length < 3) {
+                  @if (pinned().length < 6) {
                     <select class="pin-select" (change)="pin($event)" aria-label="Add an add-on to offer">
                       <option value="">+ Choose an add-on…</option>
                       @if (pinOptions().addons.length) {

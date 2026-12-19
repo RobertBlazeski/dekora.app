@@ -53,7 +53,7 @@ public class Product
     // itself. Still a normal product: it has its own page and can be bought alone.
     public bool IsAddon { get; set; }
     // Optional: the add-ons the owner wants offered with THIS product, in order. They always go
-    // first; the rest of the row is filled by AddonRanker.
+    // first (up to 6); the rest is ranked by AddonRanker.
     public List<Guid> AddonProductIds { get; set; } = new();
 
     public bool SizesEnabled { get; set; }
