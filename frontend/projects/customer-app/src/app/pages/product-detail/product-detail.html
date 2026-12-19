@@ -182,7 +182,7 @@
         <div class="set-head">
           <p class="set-title"><dk-em [text]="'ui.ga.setTitle' | translate" /></p>
           @if (picksCount()) {
-            <span class="set-sum">{{ 'ui.ga.pdSum' | translate: { n: picksCount(), p: den(picksTotal()) } }}</span>
+            <span class="set-sum">{{ (picksCount() === 1 ? 'ui.ga.pdSum1' : 'ui.ga.pdSum') | translate: { n: picksCount(), p: den(picksTotal()) } }}</span>
           }
         </div>
         <p class="set-sub">{{ 'ui.ga.setSub' | translate }}</p>
@@ -241,7 +241,7 @@
             {{ 'ui.common.soldOut' | translate }}
           } @else {
             {{ (flying() ? 'ui.pd.wrapping' : 'ui.pd.addToBag') | translate }}
-            <span class="add-price">{{ den(unitPrice()) }} ден</span>
+            <span class="add-price">{{ den(unitPrice() + picksTotal()) }} ден</span>
           }
         </button>
       </div>

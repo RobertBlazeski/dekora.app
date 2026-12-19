@@ -957,6 +957,7 @@
       "pickBtn": "Choose · {{p}} ден",
       "picked": "Chosen ✓",
       "pdSum": "+ {{n}} extras · {{p}} ден",
+      "pdSum1": "+ 1 extra · {{p}} ден",
       "setTitle": "Make it a *set*",
       "setSub": "Gifts that go with this one. The ones you pick go into the bag together."
     }

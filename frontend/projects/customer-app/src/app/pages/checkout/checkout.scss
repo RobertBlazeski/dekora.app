@@ -664,6 +664,14 @@
   text-align: center;
 }
 
+// Phones already show the order in the bar at the top: the summary keeps only the money.
+@media (max-width: 899px) {
+  .sum-head,
+  .sum-items {
+    display: none;
+  }
+}
+
 @media (min-width: 900px) {
   .co {
     padding: 0 40px 40px;

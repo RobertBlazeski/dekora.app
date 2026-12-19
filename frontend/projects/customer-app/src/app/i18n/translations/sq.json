@@ -957,6 +957,7 @@
       "pickBtn": "Zgjidh · {{p}} ден",
       "picked": "U zgjodh ✓",
       "pdSum": "+ {{n}} shtesa · {{p}} ден",
+      "pdSum1": "+ 1 shtesë · {{p}} ден",
       "setTitle": "Bëjeni *komplet*",
       "setSub": "Dhurata që shkojnë me këtë. Të zgjedhurat shkojnë bashkë në shportë."
     }
