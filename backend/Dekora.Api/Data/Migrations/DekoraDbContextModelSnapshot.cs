@@ -918,6 +918,12 @@ namespace Dekora.Api.Data.Migrations
                         .ValueGeneratedOnAdd()
                         .HasColumnType("uuid");
 
+                    b.PrimitiveCollection<List<Guid>>("AddonExcludedIds")
+                        .IsRequired()
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid[]")
+                        .HasDefaultValueSql("'{}'");
+
                     b.PrimitiveCollection<List<Guid>>("AddonProductIds")
                         .IsRequired()
                         .ValueGeneratedOnAdd()

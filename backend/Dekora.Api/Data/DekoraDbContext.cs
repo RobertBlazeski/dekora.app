@@ -83,6 +83,7 @@ public class DekoraDbContext(DbContextOptions<DekoraDbContext> options)
 
             // uuid[]; existing rows start with no pinned add-ons.
             e.Property(p => p.AddonProductIds).HasDefaultValueSql("'{}'");
+            e.Property(p => p.AddonExcludedIds).HasDefaultValueSql("'{}'");
 
             e.HasIndex(p => p.Slug).IsUnique();
             e.HasMany(p => p.Images).WithOne(i => i.Product!).HasForeignKey(i => i.ProductId).OnDelete(DeleteBehavior.Cascade);

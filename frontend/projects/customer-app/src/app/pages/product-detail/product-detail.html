@@ -410,6 +410,9 @@
       @if (lettering().trim()) {
         <br /><span class="dm-let">{{ (letteringType() === 'balloon' ? 'ui.pd.balloonLabel' : 'ui.pd.ribbonLabel') | translate }}: “{{ lettering().trim() }}”</span>
       }
+      @for (l of picksLines(); track $index) {
+        <br /><span class="dm-sum">+ {{ l }}</span>
+      }
       <br /><span class="dm-link">{{ deepLink() }}</span>
     </div>
     <label for="dmmsg" class="small-label dm-label">{{ 'ui.pd.dmAdd' | translate }}</label>

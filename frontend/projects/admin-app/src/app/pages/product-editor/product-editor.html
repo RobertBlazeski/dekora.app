@@ -349,6 +349,24 @@
                     </select>
                   }
                 </div>
+                  <div class="pins pins--never">
+                    <p class="pins-h"><b>Never offer with this product</b><small>For add-ons that don’t make sense here, e.g. a teddy next to a box that already has one.</small></p>
+                    @for (a of excludedItems(); track a.id) {
+                      <div class="pin pin--never">
+                        <span class="pin-ph" [style.background-image]="img(a.primaryImageUrl) ? 'url(' + img(a.primaryImageUrl) + ')' : null"></span>
+                        <span class="pin-name">{{ a.name }}<small>{{ den(a.lowestPrice) }} ден</small></span>
+                        <button type="button" class="pin-btn" (click)="unexclude(a.id)" aria-label="Offer it again">×</button>
+                      </div>
+                    }
+                    @if (excludeOptions().length) {
+                      <select class="pin-select" (change)="exclude($event)" aria-label="Choose an add-on never to offer here">
+                        <option value="">+ Choose an add-on…</option>
+                        @for (o of excludeOptions(); track o.id) {
+                          <option [value]="o.id">{{ o.name }} · {{ den(o.lowestPrice) }} ден</option>
+                        }
+                      </select>
+                    }
+                  </div>
                 } @else {
                   <p class="pins-note">This is an add-on itself, so it isn’t given add-ons of its own. It’s offered next to bigger gifts.</p>
                 }

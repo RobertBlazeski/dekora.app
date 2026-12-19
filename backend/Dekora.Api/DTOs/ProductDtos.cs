@@ -58,7 +58,8 @@ public record ProductDetailDto(
     bool CardEnabled,
     string? Slug = null,
     bool IsAddon = false,
-    IReadOnlyList<Guid>? AddonProductIds = null);
+    IReadOnlyList<Guid>? AddonProductIds = null,
+    IReadOnlyList<Guid>? AddonExcludedIds = null);
 
 public record UpsertProductSizeRequest(string Name, string? Description, decimal Price, decimal? DiscountedPrice);
 public record UpsertProductColorRequest(string Name, string HexValue, bool SoldOut);
@@ -93,7 +94,8 @@ public record UpsertProductRequest(
     string? LetteringType = null,
     bool CardEnabled = true,
     bool IsAddon = false,
-    List<Guid>? AddonProductIds = null);
+    List<Guid>? AddonProductIds = null,
+    List<Guid>? AddonExcludedIds = null);
 
 public record SetSoldOutRequest(bool SoldOut);
 public record SetTrendingRequest(bool IsTrending, int? TrendingOrder);

@@ -55,6 +55,8 @@ public class Product
     // Optional: the add-ons the owner wants offered with THIS product, in order. They always go
     // first (up to 6); the rest is ranked by AddonRanker.
     public List<Guid> AddonProductIds { get; set; } = new();
+    // Add-ons never offered with THIS product (e.g. no teddy next to a box that has a teddy inside).
+    public List<Guid> AddonExcludedIds { get; set; } = new();
 
     public bool SizesEnabled { get; set; }
 

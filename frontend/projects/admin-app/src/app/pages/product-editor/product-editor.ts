@@ -146,7 +146,17 @@ export class ProductEditor {
   protected readonly isAddon = signal(false);
   /** Add-ons shown first with this product, in order (max 6). Empty = the shop orders them. */
   protected readonly pinned = signal<string[]>([]);
+  /** Add-ons never offered with this product (e.g. no teddy next to a box with a teddy inside). */
+  protected readonly excluded = signal<string[]>([]);
   protected readonly allProducts = signal<ProductListItem[]>([]);
+  protected readonly excludedItems = computed(() => {
+    const byId = new Map(this.allProducts().map((p) => [p.id, p]));
+    return this.excluded().map((id) => byId.get(id)).filter((p): p is ProductListItem => !!p);
+  });
+  protected readonly excludeOptions = computed(() => {
+    const taken = new Set([...this.excluded(), ...this.pinned(), this.id() ?? '']);
+    return this.allProducts().filter((p) => p.isAddon && !taken.has(p.id)).sort((a, b) => a.lowestPrice - b.lowestPrice);
+  });
   protected readonly pinnedItems = computed(() => {
     const byId = new Map(this.allProducts().map((p) => [p.id, p]));
     return this.pinned().map((id) => byId.get(id)).filter((p): p is ProductListItem => !!p);
@@ -207,6 +217,15 @@ export class ProductEditor {
     const id = sel.value;
     sel.value = '';
     if (id && this.pinned().length < 6 && !this.pinned().includes(id)) this.pinned.update((l) => [...l, id]);
+  }
+  protected exclude(e: Event): void {
+    const sel = e.target as HTMLSelectElement;
+    const id = sel.value;
+    sel.value = '';
+    if (id && !this.excluded().includes(id)) this.excluded.update((l) => [...l, id]);
+  }
+  protected unexclude(id: string): void {
+    this.excluded.update((l) => l.filter((x) => x !== id));
   }
   protected unpin(id: string): void {
     this.pinned.update((l) => l.filter((x) => x !== id));
@@ -285,6 +304,7 @@ export class ProductEditor {
     this.originalFlags = { top: asCopy ? false : p.isTrending, featured: asCopy ? false : p.isFeatured };
     this.isAddon.set(!!p.isAddon);
     this.pinned.set(p.addonProductIds ?? []);
+    this.excluded.set(p.addonExcludedIds ?? []);
   }
 
   protected readonly pickedText = computed(() => [...this.picked()].join(' · '));
@@ -538,6 +558,7 @@ export class ProductEditor {
       cardEnabled: this.cardEnabled(),
       isAddon: this.isAddon(),
       addonProductIds: this.isAddon() ? [] : this.pinned(),
+      addonExcludedIds: this.excluded(),
       images: this.photos().map((p) => ({ url: p.url, colorTag: p.colorTag })),
       sizes,
       colorGroups: this.groups()

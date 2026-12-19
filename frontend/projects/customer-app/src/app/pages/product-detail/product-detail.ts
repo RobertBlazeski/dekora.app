@@ -121,6 +121,15 @@ export class ProductDetail {
   });
   protected readonly picksTotal = computed(() => Object.values(this.addonPicks()).reduce((n, c) => n + c.price, 0));
   protected readonly picksCount = computed(() => Object.keys(this.addonPicks()).length);
+  /** "Плишано мече (Големо · Розова) — 680 ден" for each pick: shown in, and copied into, the Instagram message. */
+  protected readonly picksLines = computed(() =>
+    Object.entries(this.addonPicks()).flatMap(([id, c]) => {
+      const d = this.addonDetails()[id];
+      if (!d) return [];
+      const sum = choiceSummary(d, c);
+      return [`${resolveProductName(this.locale(), d)}${sum ? ' (' + sum + ')' : ''} — ${formatDen(c.price)} ден`];
+    }),
+  );
   /** The "Complete the gift" quick view is open inside the bag sheet. */
   protected readonly addonPeek = signal(false);
 
@@ -382,8 +391,7 @@ export class ProductDetail {
         if (this.isBrowser) this.marketing.viewItem({ id: p.id, name: p.name, price: p.discountedPrice ?? p.basePrice });
         // By the real id: the address may be the readable slug.
         this.reviewsApi.getForProduct(p.id).subscribe({ next: (r) => this.reviews.set(r), error: () => {} });
-        if (!p.isAddon)
-          this.productsApi.getAddons([p.id], [], 9, 'page').subscribe({
+        this.productsApi.getAddons([p.id], [], 9, 'page').subscribe({
             next: (list) => {
               this.pageAddons.set(list);
               for (const a of list)
@@ -693,6 +701,7 @@ export class ProductDetail {
       `${this.name()}${this.summary() ? ' — ' + this.summary() : ''}`,
       this.lettering().trim() ? `${this.t(this.letteringType() === 'balloon' ? 'ui.pd.balloonLabel' : 'ui.pd.ribbonLabel')}: “${this.lettering().trim()}”` : '',
       this.cardOpen() && this.cardMessage().trim() ? `${this.t('ui.pd.cardShort')}: “${this.cardMessage().trim()}”` : '',
+      ...this.picksLines().map((l) => '+ ' + l),
       this.dmMessage().trim(),
       this.deepLink(),
     ].filter(Boolean);

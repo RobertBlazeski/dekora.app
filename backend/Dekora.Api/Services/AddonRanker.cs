@@ -13,8 +13,10 @@ namespace Dekora.Api.Services;
 // the gift's price. A 3,500 ден bouquet is offered the big teddy and the better chocolate box; a
 // 1,200 ден one the small teddy. For add-ons with sizes, the size closest to that is suggested.
 //
-// Also counts: the owner's pins for this product (always first), same occasion or tags, bought
-// together in real orders, popular lately. The same kind of product as the gift counts against.
+// Also counts: the owner's pins for this product (always first) and exclusions (never), a matching
+// tag or occasion (more than the exact price), bought together in real orders, popular lately.
+// The same kind as the gift counts against; two of the same kind in a row need a clear lead.
+// An add-on bought alone (a teddy) is offered something to go with it: a flower of about its price.
 public static class AddonRanker
 {
     public enum Mode { Page, Sheet, Bag }
@@ -36,6 +38,13 @@ public static class AddonRanker
 
     /// <summary>The share of the gift's price an add-on feels right at.</summary>
     public const double TargetShare = 0.3;
+    /// <summary>
+    /// Right after adding (and in the bag), an add-on may cost up to 75% of the gift, or up to this
+    /// much whatever the gift costs: next to a 400 ден rose, a 450 ден teddy is welcome.
+    /// </summary>
+    public const decimal SmallFloor = 600;
+    /// <summary>A teddy bought alone is offered a flower of about its own price, up to 1.5×.</summary>
+    public const double PairCap = 1.5;
     private const double Pinned = 10_000;
 
     public static IReadOnlyList<Pick> Rank(Input input, int take)
@@ -51,7 +60,11 @@ public static class AddonRanker
         foreach (var c in input.Candidates)
         {
             if (c.SoldOut || mainIds.Contains(c.Id) || c.Images.Count == 0) continue;
-            if (!c.IsAddon && input.Mode != Mode.Bag) continue;
+            // Outside the bag page, only the owner's add-ons, except when the gift itself is an
+            // add-on (a teddy bought alone): then a flower or a small gift goes with it.
+            if (!c.IsAddon && input.Mode != Mode.Bag && !input.Mains.Any(m => m.IsAddon)) continue;
+            // The owner said "don't offer this with that product".
+            if (input.Mains.Any(m => m.AddonExcludedIds.Contains(c.Id))) continue;
             var options = Options(c, input.Sale);
             if (options.Count == 0) continue;
 
@@ -61,11 +74,16 @@ public static class AddonRanker
                 var co = input.OrderedTogether.TryGetValue((m.Id, c.Id), out var n) ? n : 0;
                 var mainPrice = mainPrices[m.Id];
                 // The size that fits this gift best.
-                var target = Math.Max((double)mainPrice * TargetShare, 1);
-                var option = options.OrderBy(o => Math.Abs(Math.Log((double)o.Price / target))).First();
-                var s = Score(m, mainPrice, c, option.Price, co, input);
-                if (s is null) continue;
-                if (best is null || s > best.Score) best = new Pick(c, option.Price, option.Size, co, s.Value);
+                var share = m.IsAddon && !c.IsAddon ? 1.0 : TargetShare;
+                var target = Math.Max((double)mainPrice * share, 1);
+                // Best-fitting size first; if it's too big for this gift, the next one may fit.
+                foreach (var option in options.OrderBy(o => Math.Abs(Math.Log((double)o.Price / target))))
+                {
+                    var s = Score(m, mainPrice, c, option.Price, co, input);
+                    if (s is null) continue;
+                    if (best is null || s > best.Score) best = new Pick(c, option.Price, option.Size, co, s.Value);
+                    break;
+                }
             }
             if (best is not null) scored.Add(best);
         }
@@ -110,15 +128,23 @@ public static class AddonRanker
         var tags = main.Tags.Intersect(c.Tags, StringComparer.OrdinalIgnoreCase).Count();
         var ratio = mainPrice > 0 ? (double)(price / mainPrice) : 1;
 
-        if (c.IsAddon)
+        var pairing = main.IsAddon && !c.IsAddon;
+        var share = pairing ? 1.0 : TargetShare;
+        if (pairing)
+        {
+            // A teddy bought alone: a flower or small gift of about its price, related to it.
+            if (ratio > PairCap) return null;
+            if (occasions == 0 && tags == 0 && together == 0) return null;
+        }
+        else if (c.IsAddon)
         {
             // Same kind as the gift (chocolates next to a chocolate box): only if people really
             // buy them together.
             if (sameKind && together == 0) return null;
-            // Right after adding, an extra should stay clearly smaller than the gift. The
-            // product page shows the owner's whole set, as long as nothing costs more than the gift.
-            var cap = input.Mode == Mode.Sheet ? 0.75 : 1.0;
-            if (ratio > cap) return null;
+            // The product page shows the owner's whole set: price only decides the order there.
+            // Right after adding and in the bag, an extra stays clearly smaller than the gift
+            // (75%), with a floor so small gifts can still get a teddy.
+            if (input.Mode != Mode.Page && price > Math.Max(mainPrice * 0.75m, SmallFloor)) return null;
         }
         else
         {
@@ -128,16 +154,17 @@ public static class AddonRanker
             if (occasions == 0 && tags == 0 && together == 0) return null;
         }
 
-        double score = c.IsAddon ? 100 : 0;
+        double score = c.IsAddon || pairing ? 100 : 0;
         if (sameKind && !c.IsAddon) score -= 25;
-        score += Math.Min(occasions, 3) * 8;
-        score += Math.Min(tags, 3) * 5;
+        // What it's for beats the exact price: a matching tag ("18", "за него", "бебе") counts most.
+        score += Math.Min(occasions, 3) * 10;
+        score += Math.Min(tags, 3) * 20;
         score += Math.Min(together, 4) * 25;
         score += Math.Min(input.RecentOrders.TryGetValue(c.Id, out var recent) ? recent : 0, 10) * 2;
         if (c.IsTrending) score += 4;
-        // Price fit: best at about a third of the gift, falling off either way (a 150 ден card
-        // next to a 4,000 ден bouquet ranks lower than a 1,200 ден teddy, and the other way round).
-        score += 40 - 28 * Math.Abs(Math.Log(Math.Max(ratio, 0.01) / TargetShare));
+        // Price fit: best at about a third of the gift (or about the same price when pairing),
+        // falling off either way.
+        score += 30 - 20 * Math.Abs(Math.Log(Math.Max(ratio, 0.01) / share));
         return score;
     }
 

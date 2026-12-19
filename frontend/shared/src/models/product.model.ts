@@ -124,6 +124,8 @@ export interface ProductDetail {
   isAddon?: boolean;
   /** Add-ons the owner wants shown first with this product, in order (max 6). */
   addonProductIds?: string[];
+  /** Add-ons never offered with this product. */
+  addonExcludedIds?: string[];
 }
 
 export interface UpsertProductImageRequest {
@@ -186,4 +188,5 @@ export interface UpsertProductRequest {
   cardEnabled?: boolean;
   isAddon?: boolean;
   addonProductIds?: string[];
+  addonExcludedIds?: string[];
 }

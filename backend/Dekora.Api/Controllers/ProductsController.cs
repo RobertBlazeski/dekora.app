@@ -421,6 +421,8 @@ public class ProductsController(DekoraDbContext db, IWebHostEnvironment env, ILo
             product.AddonProductIds = new();
         else if (request.AddonProductIds is { } pins)
             product.AddonProductIds = pins.Where(x => x != product.Id && x != Guid.Empty).Distinct().Take(6).ToList();
+        if (request.AddonExcludedIds is { } never)
+            product.AddonExcludedIds = never.Where(x => x != product.Id && x != Guid.Empty && !product.AddonProductIds.Contains(x)).Distinct().Take(30).ToList();
 
         // SortOrder comes straight from the request array's own order — the admin form already
         // sends photos in exactly the order the owner arranged them in (see the reorder buttons).
@@ -484,5 +486,6 @@ public class ProductsController(DekoraDbContext db, IWebHostEnvironment env, ILo
         p.CardEnabled,
         p.Slug,
         p.IsAddon,
-        p.AddonProductIds);
+        p.AddonProductIds,
+        p.AddonExcludedIds);
 }
