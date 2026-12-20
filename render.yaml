@@ -51,3 +51,10 @@ services:
         sync: false
       - key: Email__FromName
         value: Dekora
+      # Optional but recommended: Microsoft Translator (Azure, free F0 tier) for the automatic
+      # English / Albanian translations. Without it the free services are used, which a shared
+      # server address often hits the limit of.
+      - key: Translator__Key
+        sync: false
+      - key: Translator__Region
+        sync: false

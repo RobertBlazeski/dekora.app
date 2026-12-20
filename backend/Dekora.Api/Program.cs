@@ -109,7 +109,6 @@ builder.Services.AddScoped<CustomerEmails>();
 builder.Services.AddHostedService<ReviewReminderService>();
 builder.Services.AddSingleton<IEmailSender, SmtpEmailSender>();
 builder.Services.AddHttpClient<ITelegramSender, TelegramSender>();
-builder.Services.AddHttpClient<Dekora.Api.Controllers.TranslationController>();
 builder.Services.AddHttpClient<ITextTranslator, TextTranslator>();
 builder.Services.AddScoped<INotificationSender, CompositeNotificationSender>();
 

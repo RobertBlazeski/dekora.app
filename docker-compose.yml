@@ -32,6 +32,8 @@ services:
       Email__FromAddress: ${SMTP_FROM_ADDRESS:-no-reply@dekora.mk}
       Email__FromName: Dekora
       Telegram__BotToken: ${TELEGRAM_BOT_TOKEN:-}
+      Translator__Key: ${TRANSLATOR_KEY:-}
+      Translator__Region: ${TRANSLATOR_REGION:-}
     depends_on: [postgres]
     networks: [internal]
 

@@ -5,16 +5,22 @@ namespace Dekora.Api.Services;
 
 // Macedonian → English / Albanian machine translation, shared by the old "Translate" button and
 // the redesign's automatic translate-on-save (design-handoff/docs/01 › Languages: the owner writes
-// in Macedonian; EN and AL are filled in automatically). Free keyless providers: MyMemory first,
-// Lingva (Google proxy) as fallback. Never throws — a failure returns null and the caller keeps
-// the field empty, which the storefront already falls back from to the Macedonian text.
+// in Macedonian; EN and AL are filled in automatically). Microsoft Translator first when a key is
+// set (Translator:Key / Translator:Region; free tier, 2M characters a month), then the free keyless
+// MyMemory and Lingva. Never throws — a failure returns null and the caller keeps the field empty,
+// which the storefront already falls back from to the Macedonian text.
 public interface ITextTranslator
 {
     Task<string?> TranslateAsync(string? text, string targetLanguage, CancellationToken cancellationToken = default);
+    /// <summary>Same, but says why it failed (for the dashboard's manual Translate button).</summary>
+    Task<(string? Text, string? Error)> TranslateWithErrorAsync(string text, string targetLanguage, CancellationToken cancellationToken);
 }
 
-public class TextTranslator(HttpClient httpClient, IOptions<EmailOptions> emailOptions, ILogger<TextTranslator> logger) : ITextTranslator
+public class TextTranslator(HttpClient httpClient, IOptions<EmailOptions> emailOptions, IConfiguration config, ILogger<TextTranslator> logger) : ITextTranslator
 {
+    private string? MsKey => config["Translator:Key"] is { Length: > 0 } k ? k.Trim() : null;
+    private string? MsRegion => config["Translator:Region"] is { Length: > 0 } r ? r.Trim() : null;
+
     private static readonly TimeSpan PerCallTimeout = TimeSpan.FromSeconds(12);
     // MyMemory rejects queries over 500 bytes (about 250 Cyrillic letters): longer text goes in pieces.
     private const int MaxChunkBytes = 450;
@@ -23,6 +29,13 @@ public class TextTranslator(HttpClient httpClient, IOptions<EmailOptions> emailO
     {
         if (string.IsNullOrWhiteSpace(text) || text.Length > 4000) return null;
         if (targetLanguage is not ("en" or "sq")) return null;
+
+        if (MsKey is not null)
+        {
+            var (ok, result, error) = await TryMicrosoftAsync(text, targetLanguage, cancellationToken);
+            if (ok) return result;
+            logger.LogWarning("Microsoft Translator to {Lang} failed ({Error}); trying the free services", targetLanguage, error);
+        }
 
         var parts = new List<string>();
         foreach (var chunk in Chunks(text))
@@ -91,14 +104,44 @@ public class TextTranslator(HttpClient httpClient, IOptions<EmailOptions> emailO
         if (current.Length > 0) yield return current.ToString();
     }
 
-    /// <summary>Returns (text, error). Used by the manual Translate endpoint to report failures.</summary>
     public async Task<(string? Text, string? Error)> TranslateWithErrorAsync(string text, string targetLanguage, CancellationToken cancellationToken)
     {
-        var (ok, result, error) = await TryMyMemoryAsync(text, targetLanguage, cancellationToken);
-        if (ok) return (result, null);
+        string? msError = null;
+        if (MsKey is not null)
+        {
+            var (ok, result, error) = await TryMicrosoftAsync(text, targetLanguage, cancellationToken);
+            if (ok) return (result, null);
+            msError = $"Microsoft: {error} — ";
+        }
+        var (ok1, result1, error1) = await TryMyMemoryAsync(text, targetLanguage, cancellationToken);
+        if (ok1) return (result1, null);
         var (ok2, result2, error2) = await TryLingvaAsync(text, targetLanguage, cancellationToken);
         if (ok2) return (result2, null);
-        return (null, $"MyMemory: {error} — Lingva: {error2}");
+        return (null, $"{msError}MyMemory: {error1} — Lingva: {error2}");
+    }
+
+    private async Task<(bool Ok, string? Text, string? Error)> TryMicrosoftAsync(string text, string targetLanguage, CancellationToken cancellationToken)
+    {
+        try
+        {
+            using var cts = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
+            cts.CancelAfter(PerCallTimeout);
+            using var req = new HttpRequestMessage(HttpMethod.Post, $"https://api.cognitive.microsofttranslator.com/translate?api-version=3.0&from=mk&to={targetLanguage}");
+            req.Headers.Add("Ocp-Apim-Subscription-Key", MsKey);
+            if (MsRegion is not null && !MsRegion.Equals("global", StringComparison.OrdinalIgnoreCase))
+                req.Headers.Add("Ocp-Apim-Subscription-Region", MsRegion);
+            req.Content = new StringContent(JsonSerializer.Serialize(new[] { new { Text = text } }), System.Text.Encoding.UTF8, "application/json");
+            var response = await httpClient.SendAsync(req, cts.Token);
+            var body = await response.Content.ReadAsStringAsync(cts.Token);
+            if (!response.IsSuccessStatusCode) return (false, null, $"HTTP {(int)response.StatusCode} {body[..Math.Min(body.Length, 200)]}");
+            using var doc = JsonDocument.Parse(body);
+            var tr = doc.RootElement[0].GetProperty("translations")[0].GetProperty("text").GetString();
+            return string.IsNullOrWhiteSpace(tr) ? (false, null, "empty response") : (true, tr, null);
+        }
+        catch (Exception ex)
+        {
+            return (false, null, $"{ex.GetType().Name} — {ex.Message}");
+        }
     }
 
     private async Task<(bool Ok, string? Text, string? Error)> TryMyMemoryAsync(string text, string targetLanguage, CancellationToken cancellationToken)
