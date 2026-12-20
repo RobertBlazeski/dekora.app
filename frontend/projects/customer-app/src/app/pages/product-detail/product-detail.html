@@ -114,23 +114,43 @@
       }
 
       <!-- Personalise it -->
-      @if (letteringType() !== 'none' || cardEnabled()) {
+      @if (letteringType() === 'none' && cardEnabled()) {
+        <!-- Only the card: one calm row, no lettering talk -->
+        <div class="personal personal--card" [class.personal--open]="cardOpen()">
+          <button type="button" class="card-only" [attr.aria-expanded]="cardOpen()" (click)="cardOpen.set(!cardOpen())">
+            <span class="co-ic" aria-hidden="true">
+              <svg width="26" height="26" viewBox="0 0 32 32" fill="none" stroke="#8E1330" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="8" width="24" height="17" rx="2.5" /><path d="M4.8 9.2 16 17.5l11.2-8.3" /><path d="M16 22.6c-1.9-1.3-3-2.3-3-3.4a1.5 1.5 0 0 1 3-.5 1.5 1.5 0 0 1 3 .5c0 1.1-1.1 2.1-3 3.4z" fill="#8E1330" stroke="none" /></svg>
+            </span>
+            <span class="co-txt">
+              <b>{{ 'ui.pd.card' | translate }}</b>
+              <small>{{ 'ui.pd.cardSub' | translate }}</small>
+              @if (personalFree()) {
+                <span class="co-price"><s>{{ personal().price }} ден</s> {{ 'ui.pd.free' | translate }}</span>
+              } @else {
+                <span class="co-price">+{{ personal().price }} ден</span>
+              }
+            </span>
+            <span class="acc" [class.acc--open]="cardOpen()" aria-hidden="true">+</span>
+          </button>
+          @if (cardOpen()) {
+            <div class="card-paper sh-item">
+              <label for="cardmsg" class="card-label">{{ 'ui.pd.yourCard' | translate }}</label>
+              <textarea id="cardmsg" rows="3" maxlength="300" [value]="cardMessage()" (input)="onCard($event)" [placeholder]="'ui.pd.cardPh' | translate"></textarea>
+            </div>
+          }
+        </div>
+      } @else if (letteringType() !== 'none') {
         <div class="personal">
           <div class="personal-head">
             <p class="personal-title"><dk-em [text]="'ui.pd.personalise' | translate" /></p>
-            @if (personalFree()) {
-              <span class="dk-tag dk-tag--strong">{{ 'ui.common.freeUntil' | translate: { date: shop.freeUntilShort() } }}</span>
-            } @else {
+            @if (!personalFree()) {
               <span class="dk-tag dk-tag--strong">+{{ personal().price }} ден</span>
             }
           </div>
-          @if (letteringType() !== 'none') {
           <p class="personal-sub">{{ (letteringType() === 'balloon' ? 'ui.pd.personalSubBalloon' : 'ui.pd.personalSubRibbon') | translate }}</p>
-          }
           @if (personalFree()) {
             <p class="price-note"><s>{{ personal().price }} ден</s> <b>{{ 'ui.home.freeNow' | translate: { date: shop.freeUntilLong() } }}</b></p>
           }
-          @if (letteringType() !== 'none') {
           <label for="rb" class="small-label">
             {{ (letteringType() === 'balloon' ? 'ui.pd.textOnBalloon' : 'ui.pd.textOnRibbon') | translate }} · {{ 'ui.pd.left' | translate: { n: lettersLeft() } }}
           </label>
@@ -143,7 +163,6 @@
             <div class="ribbon-stage">
               <dk-ribbon-preview [text]="lettering().trim() || ('ui.pd.ribbonPh' | translate)" [height]="48" />
             </div>
-          }
           }
           @if (cardEnabled()) {
           <button type="button" class="card-toggle" [attr.aria-expanded]="cardOpen()" (click)="cardOpen.set(!cardOpen())">
@@ -224,11 +243,24 @@
       <label for="note" class="label label--block">{{ (p.customTextEnabled ? 'ui.pd.describe' : 'ui.pd.anythingElse') | translate }}</label>
       <textarea id="note" class="note" rows="2" [value]="note()" (input)="onNote($event)" [placeholder]="(p.customTextEnabled ? 'ui.pd.describePh' : 'ui.pd.anythingElsePh') | translate"></textarea>
 
-      <!-- Delivery info -->
-      <div class="delivery">
-        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#8E1330" stroke-width="1.5" stroke-linejoin="round" aria-hidden="true"><path d="M3 7h11v9H3zM14 10h4l3 3v3h-7" /><circle cx="7" cy="17" r="2" /><circle cx="17" cy="17" r="2" /></svg>
-        <span>{{ 'ui.pd.delivery1' | translate }} <b>ELS Kargo</b> {{ 'ui.pd.delivery2' | translate }} <b>{{ 'ui.pd.inTetovo' | translate }}</b> {{ 'ui.pd.delivery3' | translate }}@if (shop.freeDeliveryOver(); as fo) { <b class="fd-note">{{ 'ui.fd.over' | translate: { n: den(fo) } }}</b>}</span>
-      </div>
+      <!-- Delivery info: three short lines -->
+      <ul class="delivery" role="list">
+        <li>
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#8E1330" stroke-width="1.5" stroke-linejoin="round" aria-hidden="true"><path d="M3 7h11v9H3zM14 10h4l3 3v3h-7" /><circle cx="7" cy="17" r="2" /><circle cx="17" cy="17" r="2" /></svg>
+          <span><b>ELS Kargo</b> · {{ 'ui.pd.dlDays' | translate }}</span>
+        </li>
+        <li>
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#8E1330" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3.5" y="5" width="17" height="15" rx="2.5" /><path d="M3.5 10h17M8 3v4M16 3v4" /></svg>
+          <span>{{ 'ui.pd.dlDate' | translate }}</span>
+        </li>
+        <li>
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#8E1330" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 21s-6.5-5.6-6.5-11a6.5 6.5 0 0 1 13 0c0 5.4-6.5 11-6.5 11z" /><circle cx="12" cy="10" r="2.3" /></svg>
+          <span><b>{{ 'ui.pd.dlTetovo' | translate }}</b> {{ 'ui.pd.dlTetovoSub' | translate }}</span>
+        </li>
+        @if (shop.freeDeliveryOver(); as fo) {
+          <li class="dl-free">{{ 'ui.pd.dlFree' | translate: { n: den(fo) } }}</li>
+        }
+      </ul>
 
       <!-- Action bar -->
       <div class="actions">
@@ -255,12 +287,25 @@
         <h2 class="rv-title">{{ 'ui.pd.reviews' | translate }}</h2>
         @if (reviews().length) {
           <p class="rv-sum"><span class="dk-stars">{{ starString(averageRating()) }}</span> {{ 'ui.pd.outOf5' | translate: { r: averageRating(), n: reviews().length } }}</p>
-        } @else {
-          <p class="rv-sum">{{ 'ui.pd.noReviews' | translate }}</p>
         }
       </div>
     </div>
-    @if (!mine()) {
+    @if (!mine() && !reviews().length) {
+      <!-- No reviews yet: one inviting card instead of an empty list -->
+      <div class="rv-empty">
+        <div class="rv-empty-stars" aria-hidden="true">
+          @for (i of [0, 1, 2, 3, 4]; track i) {
+            <svg width="26" height="26" viewBox="0 0 24 24" [style.animation-delay]="i * 0.08 + 's'"><path d="M12 3.6l2.5 5.2 5.7.8-4.1 4 1 5.6L12 16.5l-5.1 2.7 1-5.6-4.1-4 5.7-.8z" fill="none" stroke="#C9A36A" stroke-width="1.5" stroke-linejoin="round" /></svg>
+          }
+        </div>
+        <p class="rv-empty-title"><dk-em [text]="'ui.pd.firstTitle' | translate" /></p>
+        <p class="rv-empty-sub">{{ 'ui.pd.firstSub' | translate }}</p>
+        <button type="button" class="dk-btn rv-empty-cta" (click)="openReview()">
+          {{ 'ui.pd.writeReview' | translate }}
+          <span class="rv-empty-coins"><dk-coin [size]="18" /> +{{ reviewCoins() }}</span>
+        </button>
+      </div>
+    } @else if (!mine()) {
       <div class="motivate">
         <dk-coin [size]="34" motion="spin" />
         <div class="motivate-body">
