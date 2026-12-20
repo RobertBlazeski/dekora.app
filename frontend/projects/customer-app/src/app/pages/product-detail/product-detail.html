@@ -113,41 +113,18 @@
         </div>
       }
 
-      <!-- Personalise it -->
-      @if (cardOnly()) {
-        <!-- Only the card: shown open, ready to write in -->
-        <div class="personal personal--card">
-          <div class="card-only">
-            <span class="co-ic" aria-hidden="true">
-              <svg width="26" height="26" viewBox="0 0 32 32" fill="none" stroke="#8E1330" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="8" width="24" height="17" rx="2.5" /><path d="M4.8 9.2 16 17.5l11.2-8.3" /><path d="M16 22.6c-1.9-1.3-3-2.3-3-3.4a1.5 1.5 0 0 1 3-.5 1.5 1.5 0 0 1 3 .5c0 1.1-1.1 2.1-3 3.4z" fill="#8E1330" stroke="none" /></svg>
-            </span>
-            <span class="co-txt">
-              <b>{{ 'ui.pd.cardOnlyTitle' | translate }}</b>
-              @if (personalFree()) {
-                <span class="co-price">{{ 'ui.pd.cardUsually' | translate: { p: personal().price } }} <em>{{ 'ui.pd.cardNowFree' | translate }}</em></span>
-              } @else {
-                <span class="co-price">+{{ personal().price }} ден</span>
-              }
-            </span>
-          </div>
-          <div class="card-paper">
-            <label for="cardmsg" class="card-label">{{ 'ui.pd.yourCard' | translate }}</label>
-            <textarea id="cardmsg" rows="3" maxlength="300" [value]="cardMessage()" (input)="onCard($event)" [placeholder]="'ui.pd.cardPh' | translate"></textarea>
-          </div>
-          <p class="co-hint">{{ 'ui.pd.cardOptional' | translate }}</p>
-        </div>
-      } @else if (letteringType() !== 'none') {
+      <!-- Personalise it: lettering, when this product has it -->
+      @if (letteringType() !== 'none') {
         <div class="personal">
           <div class="personal-head">
             <p class="personal-title"><dk-em [text]="'ui.pd.personalise' | translate" /></p>
-            @if (!personalFree()) {
+            @if (personalFree()) {
+              <span class="dk-tag dk-tag--strong"><s>{{ personal().price }} ден</s> {{ 'ui.home.freeNow' | translate: { date: shop.freeUntilShort() } }}</span>
+            } @else {
               <span class="dk-tag dk-tag--strong">+{{ personal().price }} ден</span>
             }
           </div>
           <p class="personal-sub">{{ (letteringType() === 'balloon' ? 'ui.pd.personalSubBalloon' : 'ui.pd.personalSubRibbon') | translate }}</p>
-          @if (personalFree()) {
-            <p class="price-note"><s>{{ personal().price }} ден</s> <b>{{ 'ui.home.freeNow' | translate: { date: shop.freeUntilLong() } }}</b></p>
-          }
           <label for="rb" class="small-label">
             {{ (letteringType() === 'balloon' ? 'ui.pd.textOnBalloon' : 'ui.pd.textOnRibbon') | translate }} · {{ 'ui.pd.left' | translate: { n: lettersLeft() } }}
           </label>
@@ -161,19 +138,49 @@
               <dk-ribbon-preview [text]="lettering().trim() || ('ui.pd.ribbonPh' | translate)" [height]="48" />
             </div>
           }
-          @if (cardEnabled()) {
-          <button type="button" class="card-toggle" [attr.aria-expanded]="cardOpen()" (click)="cardOpen.set(!cardOpen())">
-            <span class="card-l">{{ 'ui.pd.card' | translate }} <span class="card-free">· {{ personalFree() ? ('ui.pd.free' | translate) : ('ui.pd.plus100' | translate: { n: personal().price }) }}</span></span>
-            <span class="acc" [class.acc--open]="cardOpen()" aria-hidden="true">+</span>
-          </button>
-          @if (cardOpen()) {
-            <div class="card-paper sh-item">
-              <label for="cardmsg" class="card-label">{{ 'ui.pd.yourCard' | translate }}</label>
-              <textarea id="cardmsg" rows="3" maxlength="300" [value]="cardMessage()" (input)="onCard($event)" [placeholder]="'ui.pd.cardPh' | translate"></textarea>
-            </div>
-          }
-          }
         </div>
+      }
+
+      <!-- The handwritten card: the same open card on every product that offers one -->
+      @if (cardEnabled()) {
+        @let written = cardMessage().trim().length > 0;
+        <section class="gcard" [class.gcard--solo]="letteringType() === 'none'" [class.gcard--written]="written">
+          <div class="gcard-head">
+            <span class="gcard-env" aria-hidden="true">
+              <svg width="30" height="30" viewBox="0 0 32 32" fill="none" stroke="#8E1330" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="8" width="24" height="17" rx="2.5" /><path d="M4.8 9.2 16 17.5l11.2-8.3" /></svg>
+              <span class="gcard-seal">
+                <svg width="12" height="12" viewBox="0 0 24 24"><path d="M12 20.5c-4.6-3.2-8-6-8-9.6A4.4 4.4 0 0 1 12 8.4a4.4 4.4 0 0 1 8 2.5c0 3.6-3.4 6.4-8 9.6z" fill="#fff" /></svg>
+              </span>
+            </span>
+            <span class="gcard-t">
+              <b>{{ 'ui.pd.cardOnlyTitle' | translate }}</b>
+              <small>{{ 'ui.pd.cardWeWrite' | translate }}</small>
+            </span>
+          </div>
+          <p class="gcard-price">
+            @if (personalFree()) {
+              <s>{{ cardPrice() }} ден</s> <b>{{ 'ui.home.freeNow' | translate: { date: shop.freeUntilLong() } }}</b>
+            } @else {
+              <b>+{{ cardPrice() }} ден</b>
+            }
+          </p>
+          <div class="gcard-paper">
+            <label for="cardmsg" class="card-label">{{ 'ui.pd.yourCard' | translate }}</label>
+            <textarea id="cardmsg" rows="3" maxlength="300" [value]="cardMessage()" (input)="onCard($event)" [placeholder]="'ui.pd.cardPh' | translate"></textarea>
+            <span class="gcard-foot">
+              <span class="gcard-sign">Dekora</span>
+              <span class="gcard-count">{{ cardMessage().length }}/300</span>
+            </span>
+          </div>
+          <p class="gcard-hint">
+            @if (written) {
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#8E1330" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5" /></svg>
+              {{ 'ui.pd.cardAdded' | translate }}
+            } @else {
+              {{ 'ui.pd.cardOptional' | translate }}
+            }
+          </p>
+        </section>
       }
 
       <!-- Extras -->

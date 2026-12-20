@@ -143,8 +143,12 @@
               <input id="free-until" class="ad-in" type="date" [ngModel]="s.personalisationFreeUntil ?? ''" (ngModelChange)="patchSettings({ personalisationFreeUntil: $event || null })" />
             </div>
             <div>
-              <label class="ad-lab" for="p-price">Then costs</label>
+              <label class="ad-lab" for="p-price">Lettering then costs</label>
               <span class="unit-in"><input id="p-price" class="ad-in" type="number" min="0" step="10" [ngModel]="s.personalisationPrice" (ngModelChange)="patchSettings({ personalisationPrice: num($event) })" /><span>ден</span></span>
+            </div>
+            <div>
+              <label class="ad-lab" for="c-price">Card then costs</label>
+              <span class="unit-in"><input id="c-price" class="ad-in" type="number" min="0" step="10" [ngModel]="s.cardPrice ?? 50" (ngModelChange)="patchSettings({ cardPrice: num($event) })" /><span>ден</span></span>
             </div>
           </div>
           <div class="ad-chips presets">
@@ -172,9 +176,9 @@
           <div class="says">
             Customers see:
             @if (personalFree()) {
-              <s>{{ den(s.personalisationPrice) }} ден</s> <b class="burg">Free until {{ s.personalisationFreeUntil | date: 'd MMM' }}</b>
+              Lettering <s>{{ den(s.personalisationPrice) }} ден</s>, card <s>{{ den(s.cardPrice ?? 50) }} ден</s> <b class="burg">Free until {{ s.personalisationFreeUntil | date: 'd MMM' }}</b>
             } @else {
-              <b class="burg">+{{ den(s.personalisationPrice) }} ден</b> for lettering, and the same for a card
+              <b class="burg">+{{ den(s.personalisationPrice) }} ден</b> for lettering, <b class="burg">+{{ den(s.cardPrice ?? 50) }} ден</b> for a card
             }
           </div>
         </section>

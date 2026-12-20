@@ -16,6 +16,8 @@ export interface ShopSettings {
   signupBonusCoins?: number;
   personalisationFreeUntil: string | null; // yyyy-MM-dd, free up to and including this day
   personalisationPrice: number;
+  /** The handwritten card's price once the free period ends. */
+  cardPrice?: number;
   ribbonMaxLetters: number;
   balloonMaxLetters: number;
   autoApproveReviews: boolean;

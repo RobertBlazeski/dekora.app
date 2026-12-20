@@ -37,6 +37,7 @@ public record ShopSettingsDto(
     string? MetaPixelId = null,
     string? GoogleAnalyticsId = null,
     string? GoogleSiteVerification = null,
-    int SignupBonusCoins = 20);
+    int SignupBonusCoins = 20,
+    decimal CardPrice = 50);
 
 public record CreateDmLeadRequest(Guid ProductId);

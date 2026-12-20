@@ -490,12 +490,12 @@ public class OrdersController(
                 }
             }
 
-            // Lettering and the handwritten card each cost PersonalisationPrice once the free
-            // period is over (charged per piece, like extras).
+            // Once the free period is over, lettering costs PersonalisationPrice and the
+            // handwritten card costs CardPrice (charged per piece, like extras).
             if (!personalisationFree)
             {
-                var pieces = (string.IsNullOrWhiteSpace(itemRequest.Lettering) ? 0 : 1) + (itemRequest.HasCard ? 1 : 0);
-                var fee = pieces * settings.PersonalisationPrice;
+                var fee = (string.IsNullOrWhiteSpace(itemRequest.Lettering) ? 0 : settings.PersonalisationPrice)
+                    + (itemRequest.HasCard ? settings.CardPrice : 0);
                 unitPrice += fee;
                 personalisationTotal += fee * itemRequest.Quantity;
             }

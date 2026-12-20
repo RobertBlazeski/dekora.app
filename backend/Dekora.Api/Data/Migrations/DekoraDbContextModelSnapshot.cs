@@ -1259,6 +1259,9 @@ namespace Dekora.Api.Data.Migrations
                     b.Property<int>("BalloonMaxLetters")
                         .HasColumnType("integer");
 
+                    b.Property<decimal>("CardPrice")
+                        .HasColumnType("numeric");
+
                     b.PrimitiveCollection<List<DateOnly>>("ClosedDates")
                         .IsRequired()
                         .HasColumnType("date[]");

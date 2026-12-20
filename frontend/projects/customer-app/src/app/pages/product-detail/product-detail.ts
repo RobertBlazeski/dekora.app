@@ -196,9 +196,10 @@ export class ProductDetail {
   /** Whether this product offers the handwritten card (owner's switch in the wizard). */
   protected readonly cardEnabled = computed(() => this.product()?.cardEnabled !== false);
   /** Only a card to personalise (no lettering): the card is shown open, ready to write in. */
-  protected readonly cardOnly = computed(() => this.letteringType() === 'none' && this.cardEnabled());
   /** The card counts when it's open, or always on a card-only product (a message makes it real). */
-  protected readonly cardActive = computed(() => this.cardOpen() || this.cardOnly());
+  // The card is always open now; it only counts once something is written in it.
+  protected readonly cardActive = computed(() => this.cardEnabled());
+  protected readonly cardPrice = computed(() => this.shop.cardPrice());
   protected readonly letterMax = computed(() => (this.letteringType() === 'balloon' ? this.personal().balloonMaxLetters : this.personal().ribbonMaxLetters));
   protected readonly lettersLeft = computed(() => this.letterMax() - this.lettering().length);
   protected readonly personalFree = this.shop.personalFree;
@@ -206,7 +207,7 @@ export class ProductDetail {
     if (this.personalFree()) return 0;
     let fee = 0;
     if (this.letteringType() !== 'none' && this.lettering().trim()) fee += this.personal().price;
-    if (this.cardEnabled() && this.cardActive() && this.cardMessage().trim()) fee += this.personal().price;
+    if (this.cardEnabled() && this.cardActive() && this.cardMessage().trim()) fee += this.cardPrice();
     return fee;
   });
 

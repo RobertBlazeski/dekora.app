@@ -466,6 +466,8 @@
       "cardUsually": "Usually {{p}} ден,",
       "cardNowFree": "free right now",
       "cardOptional": "Leave it empty if you don't want a card.",
+      "cardWeWrite": "We write it by hand and tuck it into the gift.",
+      "cardAdded": "Card added, we'll write it by hand.",
       "dlDays": "3–7 days, no Sundays",
       "dlDate": "Pick a preferred date at checkout",
       "dlTetovo": "Tetovo:",

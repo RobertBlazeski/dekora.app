@@ -30,6 +30,8 @@ public class ShopSettings
     // Free up to and including this day (Skopje time); null = always charged.
     public DateOnly? PersonalisationFreeUntil { get; set; } = new DateOnly(2027, 2, 14);
     public decimal PersonalisationPrice { get; set; } = 100m;
+    // The handwritten card has its own, smaller price (owner: 50 ден).
+    public decimal CardPrice { get; set; } = 50m;
     public int RibbonMaxLetters { get; set; } = 28;
     public int BalloonMaxLetters { get; set; } = 16;
 

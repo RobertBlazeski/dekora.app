@@ -16,7 +16,8 @@ namespace Dekora.Api.Services;
 // Also counts: the owner's pins for this product (always first) and exclusions (never), a matching
 // tag or occasion (more than the exact price), bought together in real orders, popular lately.
 // The same kind as the gift counts a little against; two of the same kind in a row need a clear lead.
-// An add-on bought alone (a teddy) is offered something to go with it: a flower of about its price.
+// An add-on bought alone (a teddy) is offered something to go with it: a flower of about its price,
+// or other extras of a different kind, never a second one of its own kind.
 public static class AddonRanker
 {
     public enum Mode { Page, Sheet, Bag }
@@ -130,6 +131,13 @@ public static class AddonRanker
             // A teddy bought alone: a flower or small gift of about its price, related to it.
             if (ratio > PairCap) return null;
             if (occasions == 0 && tags == 0 && together == 0) return null;
+        }
+        else if (c.IsAddon && main.IsAddon)
+        {
+            // An extra viewed on its own (a mini bouquet in a box): other extras go with it
+            // (chocolates, a teddy), but not another of the same kind (a second mini bouquet)
+            // and nothing much pricier than it.
+            if (sameKind || ratio > PairCap) return null;
         }
         else if (c.IsAddon)
         {

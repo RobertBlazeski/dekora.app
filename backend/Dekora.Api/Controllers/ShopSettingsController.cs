@@ -38,7 +38,7 @@ public class ShopSettingsController(DekoraDbContext db, ShopSettingsService shop
             return Problem("Discounts must be between 0 and 90%.", statusCode: 400);
         if (r.SaleEndsAt is { } end && r.SaleStartsAt is { } start && end <= start)
             return Problem("The sale must end after it starts.", statusCode: 400);
-        if (r.DeliveryFee < 0 || r.PersonalisationPrice < 0 || r.CoinValueDen < 0)
+        if (r.DeliveryFee < 0 || r.PersonalisationPrice < 0 || r.CardPrice < 0 || r.CoinValueDen < 0)
             return Problem("Amounts can't be negative.", statusCode: 400);
         if (r.RibbonMaxLetters is < 1 or > 80 || r.BalloonMaxLetters is < 1 or > 80)
             return Problem("Maximum letters must be between 1 and 80.", statusCode: 400);
@@ -59,6 +59,7 @@ public class ShopSettingsController(DekoraDbContext db, ShopSettingsService shop
         s.SignupBonusCoins = Math.Max(0, r.SignupBonusCoins);
         s.PersonalisationFreeUntil = r.PersonalisationFreeUntil;
         s.PersonalisationPrice = r.PersonalisationPrice;
+        s.CardPrice = r.CardPrice;
         s.RibbonMaxLetters = r.RibbonMaxLetters;
         s.BalloonMaxLetters = r.BalloonMaxLetters;
         s.AutoApproveReviews = r.AutoApproveReviews;
@@ -113,7 +114,7 @@ public class ShopSettingsController(DekoraDbContext db, ShopSettingsService shop
         s.PromoEnabled, s.PromoCode, s.PromoPercent,
         ActiveSale.From(s) is not null,
         s.PromoEnabled && !string.IsNullOrWhiteSpace(s.PromoCode) && s.PromoPercent > 0,
-        s.DmGreeting, s.DmGreetingEn, s.DmGreetingSq, s.MetaPixelId, s.GoogleAnalyticsId, s.GoogleSiteVerification, s.SignupBonusCoins);
+        s.DmGreeting, s.DmGreetingEn, s.DmGreetingSq, s.MetaPixelId, s.GoogleAnalyticsId, s.GoogleSiteVerification, s.SignupBonusCoins, s.CardPrice);
 
     private static string? Clean(string? v) => string.IsNullOrWhiteSpace(v) ? null : v.Trim();
 }

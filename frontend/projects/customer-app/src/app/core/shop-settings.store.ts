@@ -35,6 +35,9 @@ export class ShopSettingsStore {
     };
   });
 
+  /** The handwritten card's own price once the free period ends (owner: 50 ден). */
+  readonly cardPrice = computed(() => this.settings()?.cardPrice ?? 50);
+
   /** True while lettering and cards are free (until the end of the free-until day). */
   readonly personalFree = computed(() => {
     const until = this.personal().freeUntil;
