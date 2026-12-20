@@ -15,23 +15,80 @@ public interface ITextTranslator
 
 public class TextTranslator(HttpClient httpClient, IOptions<EmailOptions> emailOptions, ILogger<TextTranslator> logger) : ITextTranslator
 {
-    private static readonly TimeSpan PerCallTimeout = TimeSpan.FromSeconds(8);
+    private static readonly TimeSpan PerCallTimeout = TimeSpan.FromSeconds(12);
+    // MyMemory rejects queries over 500 bytes (about 250 Cyrillic letters): longer text goes in pieces.
+    private const int MaxChunkBytes = 450;
 
     public async Task<string?> TranslateAsync(string? text, string targetLanguage, CancellationToken cancellationToken = default)
     {
-        if (string.IsNullOrWhiteSpace(text) || text.Length > 2000) return null;
+        if (string.IsNullOrWhiteSpace(text) || text.Length > 4000) return null;
         if (targetLanguage is not ("en" or "sq")) return null;
 
-        using var cts = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
-        cts.CancelAfter(PerCallTimeout);
+        var parts = new List<string>();
+        foreach (var chunk in Chunks(text))
+        {
+            if (string.IsNullOrWhiteSpace(chunk)) { parts.Add(chunk); continue; }
+            var done = await TranslateChunkAsync(chunk, targetLanguage, cancellationToken);
+            if (done is null) return null;
+            parts.Add(done);
+        }
+        return string.Join("", parts);
+    }
 
-        var (ok, result, error) = await TryMyMemoryAsync(text, targetLanguage, cts.Token);
-        if (ok) return result;
-        var (ok2, result2, error2) = await TryLingvaAsync(text, targetLanguage, cts.Token);
-        if (ok2) return result2;
-
-        logger.LogWarning("Auto-translation to {Lang} failed. MyMemory: {E1}. Lingva: {E2}", targetLanguage, error, error2);
+    private async Task<string?> TranslateChunkAsync(string text, string targetLanguage, CancellationToken cancellationToken)
+    {
+        string? error = null;
+        // Two tries: the free service sometimes times out or briefly refuses a busy server.
+        for (var attempt = 0; attempt < 2; attempt++)
+        {
+            if (attempt > 0) await Task.Delay(1500, cancellationToken);
+            using var cts = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
+            cts.CancelAfter(PerCallTimeout);
+            var (ok, result, e) = await TryMyMemoryAsync(text, targetLanguage, cts.Token);
+            if (ok) return result;
+            error = e;
+        }
+        using (var cts = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken))
+        {
+            cts.CancelAfter(PerCallTimeout);
+            var (ok2, result2, error2) = await TryLingvaAsync(text, targetLanguage, cts.Token);
+            if (ok2) return result2;
+            logger.LogWarning("Auto-translation to {Lang} failed. MyMemory: {E1}. Lingva: {E2}", targetLanguage, error, error2);
+        }
         return null;
+    }
+
+    /// <summary>Splits text at line breaks and sentence ends into pieces MyMemory accepts, keeping the separators.</summary>
+    private static IEnumerable<string> Chunks(string text)
+    {
+        if (System.Text.Encoding.UTF8.GetByteCount(text) <= MaxChunkBytes) { yield return text; yield break; }
+        var pieces = System.Text.RegularExpressions.Regex.Split(text, @"(?<=[.!?…\n])");
+        var current = new System.Text.StringBuilder();
+        foreach (var piece in pieces)
+        {
+            if (current.Length > 0 && System.Text.Encoding.UTF8.GetByteCount(current.ToString() + piece) > MaxChunkBytes)
+            {
+                yield return current.ToString();
+                current.Clear();
+            }
+            // A single sentence that is still too long: cut it at spaces.
+            if (System.Text.Encoding.UTF8.GetByteCount(piece) > MaxChunkBytes)
+            {
+                foreach (var word in piece.Split(' '))
+                {
+                    if (current.Length > 0 && System.Text.Encoding.UTF8.GetByteCount(current.ToString() + " " + word) > MaxChunkBytes)
+                    {
+                        yield return current.ToString() + " ";
+                        current.Clear();
+                        current.Append(word);
+                    }
+                    else current.Append(current.Length > 0 ? " " + word : word);
+                }
+                continue;
+            }
+            current.Append(piece);
+        }
+        if (current.Length > 0) yield return current.ToString();
     }
 
     /// <summary>Returns (text, error). Used by the manual Translate endpoint to report failures.</summary>
