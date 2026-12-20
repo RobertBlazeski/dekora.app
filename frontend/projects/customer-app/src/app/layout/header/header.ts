@@ -196,6 +196,7 @@ export class Header {
     const h = `${c.name} ${c.nameEn ?? ''} ${c.nameSq ?? ''}`.toLowerCase();
     if (/букет|bouquet|buqet/.test(h)) return 'bouquet';
     if (/балон|balloon|balon/.test(h)) return 'balloon';
+    if (/мече|мечк|плиш|teddy|bear|arush|pelush/.test(h)) return 'bear';
     if (/кути|box|kuti/.test(h)) return 'box';
     if (/слатк|sweet|ëmbl|embl|чоко|choco/.test(h)) return 'sweet';
     if (/роз|rose|trëndaf/.test(h)) return 'rose';
