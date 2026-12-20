@@ -205,25 +205,6 @@
                 @if (!groups().length) {
                   <p class="ad-muted sub">Skip this step if the product comes in one look. Add colours only when the customer picks one.</p>
                 }
-                @if (usualGroups().length) {
-                  <p class="ad-lab">Your usual groups <span class="ad-muted">· one tap copies the group with all its colours</span></p>
-                  <div class="usual">
-                    @for (h of usualGroups().slice(0, 6); track h.name + h.lastProduct + $index) {
-                      <button type="button" class="usual-c" (click)="addUsualGroup(h)">
-                        <span class="usual-dots">
-                          @for (c of h.colors.slice(0, 8); track $index) {
-                            <span [style.background]="c.hexValue"></span>
-                          }
-                          @if (h.colors.length > 8) {
-                            <em>+{{ h.colors.length - 8 }}</em>
-                          }
-                        </span>
-                        <b>{{ h.name }}</b>
-                        <small>{{ h.colors.length }} colours · {{ h.usedIn > 1 ? 'on ' + h.usedIn + ' products' : 'from ' + h.lastProduct }}</small>
-                      </button>
-                    }
-                  </div>
-                }
                 @for (g of groups(); track $index; let i = $index) {
                   <div class="group ad-in-anim">
                     <div class="group-head">
@@ -250,20 +231,7 @@
                     }
                     @if (galleryFor() === i) {
                       <div class="gallery cu-a">
-                        <p class="g-t">Ready combos <span class="ad-muted">· one tap adds them all</span></p>
-                        <div class="sets">
-                          @for (s of mixes; track s.name) {
-                            <button type="button" class="set" (click)="addSet(i, s)">
-                              <span class="set-dots">
-                                @for (c of s.colors; track c.hexValue) {
-                                  <span [style.background]="c.hexValue"></span>
-                                }
-                              </span>
-                              {{ s.name }}
-                            </button>
-                          }
-                        </div>
-                        <p class="g-t">Dekora colours <span class="ad-muted">· the same as the balloon designer · tap to add, tap again to remove</span></p>
+                        <p class="g-t">Dekora colours <span class="ad-muted">· tap to add, tap again to remove</span></p>
                         @for (f of families; track f.name) {
                           <p class="g-fam">{{ f.name }}</p>
                           <div class="g-dots">

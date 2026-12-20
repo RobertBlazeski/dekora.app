@@ -1,7 +1,7 @@
 import { Component, computed, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
-import { AuthoringHints, COLOUR_FAMILIES, COLOUR_MIXES, Category, ColourGroupHint, PALETTE_COLOURS, ProductDetail, ProductListItem, SavedColor, UpsertProductRequest, resolveAssetUrl } from '@dekora/shared';
+import { AuthoringHints, COLOUR_FAMILIES, Category, PALETTE_COLOURS, ProductDetail, ProductListItem, SavedColor, UpsertProductRequest, resolveAssetUrl } from '@dekora/shared';
 import { environment } from '../../../environments/environment';
 import { ImageCropper } from '../../components/image-cropper/image-cropper';
 import { CategoriesApi } from '../../core/api/categories.api';
@@ -79,7 +79,6 @@ export class ProductEditor {
 
   protected readonly steps = STEPS;
   protected readonly families = COLOUR_FAMILIES;
-  protected readonly mixes = COLOUR_MIXES;
   protected readonly quickGroups = QUICK_GROUPS;
   protected readonly step = signal(0);
   protected readonly maxReached = signal(0);
@@ -148,13 +147,7 @@ export class ProductEditor {
   protected readonly newColorName = signal('');
   protected readonly newColorHex = signal('#8E1330');
   private newNameTyped = false;
-  /** Groups the owner already used on other products (most used first), minus ones already here. */
-  protected readonly usualGroups = computed(() => {
-    const key = (name: string, cols: { name: string }[]) => name.trim().toLowerCase() + '|' + cols.map((c) => c.name.toLowerCase()).sort().join(',');
-    const here = new Set(this.groups().map((g) => key(g.name, g.colors)));
-    return this.hints().colourGroups.filter((h) => !here.has(key(h.name, h.colors)));
-  });
-  /** Group names to start from: the owner's own first, then the usual ones. */
+  /** Group names to start from (names only; colours are picked by hand). */
   protected readonly groupNames = computed(() => {
     const seen = new Set<string>();
     return [...this.hints().colourGroups.map((h) => h.name), ...QUICK_GROUPS].filter((n) => {
@@ -518,17 +511,10 @@ export class ProductEditor {
   });
 
   // ---------- step 4 ----------
-  /** Starting a group by name: if the owner used that group before, it comes with its colours. */
+  /** A new, empty group: the owner picks its colours from the palette. */
   protected addGroup(name: string): void {
-    const usual = this.hints().colourGroups.find((h) => h.name.toLowerCase() === name.toLowerCase());
-    if (usual) return this.addUsualGroup(usual);
     this.groups.update((g) => [...g, { name, colors: [] }]);
     this.galleryFor.set(this.groups().length - 1);
-  }
-  protected addUsualGroup(h: ColourGroupHint): void {
-    this.groups.update((g) => [...g, { name: h.name, colors: h.colors.map((c) => ({ name: c.name, hexValue: c.hexValue, soldOut: false })) }]);
-    this.galleryFor.set(null);
-    this.flash(`Added ${h.name} · ${h.colors.length} colours. Tap × to drop any you don’t have.`);
   }
   /** In the picker a colour is a toggle: tap to add, tap again to take it out. */
   protected toggleColour(i: number, name: string, hexValue: string): void {
@@ -544,7 +530,7 @@ export class ProductEditor {
     this.newNameTyped = v.trim().length > 0;
     this.newColorName.set(v);
   }
-  /** The nearest name from the owner's own colours or the usual ones. */
+  /** The nearest name: Dekora colours first, then the owner's own. */
   private nameFor(hex: string): string {
     const near = (list: [string, string][]) => list.reduce((best, c) => (dist(hex, c[1]) < dist(hex, best[1]) ? c : best));
     // Dekora's names first (same as the designer), then the owner's own colours.
@@ -584,10 +570,6 @@ export class ProductEditor {
   protected addColour(i: number, name: string, hexValue: string): void {
     if (this.hasColour(i, name)) return;
     this.groups.update((g) => g.map((x, j) => (j === i ? { ...x, colors: [...x.colors, { name, hexValue, soldOut: false }] } : x)));
-  }
-  protected addSet(i: number, set: (typeof COLOUR_MIXES)[number]): void {
-    for (const c of set.colors) this.addColour(i, c.name, c.hexValue);
-    this.flash(`Added ${set.name}`);
   }
   protected toggleColourOut(i: number, k: number): void {
     this.groups.update((g) => g.map((x, j) => (j === i ? { ...x, colors: x.colors.map((c, m) => (m === k ? { ...c, soldOut: !c.soldOut } : c)) } : x)));
