@@ -141,47 +141,77 @@
         </div>
       }
 
-      <!-- The handwritten card: the same open card on every product that offers one -->
+      <!-- The handwritten card. Products without lettering show it open; with lettering it
+           opens when the customer taps to add it. -->
       @if (cardEnabled()) {
         @let written = cardMessage().trim().length > 0;
-        <section class="gcard" [class.gcard--solo]="letteringType() === 'none'" [class.gcard--written]="written">
-          <div class="gcard-head">
-            <span class="gcard-env" aria-hidden="true">
-              <svg width="30" height="30" viewBox="0 0 32 32" fill="none" stroke="#8E1330" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="8" width="24" height="17" rx="2.5" /><path d="M4.8 9.2 16 17.5l11.2-8.3" /></svg>
-              <span class="gcard-seal">
-                <svg width="12" height="12" viewBox="0 0 24 24"><path d="M12 20.5c-4.6-3.2-8-6-8-9.6A4.4 4.4 0 0 1 12 8.4a4.4 4.4 0 0 1 8 2.5c0 3.6-3.4 6.4-8 9.6z" fill="#fff" /></svg>
+        @let open = cardActive();
+        <section class="gcard" [class.gcard--solo]="cardOnly()" [class.gcard--open]="open" [class.gcard--written]="written && open">
+          @if (cardOnly()) {
+            <div class="gcard-head">
+              <ng-container *ngTemplateOutlet="gcardIcon" />
+              <span class="gcard-t">
+                <b>{{ 'ui.pd.cardOnlyTitle' | translate }}</b>
+                <small>{{ 'ui.pd.cardWeWrite' | translate }}</small>
               </span>
-            </span>
-            <span class="gcard-t">
-              <b>{{ 'ui.pd.cardOnlyTitle' | translate }}</b>
-              <small>{{ 'ui.pd.cardWeWrite' | translate }}</small>
-            </span>
-          </div>
-          <p class="gcard-price">
-            @if (personalFree()) {
-              <s>{{ cardPrice() }} ден</s> <b>{{ 'ui.home.freeNow' | translate: { date: shop.freeUntilLong() } }}</b>
-            } @else {
-              <b>+{{ cardPrice() }} ден</b>
-            }
-          </p>
-          <div class="gcard-paper">
-            <label for="cardmsg" class="card-label">{{ 'ui.pd.yourCard' | translate }}</label>
-            <textarea id="cardmsg" rows="3" maxlength="300" [value]="cardMessage()" (input)="onCard($event)" [placeholder]="'ui.pd.cardPh' | translate"></textarea>
-            <span class="gcard-foot">
-              <span class="gcard-sign">Dekora</span>
-              <span class="gcard-count">{{ cardMessage().length }}/300</span>
-            </span>
-          </div>
-          <p class="gcard-hint">
-            @if (written) {
-              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#8E1330" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5" /></svg>
-              {{ 'ui.pd.cardAdded' | translate }}
-            } @else {
-              {{ 'ui.pd.cardOptional' | translate }}
-            }
-          </p>
+            </div>
+          } @else {
+            <button type="button" class="gcard-head gcard-toggle" [attr.aria-expanded]="open" aria-controls="gcard-body" (click)="cardOpen.set(!cardOpen())">
+              <ng-container *ngTemplateOutlet="gcardIcon" />
+              <span class="gcard-t">
+                <b>{{ 'ui.pd.cardOnlyTitle' | translate }}</b>
+                <small>
+                  @if (personalFree()) {
+                    <s>{{ cardPrice() }} ден</s> <em>{{ 'ui.home.freeNow' | translate: { date: shop.freeUntilShort() } }}</em>
+                  } @else {
+                    <em>+{{ cardPrice() }} ден</em>
+                  }
+                </small>
+              </span>
+              <span class="gcard-plus" [class.gcard-plus--open]="open" aria-hidden="true">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M12 5v14M5 12h14" /></svg>
+              </span>
+            </button>
+          }
+          @if (open) {
+            <div id="gcard-body" class="gcard-body" [class.sh-item]="!cardOnly()">
+              @if (cardOnly()) {
+                <p class="gcard-price">
+                  @if (personalFree()) {
+                    <s>{{ cardPrice() }} ден</s> <b>{{ 'ui.home.freeNow' | translate: { date: shop.freeUntilLong() } }}</b>
+                  } @else {
+                    <b>+{{ cardPrice() }} ден</b>
+                  }
+                </p>
+              }
+              <div class="gcard-paper">
+                <label for="cardmsg" class="card-label">{{ 'ui.pd.yourCard' | translate }}</label>
+                <textarea id="cardmsg" rows="3" maxlength="300" [value]="cardMessage()" (input)="onCard($event)" [placeholder]="'ui.pd.cardPh' | translate"></textarea>
+                <span class="gcard-foot">
+                  <span class="gcard-sign">Dekora</span>
+                  <span class="gcard-count">{{ cardMessage().length }}/300</span>
+                </span>
+              </div>
+              <p class="gcard-hint">
+                @if (written) {
+                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#8E1330" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5" /></svg>
+                  {{ 'ui.pd.cardAdded' | translate }}
+                } @else {
+                  {{ cardOnly() ? ('ui.pd.cardOptional' | translate) : ('ui.pd.cardWeWrite' | translate) }}
+                }
+              </p>
+            </div>
+          }
         </section>
       }
+      <ng-template #gcardIcon>
+        <span class="gcard-env" aria-hidden="true">
+          <svg width="30" height="30" viewBox="0 0 32 32" fill="none" stroke="#8E1330" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="8" width="24" height="17" rx="2.5" /><path d="M4.8 9.2 16 17.5l11.2-8.3" /></svg>
+          <span class="gcard-seal">
+            <svg width="12" height="12" viewBox="0 0 24 24"><path d="M12 20.5c-4.6-3.2-8-6-8-9.6A4.4 4.4 0 0 1 12 8.4a4.4 4.4 0 0 1 8 2.5c0 3.6-3.4 6.4-8 9.6z" fill="#fff" /></svg>
+          </span>
+        </span>
+      </ng-template>
 
       <!-- Extras -->
       @if (p.extrasEnabled && p.extras.length) {

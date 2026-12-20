@@ -1326,6 +1326,71 @@
 .gcard--solo {
   margin-top: 28px;
 }
+// With lettering: a quiet row until tapped
+.gcard:not(.gcard--solo) {
+  padding: 0;
+  background: #fffdf9;
+  border-color: #eaddd3;
+  transition: background-color 0.25s, border-color 0.25s;
+  .gcard-body {
+    padding: 0 16px 12px;
+  }
+  .gcard-paper {
+    margin-top: 2px;
+  }
+}
+.gcard:not(.gcard--solo).gcard--open {
+  background: linear-gradient(165deg, #f8ece6 0%, #f3e3dc 100%);
+  border-color: #ecd9d0;
+}
+.gcard-toggle {
+  width: 100%;
+  min-height: 64px;
+  padding: 10px 14px 10px 12px;
+  border: 0;
+  background: transparent;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  .gcard-env {
+    width: 44px;
+    height: 44px;
+    border-radius: 14px;
+  }
+  .gcard-t b {
+    font-family: inherit;
+    font-size: 15px;
+    font-weight: 600;
+  }
+  .gcard-t small {
+    s {
+      color: #9c8e90;
+      margin-right: 4px;
+    }
+    em {
+      font-style: normal;
+      font-weight: 600;
+      color: #8e1330;
+    }
+  }
+}
+.gcard-plus {
+  flex: none;
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  border: 1.5px solid #8e1330;
+  color: #8e1330;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: transform 0.3s ease, background-color 0.2s, color 0.2s;
+}
+.gcard-plus--open {
+  transform: rotate(45deg);
+  background: #8e1330;
+  color: #fff;
+}
 .gcard-head {
   display: flex;
   align-items: center;
@@ -1460,7 +1525,8 @@
 }
 @media (prefers-reduced-motion: reduce) {
   .gcard-paper,
-  .gcard-seal {
+  .gcard-seal,
+  .gcard-plus {
     transition: none;
   }
 }

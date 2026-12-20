@@ -1,5 +1,5 @@
 import { MarketingTagsService } from '../../core/marketing-tags.service';
-import { DOCUMENT, isPlatformBrowser } from '@angular/common';
+import { DOCUMENT, NgTemplateOutlet, isPlatformBrowser } from '@angular/common';
 import { Component, ElementRef, PLATFORM_ID, computed, effect, inject, signal, viewChild } from '@angular/core';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import {
@@ -50,7 +50,7 @@ const STAR_WORDS = ['', 'ui.pd.star1', 'ui.pd.star2', 'ui.pd.star3', 'ui.pd.star
 /** Product page (prototype Main.dc.html). */
 @Component({
   selector: 'app-product-detail',
-  imports: [TranslatePipe, RouterLink, Coin, EmText, Marquee, ProductCard, SaveHeart, BottomSheet, RibbonPreview, BalloonPreview, FreeDelivery, CoinProgress, GiftAddons, AddonQuickView],
+  imports: [TranslatePipe, RouterLink, NgTemplateOutlet, Coin, EmText, Marquee, ProductCard, SaveHeart, BottomSheet, RibbonPreview, BalloonPreview, FreeDelivery, CoinProgress, GiftAddons, AddonQuickView],
   templateUrl: './product-detail.html',
   styleUrl: './product-detail.scss',
 })
@@ -197,8 +197,10 @@ export class ProductDetail {
   protected readonly cardEnabled = computed(() => this.product()?.cardEnabled !== false);
   /** Only a card to personalise (no lettering): the card is shown open, ready to write in. */
   /** The card counts when it's open, or always on a card-only product (a message makes it real). */
-  // The card is always open now; it only counts once something is written in it.
-  protected readonly cardActive = computed(() => this.cardEnabled());
+  /** No lettering on this product: the card is the personal touch, shown open. */
+  protected readonly cardOnly = computed(() => this.letteringType() === 'none' && this.cardEnabled());
+  // With lettering, the card opens when tapped. Either way it only counts once something is written.
+  protected readonly cardActive = computed(() => this.cardEnabled() && (this.cardOnly() || this.cardOpen()));
   protected readonly cardPrice = computed(() => this.shop.cardPrice());
   protected readonly letterMax = computed(() => (this.letteringType() === 'balloon' ? this.personal().balloonMaxLetters : this.personal().ribbonMaxLetters));
   protected readonly lettersLeft = computed(() => this.letterMax() - this.lettering().length);
