@@ -7,7 +7,8 @@ namespace Dekora.Api.Services;
 // Three places, three jobs:
 //   Page  – product page "Make it a set": the owner's add-ons only (up to 9), best fit first.
 //   Sheet – right after adding to the bag: the owner's add-ons only, 3, sized to the gift.
-//   Bag   – the bag page: add-ons first, then other inexpensive gifts related to the order.
+//   Bag   – the bag page: other products only, never add-ons (those were offered on the product
+//           page and right after adding). Related to the order and small next to the whole bag.
 //
 // "Sized to the gift": an add-on should feel like a natural extra, around a quarter to a third of
 // the gift's price. A 3,500 ден bouquet is offered the pricier extras (a big teddy, the better
@@ -32,7 +33,8 @@ public static class AddonRanker
         IReadOnlyDictionary<Guid, int> RecentOrders,
         ActiveSale? Sale,
         Mode Mode = Mode.Sheet,
-        // What the customer actually pays for the gift (the size they picked). Null = its lowest price.
+        // What the customer actually pays for the gift (the size they picked); in the bag, the bag's
+        // subtotal. Null = the lowest prices.
         decimal? MainPrice = null);
 
     public sealed record Pick(Product Product, decimal Price, string? Size, int OrderedTogether, double Score);
@@ -47,12 +49,17 @@ public static class AddonRanker
     /// <summary>A teddy bought alone is offered a flower of about its own price, up to 1.5×.</summary>
     public const double PairCap = 1.5;
     private const double Pinned = 10_000;
+    /// <summary>In the bag, a suggestion may cost up to 70% of the bag, or up to this much for a small bag.</summary>
+    public const decimal BagFloor = 1200;
+    public const decimal BagShare = 0.7m;
 
     public static IReadOnlyList<Pick> Rank(Input input, int take)
     {
         if (input.Mains.Count == 0 || take <= 0) return [];
 
         var mainIds = input.Mains.Select(m => m.Id).ToHashSet();
+        var bagTotal = input.MainPrice is > 0 ? input.MainPrice.Value
+            : input.Mains.Sum(m => ProductPricing.Summarize(m, input.Sale).LowestPrice);
         var mainPrices = input.Mains.ToDictionary(
             m => m.Id,
             m => input.Mains.Count == 1 && input.MainPrice is > 0 ? input.MainPrice.Value : ProductPricing.Summarize(m, input.Sale).LowestPrice);
@@ -61,6 +68,8 @@ public static class AddonRanker
         foreach (var c in input.Candidates)
         {
             if (c.SoldOut || mainIds.Contains(c.Id) || c.Images.Count == 0) continue;
+            // The bag offers other products; the add-ons had their turn on the product page.
+            if (input.Mode == Mode.Bag && c.IsAddon) continue;
             // Outside the bag page, only the owner's add-ons, except when the gift itself is an
             // add-on (a teddy bought alone): then a flower or a small gift goes with it.
             if (!c.IsAddon && input.Mode != Mode.Bag && !input.Mains.Any(m => m.IsAddon)) continue;
@@ -78,7 +87,9 @@ public static class AddonRanker
                 // pricier extra, never pushed to a bigger size of the same one. The customer can
                 // still pick another size themselves.
                 var option = options.MinBy(o => o.Price);
-                var s = Score(m, mainPrice, c, option.Price, co, input);
+                var s = input.Mode == Mode.Bag
+                    ? BagScore(m, bagTotal, c, option.Price, co, input)
+                    : Score(m, mainPrice, c, option.Price, co, input);
                 if (s is not null && (best is null || s > best.Score)) best = new Pick(c, option.Price, option.Size, co, s.Value);
             }
             if (best is not null) scored.Add(best);
@@ -167,6 +178,31 @@ public static class AddonRanker
         // Price fit: best at about a third of the gift (or about the same price when pairing),
         // falling off either way.
         score += 30 - 20 * Math.Abs(Math.Log(Math.Max(ratio, 0.01) / share));
+        return score;
+    }
+
+    // The bag page: another product that goes with the order (same occasion, tags or bought
+    // together), small next to the whole bag. Cheaper and better related first; the same kind
+    // as what's in the bag a little lower, so the row isn't a second bouquet.
+    private static double? BagScore(Product main, decimal bagTotal, Product c, decimal price, int together, Input input)
+    {
+        if (main.AddonExcludedIds.Contains(c.Id)) return null;
+        if (price > Math.Max(bagTotal * BagShare, BagFloor)) return null;
+        var types = input.ProductTypeCategories;
+        var occasions = main.Categories.Intersect(c.Categories).Count(cat => !types.Contains(cat));
+        var tags = main.Tags.Intersect(c.Tags, StringComparer.OrdinalIgnoreCase).Count();
+        if (occasions == 0 && tags == 0 && together == 0) return null;
+
+        double score = 50;
+        if (SharesType(main, c, types)) score -= 15;
+        score += Math.Min(occasions, 3) * 10;
+        score += Math.Min(tags, 3) * 20;
+        score += Math.Min(together, 4) * 25;
+        score += Math.Min(input.RecentOrders.TryGetValue(c.Id, out var recent) ? recent : 0, 10) * 2;
+        if (c.IsTrending) score += 4;
+        // Best at about a third of the bag, falling off either way.
+        var ratio = bagTotal > 0 ? (double)(price / bagTotal) : 1;
+        score += 30 - 20 * Math.Abs(Math.Log(Math.Max(ratio, 0.01) / TargetShare));
         return score;
     }
 

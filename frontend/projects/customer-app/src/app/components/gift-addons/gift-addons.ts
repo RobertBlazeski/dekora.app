@@ -100,7 +100,7 @@ export class GiftAddons {
     }
     const mine = new Set(Object.keys(this.added()));
     const exclude = this.cart.cartItems().map((i) => i.productId).filter((id) => !ids.includes(id) && !mine.has(id));
-    this.api.getAddons(ids, exclude, this.take(), this.variant() === 'page' ? 'bag' : undefined, this.variant() === 'sheet' ? this.price() : null).subscribe({
+    this.api.getAddons(ids, exclude, this.take(), this.variant() === 'page' ? 'bag' : undefined, this.variant() === 'sheet' ? this.price() : this.cart.subtotal()).subscribe({
       next: (list) => {
         // Keep the ones added from here in the row (ticked) even if the server would now skip them.
         const keep = this.items().filter((a) => mine.has(a.id) && !list.some((x) => x.id === a.id));
