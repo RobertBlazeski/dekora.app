@@ -15,7 +15,7 @@ namespace Dekora.Api.Services;
 //
 // Also counts: the owner's pins for this product (always first) and exclusions (never), a matching
 // tag or occasion (more than the exact price), bought together in real orders, popular lately.
-// The same kind as the gift counts against; two of the same kind in a row need a clear lead.
+// The same kind as the gift counts a little against; two of the same kind in a row need a clear lead.
 // An add-on bought alone (a teddy) is offered something to go with it: a flower of about its price.
 public static class AddonRanker
 {
@@ -138,9 +138,8 @@ public static class AddonRanker
         }
         else if (c.IsAddon)
         {
-            // Same kind as the gift (chocolates next to a chocolate box): only if people really
-            // buy them together.
-            if (sameKind && together == 0) return null;
+            // The owner marked it as an extra, so it is always offered; being the same kind as
+            // the gift (a mini bouquet next to a bouquet) only moves it down a little, below.
             // The product page shows the owner's whole set: price only decides the order there.
             // Right after adding and in the bag, an extra stays clearly smaller than the gift
             // (75%), with a floor so small gifts can still get a teddy.
@@ -155,7 +154,7 @@ public static class AddonRanker
         }
 
         double score = c.IsAddon || pairing ? 100 : 0;
-        if (sameKind && !c.IsAddon) score -= 25;
+        if (sameKind) score -= c.IsAddon ? 15 : 25;
         // What it's for beats the exact price: a matching tag ("18", "за него", "бебе") counts most.
         score += Math.Min(occasions, 3) * 10;
         score += Math.Min(tags, 3) * 20;
