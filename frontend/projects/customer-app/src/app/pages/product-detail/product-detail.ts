@@ -195,6 +195,10 @@ export class ProductDetail {
   });
   /** Whether this product offers the handwritten card (owner's switch in the wizard). */
   protected readonly cardEnabled = computed(() => this.product()?.cardEnabled !== false);
+  /** Only a card to personalise (no lettering): the card is shown open, ready to write in. */
+  protected readonly cardOnly = computed(() => this.letteringType() === 'none' && this.cardEnabled());
+  /** The card counts when it's open, or always on a card-only product (a message makes it real). */
+  protected readonly cardActive = computed(() => this.cardOpen() || this.cardOnly());
   protected readonly letterMax = computed(() => (this.letteringType() === 'balloon' ? this.personal().balloonMaxLetters : this.personal().ribbonMaxLetters));
   protected readonly lettersLeft = computed(() => this.letterMax() - this.lettering().length);
   protected readonly personalFree = this.shop.personalFree;
@@ -202,7 +206,7 @@ export class ProductDetail {
     if (this.personalFree()) return 0;
     let fee = 0;
     if (this.letteringType() !== 'none' && this.lettering().trim()) fee += this.personal().price;
-    if (this.cardEnabled() && this.cardOpen() && this.cardMessage().trim()) fee += this.personal().price;
+    if (this.cardEnabled() && this.cardActive() && this.cardMessage().trim()) fee += this.personal().price;
     return fee;
   });
 
@@ -265,7 +269,7 @@ export class ProductDetail {
       bits.push(`${this.cn(grp ?? { name: g })}: ${this.cn(grp?.colors.find((x) => x.name === c) ?? { name: c })}`);
     }
     for (const x of this.selectedExtraNames()) bits.push(this.extraName(p.extras.find((e) => e.name === x)!));
-    if (this.cardOpen() && this.cardMessage().trim()) bits.push(this.t('ui.pd.cardShort'));
+    if (this.cardActive() && this.cardMessage().trim()) bits.push(this.t('ui.pd.cardShort'));
     return bits.join(' · ');
   });
 
@@ -570,7 +574,7 @@ export class ProductDetail {
     const selectedColors: SelectedColorChoice[] = Object.entries(this.selectedColorByGroup()).map(([groupName, colorName]) => ({ groupName, colorName }));
     const imageUrl = this.images()[this.photoIndex()]?.url ?? p.images[0]?.url ?? null;
     const lettering = this.letteringType() !== 'none' ? this.lettering().trim() : '';
-    const card = this.cardEnabled() && this.cardOpen() ? this.cardMessage().trim() : '';
+    const card = this.cardEnabled() && this.cardActive() ? this.cardMessage().trim() : '';
     this.cart.addItem({
       productId: p.id,
       productName: this.name(),
@@ -637,6 +641,11 @@ export class ProductDetail {
     const d = this.addonDetails()[id];
     const c = this.addonPicks()[id];
     return d && c ? choiceSummary(d, c, this.locale()) : '';
+  }
+  /** "од 230 ден" while it has more than one size and isn't picked yet. */
+  protected manySizes(id: string): boolean {
+    const d = this.addonDetails()[id];
+    return !!d && (d.customSizeEnabled || (d.sizesEnabled && d.sizes.length > 1));
   }
   protected pickPrice(a: AddonSuggestion): number {
     return this.addonPicks()[a.id]?.price ?? a.lowestPrice;
@@ -712,7 +721,7 @@ export class ProductDetail {
       this.shop.dmGreeting() || this.t('ui.pd.dmHello'),
       `${this.name()}${this.summary() ? ' — ' + this.summary() : ''}`,
       this.lettering().trim() ? `${this.t(this.letteringType() === 'balloon' ? 'ui.pd.balloonLabel' : 'ui.pd.ribbonLabel')}: “${this.lettering().trim()}”` : '',
-      this.cardOpen() && this.cardMessage().trim() ? `${this.t('ui.pd.cardShort')}: “${this.cardMessage().trim()}”` : '',
+      this.cardActive() && this.cardMessage().trim() ? `${this.t('ui.pd.cardShort')}: “${this.cardMessage().trim()}”` : '',
       ...this.picksLines().map((l) => '+ ' + l),
       this.dmMessage().trim(),
       this.deepLink(),

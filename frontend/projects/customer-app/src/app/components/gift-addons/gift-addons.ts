@@ -51,6 +51,12 @@ export class GiftAddons {
   protected readonly justAdded = signal<string | null>(null);
 
   private readonly details = signal<Record<string, ProductDetail>>({});
+
+  /** "од 230 ден" while it has more than one size and isn't picked yet. */
+  protected manySizes(id: string): boolean {
+    const d = this.details()[id];
+    return !!d && (d.customSizeEnabled || (d.sizesEnabled && d.sizes.length > 1));
+  }
   protected readonly peekId = signal<string | null>(null);
   protected readonly peek = computed(() => {
     const id = this.peekId();

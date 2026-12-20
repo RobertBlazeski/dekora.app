@@ -462,6 +462,10 @@
       "inTetovo": "In Tetovo?",
       "delivery3": "We'll call you to arrange a pickup.",
       "cardSub": "Your message, written by hand",
+      "cardOnlyTitle": "Add a handwritten card",
+      "cardUsually": "Usually {{p}} ден,",
+      "cardNowFree": "free right now",
+      "cardOptional": "Leave it empty if you don't want a card.",
       "dlDays": "3–7 days, no Sundays",
       "dlDate": "Pick a preferred date at checkout",
       "dlTetovo": "Tetovo:",
@@ -966,6 +970,7 @@
       "picked": "Chosen ✓",
       "pdSum": "+ {{n}} extras · {{p}} ден",
       "pdSum1": "+ 1 extra · {{p}} ден",
+      "from": "from {{p}} ден",
       "setTitle": "Make it a *set*",
       "setSub": "Gifts that go with this one. The ones you pick go into the bag together."
     }

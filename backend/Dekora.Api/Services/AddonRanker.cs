@@ -10,8 +10,8 @@ namespace Dekora.Api.Services;
 //   Bag   – the bag page: add-ons first, then other inexpensive gifts related to the order.
 //
 // "Sized to the gift": an add-on should feel like a natural extra, around a quarter to a third of
-// the gift's price. A 3,500 ден bouquet is offered the big teddy and the better chocolate box; a
-// 1,200 ден one the small teddy. For add-ons with sizes, the size closest to that is suggested.
+// the gift's price. A 3,500 ден bouquet is offered the pricier extras (a big teddy, the better
+// chocolates); a 1,200 ден one the smaller ones. Add-ons with sizes always start at their smallest size.
 //
 // Also counts: the owner's pins for this product (always first) and exclusions (never), a matching
 // tag or occasion (more than the exact price), bought together in real orders, popular lately.
@@ -73,17 +73,12 @@ public static class AddonRanker
             {
                 var co = input.OrderedTogether.TryGetValue((m.Id, c.Id), out var n) ? n : 0;
                 var mainPrice = mainPrices[m.Id];
-                // The size that fits this gift best.
-                var share = m.IsAddon && !c.IsAddon ? 1.0 : TargetShare;
-                var target = Math.Max((double)mainPrice * share, 1);
-                // Best-fitting size first; if it's too big for this gift, the next one may fit.
-                foreach (var option in options.OrderBy(o => Math.Abs(Math.Log((double)o.Price / target))))
-                {
-                    var s = Score(m, mainPrice, c, option.Price, co, input);
-                    if (s is null) continue;
-                    if (best is null || s > best.Score) best = new Pick(c, option.Price, option.Size, co, s.Value);
-                    break;
-                }
+                // Always the smallest size ("from 230 ден"): a bigger gift is matched with a
+                // pricier extra, never pushed to a bigger size of the same one. The customer can
+                // still pick another size themselves.
+                var option = options.MinBy(o => o.Price);
+                var s = Score(m, mainPrice, c, option.Price, co, input);
+                if (s is not null && (best is null || s > best.Score)) best = new Pick(c, option.Price, option.Size, co, s.Value);
             }
             if (best is not null) scored.Add(best);
         }

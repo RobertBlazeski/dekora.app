@@ -462,6 +462,10 @@
       "inTetovo": "Në Tetovë?",
       "delivery3": "Do t'ju telefonojmë për të rregulluar marrjen.",
       "cardSub": "Mesazhi juaj, i shkruar me dorë",
+      "cardOnlyTitle": "Shtoni një kartolinë të shkruar me dorë",
+      "cardUsually": "Zakonisht {{p}} ден,",
+      "cardNowFree": "tani falas",
+      "cardOptional": "Lëreni bosh nëse nuk dëshironi kartolinë.",
       "dlDays": "3–7 ditë, jo të dielën",
       "dlDate": "Data e dëshiruar zgjidhet gjatë pagesës",
       "dlTetovo": "Tetovë:",
@@ -966,6 +970,7 @@
       "picked": "U zgjodh ✓",
       "pdSum": "+ {{n}} shtesa · {{p}} ден",
       "pdSum1": "+ 1 shtesë · {{p}} ден",
+      "from": "nga {{p}} ден",
       "setTitle": "Bëjeni *komplet*",
       "setSub": "Dhurata që shkojnë me këtë. Të zgjedhurat shkojnë bashkë në shportë."
     }

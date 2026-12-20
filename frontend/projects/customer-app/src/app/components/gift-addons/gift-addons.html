@@ -58,7 +58,7 @@
           </button>
           <button type="button" class="ga-text" (click)="open(a)" tabindex="-1">
             <span class="ga-name">{{ name(a) }}</span>
-            <span class="ga-price">{{ on ? ('ui.ga.added' | translate) : '+ ' + den(a.lowestPrice) + ' ден' }}</span>
+            <span class="ga-price">{{ on ? ('ui.ga.added' | translate) : manySizes(a.id) ? ('ui.ga.from' | translate: { p: den(a.lowestPrice) }) : '+ ' + den(a.lowestPrice) + ' ден' }}</span>
           </button>
         </div>
       }
