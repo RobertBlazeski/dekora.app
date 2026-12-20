@@ -17,7 +17,7 @@ namespace Dekora.Api.Services;
 // tag or occasion (more than the exact price), bought together in real orders, popular lately.
 // The same kind as the gift counts a little against; two of the same kind in a row need a clear lead.
 // An add-on bought alone (a teddy) is offered something to go with it: a flower of about its price,
-// or other extras of a different kind, never a second one of its own kind.
+// and every other extra, a different kind first and its own kind last.
 public static class AddonRanker
 {
     public enum Mode { Page, Sheet, Bag }
@@ -134,10 +134,10 @@ public static class AddonRanker
         }
         else if (c.IsAddon && main.IsAddon)
         {
-            // An extra viewed on its own (a mini bouquet in a box): other extras go with it
-            // (chocolates, a teddy), but not another of the same kind (a second mini bouquet)
-            // and nothing much pricier than it.
-            if (sameKind || ratio > PairCap) return null;
+            // An extra viewed on its own (a mini bouquet in a box): every other extra is still
+            // offered, only the order changes (below): a different kind first (chocolates, a
+            // teddy), about its own price next, the same kind and much pricier ones last.
+            share = 1.0;
         }
         else if (c.IsAddon)
         {
@@ -157,7 +157,7 @@ public static class AddonRanker
         }
 
         double score = c.IsAddon || pairing ? 100 : 0;
-        if (sameKind) score -= c.IsAddon ? 15 : 25;
+        if (sameKind) score -= main.IsAddon && c.IsAddon ? 45 : c.IsAddon ? 15 : 25;
         // What it's for beats the exact price: a matching tag ("18", "за него", "бебе") counts most.
         score += Math.Min(occasions, 3) * 10;
         score += Math.Min(tags, 3) * 20;
