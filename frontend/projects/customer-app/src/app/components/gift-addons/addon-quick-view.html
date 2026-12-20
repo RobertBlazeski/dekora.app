@@ -56,7 +56,7 @@
   }
   @for (grp of d.colorGroups; track grp.id) {
     @if (grp.colors.length > 1) {
-      <p class="qv-label">{{ grp.name }}: <b>{{ colors()[grp.name] }}</b></p>
+      <p class="qv-label">{{ cn(grp) }}: <b>{{ cn(grp.colors.find((x) => x.name === colors()[grp.name])) }}</b></p>
       <div class="qv-swatches">
         @for (c of grp.colors; track c.id) {
           <button
@@ -65,7 +65,7 @@
             [class.qv-sw--on]="colors()[grp.name] === c.name"
             [style.--c]="c.hexValue"
             [disabled]="c.soldOut"
-            [attr.aria-label]="c.name"
+            [attr.aria-label]="cn(c)"
             [attr.aria-pressed]="colors()[grp.name] === c.name"
             (click)="pickColor(grp.name, c.name)"
           ></button>

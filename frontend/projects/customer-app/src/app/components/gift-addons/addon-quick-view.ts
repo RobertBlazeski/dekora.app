@@ -1,5 +1,5 @@
 import { Component, computed, effect, inject, input, output, signal, untracked } from '@angular/core';
-import { ProductDetail, resolveAssetUrl, resolveLocalizedText, resolveProductName } from '@dekora/shared';
+import { ProductDetail, colourName, resolveAssetUrl, resolveLocalizedText, resolveProductName } from '@dekora/shared';
 import { environment } from '../../../environments/environment';
 import { TranslatePipe } from '../../i18n/translate.pipe';
 import { TranslationService } from '../../i18n/translation.service';
@@ -33,10 +33,13 @@ export function choicePrice(d: ProductDetail, size: string | null): number {
 }
 
 /** "Голема · Розова" for the bag line / the row under the name. */
-export function choiceSummary(d: ProductDetail, c: AddonChoice): string {
+export function choiceSummary(d: ProductDetail, c: AddonChoice, locale = 'mk'): string {
   const parts: string[] = [];
   if (c.size && d.sizes.length > 1) parts.push(c.size);
-  for (const g of d.colorGroups) if (g.colors.length > 1 && c.colors[g.name]) parts.push(c.colors[g.name]);
+  for (const g of d.colorGroups) {
+    const picked = g.colors.length > 1 ? g.colors.find((x) => x.name === c.colors[g.name]) : undefined;
+    if (picked) parts.push(colourName(locale, picked));
+  }
   return parts.join(' · ');
 }
 
@@ -64,6 +67,10 @@ export class AddonQuickView {
   readonly full = output<void>();
 
   protected readonly translation = inject(TranslationService);
+  /** Colour or group name in the visitor's language (stored in Macedonian). */
+  protected cn(x: { name: string; nameEn?: string | null; nameSq?: string | null } | undefined): string {
+    return x ? colourName(this.translation.currentLocale(), x) : '';
+  }
   protected readonly photo = signal(0);
   protected readonly moreText = signal(false);
   protected readonly size = signal<string | null>(null);

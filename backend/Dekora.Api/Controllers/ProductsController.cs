@@ -236,6 +236,31 @@ public class ProductsController(DekoraDbContext db, IWebHostEnvironment env, ILo
         return Ok(ToDetailDto(product, await CustomerSaleAsync()));
     }
 
+    // Colour and group names for English / Albanian visitors (the shop also has its own words for
+    // the usual ones). A name already translated on any product is reused, so each new name is
+    // translated once for the whole shop, not on every save.
+    private async Task FillColourTranslationsAsync(Product product, CancellationToken ct)
+    {
+        var names = product.ColorGroups.Select(g => g.Name).Concat(product.ColorGroups.SelectMany(g => g.Colors.Select(c => c.Name)))
+            .Where(n => !string.IsNullOrWhiteSpace(n)).Distinct().ToList();
+        if (names.Count == 0) return;
+        var known = new Dictionary<string, (string? En, string? Sq)>(StringComparer.OrdinalIgnoreCase);
+        foreach (var g in await db.ProductColorGroups.AsNoTracking().Where(g => names.Contains(g.Name) && g.NameEn != null && g.NameSq != null).Select(g => new { g.Name, g.NameEn, g.NameSq }).ToListAsync(ct))
+            known.TryAdd(g.Name, (g.NameEn, g.NameSq));
+        foreach (var c in await db.Set<ProductColor>().AsNoTracking().Where(c => names.Contains(c.Name) && c.NameEn != null && c.NameSq != null).Select(c => new { c.Name, c.NameEn, c.NameSq }).ToListAsync(ct))
+            known.TryAdd(c.Name, (c.NameEn, c.NameSq));
+        foreach (var name in names.Where(n => !known.ContainsKey(n)))
+        {
+            var (en, sq) = await AutoTranslate.FillAsync(translator, name, null, null, ct);
+            known[name] = (en, sq);
+        }
+        foreach (var g in product.ColorGroups)
+        {
+            (g.NameEn, g.NameSq) = known.GetValueOrDefault(g.Name);
+            foreach (var c in g.Colors) (c.NameEn, c.NameSq) = known.GetValueOrDefault(c.Name);
+        }
+    }
+
     // Owner writes in Macedonian; empty English/Albanian fields are translated on save
     // (design-handoff/docs/01 › Languages). Translations the owner typed are kept as they are.
     private async Task<UpsertProductRequest> WithTranslationsAsync(UpsertProductRequest r, CancellationToken ct)
@@ -263,6 +288,7 @@ public class ProductsController(DekoraDbContext db, IWebHostEnvironment env, ILo
 
         var product = new Product();
         Apply(product, request);
+        await FillColourTranslationsAsync(product, ct);
         await ClearOtherShowcaseHoldersAsync(product.ShowcaseCategories, excludeProductId: null);
         db.Products.Add(product);
         await SlugAssigner.EnsureAsync(db, product);
@@ -297,6 +323,7 @@ public class ProductsController(DekoraDbContext db, IWebHostEnvironment env, ILo
 
         var wasSoldOut = product.SoldOut;
         Apply(product, request);
+        await FillColourTranslationsAsync(product, ct);
         await SlugAssigner.EnsureAsync(db, product);
         await ClearOtherShowcaseHoldersAsync(product.ShowcaseCategories, excludeProductId: product.Id);
         await db.SaveChangesAsync();
@@ -514,7 +541,8 @@ public class ProductsController(DekoraDbContext db, IWebHostEnvironment env, ILo
             .OrderBy(g => g.SortOrder)
             .Select(g => new ProductColorGroupDto(
                 g.Id, g.Name, g.SortOrder,
-                g.Colors.Select(c => new ProductColorDto(c.Id, c.Name, c.HexValue, c.SoldOut)).ToList()))
+                g.Colors.Select(c => new ProductColorDto(c.Id, c.Name, c.HexValue, c.SoldOut, c.NameEn, c.NameSq)).ToList(),
+                g.NameEn, g.NameSq))
             .ToList(),
         p.Extras.Select(x => new ProductExtraDto(x.Id, x.Name, x.NameEn, x.NameSq, x.Price, x.CustomTextEnabled)).ToList(),
         p.LetteringType,

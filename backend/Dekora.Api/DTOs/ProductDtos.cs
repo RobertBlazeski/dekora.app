@@ -2,8 +2,8 @@ namespace Dekora.Api.DTOs;
 
 public record ProductImageDto(Guid Id, string Url, string? ColorTag);
 public record ProductSizeDto(Guid Id, string Name, string? Description, decimal Price, decimal? DiscountedPrice);
-public record ProductColorDto(Guid Id, string Name, string HexValue, bool SoldOut);
-public record ProductColorGroupDto(Guid Id, string Name, int SortOrder, IReadOnlyList<ProductColorDto> Colors);
+public record ProductColorDto(Guid Id, string Name, string HexValue, bool SoldOut, string? NameEn = null, string? NameSq = null);
+public record ProductColorGroupDto(Guid Id, string Name, int SortOrder, IReadOnlyList<ProductColorDto> Colors, string? NameEn = null, string? NameSq = null);
 public record ProductExtraDto(Guid Id, string Name, string? NameEn, string? NameSq, decimal Price, bool CustomTextEnabled);
 
 public record ProductListItemDto(

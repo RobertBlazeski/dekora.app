@@ -2,7 +2,7 @@ import { MarketingTagsService } from '../../core/marketing-tags.service';
 import { DOCUMENT, NgTemplateOutlet, isPlatformBrowser } from '@angular/common';
 import { Component, PLATFORM_ID, computed, inject, signal } from '@angular/core';
 import { Router, RouterLink } from '@angular/router';
-import { CreateOrderItemRequest, DeliveryCity, DeliveryMethod, resolveAssetUrl } from '@dekora/shared';
+import { CreateOrderItemRequest, DeliveryCity, DeliveryMethod, colourName, resolveAssetUrl } from '@dekora/shared';
 import { environment } from '../../../environments/environment';
 import { CartItem } from '../../core/cart/cart.model';
 import { Coin, EmText, FreeDelivery } from '@dekora/ui';
@@ -245,7 +245,7 @@ export class Checkout {
     const named = new Set(item.extraCustomTexts.map((t) => t.split(':')[0].trim()));
     return [
       item.selectedSize,
-      ...item.selectedColors.map((c) => `${c.groupName}: ${c.colorName}`),
+      ...item.selectedColors.map((c) => `${colourName(this.translation.currentLocale(), { name: c.groupName })}: ${colourName(this.translation.currentLocale(), { name: c.colorName })}`),
       ...item.selectedExtras.filter((x) => !named.has(x)),
       ...item.extraCustomTexts,
     ]

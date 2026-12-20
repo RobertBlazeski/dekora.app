@@ -14,6 +14,7 @@ import {
   resolveAssetUrl,
   resolveLocalizedText,
   resolveProductName,
+  colourName,
 } from '@dekora/shared';
 import { BalloonPreview, BottomSheet, FreeDelivery, Coin, EmText, Marquee, ProductCard, RibbonPreview, SaveHeart } from '@dekora/ui';
 import { environment } from '../../../environments/environment';
@@ -126,7 +127,7 @@ export class ProductDetail {
     Object.entries(this.addonPicks()).flatMap(([id, c]) => {
       const d = this.addonDetails()[id];
       if (!d) return [];
-      const sum = choiceSummary(d, c);
+      const sum = choiceSummary(d, c, this.locale());
       return [`${resolveProductName(this.locale(), d)}${sum ? ' (' + sum + ')' : ''} — ${formatDen(c.price)} ден`];
     }),
   );
@@ -259,7 +260,10 @@ export class ProductDetail {
     const bits: string[] = [];
     if (this.sizeMode() === 'fixed' && this.selectedSizeName()) bits.push(this.selectedSizeName()!);
     if (this.sizeMode() === 'custom') bits.push(`${this.customSizeQuantity()} × ${p.customSizeUnitLabel ?? ''}`.trim());
-    for (const [g, c] of Object.entries(this.selectedColorByGroup())) bits.push(`${g}: ${c}`);
+    for (const [g, c] of Object.entries(this.selectedColorByGroup())) {
+      const grp = p.colorGroups.find((x) => x.name === g);
+      bits.push(`${this.cn(grp ?? { name: g })}: ${this.cn(grp?.colors.find((x) => x.name === c) ?? { name: c })}`);
+    }
     for (const x of this.selectedExtraNames()) bits.push(this.extraName(p.extras.find((e) => e.name === x)!));
     if (this.cardOpen() && this.cardMessage().trim()) bits.push(this.t('ui.pd.cardShort'));
     return bits.join(' · ');
@@ -479,6 +483,14 @@ export class ProductDetail {
   protected groupSelection(g: ProductColorGroup): string {
     return this.selectedColorByGroup()[g.name] ?? '';
   }
+  /** Colour or group name in the visitor's language (stored in Macedonian, which orders keep). */
+  protected cn(x: { name: string; nameEn?: string | null; nameSq?: string | null }): string {
+    return colourName(this.locale(), x);
+  }
+  protected groupSelectionName(g: ProductColorGroup): string {
+    const c = g.colors.find((x) => x.name === this.groupSelection(g));
+    return c ? this.cn(c) : '';
+  }
 
   // ---------- selection actions ----------
   protected pickPhoto(i: number): void {
@@ -624,7 +636,7 @@ export class ProductDetail {
   protected pickSummary(id: string): string {
     const d = this.addonDetails()[id];
     const c = this.addonPicks()[id];
-    return d && c ? choiceSummary(d, c) : '';
+    return d && c ? choiceSummary(d, c, this.locale()) : '';
   }
   protected pickPrice(a: AddonSuggestion): number {
     return this.addonPicks()[a.id]?.price ?? a.lowestPrice;

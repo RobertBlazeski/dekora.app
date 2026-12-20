@@ -90,7 +90,7 @@
 
       <!-- Colour groups -->
       @for (g of p.colorGroups; track g.id) {
-        <p class="label">{{ g.name }} <span class="label-sel">· {{ groupSelection(g) }}</span></p>
+        <p class="label">{{ cn(g) }} <span class="label-sel">· {{ groupSelectionName(g) }}</span></p>
         <div class="swatches">
           @for (c of g.colors; track c.id) {
             <button
@@ -99,10 +99,10 @@
               [class.sw--on]="groupSelection(g) === c.name"
               [class.sw--out]="c.soldOut"
               [style.background]="c.hexValue"
-              [attr.aria-label]="c.name + (c.soldOut ? ', ' + ('ui.common.soldOut' | translate) : '')"
+              [attr.aria-label]="cn(c) + (c.soldOut ? ', ' + ('ui.common.soldOut' | translate) : '')"
               [attr.aria-pressed]="groupSelection(g) === c.name"
               [attr.aria-disabled]="c.soldOut"
-              [title]="c.name"
+              [title]="cn(c)"
               (click)="selectColor(g, c.name, c.soldOut)"
             >
               @if (c.soldOut) {

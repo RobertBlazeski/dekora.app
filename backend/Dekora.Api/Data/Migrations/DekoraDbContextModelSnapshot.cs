@@ -1043,6 +1043,12 @@ namespace Dekora.Api.Data.Migrations
                         .IsRequired()
                         .HasColumnType("text");
 
+                    b.Property<string>("NameEn")
+                        .HasColumnType("text");
+
+                    b.Property<string>("NameSq")
+                        .HasColumnType("text");
+
                     b.Property<Guid>("ProductColorGroupId")
                         .HasColumnType("uuid");
 
@@ -1064,6 +1070,12 @@ namespace Dekora.Api.Data.Migrations
 
                     b.Property<string>("Name")
                         .IsRequired()
+                        .HasColumnType("text");
+
+                    b.Property<string>("NameEn")
+                        .HasColumnType("text");
+
+                    b.Property<string>("NameSq")
                         .HasColumnType("text");
 
                     b.Property<Guid>("ProductId")

@@ -21,6 +21,8 @@ export interface ProductSize {
 export interface ProductColor {
   id: string;
   name: string;
+  nameEn?: string | null;
+  nameSq?: string | null;
   hexValue: string;
   soldOut: boolean;
 }
@@ -30,6 +32,8 @@ export interface ProductColor {
 export interface ProductColorGroup {
   id: string;
   name: string;
+  nameEn?: string | null;
+  nameSq?: string | null;
   sortOrder: number;
   colors: ProductColor[];
 }

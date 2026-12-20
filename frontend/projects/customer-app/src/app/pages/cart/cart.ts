@@ -3,7 +3,7 @@ import { CoinProgress } from '../../components/coin-progress/coin-progress';
 import { CoinGoalService } from '../../core/coin-goal.service';
 import { GiftAddons } from '../../components/gift-addons/gift-addons';
 import { RouterLink } from '@angular/router';
-import { resolveAssetUrl } from '@dekora/shared';
+import { colourName, resolveAssetUrl } from '@dekora/shared';
 import { EmText, FreeDelivery, QtyStepper } from '@dekora/ui';
 import { environment } from '../../../environments/environment';
 import { ShopSettingsStore } from '../../core/shop-settings.store';
@@ -55,7 +55,7 @@ export class Cart {
     const named = new Set(item.extraCustomTexts.map((t) => t.split(':')[0].trim()));
     return [
       item.selectedSize,
-      ...item.selectedColors.map((c) => `${c.groupName}: ${c.colorName}`),
+      ...item.selectedColors.map((c) => `${colourName(this.translation.currentLocale(), { name: c.groupName })}: ${colourName(this.translation.currentLocale(), { name: c.colorName })}`),
       ...item.selectedExtras.filter((x) => !named.has(x)),
       ...item.extraCustomTexts,
       item.cardMessage ? this.translation.translate('ui.pd.cardShort') : null,

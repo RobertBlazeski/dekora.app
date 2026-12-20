@@ -8,6 +8,8 @@ public class ProductColor
 
     public string Name { get; set; } = string.Empty;
     public string HexValue { get; set; } = string.Empty;
+    public string? NameEn { get; set; }
+    public string? NameSq { get; set; }
 
     // Independent of Product.SoldOut — a product can be in stock overall while
     // one specific color is sold out.
