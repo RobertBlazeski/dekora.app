@@ -91,6 +91,39 @@ public class TranslationBackfillService(IServiceScopeFactory scopes, ILogger<Tra
             if (Get(c.Name, out var v)) { c.NameEn ??= v.En; c.NameSq ??= v.Sq; }
 
         await db.SaveChangesAsync(ct);
-        return translated;
+        return translated + await FixTeddyAsync(db, translator, ct);
+    }
+
+    // Names, descriptions and sizes translated before the "мече" fix (a "match" instead of a teddy):
+    // translated again. Only texts whose translation has no bear in it are touched.
+    private static async Task<int> FixTeddyAsync(DekoraDbContext db, ITextTranslator translator, CancellationToken ct)
+    {
+        var fixedCount = 0;
+        async Task<string?> Again(string? mk, string? current, string lang)
+        {
+            if (!ShopWords.LooksWrong(mk, current, lang)) return current;
+            var t = await translator.TranslateAsync(mk, lang, ct);
+            if (string.IsNullOrWhiteSpace(t)) return current;
+            fixedCount++;
+            return t;
+        }
+        var products = await db.Products.Where(p => p.Name.ToLower().Contains("меч") || p.Description.ToLower().Contains("меч")).ToListAsync(ct);
+        foreach (var p in products)
+        {
+            p.NameEn = await Again(p.Name, p.NameEn, "en");
+            p.NameSq = await Again(p.Name, p.NameSq, "sq");
+            p.DescriptionEn = await Again(p.Description, p.DescriptionEn, "en");
+            p.DescriptionSq = await Again(p.Description, p.DescriptionSq, "sq");
+        }
+        var sizes = await db.ProductSizes.Where(s => s.Name.ToLower().Contains("меч") || (s.Description != null && s.Description.ToLower().Contains("меч"))).ToListAsync(ct);
+        foreach (var s in sizes)
+        {
+            s.NameEn = await Again(s.Name, s.NameEn, "en");
+            s.NameSq = await Again(s.Name, s.NameSq, "sq");
+            s.DescriptionEn = await Again(s.Description, s.DescriptionEn, "en");
+            s.DescriptionSq = await Again(s.Description, s.DescriptionSq, "sq");
+        }
+        if (fixedCount > 0) await db.SaveChangesAsync(ct);
+        return fixedCount;
     }
 }

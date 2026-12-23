@@ -28,6 +28,7 @@ public class TextTranslator(HttpClient httpClient, IOptions<EmailOptions> emailO
     public async Task<string?> TranslateAsync(string? text, string targetLanguage, CancellationToken cancellationToken = default)
     {
         if (string.IsNullOrWhiteSpace(text) || text.Length > 4000) return null;
+        text = ShopWords.Prepare(text);
         if (targetLanguage is not ("en" or "sq")) return null;
 
         if (MsKey is not null)
@@ -106,6 +107,7 @@ public class TextTranslator(HttpClient httpClient, IOptions<EmailOptions> emailO
 
     public async Task<(string? Text, string? Error)> TranslateWithErrorAsync(string text, string targetLanguage, CancellationToken cancellationToken)
     {
+        text = ShopWords.Prepare(text);
         string? msError = null;
         if (MsKey is not null)
         {
@@ -206,5 +208,35 @@ public static class AutoTranslate
         var sqTask = needSq ? t.TranslateAsync(mk, "sq", ct) : Task.FromResult(sq);
         await Task.WhenAll(enTask, sqTask);
         return (enTask.Result, sqTask.Result);
+    }
+}
+
+/// <summary>
+/// Shop words the translators get wrong on their own. "Мече" alone comes back as "match" or
+/// "patience"; "плишано мече" comes back as "teddy bear" / "arush lodër", so it is said that way
+/// before translating (the Macedonian text the owner wrote is not changed).
+/// </summary>
+public static class ShopWords
+{
+    private static readonly System.Text.RegularExpressions.Regex Teddy = new(
+        @"(?<!плишан\w*\s+)(?<![\p{L}])(мечињата|мечиња|мечето|мече)(?![\p{L}])",
+        System.Text.RegularExpressions.RegexOptions.IgnoreCase | System.Text.RegularExpressions.RegexOptions.CultureInvariant);
+
+    public static bool HasTeddy(string? text) => !string.IsNullOrEmpty(text) && Teddy.IsMatch(text);
+
+    public static string Prepare(string text) => Teddy.Replace(text, m =>
+    {
+        var w = m.Value.ToLowerInvariant();
+        var add = w switch { "мечињата" => "плишаните", "мечиња" => "плишани", "мечето" => "плишаното", _ => "плишано" };
+        var phrase = $"{add} {w}";
+        return char.IsUpper(m.Value[0]) ? char.ToUpperInvariant(phrase[0]) + phrase[1..] : phrase;
+    });
+
+    /// <summary>A translation of a teddy text that has no bear in it (made before this fix).</summary>
+    public static bool LooksWrong(string? mk, string? translated, string lang)
+    {
+        if (!HasTeddy(mk) || string.IsNullOrWhiteSpace(translated)) return false;
+        var t = translated.ToLowerInvariant();
+        return lang == "en" ? !(t.Contains("bear") || t.Contains("teddy")) : !(t.Contains("ari") || t.Contains("arush"));
     }
 }
