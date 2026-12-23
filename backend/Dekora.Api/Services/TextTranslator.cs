@@ -335,7 +335,7 @@ public static class ShopWords
         if (Exact(mk, lang) is { } known) return !string.Equals(known, translated.Trim(), StringComparison.Ordinal);
         var t = translated.ToLowerInvariant();
         foreach (var (re, latin) in Brands)
-            if (re.IsMatch(mk) && !t.Contains(latin.Split(' ')[0].ToLowerInvariant())) return true;
+            if (re.IsMatch(mk) && !System.Text.RegularExpressions.Regex.IsMatch(translated, $@"\b{latin.Split(' ')[0]}\b")) return true; // spelled exactly: "ferreros" is wrong
         foreach (System.Text.RegularExpressions.Match m in Latin.Matches(mk))
             if (m.Value.Length > 2 && !t.Contains(m.Value.ToLowerInvariant())) return true;
         if (HasTeddy(mk)) return lang == "en" ? !(t.Contains("bear") || t.Contains("teddy")) : !(t.Contains("ari") || t.Contains("arush"));
