@@ -86,6 +86,34 @@
     </section>
   }
 
+  <!-- 5b · Still deciding? What this visitor looked at lately (this device only) -->
+  @if (stillDeciding().length) {
+    <section class="sec seen">
+      <div class="sec-head">
+        <h2 class="sec-title"><dk-em [text]="'ui.home.stillDeciding' | translate" /></h2>
+      </div>
+      <div class="seen-row">
+        @for (p of stillDeciding(); track p.id) {
+          <dk-product-card
+            class="seen-card"
+            variant="rail"
+            [name]="name(p)"
+            [link]="link('product', p.slug || p.id)"
+            [price]="price(p.lowestPrice)"
+            [oldPrice]="oldPrice(p)"
+            [imageUrl]="img(p.primaryImageUrl)"
+            [tag]="tag(p)"
+            [tagTone]="p.isDiscounted ? 'sale' : 'plain'"
+            [saved]="wishlist.has(p.id)"
+            [saveLabel]="'ui.common.save' | translate"
+            [savedLabel]="'ui.common.saved' | translate"
+            (savedChange)="toggleSave(p)"
+          />
+        }
+      </div>
+    </section>
+  }
+
   <!-- 6 · Top picks -->
   @if (picks().length) {
     <section class="sec picks" appRevealOnScroll>

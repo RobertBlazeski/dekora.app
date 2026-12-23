@@ -224,11 +224,17 @@ public class ProductsController(DekoraDbContext db, IWebHostEnvironment env, ILo
             .Select(g => new { g.Key, Count = g.Select(i => i.OrderId).Distinct().Count() })
             .ToDictionaryAsync(x => x.Key, x => x.Count);
 
+        var ratings = await db.Reviews.AsNoTracking()
+            .Where(r => r.Status == Enums.ReviewStatus.Approved)
+            .GroupBy(r => r.ProductId)
+            .Select(g => new { g.Key, Avg = g.Average(r => (double)r.Rating), Count = g.Count() })
+            .ToDictionaryAsync(x => x.Key, x => (x.Avg, x.Count));
+
         var sale = await CustomerSaleAsync();
         var picks = AddonRanker.Rank(new AddonRanker.Input(mains, candidates, types, together, recent, sale,
             mode switch { "bag" => AddonRanker.Mode.Bag, "page" => AddonRanker.Mode.Page, _ => AddonRanker.Mode.Sheet },
             price, (await SeasonRankAsync()).Keys.ToHashSet(), left is > 0 ? left : null,
-            await ShownAddedAsync(mains.Select(m => m.Id).ToList())), take);
+            await ShownAddedAsync(mains.Select(m => m.Id).ToList()), ratings), take);
         return Ok(picks.Select(p => new AddonSuggestionDto(
             p.Product.Id, p.Product.Name, p.Product.NameEn, p.Product.NameSq, p.Product.Slug,
             p.Product.BasePrice, p.Price, ProductPricing.Summarize(p.Product, sale).IsDiscounted,

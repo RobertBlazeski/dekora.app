@@ -283,9 +283,10 @@
 .ad-modal {
   position: fixed;
   z-index: 81;
-  left: 50%;
-  top: 50%;
-  transform: translate(-50%, -50%);
+  // Centred without transform, so the adIn animation (which moves transform) can't shift it.
+  inset: 0;
+  margin: auto;
+  height: fit-content;
   width: min(560px, calc(100vw - 32px));
   max-height: calc(100dvh - 48px);
   overflow-y: auto;
@@ -298,9 +299,7 @@
 @media (max-width: 760px) {
   .ad-modal {
     inset: 0;
-    left: 0;
-    top: 0;
-    transform: none;
+    margin: 0;
     width: 100%;
     max-height: none;
     height: 100dvh;

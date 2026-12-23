@@ -1536,3 +1536,27 @@ $hero-cream: #f4e5da;
     animation: none;
   }
 }
+
+// ---------- Still deciding? ----------
+.seen-row {
+  display: flex;
+  gap: 12px;
+  overflow-x: auto;
+  scroll-snap-type: x mandatory;
+  padding: 2px 22px 8px;
+  scroll-padding-left: 22px;
+  scrollbar-width: none;
+  &::-webkit-scrollbar {
+    display: none;
+  }
+}
+.seen-card {
+  flex: 0 0 auto;
+  scroll-snap-align: start;
+}
+@media (min-width: 900px) {
+  .seen-row {
+    padding: 2px 40px 8px;
+    scroll-padding-left: 40px;
+  }
+}

@@ -41,12 +41,20 @@ public static class AddonRanker
         // How much is left to free delivery: an extra that gets there moves up (bag and after adding).
         decimal? FreeDeliveryLeft = null,
         // candidateId -> (times shown, times added) from the shop's own suggestions, last 90 days.
-        IReadOnlyDictionary<Guid, (int Shown, int Added)>? Stats = null);
+        IReadOnlyDictionary<Guid, (int Shown, int Added)>? Stats = null,
+        // candidateId -> approved reviews (average stars, how many).
+        IReadOnlyDictionary<Guid, (double Avg, int Count)>? Ratings = null);
 
     public sealed record Pick(Product Product, decimal Price, string? Size, int OrderedTogether, double Score);
 
-    /// <summary>The share of the gift's price an add-on feels right at.</summary>
-    public const double TargetShare = 0.3;
+    /// <summary>
+    /// The share of the gift's price an add-on feels best at. Anything from about a quarter to two
+    /// thirds of the gift is a comfortable extra (PriceFit); the middle wins a little. Aiming lower
+    /// (a third) kept offering the cheapest teddy instead of the nicer middle ones.
+    /// </summary>
+    public const double TargetShare = 0.45;
+    /// <summary>In the bag, another product feels best at about a third of the bag.</summary>
+    public const double BagTarget = 0.35;
     /// <summary>
     /// Right after adding (and in the bag), an add-on may cost up to 75% of the gift, or up to this
     /// much whatever the gift costs: next to a 400 ден rose, a 450 ден teddy is welcome.
@@ -121,9 +129,11 @@ public static class AddonRanker
                 var list = byKind[kind];
                 if (list.Count == 0) continue;
                 var prices = taken.GetValueOrDefault(kind) ?? [];
-                // Score, plus a bonus for a price unlike the ones already shown of this kind.
+                // Best score first; one at a price already shown of this kind (a second 550 ден
+                // teddy) waits a little, so each round brings another price level, without jumping
+                // to the cheapest or the biggest one.
                 var next = list
-                    .Select(p => (Pick: p, Adjusted: p.Score + (prices.Count == 0 ? 0 : 12 * Math.Min(2, prices.Min(x => Math.Abs(Math.Log((double)Math.Max(p.Price, 1) / (double)Math.Max(x, 1))))))))
+                    .Select(p => (Pick: p, Adjusted: p.Score - (prices.Any(x => Math.Abs(Math.Log((double)Math.Max(p.Price, 1) / (double)Math.Max(x, 1))) < 0.2) ? 5 : 0)))
                     .OrderByDescending(x => x.Adjusted).First().Pick;
                 result.Add(next);
                 list.Remove(next);
@@ -193,11 +203,10 @@ public static class AddonRanker
         score += Math.Min(tags, 3) * 20;
         score += Math.Min(together, 4) * 25;
         score += Math.Min(input.RecentOrders.TryGetValue(c.Id, out var recent) ? recent : 0, 10) * 2;
-        if (c.IsTrending) score += 4;
         score += Signals(c, price, input);
-        // Price fit: best at about a third of the gift (or about the same price when pairing),
-        // falling off either way.
-        score += 30 - 20 * Math.Abs(Math.Log(Math.Max(ratio, 0.01) / share));
+        score += SameColour(main, c);
+        // Price fit: a comfortable range around the share (or about the same price when pairing).
+        score += PriceFit(ratio, share);
         return score;
     }
 
@@ -219,11 +228,10 @@ public static class AddonRanker
         score += Math.Min(tags, 3) * 20;
         score += Math.Min(together, 4) * 25;
         score += Math.Min(input.RecentOrders.TryGetValue(c.Id, out var recent) ? recent : 0, 10) * 2;
-        if (c.IsTrending) score += 4;
         score += Signals(c, price, input);
-        // Best at about a third of the bag, falling off either way.
+        score += SameColour(main, c);
         var ratio = bagTotal > 0 ? (double)(price / bagTotal) : 1;
-        score += 30 - 20 * Math.Abs(Math.Log(Math.Max(ratio, 0.01) / TargetShare));
+        score += PriceFit(ratio, BagTarget);
         return score;
     }
 
@@ -241,8 +249,53 @@ public static class AddonRanker
             var rate = (st.Added + 1.0) / (st.Shown + 20.0);
             s += Math.Clamp(10 * Math.Log(rate / 0.05), -15, 20);
         }
+        s += Appeal(c, input);
         s += DailyJitter(c.Id);
         return s;
+    }
+
+    /// <summary>
+    /// Up to 30 for the price: full marks from about 0.55× to 1.45× the target share (a gentle
+    /// lean to the middle), then falling off, faster when pricier than when cheaper.
+    /// </summary>
+    public static double PriceFit(double ratio, double target)
+    {
+        ratio = Math.Max(ratio, 0.01);
+        double lo = target * 0.55, hi = target * 1.45;
+        if (ratio < lo) return 26 - 12 * Math.Log(lo / ratio);
+        if (ratio > hi) return 26 - 20 * Math.Log(ratio / hi);
+        return 30 - 4 * Math.Abs(Math.Log(ratio / target)) / Math.Log(1.45);
+    }
+
+    /// <summary>
+    /// How good the gift itself is, apart from fitting: the owner's own "★ Top pick" and "Most
+    /// ordered", the stars customers gave it, and a full set of photos. Before there are sales,
+    /// the owner's picks decide which of six similar teddies goes first.
+    /// </summary>
+    private static double Appeal(Product c, Input input)
+    {
+        double s = 0;
+        if (c.IsTrending) s += 14;
+        if (c.IsFeatured) s += 10;
+        if (input.Ratings is not null && input.Ratings.TryGetValue(c.Id, out var r) && r.Count > 0)
+            s += (r.Avg - 4) * 6 + Math.Min(r.Count, 10) * 1.2;
+        if (c.Images.Count >= 3) s += 3;
+        return s;
+    }
+
+    private static readonly string[] Colours =
+        ["црвен", "розе", "розов", "бел", "плав", "кафен", "крем", "црн", "жолт", "зелен", "виолет", "љубич", "злат", "сребр", "портокал"];
+
+    /// <summary>A matching colour in the names (a red bouquet with the red teddy): +8.</summary>
+    private static double SameColour(Product main, Product c)
+    {
+        static HashSet<string> Of(string name)
+        {
+            var words = name.ToLowerInvariant().Split([' ', ',', '-', '&', '(', ')'], StringSplitOptions.RemoveEmptyEntries);
+            return Colours.Where(col => words.Any(w => w.StartsWith(col))).ToHashSet();
+        }
+        var a = Of(main.Name);
+        return a.Count > 0 && Of(c.Name).Overlaps(a) ? 8 : 0;
     }
 
     // Same for everyone all day (so the page doesn't change between visits), different tomorrow.

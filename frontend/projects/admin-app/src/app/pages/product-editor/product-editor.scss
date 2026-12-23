@@ -486,9 +486,11 @@
 .leave {
   position: fixed;
   z-index: 102;
-  left: 50%;
-  top: 50%;
-  transform: translate(-50%, -50%);
+  // Centred without transform: the pop-in animation (pbIn) animates transform, which used to
+  // throw the box half off the screen until it ended.
+  inset: 0;
+  margin: auto;
+  height: fit-content;
   width: min(400px, calc(100vw - 32px));
   padding: 24px 22px 20px;
   border-radius: 24px;

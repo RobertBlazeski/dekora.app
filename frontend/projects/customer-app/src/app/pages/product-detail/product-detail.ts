@@ -1,5 +1,6 @@
 import { MarketingTagsService } from '../../core/marketing-tags.service';
 import { DOCUMENT, NgTemplateOutlet, isPlatformBrowser } from '@angular/common';
+import { RecentlyViewedService } from '../../core/recently-viewed.service';
 import { Component, ElementRef, PLATFORM_ID, computed, effect, inject, signal, viewChild } from '@angular/core';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import {
@@ -62,6 +63,7 @@ export class ProductDetail {
   private readonly router = inject(Router);
   private readonly doc = inject(DOCUMENT);
   private readonly isBrowser = isPlatformBrowser(inject(PLATFORM_ID));
+  private readonly viewed = inject(RecentlyViewedService);
   private readonly productsApi = inject(ProductsApi);
   private readonly reviewsApi = inject(ReviewsApi);
   private readonly cart = inject(CartService);
@@ -430,6 +432,7 @@ export class ProductDetail {
       next: (p) => {
         this.product.set(p);
         if (this.isBrowser) this.marketing.viewItem({ id: p.id, name: p.name, price: p.discountedPrice ?? p.basePrice });
+        this.viewed.add(p.id);
         // By the real id: the address may be the readable slug.
         this.reviewsApi.getForProduct(p.id).subscribe({ next: (r) => this.reviews.set(r), error: () => {} });
         this.productsApi.getAddons([p.id], [], 9, 'page').subscribe({

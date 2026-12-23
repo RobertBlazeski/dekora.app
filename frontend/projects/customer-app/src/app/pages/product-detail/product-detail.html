@@ -68,12 +68,8 @@
               @if (sizeDesc(s); as d) {
                 <span class="size-desc">{{ d }}</span>
               }
-              <span class="size-price">
-                @if (s.discountedPrice !== null && s.discountedPrice < s.price) {
-                  <s>{{ den(s.price) }}</s>
-                }
-                {{ den(s.discountedPrice ?? s.price) }} ден
-              </span>
+              <!-- The price now only: the old price is already crossed out above the sizes. -->
+              <span class="size-price">{{ den(s.discountedPrice ?? s.price) }} ден</span>
             </button>
           }
           @if (withCustom) {

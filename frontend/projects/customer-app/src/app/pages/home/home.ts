@@ -20,6 +20,7 @@ import { ContactInfo } from '@dekora/shared';
 import { CategoriesApi } from '../../core/api/categories.api';
 import { HomepageContentApi } from '../../core/api/homepage-content.api';
 import { ProductsApi } from '../../core/api/products.api';
+import { RecentlyViewedService } from '../../core/recently-viewed.service';
 import { ReviewsApi } from '../../core/api/reviews.api';
 import { AuthService } from '../../core/auth/auth.service';
 import { INSTAGRAM_DM_URL, INSTAGRAM_HANDLE, INSTAGRAM_URL } from '../../core/brand';
@@ -66,6 +67,13 @@ export class Home {
   protected readonly content = signal<HomepageContent | null>(null);
   protected readonly picks = signal<ProductListItem[]>([]);
   protected readonly allProducts = signal<ProductListItem[]>([]);
+  private readonly viewedIds = inject(RecentlyViewedService).ids;
+  /** "Still deciding?": what this visitor opened lately, still in stock (needs 2 to show). */
+  protected readonly stillDeciding = computed(() => {
+    const byId = new Map(this.allProducts().map((p) => [p.id, p]));
+    const list = this.viewedIds().map((id) => byId.get(id)).filter((p): p is ProductListItem => !!p && !p.soldOut && !!p.primaryImageUrl);
+    return list.length >= 2 ? list.slice(0, 8) : [];
+  });
   protected readonly categories = signal<Category[]>([]);
   protected readonly reviews = signal<ReviewAdmin[]>([]);
   protected readonly coinMinimum = signal(300);
@@ -184,11 +192,31 @@ export class Home {
   protected readonly points = computed(() => this.auth.currentUser()?.points ?? 0);
 
   // ---------- Instagram grid (the shop's own photos) ----------
+  // The best of the shop, not the newest: "Most ordered" and "★ Top pick" first, real gifts before
+  // small extras, what's in season first (the list already comes season-first), one of each kind
+  // (a bouquet, a box, a teddy...) before a second of any, and not the ones already shown in Top
+  // picks above unless there aren't enough others.
   protected readonly gramPhotos = computed(() => {
-    const withPhoto = this.allProducts().filter((p) => p.primaryImageUrl);
+    const withPhoto = this.allProducts().filter((p) => p.primaryImageUrl && !p.soldOut);
+    const shown = new Set(this.picks().slice(0, 8).map((p) => p.id));
+    const typeNames = new Set(this.types().map((c) => c.name));
+    const kind = (p: ProductListItem) => p.categories.find((c) => typeNames.has(c)) ?? p.categories[0] ?? '';
+    const score = (p: ProductListItem, i: number) =>
+      (p.isFeatured ? 6 : 0) + (p.isTrending ? 4 : 0) + (p.isAddon ? 0 : 3) + (p.isDiscounted ? 1 : 0) - (shown.has(p.id) ? 5 : 0) - i * 0.05;
+    const ranked = withPhoto.map((p, i) => ({ p, s: score(p, i) })).sort((a, b) => b.s - a.s).map((x) => x.p);
+    const out: ProductListItem[] = [];
+    const kinds = new Map<string, number>();
+    for (let round = 1; out.length < 6 && round <= 6; round++) {
+      for (const p of ranked) {
+        if (out.length >= 6) break;
+        if (out.includes(p) || (kinds.get(kind(p)) ?? 0) >= round) continue;
+        out.push(p);
+        kinds.set(kind(p), (kinds.get(kind(p)) ?? 0) + 1);
+      }
+    }
     // Full rows only (3 per row on phones, 6 on computers) so the grid never looks broken.
-    const n = withPhoto.length >= 6 ? 6 : withPhoto.length >= 3 ? 3 : 0;
-    return withPhoto.slice(0, n).map((p) => ({ id: p.slug || p.id, src: this.img(p.primaryImageUrl), alt: this.name(p) }));
+    const n = out.length >= 6 ? 6 : out.length >= 3 ? 3 : 0;
+    return out.slice(0, n).map((p) => ({ id: p.slug || p.id, src: this.img(p.primaryImageUrl), alt: this.name(p) }));
   });
 
   private readonly contactInfo = signal<ContactInfo | null>(null);
