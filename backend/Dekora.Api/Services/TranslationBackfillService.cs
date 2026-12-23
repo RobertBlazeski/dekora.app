@@ -48,7 +48,7 @@ public class TranslationBackfillService(IServiceScopeFactory scopes, ILogger<Tra
             .Concat(colours.Select(c => c.Name))
             .Where(t => !string.IsNullOrWhiteSpace(t)).Select(t => t!.Trim())
             .Distinct(StringComparer.OrdinalIgnoreCase).ToList();
-        if (texts.Count == 0) return await FixTeddyAsync(db, translator, ct);
+        if (texts.Count == 0) return await FixKnownAsync(db, translator, ct);
 
         // Reuse what the shop already has for the same words.
         var known = new Dictionary<string, (string? En, string? Sq)>(StringComparer.OrdinalIgnoreCase);
@@ -91,12 +91,12 @@ public class TranslationBackfillService(IServiceScopeFactory scopes, ILogger<Tra
             if (Get(c.Name, out var v)) { c.NameEn ??= v.En; c.NameSq ??= v.Sq; }
 
         await db.SaveChangesAsync(ct);
-        return translated + await FixTeddyAsync(db, translator, ct);
+        return translated + await FixKnownAsync(db, translator, ct);
     }
 
-    // Names, descriptions and sizes translated before the "мече" fix (a "match" instead of a teddy):
-    // translated again. Only texts whose translation has no bear in it are touched.
-    private static async Task<int> FixTeddyAsync(DekoraDbContext db, ITextTranslator translator, CancellationToken ct)
+    // Names, descriptions and sizes translated before the shop-word fixes ("Mala" for a size, a
+    // misspelled brand, a "match" instead of a teddy): translated again. Only those are touched.
+    private static async Task<int> FixKnownAsync(DekoraDbContext db, ITextTranslator translator, CancellationToken ct)
     {
         var fixedCount = 0;
         async Task<string?> Again(string? mk, string? current, string lang)
@@ -107,7 +107,7 @@ public class TranslationBackfillService(IServiceScopeFactory scopes, ILogger<Tra
             fixedCount++;
             return t;
         }
-        var products = await db.Products.Where(p => p.Name.ToLower().Contains("меч") || p.Description.ToLower().Contains("меч")).ToListAsync(ct);
+        var products = await db.Products.ToListAsync(ct);
         foreach (var p in products)
         {
             p.NameEn = await Again(p.Name, p.NameEn, "en");
@@ -115,13 +115,23 @@ public class TranslationBackfillService(IServiceScopeFactory scopes, ILogger<Tra
             p.DescriptionEn = await Again(p.Description, p.DescriptionEn, "en");
             p.DescriptionSq = await Again(p.Description, p.DescriptionSq, "sq");
         }
-        var sizes = await db.ProductSizes.Where(s => s.Name.ToLower().Contains("меч") || (s.Description != null && s.Description.ToLower().Contains("меч"))).ToListAsync(ct);
+        var sizes = await db.ProductSizes.ToListAsync(ct);
         foreach (var s in sizes)
         {
             s.NameEn = await Again(s.Name, s.NameEn, "en");
             s.NameSq = await Again(s.Name, s.NameSq, "sq");
             s.DescriptionEn = await Again(s.Description, s.DescriptionEn, "en");
             s.DescriptionSq = await Again(s.Description, s.DescriptionSq, "sq");
+        }
+        foreach (var g in await db.ProductColorGroups.ToListAsync(ct))
+        {
+            g.NameEn = await Again(g.Name, g.NameEn, "en");
+            g.NameSq = await Again(g.Name, g.NameSq, "sq");
+        }
+        foreach (var c in await db.Set<Entities.ProductColor>().ToListAsync(ct))
+        {
+            c.NameEn = await Again(c.Name, c.NameEn, "en");
+            c.NameSq = await Again(c.Name, c.NameSq, "sq");
         }
         if (fixedCount > 0) await db.SaveChangesAsync(ct);
         return fixedCount;

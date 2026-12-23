@@ -28,8 +28,14 @@ public class TextTranslator(HttpClient httpClient, IOptions<EmailOptions> emailO
     public async Task<string?> TranslateAsync(string? text, string targetLanguage, CancellationToken cancellationToken = default)
     {
         if (string.IsNullOrWhiteSpace(text) || text.Length > 4000) return null;
-        text = ShopWords.Prepare(text);
         if (targetLanguage is not ("en" or "sq")) return null;
+        // The shop's own words first ("Мала" → "Small", not "Mala"), brands spelled right after.
+        if (ShopWords.Exact(text, targetLanguage) is { } known) return known;
+        return ShopWords.Finish(text, await TranslateCoreAsync(ShopWords.Prepare(text), targetLanguage, cancellationToken));
+    }
+
+    private async Task<string?> TranslateCoreAsync(string text, string targetLanguage, CancellationToken cancellationToken)
+    {
 
         if (MsKey is not null)
         {
@@ -107,7 +113,13 @@ public class TextTranslator(HttpClient httpClient, IOptions<EmailOptions> emailO
 
     public async Task<(string? Text, string? Error)> TranslateWithErrorAsync(string text, string targetLanguage, CancellationToken cancellationToken)
     {
-        text = ShopWords.Prepare(text);
+        if (ShopWords.Exact(text, targetLanguage) is { } known) return (known, null);
+        var (result, error) = await TranslateWithErrorCoreAsync(ShopWords.Prepare(text), targetLanguage, cancellationToken);
+        return (ShopWords.Finish(text, result), error);
+    }
+
+    private async Task<(string? Text, string? Error)> TranslateWithErrorCoreAsync(string text, string targetLanguage, CancellationToken cancellationToken)
+    {
         string? msError = null;
         if (MsKey is not null)
         {
@@ -122,6 +134,9 @@ public class TextTranslator(HttpClient httpClient, IOptions<EmailOptions> emailO
         return (null, $"{msError}MyMemory: {error1} — Lingva: {error2}");
     }
 
+    private static readonly System.Text.RegularExpressions.Regex LatinNames = new(
+        @"(?<![\p{L}\d])[A-Za-z][A-Za-z'’]*(?:[ &\-]+[A-Za-z][A-Za-z'’]*)*(?![\p{L}\d])");
+
     private async Task<(bool Ok, string? Text, string? Error)> TryMicrosoftAsync(string text, string targetLanguage, CancellationToken cancellationToken)
     {
         try
@@ -132,7 +147,10 @@ public class TextTranslator(HttpClient httpClient, IOptions<EmailOptions> emailO
             req.Headers.Add("Ocp-Apim-Subscription-Key", MsKey);
             if (MsRegion is not null && !MsRegion.Equals("global", StringComparison.OrdinalIgnoreCase))
                 req.Headers.Add("Ocp-Apim-Subscription-Region", MsRegion);
-            req.Content = new StringContent(JsonSerializer.Serialize(new[] { new { Text = text } }), System.Text.Encoding.UTF8, "application/json");
+            // Words in Latin letters inside Macedonian text are names (Stitch, Hello Kitty, Kinder):
+            // Microsoft's dynamic dictionary keeps them as they are ("Stitch" came back as "Qepje").
+            var marked = LatinNames.Replace(text, m => $"<mstrans:dictionary translation=\"{m.Value}\">{m.Value}</mstrans:dictionary>");
+            req.Content = new StringContent(JsonSerializer.Serialize(new[] { new { Text = marked } }), System.Text.Encoding.UTF8, "application/json");
             var response = await httpClient.SendAsync(req, cts.Token);
             var body = await response.Content.ReadAsStringAsync(cts.Token);
             if (!response.IsSuccessStatusCode) return (false, null, $"HTTP {(int)response.StatusCode} {body[..Math.Min(body.Length, 200)]}");
@@ -212,31 +230,115 @@ public static class AutoTranslate
 }
 
 /// <summary>
-/// Shop words the translators get wrong on their own. "Мече" alone comes back as "match" or
-/// "patience"; "плишано мече" comes back as "teddy bear" / "arush lodër", so it is said that way
-/// before translating (the Macedonian text the owner wrote is not changed).
+/// Shop words the translators get wrong on their own:
+///  • size words alone ("Мала", "Голем") come back spelled in Latin ("Mala", "Golem"), "Средна" as
+///    "Middle": these have fixed translations;
+///  • brands come back misspelled ("рафаело" → "raphaelos"): they are written in Latin first;
+///  • "мече" alone comes back as "match" or "patience"; "плишано мече" gives "teddy bear".
+/// The Macedonian text the owner wrote is never changed.
 /// </summary>
 public static class ShopWords
 {
+    private const System.Text.RegularExpressions.RegexOptions Opt =
+        System.Text.RegularExpressions.RegexOptions.IgnoreCase | System.Text.RegularExpressions.RegexOptions.CultureInvariant;
+
+    private static readonly Dictionary<string, (string En, string Sq)> Words = new(StringComparer.OrdinalIgnoreCase)
+    {
+        ["мал"] = ("Small", "E vogël"), ["мала"] = ("Small", "E vogël"), ["мало"] = ("Small", "E vogël"), ["мали"] = ("Small", "Të vogla"),
+        ["среден"] = ("Medium", "E mesme"), ["средна"] = ("Medium", "E mesme"), ["средно"] = ("Medium", "E mesme"), ["средни"] = ("Medium", "Të mesme"),
+        ["голем"] = ("Large", "E madhe"), ["голема"] = ("Large", "E madhe"), ["големо"] = ("Large", "E madhe"), ["големи"] = ("Large", "Të mëdha"),
+        ["многу голем"] = ("Extra large", "Shumë e madhe"), ["многу голема"] = ("Extra large", "Shumë e madhe"), ["многу големо"] = ("Extra large", "Shumë e madhe"),
+        ["огромен"] = ("Extra large", "Shumë e madhe"), ["огромна"] = ("Extra large", "Shumë e madhe"), ["огромно"] = ("Extra large", "Shumë e madhe"),
+        ["мини"] = ("Mini", "Mini"),
+        ["стандарден"] = ("Standard", "Standarde"), ["стандардна"] = ("Standard", "Standarde"), ["стандардно"] = ("Standard", "Standarde"),
+        // Colours (option names): alone they come back spelled in Latin ("Bela") or wrong ("Royal Son").
+        ["бела"] = ("White", "E bardhë"), ["бел"] = ("White", "E bardhë"), ["бело"] = ("White", "E bardhë"), ["бели"] = ("White", "E bardhë"),
+        ["црвена"] = ("Red", "E kuqe"), ["црвен"] = ("Red", "E kuqe"), ["црвено"] = ("Red", "E kuqe"), ["црвени"] = ("Red", "E kuqe"),
+        ["црна"] = ("Black", "E zezë"), ["црн"] = ("Black", "E zezë"), ["црно"] = ("Black", "E zezë"), ["црни"] = ("Black", "E zezë"),
+        ["розова"] = ("Pink", "Rozë"), ["розева"] = ("Pink", "Rozë"), ["розе"] = ("Pink", "Rozë"), ["розеви"] = ("Pink", "Rozë"), ["розови"] = ("Pink", "Rozë"), ["pink"] = ("Pink", "Rozë"),
+        ["сина"] = ("Blue", "Blu"), ["сини"] = ("Blue", "Blu"), ["плава"] = ("Blue", "Blu"), ["плав"] = ("Blue", "Blu"), ["плаво"] = ("Blue", "Blu"),
+        ["небесна"] = ("Sky blue", "Blu qielli"), ["небесно сина"] = ("Sky blue", "Blu qielli"), ["небесно плава"] = ("Sky blue", "Blu qielli"),
+        ["бебе сина"] = ("Baby blue", "Blu e çelur"), ["кралска сина"] = ("Royal blue", "Blu mbretërore"),
+        ["морнарска"] = ("Navy blue", "Blu marine"), ["морнарско сина"] = ("Navy blue", "Blu marine"), ["темно сина"] = ("Dark blue", "Blu e errët"),
+        ["тиркизна"] = ("Turquoise", "Bruz"), ["зелена"] = ("Green", "E gjelbër"), ["мента"] = ("Mint", "Mente"),
+        ["жолта"] = ("Yellow", "E verdhë"), ["портокалова"] = ("Orange", "Portokalli"),
+        ["виолетова"] = ("Purple", "Vjollcë"), ["лаванда"] = ("Lavender", "Lavandë"), ["фуксија"] = ("Fuchsia", "Fuksia"),
+        ["бордо"] = ("Burgundy", "Bordo"), ["кафеава"] = ("Brown", "Kafe"), ["кафена"] = ("Brown", "Kafe"), ["кафен"] = ("Brown", "Kafe"),
+        ["беж"] = ("Beige", "Bezhë"), ["крем"] = ("Cream", "Krem"), ["кремаста"] = ("Cream", "Krem"), ["слонова коска"] = ("Ivory", "Fildishi"),
+        ["пудра"] = ("Powder pink", "Rozë pudër"), ["корал пудра"] = ("Coral pink", "Rozë korali"), ["корал"] = ("Coral", "Koral"),
+        ["шампањ"] = ("Champagne", "Shampanjë"), ["злато"] = ("Gold", "E artë"), ["златна"] = ("Gold", "E artë"), ["розево злато"] = ("Rose gold", "Ari rozë"),
+        ["сребрена"] = ("Silver", "E argjendtë"), ["сребро"] = ("Silver", "E argjendtë"), ["шарена"] = ("Multicolour", "Shumëngjyrëshe"),
+        ["мал сет"] = ("Small set", "Set i vogël"), ["мини сет"] = ("Mini set", "Set mini"),
+        ["среден сет"] = ("Medium set", "Set mesatar"), ["голем сет"] = ("Large set", "Set i madh"),
+    };
+
+    private static readonly (System.Text.RegularExpressions.Regex Mk, string Latin)[] Brands =
+    [
+        (new(@"(?<![\p{L}])фереро\s+рошер(?![\p{L}])", Opt), "Ferrero Rocher"),
+        (new(@"(?<![\p{L}])фер+ер+о\w{0,2}(?![\p{L}])", Opt), "Ferrero"),
+        (new(@"(?<![\p{L}])раф+аел+о\w{0,2}(?![\p{L}])", Opt), "Raffaello"),
+        (new(@"(?<![\p{L}])киндер(?![\p{L}])", Opt), "Kinder"),
+        (new(@"(?<![\p{L}])буено(?![\p{L}])", Opt), "Bueno"),
+        (new(@"(?<![\p{L}])нутела(?![\p{L}])", Opt), "Nutella"),
+        (new(@"(?<![\p{L}])милка(?![\p{L}])", Opt), "Milka"),
+        (new(@"(?<![\p{L}])тоблерон\w?(?![\p{L}])", Opt), "Toblerone"),
+        (new(@"(?<![\p{L}])хел+оу?\s+кити(?![\p{L}])", Opt), "Hello Kitty"),
+        (new(@"(?<![\p{L}])стич(?![\p{L}])", Opt), "Stitch"),
+        (new(@"(?<![\p{L}])балеа(?![\p{L}])", Opt), "Balea"),
+    ];
+
     private static readonly System.Text.RegularExpressions.Regex Teddy = new(
-        @"(?<!плишан\w*\s+)(?<![\p{L}])(мечињата|мечиња|мечето|мече)(?![\p{L}])",
-        System.Text.RegularExpressions.RegexOptions.IgnoreCase | System.Text.RegularExpressions.RegexOptions.CultureInvariant);
+        @"(?<!плишан\w*\s+)(?<![\p{L}])(мечињата|мечиња|мечето|мече)(?![\p{L}])", Opt);
+
+    /// <summary>Names in Latin letters inside Macedonian text (Stitch, Hello Kitty): kept as they are.</summary>
+    private static readonly System.Text.RegularExpressions.Regex Latin = new(@"(?<![\p{L}\d])[A-Za-z][A-Za-z'’]*(?![\p{L}\d])");
+
+    /// <summary>A fixed translation for the whole text (size words), or null.</summary>
+    public static string? Exact(string? text, string lang)
+    {
+        if (string.IsNullOrWhiteSpace(text)) return null;
+        var key = System.Text.RegularExpressions.Regex.Replace(text.Trim(), @"\s+", " ");
+        return Words.TryGetValue(key, out var w) ? (lang == "en" ? w.En : lang == "sq" ? w.Sq : null) : null;
+    }
 
     public static bool HasTeddy(string? text) => !string.IsNullOrEmpty(text) && Teddy.IsMatch(text);
 
-    public static string Prepare(string text) => Teddy.Replace(text, m =>
+    /// <summary>What is sent to the translator: brands in Latin, "мече" as "плишано мече".</summary>
+    public static string Prepare(string text)
     {
-        var w = m.Value.ToLowerInvariant();
-        var add = w switch { "мечињата" => "плишаните", "мечиња" => "плишани", "мечето" => "плишаното", _ => "плишано" };
-        var phrase = $"{add} {w}";
-        return char.IsUpper(m.Value[0]) ? char.ToUpperInvariant(phrase[0]) + phrase[1..] : phrase;
-    });
+        foreach (var (mk, latin) in Brands) text = mk.Replace(text, latin);
+        return Teddy.Replace(text, m =>
+        {
+            var w = m.Value.ToLowerInvariant();
+            var add = w switch { "мечињата" => "плишаните", "мечиња" => "плишани", "мечето" => "плишаното", _ => "плишано" };
+            var phrase = $"{add} {w}";
+            return char.IsUpper(m.Value[0]) ? char.ToUpperInvariant(phrase[0]) + phrase[1..] : phrase;
+        });
+    }
 
-    /// <summary>A translation of a teddy text that has no bear in it (made before this fix).</summary>
+    /// <summary>Starts with a capital when the owner's text does ("Мини сет" → "Mini set", not "mini set").</summary>
+    public static string? Finish(string source, string? result)
+    {
+        if (string.IsNullOrEmpty(result)) return result;
+        var s = source.TrimStart();
+        if (s.Length > 0 && char.IsUpper(s[0]) && char.IsLower(result[0])) result = char.ToUpperInvariant(result[0]) + result[1..];
+        return result;
+    }
+
+    /// <summary>
+    /// A translation made before these fixes that is wrong: a size word not translated as above,
+    /// a brand misspelled, or a teddy text with no bear in it.
+    /// </summary>
     public static bool LooksWrong(string? mk, string? translated, string lang)
     {
-        if (!HasTeddy(mk) || string.IsNullOrWhiteSpace(translated)) return false;
+        if (string.IsNullOrWhiteSpace(mk) || string.IsNullOrWhiteSpace(translated)) return false;
+        if (Exact(mk, lang) is { } known) return !string.Equals(known, translated.Trim(), StringComparison.Ordinal);
         var t = translated.ToLowerInvariant();
-        return lang == "en" ? !(t.Contains("bear") || t.Contains("teddy")) : !(t.Contains("ari") || t.Contains("arush"));
+        foreach (var (re, latin) in Brands)
+            if (re.IsMatch(mk) && !t.Contains(latin.Split(' ')[0].ToLowerInvariant())) return true;
+        foreach (System.Text.RegularExpressions.Match m in Latin.Matches(mk))
+            if (m.Value.Length > 2 && !t.Contains(m.Value.ToLowerInvariant())) return true;
+        if (HasTeddy(mk)) return lang == "en" ? !(t.Contains("bear") || t.Contains("teddy")) : !(t.Contains("ari") || t.Contains("arush"));
+        return false;
     }
 }
