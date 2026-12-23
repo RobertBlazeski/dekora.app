@@ -21,8 +21,64 @@ public class AuthController(
     IEmailSender emailSender,
     IOptions<FrontendOptions> frontendOptions,
     ILogger<AuthController> logger,
-    ShopSettingsService shopSettings) : ControllerBase
+    ShopSettingsService shopSettings,
+    GoogleSignIn google) : ControllerBase
 {
+    // What the sign-in pages may offer (the Google button only once it's set up).
+    [HttpGet("config")]
+    public ActionResult<object> Config() => Ok(new { googleClientId = google.ClientId });
+
+    // "Continue with Google": signs in, or creates the account (with the welcome coins) the first time.
+    [HttpPost("google")]
+    public async Task<ActionResult<AuthResponse>> Google(GoogleSignInRequest request, CancellationToken ct)
+    {
+        GoogleSignIn.GoogleUser? g;
+        try { g = await google.ValidateAsync(request.Credential, ct); }
+        catch (Exception ex)
+        {
+            logger.LogWarning(ex, "Google sign-in check failed");
+            g = null;
+        }
+        if (g is null) return Unauthorized(new { message = "Google sign-in didn't work. Try again or use your email." });
+
+        var user = await userManager.FindByEmailAsync(g.Email);
+        if (user is null)
+        {
+            user = new ApplicationUser
+            {
+                UserName = g.Email,
+                Email = g.Email,
+                EmailConfirmed = true,
+                FullName = string.IsNullOrWhiteSpace(g.Name) ? g.Email.Split('@')[0] : g.Name.Trim(),
+                Points = (await shopSettings.GetAsync(ct)).SignupBonusCoins,
+            };
+            var created = await userManager.CreateAsync(user);
+            if (!created.Succeeded)
+                return ValidationProblem(new ValidationProblemDetails(created.Errors.ToDictionary(e => e.Code, e => new[] { e.Description })));
+            await userManager.AddToRoleAsync(user, Roles.Customer);
+        }
+        return await BuildAuthResponse(user);
+    }
+
+    // Change your own password (owner dashboard › Settings, and the customer's account page).
+    [HttpPost("change-password")]
+    [Authorize]
+    public async Task<IActionResult> ChangePassword(ChangePasswordRequest request)
+    {
+        var userId = User.GetUserId();
+        var user = userId is null ? null : await userManager.FindByIdAsync(userId.ToString()!);
+        if (user is null) return Unauthorized();
+        var result = await userManager.HasPasswordAsync(user)
+            ? await userManager.ChangePasswordAsync(user, request.CurrentPassword, request.NewPassword)
+            : await userManager.AddPasswordAsync(user, request.NewPassword);
+        if (!result.Succeeded)
+        {
+            var wrong = result.Errors.Any(e => e.Code == "PasswordMismatch");
+            return Problem(wrong ? "The current password isn't right." : string.Join(" ", result.Errors.Select(e => e.Description)), statusCode: 400);
+        }
+        return NoContent();
+    }
+
     [HttpPost("register")]
     public async Task<ActionResult<AuthResponse>> Register(RegisterRequest request)
     {

@@ -1,4 +1,4 @@
-import { Component, computed, inject, signal } from '@angular/core';
+import { Component, ElementRef, computed, effect, inject, signal, untracked, viewChild } from '@angular/core';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { Coin, EmText } from '@dekora/ui';
 import { AuthApi } from '../../core/auth/auth.api';
@@ -57,10 +57,80 @@ export class SignIn {
     return null;
   });
 
+  /** Google's own button goes in here once it's set up on the server (Google:ClientId). */
+  private readonly googleSlot = viewChild<ElementRef<HTMLElement>>('googleBtn');
+  protected readonly googleReady = signal(false);
+  private googleClientId: string | null = null;
+
   constructor() {
     if (this.auth.isLoggedIn() && this.mode() !== 'reset') {
       this.router.navigate(['/', this.translation.currentLocale(), 'profile'], { replaceUrl: true });
     }
+    if (typeof window !== 'undefined') {
+      this.authApi.config().subscribe({
+        next: (c) => {
+          if (!c.googleClientId) return;
+          this.googleClientId = c.googleClientId;
+          this.loadGoogle();
+        },
+        error: () => {},
+      });
+    }
+    // The tabs re-create the form: draw the button again into the new slot.
+    effect(() => {
+      this.mode();
+      const slot = this.googleSlot();
+      if (slot && this.googleReady()) untracked(() => this.renderGoogle(slot.nativeElement));
+    });
+  }
+
+  private loadGoogle(): void {
+    const w = window as unknown as { google?: GoogleApi };
+    if (w.google?.accounts?.id) return this.initGoogle();
+    const s = document.createElement('script');
+    s.src = 'https://accounts.google.com/gsi/client';
+    s.async = true;
+    s.onload = () => this.initGoogle();
+    document.head.appendChild(s);
+  }
+
+  private initGoogle(): void {
+    const g = (window as unknown as { google?: GoogleApi }).google;
+    if (!g?.accounts?.id || !this.googleClientId) return;
+    g.accounts.id.initialize({
+      client_id: this.googleClientId,
+      callback: (r: { credential: string }) => this.onGoogle(r.credential),
+      ux_mode: 'popup',
+    });
+    this.googleReady.set(true);
+  }
+
+  private renderGoogle(el: HTMLElement): void {
+    const g = (window as unknown as { google?: GoogleApi }).google;
+    if (!g?.accounts?.id) return;
+    el.innerHTML = '';
+    const locale = this.translation.currentLocale();
+    g.accounts.id.renderButton(el, {
+      type: 'standard',
+      theme: 'outline',
+      size: 'large',
+      shape: 'pill',
+      text: this.mode() === 'new' ? 'signup_with' : 'continue_with',
+      width: Math.min(400, el.clientWidth || 320),
+      locale: locale === 'sq' ? 'sq' : locale === 'en' ? 'en' : 'mk',
+    });
+  }
+
+  private onGoogle(credential: string): void {
+    this.busy.set(true);
+    this.errors.set([]);
+    this.auth.google(credential).subscribe({
+      next: () => this.router.navigate(['/', this.translation.currentLocale(), 'profile']),
+      error: (err) => {
+        this.errors.set(describeAuthError(err));
+        this.busy.set(false);
+      },
+    });
   }
 
   protected val(e: Event): string {
@@ -104,4 +174,14 @@ export class SignIn {
       });
     }
   }
+}
+
+/** The parts of Google Identity Services the page uses. */
+interface GoogleApi {
+  accounts: {
+    id: {
+      initialize(o: { client_id: string; callback: (r: { credential: string }) => void; ux_mode?: string }): void;
+      renderButton(el: HTMLElement, o: Record<string, unknown>): void;
+    };
+  };
 }

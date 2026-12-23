@@ -4,13 +4,14 @@ import { AddonSuggestion, ProductDetail, resolveAssetUrl, resolveProductName } f
 import { EmText } from '@dekora/ui';
 import { environment } from '../../../environments/environment';
 import { ProductsApi } from '../../core/api/products.api';
+import { ShopSettingsStore } from '../../core/shop-settings.store';
 import { CartService } from '../../core/cart/cart.service';
 import { CoinGoalService } from '../../core/coin-goal.service';
 import { MarketingTagsService } from '../../core/marketing-tags.service';
 import { TranslatePipe } from '../../i18n/translate.pipe';
 import { TranslationService } from '../../i18n/translation.service';
 import { formatDen } from '../../pages/home/home';
-import { AddonChoice, AddonQuickView, defaultChoice } from './addon-quick-view';
+import { AddonChoice, AddonQuickView, defaultChoice, missingColours } from './addon-quick-view';
 
 /**
  * Small things to add to the bag, picked by the server (AddonRanker).
@@ -39,6 +40,7 @@ export class GiftAddons {
 
   private readonly api = inject(ProductsApi);
   private readonly cart = inject(CartService);
+  private readonly shop = inject(ShopSettingsStore);
   private readonly router = inject(Router);
   private readonly marketing = inject(MarketingTagsService);
   private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
@@ -100,8 +102,11 @@ export class GiftAddons {
     }
     const mine = new Set(Object.keys(this.added()));
     const exclude = this.cart.cartItems().map((i) => i.productId).filter((id) => !ids.includes(id) && !mine.has(id));
-    this.api.getAddons(ids, exclude, this.take(), this.variant() === 'page' ? 'bag' : undefined, this.variant() === 'sheet' ? this.price() : this.cart.subtotal()).subscribe({
+    const over = this.shop.freeDeliveryOver();
+    const left = over ? over - this.cart.subtotal() : null;
+    this.api.getAddons(ids, exclude, this.take(), this.variant() === 'page' ? 'bag' : undefined, this.variant() === 'sheet' ? this.price() : this.cart.subtotal(), left).subscribe({
       next: (list) => {
+        this.api.reportSuggestions(list.map((a) => a.id));
         // Keep the ones added from here in the row (ticked) even if the server would now skip them.
         const keep = this.items().filter((a) => mine.has(a.id) && !list.some((x) => x.id === a.id));
         this.items.set([...keep, ...list]);
@@ -130,7 +135,7 @@ export class GiftAddons {
     return resolveProductName(this.translation.currentLocale(), a);
   }
   protected img(url: string | null | undefined): string | null {
-    return resolveAssetUrl(environment.apiUrl, url ?? null);
+    return resolveAssetUrl(environment.apiUrl, url ?? null, 320);
   }
   protected den(n: number): string {
     return formatDen(n);
@@ -151,7 +156,11 @@ export class GiftAddons {
     }
     this.fetch(a.id, () => {
       const d = this.details()[a.id];
-      if (d) this.addDetail(d, defaultChoice(d, a.suggestedSize));
+      if (!d) return;
+      const c = defaultChoice(d, a.suggestedSize);
+      // More than one colour: the customer chooses it in the quick view.
+      if (missingColours(d, c).length) this.open(a);
+      else this.addDetail(d, c);
     });
   }
 
@@ -214,6 +223,7 @@ export class GiftAddons {
       this.router.navigate(this.link(d));
       return;
     }
+    this.api.reportSuggestions([], d.id);
     this.cart.addItem({
       productId: d.id,
       productName: this.name(d),

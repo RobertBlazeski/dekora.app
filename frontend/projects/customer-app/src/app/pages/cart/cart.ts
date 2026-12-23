@@ -44,7 +44,7 @@ export class Cart {
     return ['/', this.translation.currentLocale(), ...p];
   }
   protected img(url: string | null): string | null {
-    return resolveAssetUrl(environment.apiUrl, url);
+    return resolveAssetUrl(environment.apiUrl, url, 320);
   }
   protected den(n: number): string {
     return formatDen(n);

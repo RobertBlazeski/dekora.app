@@ -207,6 +207,29 @@
             </div>
           </section>
         }
+        @case ('account') {
+          <section class="ad-card pad ad-in-anim pw-card">
+            <p class="ad-h2">Your <i>password</i></p>
+            <p class="ad-muted small">For the account you're signed in with. Forgot it? Use “Forgot password” on the shop's sign-in page with the same email.</p>
+            <label class="ad-lab" for="pw0">Current password</label>
+            <input id="pw0" class="ad-in" [type]="pwShow() ? 'text' : 'password'" autocomplete="current-password" [ngModel]="pwCurrent()" (ngModelChange)="pwCurrent.set($event)" />
+            <label class="ad-lab" for="pw1">New password</label>
+            <input id="pw1" class="ad-in" [type]="pwShow() ? 'text' : 'password'" autocomplete="new-password" [ngModel]="pwNew()" (ngModelChange)="pwNew.set($event)" />
+            <label class="ad-lab" for="pw2">New password again</label>
+            <input id="pw2" class="ad-in" [type]="pwShow() ? 'text' : 'password'" autocomplete="new-password" [ngModel]="pwAgain()" (ngModelChange)="pwAgain.set($event)" (keydown.enter)="changePassword()" />
+            <ul class="pw-rules">
+              <li [class.ok]="pwRules().length">At least 8 characters</li>
+              <li [class.ok]="pwRules().letter">A letter</li>
+              <li [class.ok]="pwRules().digit">A number</li>
+              <li [class.ok]="pwRules().same">Both new passwords match</li>
+            </ul>
+            <label class="pw-show"><input type="checkbox" [checked]="pwShow()" (change)="pwShow.set(!pwShow())" /> Show passwords</label>
+            @if (pwMsg(); as m) {
+              <p class="pw-msg" [class.pw-msg--ok]="m.ok" role="status">{{ m.text }}</p>
+            }
+            <button type="button" class="ad-b ad-b--primary" [disabled]="pwBusy()" (click)="changePassword()">{{ pwBusy() ? 'Changing…' : 'Change password' }}</button>
+          </section>
+        }
       }
     </div>
   </div>

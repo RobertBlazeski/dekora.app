@@ -11,6 +11,14 @@
       <p class="bonus cu-a"><img src="brand/dekora-coin.svg" alt="" width="22" height="22" /> {{ 'ui.coins.welcome' | translate: { n: shop.coinRules().signup } }}</p>
     }
 
+    @if (m !== 'reset') {
+      <div class="google cu-a" [class.google--on]="googleReady()">
+        <div #googleBtn class="google-btn"></div>
+        @if (googleReady()) {
+          <p class="or"><span>{{ 'ui.si.orEmail' | translate }}</span></p>
+        }
+      </div>
+    }
     <form class="cu-a" (submit)="$event.preventDefault(); submit()" novalidate>
       @if (m === 'new') {
         <label class="cu-lab" for="sn">{{ 'ui.co.fullName' | translate }}</label>

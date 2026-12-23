@@ -23,6 +23,18 @@ export class AuthApi {
     return this.http.post<AuthResponse>(`${environment.apiUrl}/auth/login`, request);
   }
 
+  google(credential: string): Observable<AuthResponse> {
+    return this.http.post<AuthResponse>(`${environment.apiUrl}/auth/google`, { credential });
+  }
+
+  config(): Observable<{ googleClientId: string | null }> {
+    return this.http.get<{ googleClientId: string | null }>(`${environment.apiUrl}/auth/config`);
+  }
+
+  changePassword(currentPassword: string, newPassword: string): Observable<void> {
+    return this.http.post<void>(`${environment.apiUrl}/auth/change-password`, { currentPassword, newPassword });
+  }
+
   me(): Observable<CurrentUser> {
     return this.http.get<CurrentUser>(`${environment.apiUrl}/auth/me`);
   }

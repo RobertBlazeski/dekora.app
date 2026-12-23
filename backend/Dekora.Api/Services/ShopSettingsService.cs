@@ -44,6 +44,17 @@ public sealed record ActiveSale(int Percent, IReadOnlySet<string> Categories, Da
         return new ActiveSale(s.SalePercent, s.SaleCategories.ToHashSet(StringComparer.OrdinalIgnoreCase), s.SaleEndsAt);
     }
 
+    /// <summary>
+    /// A sale price that looks like a real price: to the nearest 10 ден, and onto the nearest 50
+    /// when it's within 10 of it (840 / 860 → 850, 810 / 790 → 800; 820 stays 820).
+    /// </summary>
+    public static decimal RoundPrice(decimal price)
+    {
+        var tens = Math.Round(price / 10m, MidpointRounding.AwayFromZero) * 10m;
+        var fifty = Math.Round(tens / 50m, MidpointRounding.AwayFromZero) * 50m;
+        return Math.Abs(tens - fifty) <= 10m && fifty > 0 ? fifty : tens;
+    }
+
     public bool AppliesTo(Product p) => Categories.Count == 0 || p.Categories.Any(Categories.Contains);
 
     /// <summary>
@@ -55,8 +66,7 @@ public sealed record ActiveSale(int Percent, IReadOnlySet<string> Categories, Da
         decimal? best = own is { } o && o > 0 && o < regular ? o : null;
         if (sale is not null && sale.AppliesTo(p))
         {
-            // Rounded to the nearest 10 ден so sale prices look like real prices.
-            var salePrice = Math.Round(regular * (100 - sale.Percent) / 100m / 10m, MidpointRounding.AwayFromZero) * 10m;
+            var salePrice = RoundPrice(regular * (100 - sale.Percent) / 100m);
             if (salePrice < regular && (best is null || salePrice < best)) best = salePrice;
         }
         return best;

@@ -105,6 +105,7 @@ builder.Services.AddAuthorization();
 
 builder.Services.AddScoped<IJwtTokenService, JwtTokenService>();
 builder.Services.AddScoped<ShopSettingsService>();
+builder.Services.AddSingleton<GoogleSignIn>();
 builder.Services.AddScoped<CustomerEmails>();
 builder.Services.AddHostedService<ReviewReminderService>();
 builder.Services.AddSingleton<IEmailSender, SmtpEmailSender>();
@@ -137,6 +138,15 @@ builder.Services.AddRateLimiter(options =>
         _ => new System.Threading.RateLimiting.FixedWindowRateLimiterOptions
         {
             PermitLimit = 20,
+            Window = TimeSpan.FromMinutes(10),
+            QueueLimit = 0,
+        }));
+    // Shop statistics (suggestions seen/added): more calls, nothing sensitive.
+    options.AddPolicy("events", context => System.Threading.RateLimiting.RateLimitPartition.GetFixedWindowLimiter(
+        context.Connection.RemoteIpAddress?.ToString() ?? "unknown",
+        _ => new System.Threading.RateLimiting.FixedWindowRateLimiterOptions
+        {
+            PermitLimit = 150,
             Window = TimeSpan.FromMinutes(10),
             QueueLimit = 0,
         }));
@@ -243,6 +253,8 @@ app.UseAuthorization();
 app.UseMiddleware<Dekora.Api.Middleware.AdminAccessMiddleware>();
 
 app.MapControllers();
+// Light "are you up" answer for uptime pings: no database, so it keeps the API warm without waking the database.
+app.MapMethods("/api/health", new[] { "GET", "HEAD" }, () => Results.Text("ok")).AllowAnonymous();
 
 app.Run();
 

@@ -1,7 +1,11 @@
 namespace Dekora.Api.DTOs;
 
 public record ProductImageDto(Guid Id, string Url, string? ColorTag);
-public record ProductSizeDto(Guid Id, string Name, string? Description, decimal Price, decimal? DiscountedPrice);
+public record ProductSizeDto(Guid Id, string Name, string? Description, decimal Price, decimal? DiscountedPrice,
+    string? NameEn = null, string? NameSq = null, string? DescriptionEn = null, string? DescriptionSq = null, bool NoShopSale = false,
+    // Owner views only: the size's own sale price (DiscountedPrice there is the same; kept for clarity).
+    decimal? OwnDiscountedPrice = null);
+public record CustomSizeStepDto(int UpTo, decimal Fee);
 public record ProductColorDto(Guid Id, string Name, string HexValue, bool SoldOut, string? NameEn = null, string? NameSq = null);
 public record ProductColorGroupDto(Guid Id, string Name, int SortOrder, IReadOnlyList<ProductColorDto> Colors, string? NameEn = null, string? NameSq = null);
 public record ProductExtraDto(Guid Id, string Name, string? NameEn, string? NameSq, decimal Price, bool CustomTextEnabled);
@@ -59,9 +63,14 @@ public record ProductDetailDto(
     string? Slug = null,
     bool IsAddon = false,
     IReadOnlyList<Guid>? AddonProductIds = null,
-    IReadOnlyList<Guid>? AddonExcludedIds = null);
+    IReadOnlyList<Guid>? AddonExcludedIds = null,
+    string? CustomSizeUnitLabelEn = null,
+    string? CustomSizeUnitLabelSq = null,
+    int? CustomSizeMin = null,
+    int? CustomSizeMax = null,
+    IReadOnlyList<CustomSizeStepDto>? CustomSizeSteps = null);
 
-public record UpsertProductSizeRequest(string Name, string? Description, decimal Price, decimal? DiscountedPrice);
+public record UpsertProductSizeRequest(string Name, string? Description, decimal Price, decimal? DiscountedPrice, bool NoShopSale = false);
 public record UpsertProductColorRequest(string Name, string HexValue, bool SoldOut);
 public record UpsertProductColorGroupRequest(string Name, int SortOrder, List<UpsertProductColorRequest> Colors);
 public record UpsertProductExtraRequest(string Name, string? NameEn, string? NameSq, decimal Price, bool CustomTextEnabled);
@@ -95,7 +104,10 @@ public record UpsertProductRequest(
     bool CardEnabled = true,
     bool IsAddon = false,
     List<Guid>? AddonProductIds = null,
-    List<Guid>? AddonExcludedIds = null);
+    List<Guid>? AddonExcludedIds = null,
+    int? CustomSizeMin = null,
+    int? CustomSizeMax = null,
+    List<CustomSizeStepDto>? CustomSizeSteps = null);
 
 public record SetSoldOutRequest(bool SoldOut);
 public record SetTrendingRequest(bool IsTrending, int? TrendingOrder);
@@ -119,7 +131,9 @@ public record AddonSuggestionDto(
     bool HasOptions,
     int OrderedTogether,
     // The size that fits the gift best (null = no sizes). LowestPrice is that size's price.
-    string? SuggestedSize = null);
+    string? SuggestedSize = null,
+    // Adding it reaches free delivery (the bag was this close).
+    bool ClosesFreeDelivery = false);
 
 // GET /products/authoring-hints: learned from the owner's own products for the editor.
 public record ColourHintDto(string Name, string HexValue);

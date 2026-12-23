@@ -56,8 +56,13 @@ public class UploadsController(Data.DekoraDbContext db, IOptions<ImageStorageOpt
             using var image = SKImage.FromBitmap(toEncode);
             using var data = image.Encode(SKEncodedImageFormat.Jpeg, config.JpegQuality);
 
-            // Stored in the database (served by ImagesController at /uploads/{fileName}).
-            db.StoredImages.Add(new Entities.StoredImage { FileName = fileName, ContentType = "image/jpeg", Data = data.ToArray() });
+            // Stored in the database (served by ImagesController at /uploads/{fileName}), with the
+            // two copies every page needs first made right away.
+            var bytes = data.ToArray();
+            db.StoredImages.Add(new Entities.StoredImage { FileName = fileName, ContentType = "image/jpeg", Data = bytes });
+            foreach (var w in new[] { 320, 640 })
+                if (ImagesController.MakeVariant(bytes, w) is { } copy)
+                    db.StoredImages.Add(new Entities.StoredImage { FileName = $"{Path.GetFileNameWithoutExtension(fileName)}-w{w}.webp", ContentType = "image/webp", Data = copy });
             await db.SaveChangesAsync(cancellationToken);
         }
         catch (Exception ex)

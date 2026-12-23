@@ -91,7 +91,7 @@ export class Home {
   protected readonly heroCtaLink = computed(() => this.localPath(this.content()?.bannerCtaLink?.trim() || '/shop'));
   protected readonly ctaParts = computed(() => splitLink(this.heroCtaLink()));
   /** Storefront banner photo if the owner set one, else the Valentine's hero. */
-  protected readonly heroImage = computed(() => this.img(this.content()?.bannerImageUrl ?? null) ?? 'brand/hero-valentine.jpg');
+  protected readonly heroImage = computed(() => resolveAssetUrl(environment.apiUrl, this.content()?.bannerImageUrl ?? null, 1600) ?? 'brand/hero-valentine.jpg');
 
   // ---------- Hero product ("The one everyone's ordering") ----------
   protected readonly heroProduct = computed(() => {

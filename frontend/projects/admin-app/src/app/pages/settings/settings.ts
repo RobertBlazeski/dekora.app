@@ -9,7 +9,7 @@ import { SavedColorsApi } from '../../core/api/saved-colors.api';
 import { Faq } from '../faq/faq';
 import { Notifications } from '../notifications/notifications';
 
-type Section = 'delivery' | 'marketing' | 'alerts' | 'contact' | 'legal' | 'colours';
+type Section = 'delivery' | 'marketing' | 'alerts' | 'contact' | 'legal' | 'colours' | 'account';
 type LegalKey = 'terms' | 'privacy' | 'refund';
 interface LegalRow { key: string; body: string; bodyEn: string | null; bodySq: string | null; updatedAt: string; }
 
@@ -35,7 +35,43 @@ export class Settings {
     { key: 'contact', label: 'Contact & FAQ', hint: 'Instagram, phones, questions' },
     { key: 'legal', label: 'Legal pages', hint: 'Terms, privacy, returns' },
     { key: 'colours', label: 'Colours', hint: 'Saved colour gallery for products' },
+    { key: 'account', label: 'Your password', hint: 'Change the password you sign in with' },
   ];
+
+  // ---------- your password ----------
+  private readonly http = inject(HttpClient);
+  protected readonly pwCurrent = signal('');
+  protected readonly pwNew = signal('');
+  protected readonly pwAgain = signal('');
+  protected readonly pwShow = signal(false);
+  protected readonly pwBusy = signal(false);
+  protected readonly pwMsg = signal<{ ok: boolean; text: string } | null>(null);
+  protected readonly pwRules = computed(() => {
+    const p = this.pwNew();
+    return { length: p.length >= 8, letter: /[a-zA-Zа-шА-Ш]/.test(p), digit: /\d/.test(p), same: !!p && p === this.pwAgain() };
+  });
+  protected changePassword(): void {
+    const r = this.pwRules();
+    if (!this.pwCurrent() || !r.length || !r.letter || !r.digit || !r.same) {
+      this.pwMsg.set({ ok: false, text: 'Fill in your current password and a new one that meets all the rules.' });
+      return;
+    }
+    this.pwBusy.set(true);
+    this.pwMsg.set(null);
+    this.http.post(`${environment.apiUrl}/auth/change-password`, { currentPassword: this.pwCurrent(), newPassword: this.pwNew() }).subscribe({
+      next: () => {
+        this.pwBusy.set(false);
+        this.pwCurrent.set('');
+        this.pwNew.set('');
+        this.pwAgain.set('');
+        this.pwMsg.set({ ok: true, text: 'Password changed. Use the new one next time you sign in.' });
+      },
+      error: (e) => {
+        this.pwBusy.set(false);
+        this.pwMsg.set({ ok: false, text: e?.error?.detail ?? 'Could not change the password. Try again.' });
+      },
+    });
+  }
   protected readonly section = signal<Section>((this.route.snapshot.queryParamMap.get('s') as Section) || 'delivery');
 
   private readonly settingsApi = inject(ShopSettingsApi);
@@ -66,7 +102,6 @@ export class Settings {
   }
 
   // ---------- Legal pages ----------
-  private readonly http = inject(HttpClient);
   protected readonly legalDocs: { key: LegalKey; label: string; path: string }[] = [
     { key: 'terms', label: 'Terms of sale', path: 'terms' },
     { key: 'privacy', label: 'Privacy', path: 'privacy' },

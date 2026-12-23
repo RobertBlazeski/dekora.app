@@ -9,13 +9,28 @@ public readonly record struct PricingSummary(decimal LowestPrice, bool IsDiscoun
 // same way everywhere they're shown.
 public static class ProductPricing
 {
+    /// <summary>The fee added to a customer-chosen amount: the step it falls in, or the flat fee.</summary>
+    public static decimal CustomFee(Product p, int quantity)
+    {
+        var n = Math.Min(p.CustomSizeStepUpTo.Count, p.CustomSizeStepFee.Count);
+        if (n == 0) return p.CustomSizeBaseFee ?? 0;
+        var steps = Enumerable.Range(0, n).Select(i => (UpTo: p.CustomSizeStepUpTo[i], Fee: p.CustomSizeStepFee[i])).OrderBy(s => s.UpTo).ToList();
+        foreach (var s in steps)
+            if (quantity <= s.UpTo) return s.Fee;
+        return steps[^1].Fee;
+    }
+
+    /// <summary>Price of a customer-chosen amount (e.g. 101 roses): amount × unit price + the fee for that amount.</summary>
+    public static decimal CustomPrice(Product p, int quantity) =>
+        (p.CustomSizeUnitPrice ?? 0) * quantity + CustomFee(p, quantity);
+
     // Every priced "option" a product offers right now: either its fixed sizes, or (when sizes
     // aren't enabled) the base price treated as a single option. Custom-size products have no
     // fixed options and are priced by a formula, so they're excluded from discounting entirely.
     private static IReadOnlyList<(decimal Regular, decimal? Discounted)> PricedOptions(Product p, ActiveSale? sale)
     {
         if (p.SizesEnabled && p.Sizes.Count > 0)
-            return p.Sizes.Select(s => (Regular: s.Price, Discounted: ActiveSale.EffectiveDiscount(s.Price, s.DiscountedPrice, p, sale))).ToList();
+            return p.Sizes.Select(s => (Regular: s.Price, Discounted: ActiveSale.EffectiveDiscount(s.Price, s.DiscountedPrice, p, s.NoShopSale ? null : sale))).ToList();
 
         return [(Regular: p.BasePrice, Discounted: ActiveSale.EffectiveDiscount(p.BasePrice, p.DiscountedPrice, p, sale))];
     }

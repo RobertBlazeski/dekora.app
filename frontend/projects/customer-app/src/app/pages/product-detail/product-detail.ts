@@ -15,13 +15,16 @@ import {
   resolveLocalizedText,
   resolveProductName,
   colourName,
+  assetSrcset,
+  customPrice,
+  customFee,
 } from '@dekora/shared';
 import { BalloonPreview, BottomSheet, FreeDelivery, Coin, EmText, Marquee, ProductCard, RibbonPreview, SaveHeart } from '@dekora/ui';
 import { environment } from '../../../environments/environment';
 import { BusinessRulesApi } from '../../core/api/business-rules.api';
 import { ShopSettingsStore } from '../../core/shop-settings.store';
 import { GiftAddons } from '../../components/gift-addons/gift-addons';
-import { AddonChoice, AddonQuickView, choiceSummary, defaultChoice } from '../../components/gift-addons/addon-quick-view';
+import { AddonChoice, AddonQuickView, choiceSummary, defaultChoice, missingColours } from '../../components/gift-addons/addon-quick-view';
 import { CoinProgress } from '../../components/coin-progress/coin-progress';
 import { SITE_URL, SeoService } from '../../core/seo.service';
 import { CategoriesApi } from '../../core/api/categories.api';
@@ -90,6 +93,8 @@ export class ProductDetail {
   protected readonly selectedSizeName = signal<string | null>(null);
   protected readonly customSizeQuantity = signal(10);
   protected readonly selectedColorByGroup = signal<Record<string, string>>({});
+  /** Groups the customer still has to pick a colour in (shown after they tap "Add" too early). */
+  protected readonly colourMissing = signal<Set<string>>(new Set());
   protected readonly selectedExtraNames = signal<Set<string>>(new Set());
   protected readonly selectedExtraTexts = signal<Record<string, string>>({});
   protected readonly lettering = signal('');
@@ -185,7 +190,9 @@ export class ProductDetail {
     return first ? resolveProductName(this.locale(), first) : p.categories[0] ?? '';
   });
   protected readonly images = computed(() => this.product()?.images ?? []);
-  protected readonly photoUrl = computed(() => this.img(this.images()[this.photoIndex()]?.url ?? null));
+  protected readonly photoUrl = computed(() => resolveAssetUrl(environment.apiUrl, this.images()[this.photoIndex()]?.url ?? null, 1080));
+  /** The main photo in every size, so a phone takes the 640/1080 copy and a big screen the 1600 one. */
+  protected readonly photoSrcset = computed(() => assetSrcset(environment.apiUrl, this.images()[this.photoIndex()]?.url ?? null, [640, 1080, 1600]));
 
   protected readonly letteringType = computed<LetteringType>(() => {
     const p = this.product();
@@ -229,7 +236,7 @@ export class ProductDetail {
   protected readonly basePrice = computed(() => {
     const p = this.product();
     if (!p) return 0;
-    if (this.sizeMode() === 'custom') return (p.customSizeUnitPrice ?? 0) * this.customSizeQuantity() + (p.customSizeBaseFee ?? 0);
+    if (this.sizeMode() === 'custom') return customPrice(this.customSizeQuantity(), p.customSizeUnitPrice, p.customSizeSteps, p.customSizeBaseFee);
     const size = p.sizes.find((s) => s.name === this.selectedSizeName());
     if (this.sizeMode() === 'fixed' && size) return size.discountedPrice ?? size.price;
     return p.discountedPrice ?? p.basePrice;
@@ -253,11 +260,32 @@ export class ProductDetail {
     const sel = this.selectedColorByGroup();
     return p.colorGroups.some((g) => g.colors.find((c) => c.name === sel[g.name])?.soldOut);
   });
+  protected readonly customMin = computed(() => Math.max(1, this.product()?.customSizeMin ?? 1));
+  protected readonly customMax = computed(() => Math.max(this.customMin(), this.product()?.customSizeMax ?? 999));
+  /** The fee for the amount chosen now (wrapping/material, may grow with the amount). */
+  protected readonly customFeeNow = computed(() => {
+    const p = this.product();
+    return p ? customFee(this.customSizeQuantity(), p.customSizeSteps, p.customSizeBaseFee) : 0;
+  });
+  protected readonly unitLabel = computed(() => {
+    const p = this.product();
+    if (!p) return '';
+    const l = this.locale();
+    return (l === 'en' ? p.customSizeUnitLabelEn : l === 'sq' ? p.customSizeUnitLabelSq : null) || p.customSizeUnitLabel || this.t('ui.pd.pieces');
+  });
+  /** Colour groups without a choice yet (a sold-out-only group can't be chosen, so it's skipped). */
+  protected readonly unpickedGroups = computed(() => {
+    const p = this.product();
+    if (!p) return [] as ProductColorGroup[];
+    const sel = this.selectedColorByGroup();
+    return p.colorGroups.filter((g) => !sel[g.name] && g.colors.some((c) => !c.soldOut));
+  });
+
   protected readonly canAdd = computed(() => {
     const p = this.product();
     if (!p || p.soldOut || this.selectedColorSoldOut()) return false;
     if (this.sizeMode() === 'fixed' && !this.selectedSizeName()) return false;
-    if (this.sizeMode() === 'custom' && this.customSizeQuantity() < 1) return false;
+    if (this.sizeMode() === 'custom' && this.customSizeQuantity() < this.customMin()) return false;
     return true;
   });
 
@@ -265,8 +293,9 @@ export class ProductDetail {
     const p = this.product();
     if (!p) return '';
     const bits: string[] = [];
-    if (this.sizeMode() === 'fixed' && this.selectedSizeName()) bits.push(this.selectedSizeName()!);
-    if (this.sizeMode() === 'custom') bits.push(`${this.customSizeQuantity()} × ${p.customSizeUnitLabel ?? ''}`.trim());
+    const size = p.sizes.find((s) => s.name === this.selectedSizeName());
+    if (this.sizeMode() === 'fixed' && size) bits.push(this.sizeName(size));
+    if (this.sizeMode() === 'custom') bits.push(`${this.customSizeQuantity()} × ${this.unitLabel()}`.trim());
     for (const [g, c] of Object.entries(this.selectedColorByGroup())) {
       const grp = p.colorGroups.find((x) => x.name === g);
       bits.push(`${this.cn(grp ?? { name: g })}: ${this.cn(grp?.colors.find((x) => x.name === c) ?? { name: c })}`);
@@ -312,7 +341,8 @@ export class ProductDetail {
       const prices = p.sizesEnabled && p.sizes.length ? p.sizes.map((s) => s.discountedPrice ?? s.price) : [p.discountedPrice ?? p.basePrice];
       const low = Math.min(...prices);
       const high = Math.max(...prices);
-      const images = p.images.map((i) => this.img(i.url)).filter((u): u is string => !!u);
+      // Google and link previews: a 1080px copy is plenty and loads fast.
+      const images = p.images.map((i) => resolveAssetUrl(environment.apiUrl, i.url, 1080)).filter((u): u is string => !!u);
       const reviews = this.reviews();
       const cat = this.categoryLabel();
       const catRaw = p.categories[0];
@@ -405,6 +435,7 @@ export class ProductDetail {
         this.productsApi.getAddons([p.id], [], 9, 'page').subscribe({
             next: (list) => {
               this.pageAddons.set(list);
+              this.productsApi.reportSuggestions(list.map((a) => a.id));
               for (const a of list)
                 this.productsApi.getById(a.id).subscribe({ next: (d) => this.addonDetails.update((m) => ({ ...m, [d.id]: d })), error: () => {} });
             },
@@ -412,6 +443,7 @@ export class ProductDetail {
           });
         this.productsApi.getAlsoOrdered(p.id, 4).subscribe({ next: (a) => this.alsoOrdered.set(a), error: () => {} });
         if (p.sizesEnabled && p.sizes.length) {
+          // Sizes first; "another amount" (custom) can sit next to them.
           this.sizeMode.set('fixed');
           // Pre-select the cheapest size (old behaviour), so the price shown is the "from" price.
           const cheapest = [...p.sizes].sort((a, b) => (a.discountedPrice ?? a.price) - (b.discountedPrice ?? b.price))[0];
@@ -419,13 +451,16 @@ export class ProductDetail {
         } else if (p.customSizeEnabled) {
           this.sizeMode.set('custom');
         }
-        // Default colour per group: first one in stock.
+        this.customSizeQuantity.set(Math.max(p.customSizeMin ?? 1, Math.min(this.customMax(), 10)));
+        // No colour is chosen for the customer (an unnoticed first colour meant wrong orders):
+        // only a group with a single colour in stock is filled in.
         const sel: Record<string, string> = {};
         for (const g of p.colorGroups) {
-          const c = g.colors.find((x) => !x.soldOut);
-          if (c) sel[g.name] = c.name;
+          const inStock = g.colors.filter((x) => !x.soldOut);
+          if (inStock.length === 1) sel[g.name] = inStock[0].name;
         }
         this.selectedColorByGroup.set(sel);
+        this.colourMissing.set(new Set());
         this.applyDeepLink(p);
         if (this.isBrowser) this.doc.defaultView?.scrollTo({ top: 0 });
         // From Account › "Gifts waiting for your words": open the review sheet with that rating.
@@ -507,16 +542,31 @@ export class ProductDetail {
     this.selectedSizeName.set(name);
     this.sizeMode.set('fixed');
   }
+  /** "Another amount": the customer types how many (e.g. 101 roses) instead of a ready size. */
+  protected chooseCustom(): void {
+    this.sizeMode.set('custom');
+    this.selectedSizeName.set(null);
+  }
+  protected sizeName(s: { name: string; nameEn?: string | null; nameSq?: string | null }): string {
+    const l = this.locale();
+    return (l === 'en' ? s.nameEn : l === 'sq' ? s.nameSq : null) || s.name;
+  }
+  protected sizeDesc(s: { description: string | null; descriptionEn?: string | null; descriptionSq?: string | null }): string | null {
+    const l = this.locale();
+    return (l === 'en' ? s.descriptionEn : l === 'sq' ? s.descriptionSq : null) || s.description;
+  }
   protected changeQty(delta: number): void {
-    this.customSizeQuantity.update((n) => Math.max(1, Math.min(999, n + delta)));
+    this.customSizeQuantity.update((n) => Math.max(this.customMin(), Math.min(this.customMax(), n + delta)));
   }
   protected onQtyInput(e: Event): void {
     const n = Math.floor(Number((e.target as HTMLInputElement).value));
-    this.customSizeQuantity.set(Number.isFinite(n) && n > 0 ? Math.min(999, n) : 1);
+    this.customSizeQuantity.set(Number.isFinite(n) && n > 0 ? Math.max(this.customMin(), Math.min(this.customMax(), n)) : this.customMin());
+    (e.target as HTMLInputElement).value = String(this.customSizeQuantity());
   }
   protected selectColor(g: ProductColorGroup, colorName: string, soldOut: boolean): void {
     if (soldOut) return;
     this.selectedColorByGroup.update((cur) => ({ ...cur, [g.name]: colorName }));
+    if (this.colourMissing().has(g.name)) this.colourMissing.update((m) => new Set([...m].filter((x) => x !== g.name)));
     const i = this.images().findIndex((im) => im.colorTag === colorName);
     if (i >= 0) this.photoIndex.set(i);
   }
@@ -548,6 +598,16 @@ export class ProductDetail {
   protected add(): void {
     const p = this.product();
     if (!p || !this.canAdd() || this.flying()) return;
+    // Every colour must be the customer's own choice: show which ones are missing instead.
+    const missing = this.unpickedGroups();
+    if (missing.length) {
+      this.colourMissing.set(new Set(missing.map((g) => g.name)));
+      if (this.isBrowser) {
+        const el = this.doc.getElementById(`cg-${missing[0].id}`);
+        el?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      }
+      return;
+    }
 
     const btn = this.addBtn()?.nativeElement.getBoundingClientRect();
     const bag = this.doc.querySelector('app-header .bag')?.getBoundingClientRect();
@@ -664,7 +724,14 @@ export class ProductDetail {
       this.router.navigate(this.link('product', d.slug || d.id));
       return;
     }
-    this.addonPicks.update((m) => ({ ...m, [a.id]: defaultChoice(d, a.suggestedSize) }));
+    const c = defaultChoice(d, a.suggestedSize);
+    // More than one colour: the customer chooses it in the quick view.
+    if (missingColours(d, c).length) {
+      this.openAddonView(a);
+      return;
+    }
+    this.addonPicks.update((m) => ({ ...m, [a.id]: c }));
+    this.productsApi.reportSuggestions([], a.id);
   }
   private unpick(id: string): void {
     this.addonPicks.update((m) => {
@@ -688,6 +755,7 @@ export class ProductDetail {
       return;
     }
     this.addonPicks.update((m) => ({ ...m, [id]: c }));
+    this.productsApi.reportSuggestions([], id);
     this.addonViewPressed.set(true);
     setTimeout(() => this.addonViewId.set(null), 700);
   }

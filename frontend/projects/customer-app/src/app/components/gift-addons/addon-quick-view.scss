@@ -230,3 +230,15 @@
     }
   }
 }
+
+// A colour still to choose (after tapping the button too early)
+.qv-pick {
+  color: #8e1330;
+}
+.qv-label--miss {
+  color: #8e1330;
+}
+.qv-swatches--miss {
+  border-radius: 14px;
+  box-shadow: 0 0 0 2px #8e1330;
+}

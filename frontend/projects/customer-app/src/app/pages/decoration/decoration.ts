@@ -132,7 +132,7 @@ export class Decoration {
     return resolveLocalizedText(this.translation.currentLocale(), i.description, i.descriptionEn, i.descriptionSq);
   }
   protected img(url: string | undefined): string {
-    return resolveAssetUrl(environment.apiUrl, url ?? null) ?? '';
+    return resolveAssetUrl(environment.apiUrl, url ?? null, 1080) ?? '';
   }
   protected link(...p: string[]): string[] {
     return ['/', this.translation.currentLocale(), ...p];

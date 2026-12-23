@@ -34,6 +34,7 @@ services:
       Telegram__BotToken: ${TELEGRAM_BOT_TOKEN:-}
       Translator__Key: ${TRANSLATOR_KEY:-}
       Translator__Region: ${TRANSLATOR_REGION:-}
+      Google__ClientId: ${GOOGLE_CLIENT_ID:-}
     depends_on: [postgres]
     networks: [internal]
 

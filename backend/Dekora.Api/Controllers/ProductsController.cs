@@ -15,6 +15,65 @@ public class ProductsController(DekoraDbContext db, IWebHostEnvironment env, ILo
 {
     // Customers see the shop-wide sale folded into the prices; the owner's own views (signed in
     // as admin) see the product's real prices so editing never saves a sale price by accident.
+    // Shown/added totals for the last 90 days (all suggestion rows together).
+    private async Task<Dictionary<Guid, (int Shown, int Added)>> ShownAddedAsync(List<Guid> _)
+    {
+        var since = DateOnly.FromDateTime(DateTime.UtcNow.AddDays(-90));
+        return (await db.SuggestionStats.AsNoTracking().Where(s => s.Date >= since)
+                .GroupBy(s => s.ProductId)
+                .Select(g => new { g.Key, Shown = g.Sum(x => x.Shown), Added = g.Sum(x => x.Added) })
+                .ToListAsync())
+            .ToDictionary(x => x.Key, x => (x.Shown, x.Added));
+    }
+
+    public record SuggestionEventsRequest(List<Guid>? Shown, Guid? Added);
+
+    // The shop reports which suggestions a visitor saw and which one they added.
+    [HttpPost("/api/suggestions/events")]
+    [AllowAnonymous]
+    [Microsoft.AspNetCore.RateLimiting.EnableRateLimiting("events")]
+    public async Task<IActionResult> SuggestionEvents(SuggestionEventsRequest r)
+    {
+        var today = DateOnly.FromDateTime(DateTime.UtcNow);
+        var shown = (r.Shown ?? []).Distinct().Take(12).ToList();
+        var ids = shown.Append(r.Added ?? Guid.Empty).Where(x => x != Guid.Empty).Distinct().ToList();
+        if (ids.Count == 0) return NoContent();
+        var real = await db.Products.Where(p => ids.Contains(p.Id)).Select(p => p.Id).ToListAsync();
+        var rows = await db.SuggestionStats.Where(s => s.Date == today && real.Contains(s.ProductId)).ToDictionaryAsync(s => s.ProductId);
+        foreach (var id in real)
+        {
+            if (!rows.TryGetValue(id, out var row))
+                db.SuggestionStats.Add(row = rows[id] = new SuggestionStat { Date = today, ProductId = id });
+            if (shown.Contains(id)) row.Shown++;
+            if (r.Added == id) row.Added++;
+        }
+        try { await db.SaveChangesAsync(); } catch (DbUpdateException) { /* two visitors at once: one count lost */ }
+        return NoContent();
+    }
+
+    // Stable: keeps the given order inside "in season" and "the rest".
+    private async Task<List<Product>> InSeasonFirstAsync(List<Product> products)
+    {
+        var rank = await SeasonRankAsync();
+        if (rank.Count == 0) return products;
+        return products.OrderBy(p => p.Categories.Select(c => rank.TryGetValue(c, out var r) ? r : int.MaxValue).DefaultIfEmpty(int.MaxValue).Min()).ToList();
+    }
+
+    // Occasion category name → 0 for the closest upcoming occasion, 1 for the next…
+    private async Task<Dictionary<string, int>> SeasonRankAsync()
+    {
+        var names = await db.Categories.AsNoTracking().Where(c => !c.IsProductType).Select(c => c.Name).ToListAsync();
+        return Seasons.Upcoming(names).Select((x, i) => (x.Category, i)).ToDictionary(x => x.Category, x => x.i);
+    }
+
+    // What's coming up, for the shop's "Наскоро: …" strip and the season row on the home page.
+    [HttpGet("/api/season")]
+    public async Task<ActionResult<object>> GetSeason()
+    {
+        var names = await db.Categories.AsNoTracking().Where(c => !c.IsProductType).Select(c => c.Name).ToListAsync();
+        return Ok(Seasons.Upcoming(names).Select(x => new { category = x.Category, daysLeft = x.DaysLeft }).ToList());
+    }
+
     private async Task<ActiveSale?> CustomerSaleAsync() =>
         User.IsInRole(Roles.Admin) ? null : ActiveSale.From(await shopSettings.GetAsync());
 
@@ -31,6 +90,8 @@ public class ProductsController(DekoraDbContext db, IWebHostEnvironment env, ILo
             query = query.Where(p => p.Tags.Contains(tag));
 
         var products = await query.OrderByDescending(p => p.CreatedAt).ToListAsync();
+        // The occasion coming up goes first (Valentine's gifts in January), newest first within.
+        products = await InSeasonFirstAsync(products);
 
         // Search runs in memory (small catalogue) so it can match Cyrillic/Latin and all three
         // languages, including category translations; best matches first.
@@ -63,6 +124,7 @@ public class ProductsController(DekoraDbContext db, IWebHostEnvironment env, ILo
             .ThenByDescending(p => p.CreatedAt)
             .Take(take)
             .ToListAsync();
+        products = await InSeasonFirstAsync(products);
 
         var sale = await CustomerSaleAsync();
         return Ok(products.Select(p => ToListItemDto(p, sale)).ToList());
@@ -120,7 +182,7 @@ public class ProductsController(DekoraDbContext db, IWebHostEnvironment env, ILo
     // "Complete the gift": small things to add to what's in the bag (see AddonRanker).
     // for = the product(s) in the bag, exclude = anything else already there.
     [HttpGet("addons")]
-    public async Task<ActionResult<IReadOnlyList<AddonSuggestionDto>>> GetAddons([FromQuery] string? @for, [FromQuery] string? exclude, [FromQuery] int take = 3, [FromQuery] string? mode = null, [FromQuery] decimal? price = null)
+    public async Task<ActionResult<IReadOnlyList<AddonSuggestionDto>>> GetAddons([FromQuery] string? @for, [FromQuery] string? exclude, [FromQuery] int take = 3, [FromQuery] string? mode = null, [FromQuery] decimal? price = null, [FromQuery] decimal? left = null)
     {
         static HashSet<Guid> Ids(string? csv) =>
             (csv ?? "").Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)
@@ -165,12 +227,14 @@ public class ProductsController(DekoraDbContext db, IWebHostEnvironment env, ILo
         var sale = await CustomerSaleAsync();
         var picks = AddonRanker.Rank(new AddonRanker.Input(mains, candidates, types, together, recent, sale,
             mode switch { "bag" => AddonRanker.Mode.Bag, "page" => AddonRanker.Mode.Page, _ => AddonRanker.Mode.Sheet },
-            price), take);
+            price, (await SeasonRankAsync()).Keys.ToHashSet(), left is > 0 ? left : null,
+            await ShownAddedAsync(mains.Select(m => m.Id).ToList())), take);
         return Ok(picks.Select(p => new AddonSuggestionDto(
             p.Product.Id, p.Product.Name, p.Product.NameEn, p.Product.NameSq, p.Product.Slug,
             p.Product.BasePrice, p.Price, ProductPricing.Summarize(p.Product, sale).IsDiscounted,
             p.Product.Images.OrderBy(i => i.SortOrder).Select(i => i.Url).FirstOrDefault(),
-            p.Product.IsAddon, HasOptions(p.Product), p.OrderedTogether, p.Size)).ToList());
+            p.Product.IsAddon, HasOptions(p.Product), p.OrderedTogether, p.Size,
+            left is > 0 && p.Price >= left)).ToList());
     }
 
     private static bool HasOptions(Product p) =>
@@ -261,6 +325,34 @@ public class ProductsController(DekoraDbContext db, IWebHostEnvironment env, ILo
         }
     }
 
+    // Size names/descriptions and the "how many" unit for English / Albanian visitors. A text already
+    // translated on any product is reused, so "Голем сет" is translated once for the whole shop.
+    private async Task FillSizeTranslationsAsync(Product product, CancellationToken ct)
+    {
+        var texts = product.Sizes.SelectMany(s => new[] { s.Name, s.Description })
+            .Append(product.CustomSizeEnabled ? product.CustomSizeUnitLabel : null)
+            .Where(t => !string.IsNullOrWhiteSpace(t)).Select(t => t!.Trim()).Distinct().ToList();
+        if (texts.Count == 0) return;
+        var known = new Dictionary<string, (string? En, string? Sq)>(StringComparer.OrdinalIgnoreCase);
+        foreach (var s in await db.ProductSizes.AsNoTracking().Where(s => texts.Contains(s.Name) && s.NameEn != null && s.NameSq != null).Select(s => new { s.Name, s.NameEn, s.NameSq }).ToListAsync(ct))
+            known.TryAdd(s.Name, (s.NameEn, s.NameSq));
+        foreach (var s in await db.ProductSizes.AsNoTracking().Where(s => s.Description != null && texts.Contains(s.Description) && s.DescriptionEn != null && s.DescriptionSq != null).Select(s => new { s.Description, s.DescriptionEn, s.DescriptionSq }).ToListAsync(ct))
+            known.TryAdd(s.Description!, (s.DescriptionEn, s.DescriptionSq));
+        foreach (var p in await db.Products.AsNoTracking().Where(p => p.CustomSizeUnitLabel != null && texts.Contains(p.CustomSizeUnitLabel) && p.CustomSizeUnitLabelEn != null && p.CustomSizeUnitLabelSq != null).Select(p => new { p.CustomSizeUnitLabel, p.CustomSizeUnitLabelEn, p.CustomSizeUnitLabelSq }).ToListAsync(ct))
+            known.TryAdd(p.CustomSizeUnitLabel!, (p.CustomSizeUnitLabelEn, p.CustomSizeUnitLabelSq));
+        var missing = texts.Where(t => !known.ContainsKey(t)).ToList();
+        var tasks = missing.Select(t => AutoTranslate.FillAsync(translator, t, null, null, ct)).ToList();
+        await Task.WhenAll(tasks);
+        for (var i = 0; i < missing.Count; i++) known[missing[i]] = tasks[i].Result;
+        (string? En, string? Sq) Get(string? t) => string.IsNullOrWhiteSpace(t) ? (null, null) : known.GetValueOrDefault(t.Trim());
+        foreach (var s in product.Sizes)
+        {
+            (s.NameEn, s.NameSq) = Get(s.Name);
+            (s.DescriptionEn, s.DescriptionSq) = Get(s.Description);
+        }
+        (product.CustomSizeUnitLabelEn, product.CustomSizeUnitLabelSq) = product.CustomSizeEnabled ? Get(product.CustomSizeUnitLabel) : (null, null);
+    }
+
     // Owner writes in Macedonian; empty English/Albanian fields are translated on save
     // (design-handoff/docs/01 › Languages). Translations the owner typed are kept as they are.
     private async Task<UpsertProductRequest> WithTranslationsAsync(UpsertProductRequest r, CancellationToken ct)
@@ -289,6 +381,7 @@ public class ProductsController(DekoraDbContext db, IWebHostEnvironment env, ILo
         var product = new Product();
         Apply(product, request);
         await FillColourTranslationsAsync(product, ct);
+        await FillSizeTranslationsAsync(product, ct);
         await ClearOtherShowcaseHoldersAsync(product.ShowcaseCategories, excludeProductId: null);
         db.Products.Add(product);
         await SlugAssigner.EnsureAsync(db, product);
@@ -324,6 +417,7 @@ public class ProductsController(DekoraDbContext db, IWebHostEnvironment env, ILo
         var wasSoldOut = product.SoldOut;
         Apply(product, request);
         await FillColourTranslationsAsync(product, ct);
+        await FillSizeTranslationsAsync(product, ct);
         await SlugAssigner.EnsureAsync(db, product);
         await ClearOtherShowcaseHoldersAsync(product.ShowcaseCategories, excludeProductId: product.Id);
         await db.SaveChangesAsync();
@@ -472,6 +566,11 @@ public class ProductsController(DekoraDbContext db, IWebHostEnvironment env, ILo
         product.CustomSizeUnitPrice = request.CustomSizeUnitPrice;
         product.CustomSizeUnitLabel = request.CustomSizeUnitLabel;
         product.CustomSizeBaseFee = request.CustomSizeBaseFee;
+        product.CustomSizeMin = request.CustomSizeMin is > 0 ? request.CustomSizeMin : null;
+        product.CustomSizeMax = request.CustomSizeMax is > 0 && request.CustomSizeMax >= (product.CustomSizeMin ?? 1) ? Math.Min(request.CustomSizeMax.Value, 9999) : null;
+        var steps = (request.CustomSizeSteps ?? []).Where(s => s.UpTo > 0 && s.Fee >= 0).GroupBy(s => s.UpTo).Select(g => g.First()).OrderBy(s => s.UpTo).Take(10).ToList();
+        product.CustomSizeStepUpTo = steps.Select(s => s.UpTo).ToList();
+        product.CustomSizeStepFee = steps.Select(s => s.Fee).ToList();
         product.ExtrasEnabled = request.ExtrasEnabled;
         product.CustomTextEnabled = request.CustomTextEnabled;
         product.LetteringType = request.LetteringType is "ribbon" or "balloon" or "none" ? request.LetteringType : null;
@@ -497,6 +596,7 @@ public class ProductsController(DekoraDbContext db, IWebHostEnvironment env, ILo
             DiscountedPrice = s.DiscountedPrice is > 0 && s.DiscountedPrice < s.Price
                 ? s.DiscountedPrice
                 : null,
+            NoShopSale = s.NoShopSale,
         }).ToList();
         product.ColorGroups = request.ColorGroups.Select(g => new ProductColorGroup
         {
@@ -534,7 +634,8 @@ public class ProductsController(DekoraDbContext db, IWebHostEnvironment env, ILo
         // guaranteed order from the database, and "cheapest first" is what customers expect
         // regardless of entry order.
         p.Sizes
-            .Select(s => new ProductSizeDto(s.Id, s.Name, s.Description, s.Price, ActiveSale.EffectiveDiscount(s.Price, s.DiscountedPrice, p, sale)))
+            .Select(s => new ProductSizeDto(s.Id, s.Name, s.Description, s.Price, ActiveSale.EffectiveDiscount(s.Price, s.DiscountedPrice, p, s.NoShopSale ? null : sale),
+                s.NameEn, s.NameSq, s.DescriptionEn, s.DescriptionSq, s.NoShopSale, s.DiscountedPrice))
             .OrderBy(s => s.DiscountedPrice ?? s.Price)
             .ToList(),
         p.ColorGroups
@@ -550,5 +651,10 @@ public class ProductsController(DekoraDbContext db, IWebHostEnvironment env, ILo
         p.Slug,
         p.IsAddon,
         p.AddonProductIds,
-        p.AddonExcludedIds);
+        p.AddonExcludedIds,
+        p.CustomSizeUnitLabelEn,
+        p.CustomSizeUnitLabelSq,
+        p.CustomSizeMin,
+        p.CustomSizeMax,
+        p.CustomSizeStepUpTo.Zip(p.CustomSizeStepFee, (u, f) => new CustomSizeStepDto(u, f)).ToList());
 }

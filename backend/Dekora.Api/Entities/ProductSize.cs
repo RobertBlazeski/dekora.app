@@ -19,4 +19,13 @@ public class ProductSize
     // Set to put just this size on sale — when set and lower than Price, the size is
     // "discounted" and this becomes its selling price. Null means no discount on this size.
     public decimal? DiscountedPrice { get; set; }
+
+    // Translations for English / Albanian visitors (filled on save; the same name is translated once).
+    public string? NameEn { get; set; }
+    public string? NameSq { get; set; }
+    public string? DescriptionEn { get; set; }
+    public string? DescriptionSq { get; set; }
+
+    // The shop-wide sale skips this size (e.g. the big 101-rose bouquet stays at full price).
+    public bool NoShopSale { get; set; }
 }

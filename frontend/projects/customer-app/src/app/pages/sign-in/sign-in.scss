@@ -126,3 +126,32 @@
   font-size: 14px;
   font-weight: 600;
 }
+
+// "Continue with Google" (only when it's set up on the server)
+.google {
+  display: none;
+  margin: 4px 0 6px;
+}
+.google--on {
+  display: block;
+}
+.google-btn {
+  display: flex;
+  justify-content: center;
+  min-height: 44px;
+}
+.or {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 16px 0 4px;
+  font-size: 13px;
+  color: #6e5f61;
+  &::before,
+  &::after {
+    content: '';
+    flex: 1;
+    height: 1px;
+    background: #e1d2c7;
+  }
+}

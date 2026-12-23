@@ -36,10 +36,16 @@ export class ProductsApi {
   }
 
   /** "Complete the gift": small things that go with what's in the bag. */
-  getAddons(forIds: string[], exclude: string[] = [], take = 3, mode?: 'bag' | 'page', price?: number | null): Observable<AddonSuggestion[]> {
+  getAddons(forIds: string[], exclude: string[] = [], take = 3, mode?: 'bag' | 'page', price?: number | null, left?: number | null): Observable<AddonSuggestion[]> {
     return this.http.get<AddonSuggestion[]>(`${environment.apiUrl}/products/addons`, {
-      params: { for: forIds.join(','), exclude: exclude.join(','), take, ...(mode ? { mode } : {}), ...(price ? { price } : {}) },
+      params: { for: forIds.join(','), exclude: exclude.join(','), take, ...(mode ? { mode } : {}), ...(price ? { price } : {}), ...(left && left > 0 ? { left: Math.round(left) } : {}) },
     });
+  }
+
+  /** Which suggestions a visitor saw and which one they added: the ranking learns from it. */
+  reportSuggestions(shown: string[], added?: string | null): void {
+    if (typeof window === 'undefined' || (!shown.length && !added)) return;
+    this.http.post(`${environment.apiUrl}/suggestions/events`, { shown, added: added ?? null }).subscribe({ error: () => {} });
   }
 
   getAlsoOrdered(productId: string, take = 8): Observable<ProductListItem[]> {

@@ -460,7 +460,10 @@ public class OrdersController(
 
             if (product.CustomSizeEnabled && itemRequest.CustomSizeQuantity is > 0)
             {
-                unitPrice = (product.CustomSizeUnitPrice ?? 0) * itemRequest.CustomSizeQuantity.Value + (product.CustomSizeBaseFee ?? 0);
+                var qty = itemRequest.CustomSizeQuantity.Value;
+                if (qty < (product.CustomSizeMin ?? 1) || qty > (product.CustomSizeMax ?? 999))
+                    return new ItemBuildResult([], 0, $"'{product.Name}' can be ordered from {product.CustomSizeMin ?? 1} to {product.CustomSizeMax ?? 999}.", 400);
+                unitPrice = ProductPricing.CustomPrice(product, qty);
                 sizeSnapshot = $"Custom ({itemRequest.CustomSizeQuantity} x {product.CustomSizeUnitLabel})";
             }
             else
@@ -472,7 +475,7 @@ public class OrdersController(
                     var size = product.Sizes.FirstOrDefault(s => s.Name == itemRequest.SelectedSize);
                     if (size is null)
                         return new ItemBuildResult([], 0, $"'{itemRequest.SelectedSize}' is not a valid size for '{product.Name}'.", 400);
-                    unitPrice = ActiveSale.EffectiveDiscount(size.Price, size.DiscountedPrice, product, sale) ?? size.Price;
+                    unitPrice = ActiveSale.EffectiveDiscount(size.Price, size.DiscountedPrice, product, size.NoShopSale ? null : sale) ?? size.Price;
                     sizeDetail = string.IsNullOrWhiteSpace(size.Description) ? null : size.Description.Trim();
                 }
             }

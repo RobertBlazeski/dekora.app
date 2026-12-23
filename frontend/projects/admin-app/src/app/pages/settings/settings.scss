@@ -344,3 +344,52 @@
   font-size: 14px;
   color: #34502c;
 }
+
+// ---------- your password ----------
+.pw-card {
+  max-width: 520px;
+  .ad-in {
+    margin-bottom: 12px;
+  }
+}
+.pw-rules {
+  list-style: none;
+  margin: 0 0 12px;
+  padding: 0;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  li {
+    padding: 4px 10px;
+    border-radius: 999px;
+    background: #efe6de;
+    font-size: 12px;
+    color: #6e5f61;
+    &.ok {
+      background: #e3efe3;
+      color: #2f6b3a;
+    }
+    &.ok::before {
+      content: '✓ ';
+    }
+  }
+}
+.pw-show {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 14px;
+  font-size: 13px;
+}
+.pw-msg {
+  margin: 0 0 12px;
+  padding: 10px 12px;
+  border-radius: 12px;
+  background: #f6e3e6;
+  color: #8e1330;
+  font-size: 13px;
+}
+.pw-msg--ok {
+  background: #e3efe3;
+  color: #2f6b3a;
+}

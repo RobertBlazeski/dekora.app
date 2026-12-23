@@ -56,8 +56,16 @@
   }
   @for (grp of d.colorGroups; track grp.id) {
     @if (grp.colors.length > 1) {
-      <p class="qv-label">{{ cn(grp) }}: <b>{{ cn(grp.colors.find((x) => x.name === colors()[grp.name])) }}</b></p>
-      <div class="qv-swatches">
+      @let miss = tried() && missing().includes(grp.name);
+      <p class="qv-label" [class.qv-label--miss]="miss">
+        {{ cn(grp) }}:
+        @if (colors()[grp.name]) {
+          <b>{{ cn(grp.colors.find((x) => x.name === colors()[grp.name])) }}</b>
+        } @else {
+          <b class="qv-pick">{{ 'ui.pd.pickColour' | translate }}</b>
+        }
+      </p>
+      <div class="qv-swatches" [class.qv-swatches--miss]="miss">
         @for (c of grp.colors; track c.id) {
           <button
             type="button"

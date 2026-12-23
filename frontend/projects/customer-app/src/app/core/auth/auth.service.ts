@@ -57,6 +57,11 @@ export class AuthService {
     return this.api.login(request).pipe(tap((response) => this.setSession(response)));
   }
 
+  /** "Continue with Google": signs in, or creates the account the first time. */
+  google(credential: string): Observable<AuthResponse> {
+    return this.api.google(credential).pipe(tap((response) => this.setSession(response)));
+  }
+
   register(request: RegisterRequest): Observable<AuthResponse> {
     return this.api.register(request).pipe(tap((response) => this.setSession(response)));
   }

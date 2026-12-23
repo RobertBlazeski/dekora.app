@@ -35,7 +35,13 @@ public static class AddonRanker
         Mode Mode = Mode.Sheet,
         // What the customer actually pays for the gift (the size they picked); in the bag, the bag's
         // subtotal. Null = the lowest prices.
-        decimal? MainPrice = null);
+        decimal? MainPrice = null,
+        // Occasion categories coming up now (Seasons): a small lift for gifts for them.
+        ISet<string>? InSeason = null,
+        // How much is left to free delivery: an extra that gets there moves up (bag and after adding).
+        decimal? FreeDeliveryLeft = null,
+        // candidateId -> (times shown, times added) from the shop's own suggestions, last 90 days.
+        IReadOnlyDictionary<Guid, (int Shown, int Added)>? Stats = null);
 
     public sealed record Pick(Product Product, decimal Price, string? Size, int OrderedTogether, double Score);
 
@@ -95,18 +101,34 @@ public static class AddonRanker
             if (best is not null) scored.Add(best);
         }
 
-        // Greedy pick with a little variety: a second item of the same kind (two chocolate
-        // boxes) has to be clearly better to beat something different.
-        var result = new List<Pick>();
-        var pool = scored.OrderByDescending(p => p.Score).ToList();
-        while (result.Count < take && pool.Count > 0)
+        // The owner's own "first" picks keep their order at the front.
+        var result = scored.Where(p => p.Score >= Pinned - 1000).OrderByDescending(p => p.Score).Take(take).ToList();
+        var pool = scored.Except(result).OrderByDescending(p => p.Score).ToList();
+
+        // Then rounds of one per kind (a chocolate, a teddy, a flower...), kinds in order of their
+        // best match. Each later round takes the same mix again at a different price: a 1,000 ден
+        // bouquet may still get a 3,000 ден teddy, after the one that fits its price best.
+        var types = input.ProductTypeCategories;
+        string KindOf(Product p) => p.Categories.FirstOrDefault(types.Contains) ?? "";
+        var byKind = pool.GroupBy(p => KindOf(p.Product)).ToDictionary(g => g.Key, g => g.ToList());
+        var kindOrder = byKind.OrderByDescending(k => k.Value[0].Score).Select(k => k.Key).ToList();
+        var taken = new Dictionary<string, List<decimal>>();
+        while (result.Count < take && byKind.Values.Any(v => v.Count > 0))
         {
-            var next = pool
-                .Select(p => (Pick: p, Adjusted: p.Score - 30 * result.Count(r => SharesType(r.Product, p.Product, input.ProductTypeCategories))))
-                .OrderByDescending(x => x.Adjusted)
-                .First().Pick;
-            result.Add(next);
-            pool.Remove(next);
+            foreach (var kind in kindOrder)
+            {
+                if (result.Count >= take) break;
+                var list = byKind[kind];
+                if (list.Count == 0) continue;
+                var prices = taken.GetValueOrDefault(kind) ?? [];
+                // Score, plus a bonus for a price unlike the ones already shown of this kind.
+                var next = list
+                    .Select(p => (Pick: p, Adjusted: p.Score + (prices.Count == 0 ? 0 : 12 * Math.Min(2, prices.Min(x => Math.Abs(Math.Log((double)Math.Max(p.Price, 1) / (double)Math.Max(x, 1))))))))
+                    .OrderByDescending(x => x.Adjusted).First().Pick;
+                result.Add(next);
+                list.Remove(next);
+                (taken.TryGetValue(kind, out var l) ? l : taken[kind] = []).Add(next.Price);
+            }
         }
         return result;
     }
@@ -114,12 +136,12 @@ public static class AddonRanker
     // Every size a customer can pick, with its price now (sale included). No sizes = one option.
     private static List<(string? Size, decimal Price)> Options(Product p, ActiveSale? sale)
     {
-        if (p.CustomSizeEnabled) return [(null, ProductPricing.Summarize(p, sale).LowestPrice)];
         if (p.SizesEnabled && p.Sizes.Count > 0)
             return p.Sizes
-                .Select(s => ((string?)s.Name, ActiveSale.EffectiveDiscount(s.Price, s.DiscountedPrice, p, sale) ?? s.Price))
+                .Select(s => ((string?)s.Name, ActiveSale.EffectiveDiscount(s.Price, s.DiscountedPrice, p, s.NoShopSale ? null : sale) ?? s.Price))
                 .Where(o => o.Item2 > 0)
                 .ToList();
+        if (p.CustomSizeEnabled) return [(null, ProductPricing.Summarize(p, sale).LowestPrice)];
         var price = ActiveSale.EffectiveDiscount(p.BasePrice, p.DiscountedPrice, p, sale) ?? p.BasePrice;
         return price > 0 ? [(null, price)] : [];
     }
@@ -152,12 +174,9 @@ public static class AddonRanker
         }
         else if (c.IsAddon)
         {
-            // The owner marked it as an extra, so it is always offered; being the same kind as
-            // the gift (a mini bouquet next to a bouquet) only moves it down a little, below.
-            // The product page shows the owner's whole set: price only decides the order there.
-            // Right after adding and in the bag, an extra stays clearly smaller than the gift
-            // (75%), with a floor so small gifts can still get a teddy.
-            if (input.Mode != Mode.Page && price > Math.Max(mainPrice * 0.75m, SmallFloor)) return null;
+            // The owner marked it as an extra, so it is always offered, whatever its price or
+            // size; being the same kind as the gift (a mini bouquet next to a bouquet) only moves
+            // it down a little. Price decides the order (and the price levels, see Rank).
         }
         else
         {
@@ -175,6 +194,7 @@ public static class AddonRanker
         score += Math.Min(together, 4) * 25;
         score += Math.Min(input.RecentOrders.TryGetValue(c.Id, out var recent) ? recent : 0, 10) * 2;
         if (c.IsTrending) score += 4;
+        score += Signals(c, price, input);
         // Price fit: best at about a third of the gift (or about the same price when pairing),
         // falling off either way.
         score += 30 - 20 * Math.Abs(Math.Log(Math.Max(ratio, 0.01) / share));
@@ -200,10 +220,39 @@ public static class AddonRanker
         score += Math.Min(together, 4) * 25;
         score += Math.Min(input.RecentOrders.TryGetValue(c.Id, out var recent) ? recent : 0, 10) * 2;
         if (c.IsTrending) score += 4;
+        score += Signals(c, price, input);
         // Best at about a third of the bag, falling off either way.
         var ratio = bagTotal > 0 ? (double)(price / bagTotal) : 1;
         score += 30 - 20 * Math.Abs(Math.Log(Math.Max(ratio, 0.01) / TargetShare));
         return score;
+    }
+
+    // What every mode adds on top: the occasion coming up, reaching free delivery, what customers
+    // actually added from these rows, and a small daily shuffle so near-ties take turns.
+    private static double Signals(Product c, decimal price, Input input)
+    {
+        double s = 0;
+        if (input.InSeason is { Count: > 0 } season && c.Categories.Any(season.Contains)) s += 12;
+        if (input.FreeDeliveryLeft is { } left && price >= left)
+            s += price <= left * 1.5m ? 22 : 8;
+        if (input.Stats is not null && input.Stats.TryGetValue(c.Id, out var st) && st.Shown >= 20)
+        {
+            // Added per shown, smoothed, against a usual 5%: from −15 (ignored) to +20 (loved).
+            var rate = (st.Added + 1.0) / (st.Shown + 20.0);
+            s += Math.Clamp(10 * Math.Log(rate / 0.05), -15, 20);
+        }
+        s += DailyJitter(c.Id);
+        return s;
+    }
+
+    // Same for everyone all day (so the page doesn't change between visits), different tomorrow.
+    private static double DailyJitter(Guid id)
+    {
+        var day = DateOnly.FromDateTime(DateTime.UtcNow).DayNumber;
+        uint h;
+        unchecked { h = (uint)id.GetHashCode() ^ ((uint)day * 2654435761u); }
+        unchecked { h = (h ^ (h >> 16)) * 0x45d9f3b; h ^= h >> 16; }
+        return (h % 1000) / 1000.0 * 6 - 3;
     }
 
     private static bool SharesType(Product a, Product b, ISet<string> types) =>

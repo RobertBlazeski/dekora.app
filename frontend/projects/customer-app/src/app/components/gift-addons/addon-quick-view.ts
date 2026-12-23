@@ -13,17 +13,23 @@ export interface AddonChoice {
 
 /**
  * What "+" adds without asking: the size that fits the gift (suggested by the server), else the
- * cheapest; the first colour in stock.
+ * cheapest. A colour only when there's a single one in stock: otherwise the customer picks it
+ * (see missingColours), so nobody gets an unnoticed first colour.
  */
 export function defaultChoice(d: ProductDetail, suggestedSize?: string | null): AddonChoice {
   const fits = suggestedSize && d.sizes.some((s) => s.name === suggestedSize) ? suggestedSize : null;
   const size = !d.sizesEnabled || !d.sizes.length ? null : (fits ?? [...d.sizes].sort((x, y) => (x.discountedPrice ?? x.price) - (y.discountedPrice ?? y.price))[0].name);
   const colors: Record<string, string> = {};
   for (const g of d.colorGroups) {
-    const c = g.colors.find((x) => !x.soldOut);
-    if (c) colors[g.name] = c.name;
+    const inStock = g.colors.filter((x) => !x.soldOut);
+    if (inStock.length === 1) colors[g.name] = inStock[0].name;
   }
   return { size, colors, price: choicePrice(d, size) };
+}
+
+/** Colour groups still without a choice (the quick view asks for them). */
+export function missingColours(d: ProductDetail, c: AddonChoice): string[] {
+  return d.colorGroups.filter((g) => !c.colors[g.name] && g.colors.some((x) => !x.soldOut)).map((g) => g.name);
 }
 
 export function choicePrice(d: ProductDetail, size: string | null): number {
@@ -76,6 +82,8 @@ export class AddonQuickView {
   protected readonly size = signal<string | null>(null);
   protected readonly colors = signal<Record<string, string>>({});
   protected readonly price = computed(() => choicePrice(this.product(), this.size()));
+  protected readonly missing = computed(() => missingColours(this.product(), { size: this.size(), colors: this.colors(), price: 0 }));
+  protected readonly tried = signal(false);
   protected readonly regular = computed(() => {
     const d = this.product();
     const s = this.size() ? d.sizes.find((x) => x.name === this.size()) : null;
@@ -91,6 +99,7 @@ export class AddonQuickView {
         this.colors.set({ ...start.colors });
         this.photo.set(0);
         this.moreText.set(false);
+        this.tried.set(false);
       });
     });
   }
@@ -102,7 +111,7 @@ export class AddonQuickView {
     return resolveLocalizedText(this.translation.currentLocale(), d.description, d.descriptionEn, d.descriptionSq);
   }
   protected img(url: string | null | undefined): string | null {
-    return resolveAssetUrl(environment.apiUrl, url ?? null);
+    return resolveAssetUrl(environment.apiUrl, url ?? null, 1080);
   }
   protected den(n: number): string {
     return formatDen(n);
@@ -115,6 +124,10 @@ export class AddonQuickView {
     this.photo.set(Math.round(el.scrollLeft / Math.max(1, el.clientWidth)));
   }
   protected submit(): void {
+    if (!this.added() && this.missing().length) {
+      this.tried.set(true);
+      return;
+    }
     this.confirm.emit({ size: this.size(), colors: this.colors(), price: this.price() });
   }
 }

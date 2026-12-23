@@ -18,6 +18,7 @@ public class DekoraDbContext(DbContextOptions<DekoraDbContext> options)
     public DbSet<OrderItem> OrderItems => Set<OrderItem>();
     public DbSet<Review> Reviews => Set<Review>();
     public DbSet<DailyMetric> DailyMetrics => Set<DailyMetric>();
+    public DbSet<SuggestionStat> SuggestionStats => Set<SuggestionStat>();
     public DbSet<NotificationSettings> NotificationSettings => Set<NotificationSettings>();
     public DbSet<HomepageContent> HomepageContent => Set<HomepageContent>();
     public DbSet<SavedColor> SavedColors => Set<SavedColor>();
@@ -135,6 +136,7 @@ public class DekoraDbContext(DbContextOptions<DekoraDbContext> options)
         });
 
         builder.Entity<DailyMetric>(e => e.HasIndex(m => m.Date).IsUnique());
+        builder.Entity<SuggestionStat>(e => e.HasIndex(m => new { m.Date, m.ProductId }).IsUnique());
 
         builder.Entity<HomepageContent>(e =>
             e.HasOne(c => c.FeaturedProduct).WithMany().HasForeignKey(c => c.FeaturedProductId).OnDelete(DeleteBehavior.SetNull));

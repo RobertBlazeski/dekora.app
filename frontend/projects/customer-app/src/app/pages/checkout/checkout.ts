@@ -238,7 +238,7 @@ export class Checkout {
     return formatDen(n);
   }
   protected img(url: string | null): string | null {
-    return resolveAssetUrl(environment.apiUrl, url);
+    return resolveAssetUrl(environment.apiUrl, url, 320);
   }
   /** "Medium · Ribbon: Burgundy · Chocolates" — same wording as the bag. */
   protected options(item: CartItem): string {

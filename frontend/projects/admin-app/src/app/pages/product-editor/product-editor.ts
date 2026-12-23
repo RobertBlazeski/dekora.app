@@ -1,13 +1,14 @@
-import { Component, computed, inject, signal } from '@angular/core';
+import { Component, DestroyRef, computed, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
-import { AuthoringHints, COLOUR_FAMILIES, Category, PALETTE_COLOURS, ProductDetail, ProductListItem, SavedColor, UpsertProductRequest, resolveAssetUrl } from '@dekora/shared';
+import { AuthoringHints, COLOUR_FAMILIES, Category, CustomSizeStep, PALETTE_COLOURS, ProductDetail, ProductListItem, SavedColor, ShopSettings, UpsertProductRequest, customPrice, resolveAssetUrl, roundSalePrice, salePrice } from '@dekora/shared';
 import { environment } from '../../../environments/environment';
 import { ImageCropper } from '../../components/image-cropper/image-cropper';
 import { CategoriesApi } from '../../core/api/categories.api';
 import { ProductsApi } from '../../core/api/products.api';
 import { SavedColorsApi } from '../../core/api/saved-colors.api';
 import { UploadsApi } from '../../core/api/uploads.api';
+import { ShopSettingsApi } from '../../core/api/shop-settings.api';
 
 interface Photo {
   url: string;
@@ -18,6 +19,8 @@ interface SizeRow {
   description: string;
   price: number | null;
   sale: number | null;
+  /** The shop-wide sale skips this size. */
+  noShopSale: boolean;
 }
 interface Colour {
   name: string;
@@ -75,7 +78,51 @@ export class ProductEditor {
   private readonly colorsApi = inject(SavedColorsApi);
   private readonly uploads = inject(UploadsApi);
   private readonly router = inject(Router);
-  private readonly route = inject(ActivatedRoute);
+  protected readonly route = inject(ActivatedRoute);
+  private readonly settingsApi = inject(ShopSettingsApi);
+
+  /** The shop-wide sale (Storefront), to show what customers will really pay while typing a price. */
+  protected readonly shopSettings = signal<ShopSettings | null>(null);
+  protected readonly shopSale = computed(() => {
+    const s = this.shopSettings();
+    if (!s?.saleEnabled || !s.salePercent) return null;
+    const now = Date.now();
+    if (s.saleStartsAt && Date.parse(s.saleStartsAt) > now) return null;
+    if (s.saleEndsAt && Date.parse(s.saleEndsAt) <= now) return null;
+    const cats = s.saleCategories ?? [];
+    const applies = !cats.length || [...this.picked()].some((c) => cats.includes(c));
+    return applies ? { percent: s.salePercent, name: s.saleName || 'Shop sale' } : null;
+  });
+  /** What a customer pays for this price: the better of its own sale and the shop sale. */
+  protected finalPrice(regular: number | null, own: number | null, skipShopSale = false): number | null {
+    if (!regular) return null;
+    let best = own && own > 0 && own < regular ? own : regular;
+    const sale = this.shopSale();
+    if (sale && !skipShopSale) best = Math.min(best, salePrice(regular, sale.percent));
+    return best;
+  }
+
+  // ---------- unsaved changes ----------
+  /** The form as saved last (or as loaded); anything else = unsaved changes. */
+  private saved = signal<string | null>(null);
+  protected readonly dirty = computed(() => {
+    const now = JSON.stringify(this.buildRequest());
+    const was = this.saved();
+    return was !== null && now !== was;
+  });
+  /** Set while the "leave without saving?" box is open; resolves the navigation. */
+  protected readonly leaveAsk = signal<((leave: boolean) => void) | null>(null);
+  /** Called by the route guard (back swipe, a link, Exit). */
+  canLeave(): boolean | Promise<boolean> {
+    if (!this.dirty() || this.saving()) return true;
+    return new Promise<boolean>((resolve) => this.leaveAsk.set((leave) => {
+      this.leaveAsk.set(null);
+      resolve(leave);
+    }));
+  }
+  protected exit(): void {
+    this.router.navigate(['/products']);
+  }
 
   protected readonly steps = STEPS;
   protected readonly families = COLOUR_FAMILIES;
@@ -131,11 +178,15 @@ export class ProductEditor {
   // ---------- step 3 ----------
   protected readonly sizesEnabled = signal(false);
   protected readonly price = signal<number | null>(null);
-  protected readonly sizes = signal<SizeRow[]>([{ name: 'Мал', description: '', price: null, sale: null }]);
+  protected readonly sizes = signal<SizeRow[]>([{ name: 'Мал', description: '', price: null, sale: null, noShopSale: false }]);
   protected readonly calcEnabled = signal(false);
   protected readonly calcUnitPrice = signal<number | null>(null);
   protected readonly calcUnitLabel = signal('рози');
   protected readonly calcBaseFee = signal<number | null>(null);
+  /** Wrapping/material fee that grows with the amount (empty = the one fixed fee above). */
+  protected readonly calcSteps = signal<{ upTo: number | null; fee: number | null }[]>([]);
+  protected readonly calcMin = signal<number | null>(null);
+  protected readonly calcMax = signal<number | null>(null);
   protected readonly saleEnabled = signal(false);
   protected readonly saleKind = signal<'percent' | 'price'>('percent');
   protected readonly saleValue = signal<number | null>(null);
@@ -219,20 +270,26 @@ export class ProductEditor {
   protected readonly saleFor = (p: number | null): number | null => {
     if (!this.saleEnabled() || !p) return null;
     const v = this.saleValue() ?? 0;
-    if (this.saleKind() === 'percent') return v > 0 && v < 100 ? Math.round((p * (100 - v)) / 100 / 10) * 10 : null;
+    if (this.saleKind() === 'percent') return v > 0 && v < 100 ? salePrice(p, v) : null;
     return v > 0 && v < p ? v : null;
   };
   protected readonly displayPrice = computed(() => {
     if (this.sizesEnabled()) {
       const rows = this.sizes().filter((s) => (s.price ?? 0) > 0);
       if (!rows.length) return null;
-      const finals = rows.map((s) => s.sale ?? this.saleFor(s.price) ?? s.price ?? 0);
+      const finals = rows.map((s) => this.finalPrice(s.price, s.sale ?? this.saleFor(s.price), s.noShopSale) ?? 0);
       return { now: Math.min(...finals), was: null as number | null, from: true };
+    }
+    if (this.calcEnabled()) {
+      const u = this.calcUnitPrice() ?? 0;
+      if (!u) return null;
+      const n = Math.max(1, this.calcMin() ?? 1);
+      return { now: customPrice(n, u, this.cleanSteps(), this.calcBaseFee()), was: null as number | null, from: true };
     }
     const p = this.price() ?? 0;
     if (!p) return null;
-    const s = this.saleFor(p);
-    return { now: s ?? p, was: s ? p : null, from: false };
+    const s = this.finalPrice(p, this.saleFor(p));
+    return { now: s ?? p, was: s && s < p ? p : null, from: false };
   });
   protected readonly stepError = computed(() => {
     switch (this.step()) {
@@ -241,8 +298,10 @@ export class ProductEditor {
       case 1:
         return this.picked().size ? null : 'Pick at least one category.';
       case 2:
-        if (this.sizesEnabled()) return this.sizes().some((s) => s.name.trim() && (s.price ?? 0) > 0) ? null : 'Add at least one size with a price.';
-        if (this.calcEnabled()) return (this.calcUnitPrice() ?? 0) > 0 ? null : 'Add the price per piece.';
+        if (this.sizesEnabled() && !this.sizes().some((s) => s.name.trim() && (s.price ?? 0) > 0)) return 'Add at least one size with a price.';
+        if (this.calcEnabled() && !((this.calcUnitPrice() ?? 0) > 0)) return 'Add the price per piece.';
+        if (this.calcEnabled() && (this.calcMax() ?? 0) > 0 && (this.calcMax() ?? 0) < (this.calcMin() ?? 1)) return 'The largest amount must be bigger than the smallest.';
+        if (this.sizesEnabled() || this.calcEnabled()) return null;
         return (this.price() ?? 0) > 0 ? null : 'Add a price.';
       default:
         return null;
@@ -269,6 +328,13 @@ export class ProductEditor {
     this.colorsApi.getAll().subscribe({ next: (c) => this.gallery.set(c), error: () => {} });
     this.api.getAll().subscribe({ next: (p) => this.allProducts.set(p), error: () => {} });
     this.api.getAuthoringHints().subscribe({ next: (h) => this.hints.set(h), error: () => {} });
+    this.settingsApi.get().subscribe({ next: (s) => this.shopSettings.set(s), error: () => {} });
+    // Closing the tab or reloading with unsaved changes: the browser asks first.
+    const onUnload = (e: BeforeUnloadEvent) => {
+      if (this.dirty()) e.preventDefault();
+    };
+    window.addEventListener('beforeunload', onUnload);
+    inject(DestroyRef).onDestroy(() => window.removeEventListener('beforeunload', onUnload));
     const id = this.route.snapshot.paramMap.get('id');
     const copy = this.route.snapshot.queryParamMap.get('copy');
     if (id && id !== 'new') {
@@ -276,7 +342,13 @@ export class ProductEditor {
       this.load(id, false);
     } else if (copy) {
       this.load(copy, true);
+    } else {
+      this.markSaved();
     }
+  }
+
+  private markSaved(): void {
+    this.saved.set(JSON.stringify(this.buildRequest()));
   }
 
   private load(id: string, asCopy: boolean): void {
@@ -285,7 +357,9 @@ export class ProductEditor {
       next: (p) => {
         this.fill(p, asCopy);
         this.loading.set(false);
-        if (!asCopy) this.maxReached.set(STEPS.length - 1);
+        // A copy ("Add similar") can jump straight to any step: everything is filled in.
+        this.maxReached.set(STEPS.length - 1);
+        this.markSaved();
       },
       error: () => {
         this.loading.set(false);
@@ -295,8 +369,9 @@ export class ProductEditor {
   }
 
   private fill(p: ProductDetail, asCopy: boolean): void {
-    this.photos.set(p.images.map((i) => ({ url: i.url, colorTag: i.colorTag })));
-    this.name.set(asCopy ? `${p.name} (копија)` : p.name);
+    // "Add similar": everything copied except the photos (each product has its own).
+    this.photos.set(asCopy ? [] : p.images.map((i) => ({ url: i.url, colorTag: i.colorTag })));
+    this.name.set(p.name);
     this.description.set(p.description);
     this.original = { name: p.name, description: p.description };
     this.nameEn.set(asCopy ? null : p.nameEn);
@@ -308,11 +383,14 @@ export class ProductEditor {
     this.showcase = asCopy ? [] : p.showcaseCategories;
     this.sizesEnabled.set(p.sizesEnabled);
     this.price.set(p.basePrice);
-    if (p.sizes.length) this.sizes.set(p.sizes.map((s) => ({ name: s.name, description: s.description ?? '', price: s.price, sale: s.discountedPrice })));
+    if (p.sizes.length) this.sizes.set(p.sizes.map((s) => ({ name: s.name, description: s.description ?? '', price: s.price, sale: s.ownDiscountedPrice ?? s.discountedPrice, noShopSale: !!s.noShopSale })));
     this.calcEnabled.set(p.customSizeEnabled);
     this.calcUnitPrice.set(p.customSizeUnitPrice);
     this.calcUnitLabel.set(p.customSizeUnitLabel ?? 'рози');
     this.calcBaseFee.set(p.customSizeBaseFee);
+    this.calcSteps.set((p.customSizeSteps ?? []).map((s) => ({ upTo: s.upTo, fee: s.fee })));
+    this.calcMin.set(p.customSizeMin ?? null);
+    this.calcMax.set(p.customSizeMax ?? null);
     if (p.discountedPrice) {
       this.saleEnabled.set(true);
       this.saleKind.set('price');
@@ -411,7 +489,7 @@ export class ProductEditor {
     this.cropQueue.update((q) => q.slice(1));
   }
   protected recrop(i: number): void {
-    const url = this.img(this.photos()[i].url);
+    const url = resolveAssetUrl(environment.apiUrl, this.photos()[i].url, null);
     if (!url) return;
     fetch(url)
       .then((r) => r.blob())
@@ -496,7 +574,7 @@ export class ProductEditor {
 
   // ---------- step 3 ----------
   protected addSize(): void {
-    this.sizes.update((s) => [...s, { name: '', description: '', price: null, sale: null }]);
+    this.sizes.update((s) => [...s, { name: '', description: '', price: null, sale: null, noShopSale: false }]);
   }
   protected updateSize(i: number, patch: Partial<SizeRow>): void {
     this.sizes.update((s) => s.map((x, j) => (j === i ? { ...x, ...patch } : x)));
@@ -504,11 +582,35 @@ export class ProductEditor {
   protected removeSize(i: number): void {
     this.sizes.update((s) => s.filter((_, j) => j !== i));
   }
-  protected readonly calcExample = computed(() => {
+  /** Three amounts the customer could pick, with what they'd pay (so the owner sees the steps work). */
+  protected readonly calcExamples = computed(() => {
     const u = this.calcUnitPrice() ?? 0;
-    const f = this.calcBaseFee() ?? 0;
-    return `10 ${this.calcUnitLabel() || 'pieces'} × ${this.den(u)}${f ? ' + ' + this.den(f) : ''} = ${this.den(10 * u + f)} ден`;
+    if (!u) return [] as string[];
+    const steps = this.cleanSteps();
+    const min = Math.max(1, this.calcMin() ?? 1);
+    const amounts = [...new Set([Math.max(min, 15), Math.max(min, 51), Math.max(min, 101)])];
+    return amounts.map((n) => {
+      const total = customPrice(n, u, steps, this.calcBaseFee());
+      const fee = total - n * u;
+      return `${n} ${this.calcUnitLabel() || 'pieces'} × ${this.den(u)}${fee ? ' + ' + this.den(fee) : ''} = ${this.den(total)} ден`;
+    });
   });
+  protected cleanSteps(): CustomSizeStep[] {
+    return this.calcSteps()
+      .filter((s) => (s.upTo ?? 0) > 0 && (s.fee ?? -1) >= 0)
+      .map((s) => ({ upTo: s.upTo!, fee: s.fee! }))
+      .sort((a, b) => a.upTo - b.upTo);
+  }
+  protected addStep(): void {
+    const last = this.cleanSteps().at(-1);
+    this.calcSteps.update((l) => [...l, { upTo: last ? last.upTo * 2 : 25, fee: last ? last.fee : this.calcBaseFee() ?? 150 }]);
+  }
+  protected updateStep(i: number, patch: Partial<{ upTo: number | null; fee: number | null }>): void {
+    this.calcSteps.update((l) => l.map((x, j) => (j === i ? { ...x, ...patch } : x)));
+  }
+  protected removeStep(i: number): void {
+    this.calcSteps.update((l) => l.filter((_, j) => j !== i));
+  }
 
   // ---------- step 4 ----------
   /** A new, empty group: the owner picks its colours from the palette. */
@@ -622,6 +724,37 @@ export class ProductEditor {
       this.error.set(err.e);
       return;
     }
+    const dup = this.allProducts().find((p) => p.id !== this.id() && p.name.trim().toLowerCase() === this.name().trim().toLowerCase());
+    if (dup) {
+      this.step.set(0);
+      this.error.set(`"${dup.name}" already exists. Change the name a little (e.g. add the size or colour) so customers can tell them apart.`);
+      return;
+    }
+    const req = this.buildRequest();
+    this.saving.set(true);
+    this.error.set(null);
+    const id = this.id();
+    (id ? this.api.update(id, req) : this.api.create(req)).subscribe({
+      next: (p) => {
+        const flags: Promise<unknown>[] = [];
+        if (this.topPick() !== this.originalFlags.top) flags.push(new Promise((r) => this.api.setTrending(p.id, this.topPick(), this.topPick() ? 1 : null).subscribe({ next: r, error: r })));
+        if (this.featured() !== this.originalFlags.featured) flags.push(new Promise((r) => this.api.setFeatured(p.id, this.featured()).subscribe({ next: r, error: r })));
+        Promise.all(flags).then(() => {
+          this.saving.set(false);
+          this.id.set(p.id);
+          this.fill(p, false);
+          this.markSaved();
+          this.live.set({ id: p.id, name: p.name, image: this.img(p.images[0]?.url ?? null), price: this.den(this.displayPrice()?.now ?? p.basePrice) });
+        });
+      },
+      error: (e) => {
+        this.saving.set(false);
+        this.error.set(e?.error?.detail ?? e?.error?.title ?? 'Could not save. Check the steps and try again.');
+      },
+    });
+  }
+  /** The form as the API wants it (also used to notice unsaved changes). */
+  private buildRequest(): UpsertProductRequest {
     // Translations the owner didn't type are re-generated on save when the Macedonian changed.
     const m = this.manual();
     const nameChanged = this.name().trim() !== this.original.name;
@@ -631,16 +764,16 @@ export class ProductEditor {
     const sizes = this.sizesEnabled()
       ? this.sizes()
           .filter((s) => s.name.trim() && (s.price ?? 0) > 0)
-          .map((s) => ({ name: s.name.trim(), description: s.description.trim() || null, price: s.price!, discountedPrice: s.sale ?? this.saleFor(s.price) }))
+          .map((s) => ({ name: s.name.trim(), description: s.description.trim() || null, price: s.price!, discountedPrice: s.sale ?? this.saleFor(s.price), noShopSale: s.noShopSale }))
       : [];
-    const req: UpsertProductRequest = {
+    return {
       name: this.name().trim(),
       nameEn: keep(this.nameEn(), m.nameEn, nameChanged),
       nameSq: keep(this.nameSq(), m.nameSq, nameChanged),
       description: this.description().trim(),
       descriptionEn: keep(this.descEn(), m.descEn, descChanged),
       descriptionSq: keep(this.descSq(), m.descSq, descChanged),
-      basePrice: this.sizesEnabled() ? this.basePrice() : this.calcEnabled() ? this.calcUnitPrice() ?? 0 : this.price() ?? 0,
+      basePrice: this.sizesEnabled() ? this.basePrice() : this.calcEnabled() ? (this.displayPrice()?.now ?? this.calcUnitPrice() ?? 0) : this.price() ?? 0,
       discountedPrice: this.sizesEnabled() || this.calcEnabled() ? null : this.saleFor(this.price()),
       categories: [...this.picked()],
       tags: [...this.tagList(), ...this.splitTags(this.tagDraft())].filter((t, i, a) => a.findIndex((x) => x.toLowerCase() === t.toLowerCase()) === i),
@@ -651,6 +784,9 @@ export class ProductEditor {
       customSizeUnitPrice: this.calcEnabled() ? this.calcUnitPrice() : null,
       customSizeUnitLabel: this.calcEnabled() ? this.calcUnitLabel() : null,
       customSizeBaseFee: this.calcEnabled() ? this.calcBaseFee() : null,
+      customSizeMin: this.calcEnabled() ? this.calcMin() || null : null,
+      customSizeMax: this.calcEnabled() ? this.calcMax() || null : null,
+      customSizeSteps: this.calcEnabled() ? this.cleanSteps() : [],
       extrasEnabled: this.extras().some((x) => x.name.trim()),
       customTextEnabled: this.customText(),
       letteringType: this.lettering() ?? this.suggestedLettering(),
@@ -667,33 +803,19 @@ export class ProductEditor {
         .filter((x) => x.name.trim())
         .map((x) => ({ name: x.name.trim(), nameEn: x.nameEn, nameSq: x.nameSq, price: x.price ?? 0, customTextEnabled: x.customTextEnabled })),
     };
-
-    this.saving.set(true);
-    this.error.set(null);
-    const id = this.id();
-    (id ? this.api.update(id, req) : this.api.create(req)).subscribe({
-      next: (p) => {
-        const flags: Promise<unknown>[] = [];
-        if (this.topPick() !== this.originalFlags.top) flags.push(new Promise((r) => this.api.setTrending(p.id, this.topPick(), this.topPick() ? 1 : null).subscribe({ next: r, error: r })));
-        if (this.featured() !== this.originalFlags.featured) flags.push(new Promise((r) => this.api.setFeatured(p.id, this.featured()).subscribe({ next: r, error: r })));
-        Promise.all(flags).then(() => {
-          this.saving.set(false);
-          this.id.set(p.id);
-          this.fill(p, false);
-          this.live.set({ id: p.id, name: p.name, image: this.img(p.images[0]?.url ?? null), price: this.den(this.displayPrice()?.now ?? p.basePrice) });
-        });
-      },
-      error: (e) => {
-        this.saving.set(false);
-        this.error.set(e?.error?.detail ?? e?.error?.title ?? 'Could not save. Check the steps and try again.');
-      },
-    });
   }
+
   protected shopUrl(id: string): string {
     return `${environment.shopUrl}/product/${id}`;
   }
   protected addAnother(): void {
     this.live.set(null);
     this.router.navigateByUrl('/products', { skipLocationChange: true }).then(() => this.router.navigate(['/products/new']));
+  }
+  /** A new product with everything from this one filled in; only the photos (and what differs) to change. */
+  protected addSimilar(id = this.id()): void {
+    if (!id) return;
+    this.live.set(null);
+    this.router.navigateByUrl('/products', { skipLocationChange: true }).then(() => this.router.navigate(['/products/new'], { queryParams: { copy: id } }));
   }
 }

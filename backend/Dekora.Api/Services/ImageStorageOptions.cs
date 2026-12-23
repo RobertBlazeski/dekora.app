@@ -6,8 +6,10 @@ public class ImageStorageOptions
 
     // Longest edge an uploaded image is resized down to — keeps product photos fast to load
     // without the owner needing to resize anything themselves before uploading.
-    public int MaxDimension { get; set; } = 1600;
-    public int JpegQuality { get; set; } = 82;
+    // The original is the master every smaller copy is made from (see ImagesController), so it
+    // keeps more detail than any screen shows; visitors get the WebP copies.
+    public int MaxDimension { get; set; } = 2048;
+    public int JpegQuality { get; set; } = 88;
     public long MaxUploadSizeBytes { get; set; } = 10 * 1024 * 1024;
 
     // A "pixel flood" (the image-format equivalent of a zip bomb): a PNG/WebP file can be tiny

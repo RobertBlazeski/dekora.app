@@ -67,17 +67,47 @@
           <button type="button" [class.on]="range() === '30d'" (click)="setRange('30d')">30 days</button>
         </div>
       </div>
-      <p class="chart-total">{{ chartTotal() }} <span>in the last {{ range() === '7d' ? '7' : '30' }} days</span></p>
+      <p class="chart-total">
+        {{ chartTotal() }} <span>in the last {{ range() === '7d' ? '7' : '30' }} days</span>
+        @if (chartDelta(); as d) {
+          <em class="delta" [class.delta--down]="d < 0">{{ d >= 0 ? '▲' : '▼' }} {{ d < 0 ? -d : d }}% vs the week before</em>
+        }
+      </p>
       @for (k of [chartKey()]; track k) {
         <div class="chart" [class.chart--dense]="range() === '30d'">
           @for (b of bars(); track b.key; let i = $index) {
-            <div class="col" [title]="b.key + ': ' + fmt(b.value)">
+            <button
+              type="button"
+              class="col"
+              [class.col--on]="day()?.key === b.key"
+              [attr.aria-label]="b.long + ': ' + (metric() === 'sales' ? fmt(b.value) + ' ден' : fmt(b.value))"
+              [attr.aria-pressed]="day()?.key === b.key"
+              (click)="pick(b.key)"
+            >
               <div class="bar-wrap">
+                @if (range() === '7d' || day()?.key === b.key) {
+                  <span class="bar-v" [class.bar-v--zero]="!b.value">{{ b.short }}</span>
+                }
                 <div class="bar ad-bar" [class.bar--today]="b.today" [style.height.%]="(b.value / maxBar()) * 100" [style.animation-delay]="i * (range() === '7d' ? 60 : 18) + 'ms'"></div>
               </div>
               <span class="col-l">{{ b.label }}</span>
-            </div>
+            </button>
           }
+        </div>
+      }
+      @if (day(); as d) {
+        <div class="day" aria-live="polite">
+          <p class="day-h">{{ d.long }}</p>
+          <div class="day-facts">
+            <span><small>Sales</small><b>{{ fmt(d.sales) }} ден</b></span>
+            <span><small>Orders</small><b>{{ d.orders }}</b></span>
+            <span><small>Visitors</small><b>{{ fmt(d.visitors) }}</b></span>
+            <span><small>Average order</small><b>{{ d.orders ? fmt(d.avg) + ' ден' : '—' }}</b></span>
+          </div>
+          @if (bestDay(); as b) {
+            <p class="day-best">Best day in this view: <b>{{ b.long }}</b> · {{ metric() === 'sales' ? fmt(b.value) + ' ден' : fmt(b.value) + ' ' + metric() }}</p>
+          }
+          <p class="day-hint">Tap a bar to see that day.</p>
         </div>
       }
     </section>

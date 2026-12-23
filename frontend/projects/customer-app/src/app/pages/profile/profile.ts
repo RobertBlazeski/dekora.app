@@ -95,7 +95,7 @@ export class Profile {
     return ['/', this.translation.currentLocale(), ...p];
   }
   protected img(u: string | null): string | null {
-    return resolveAssetUrl(environment.apiUrl, u);
+    return resolveAssetUrl(environment.apiUrl, u, 320);
   }
   protected den(n: number): string {
     return formatDen(n);

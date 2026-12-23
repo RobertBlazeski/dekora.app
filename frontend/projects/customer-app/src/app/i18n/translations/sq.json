@@ -466,6 +466,12 @@
       "cardUsually": "Zakonisht {{p}} ден,",
       "cardNowFree": "tani falas",
       "cardOptional": "Lëreni bosh nëse nuk dëshironi kartolinë.",
+      "otherAmount": "Sasi tjetër",
+      "otherAmountSub": "Ju zgjidhni sa {{unit}}",
+      "wrapFee": "paketim",
+      "amountRange": "Nga {{min}} deri në {{max}}.",
+      "pickColour": "zgjidhni",
+      "pickColourHint": "Zgjidhni një ngjyrë për “{{group}}” para se ta shtoni në shportë.",
       "cardWeWrite": "E shkruajmë me dorë dhe e vendosim në dhuratë.",
       "cardAdded": "Kartolina u shtua, do ta shkruajmë me dorë.",
       "dlDays": "3–7 ditë, jo të dielën",
@@ -695,6 +701,7 @@
       "browse": "Shfleto të gjitha dhuratat"
     },
     "si": {
+      "orEmail": "ose me email",
       "tabIn": "Hyr",
       "tabNew": "I ri këtu?",
       "inTitle": "Mirë se *u kthyet*",

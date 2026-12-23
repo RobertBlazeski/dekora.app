@@ -132,7 +132,7 @@
           } @else {
             <div class="acts">
               <a class="ad-b ad-b--outline ad-b--sm" [routerLink]="['/products', p.id]">Edit</a>
-              <button type="button" class="ad-b ad-b--sm" (click)="duplicate(p)">Duplicate</button>
+              <button type="button" class="ad-b ad-b--sm" (click)="duplicate(p)" title="A new product with everything filled in from this one">+ Similar</button>
               <button type="button" class="ad-b ad-b--sm ad-b--danger icon" (click)="confirmDelete.set(p.id)" [attr.aria-label]="'Delete ' + p.name">
                 <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13" /></svg>
               </button>

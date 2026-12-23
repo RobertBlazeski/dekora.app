@@ -25,6 +25,10 @@ type Metric = 'sales' | 'orders' | 'visitors';
 type Range = '7d' | '30d';
 
 const fmt = (n: number) => Math.round(n).toLocaleString('en-US');
+/** Short number for bar labels: 950, 1.2k, 12k. */
+const short = (n: number) => (n >= 10_000 ? Math.round(n / 1000) + 'k' : n >= 1000 ? (Math.round(n / 100) / 10).toString() + 'k' : String(Math.round(n)));
+/** The day in the shop's local time (toISOString would give yesterday just after midnight). */
+const dayKey = (d: Date) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
 
 /** Overview (prototype AdminDash.dc.html) — absorbs the old Analytics page. */
 @Component({
@@ -115,32 +119,68 @@ export class Overview {
   });
 
   // ---------- Chart ----------
-  protected readonly bars = computed(() => {
-    const days = this.range() === '7d' ? 7 : 30;
+  protected readonly selected = signal<string | null>(null);
+  private dayData(days: number, offset = 0) {
     const sales = new Map(this.sales30().map((d) => [d.date.slice(0, 10), d]));
     const vis = new Map(this.metrics().map((d) => [d.date.slice(0, 10), d]));
-    const out: { key: string; label: string; value: number; today: boolean }[] = [];
-    for (let i = days - 1; i >= 0; i--) {
+    const out: { key: string; label: string; long: string; sales: number; orders: number; visitors: number; today: boolean; i: number }[] = [];
+    for (let i = days - 1 + offset; i >= offset; i--) {
       const dt = new Date();
       dt.setDate(dt.getDate() - i);
-      const key = dt.toISOString().slice(0, 10);
+      const key = dayKey(dt);
       const s = sales.get(key);
       const m = vis.get(key);
-      const value = this.metric() === 'sales' ? s?.revenue ?? 0 : this.metric() === 'orders' ? s?.orderCount ?? 0 : m?.visitorCount ?? 0;
       out.push({
         key,
         label: days === 7 ? dt.toLocaleDateString('en-GB', { weekday: 'short' }) : i % 5 === 0 ? String(dt.getDate()) : '',
-        value,
+        long: i === 0 ? 'Today' : i === 1 ? 'Yesterday' : dt.toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'short' }),
+        sales: s?.revenue ?? 0,
+        orders: s?.orderCount ?? 0,
+        visitors: m?.visitorCount ?? 0,
         today: i === 0,
+        i,
       });
     }
     return out;
-  });
+  }
+  private valueOf(d: { sales: number; orders: number; visitors: number }): number {
+    const m = this.metric();
+    return m === 'sales' ? d.sales : m === 'orders' ? d.orders : d.visitors;
+  }
+  protected readonly bars = computed(() =>
+    this.dayData(this.range() === '7d' ? 7 : 30).map((d) => {
+      const value = this.valueOf(d);
+      return { ...d, value, short: this.metric() === 'sales' ? short(value) : String(value) };
+    }),
+  );
   protected readonly maxBar = computed(() => Math.max(1, ...this.bars().map((b) => b.value)));
   protected readonly chartTotal = computed(() => {
     const t = this.bars().reduce((s, b) => s + b.value, 0);
     return this.metric() === 'sales' ? fmt(t) + ' ден' : fmt(t);
   });
+  /** Change against the 7 days before (only for the 7-day view: we load 30 days). */
+  protected readonly chartDelta = computed(() => {
+    if (this.range() !== '7d') return null;
+    const now = this.bars().reduce((s, b) => s + b.value, 0);
+    const before = this.dayData(7, 7).reduce((s, d) => s + this.valueOf(d), 0);
+    if (!before) return null;
+    return Math.round(((now - before) / before) * 100);
+  });
+  /** The tapped day (today until one is tapped), with all three numbers. */
+  protected readonly day = computed(() => {
+    const bs = this.bars();
+    const d = bs.find((b) => b.key === this.selected()) ?? bs[bs.length - 1];
+    if (!d) return null;
+    return { ...d, avg: d.orders ? Math.round(d.sales / d.orders) : 0 };
+  });
+  protected readonly bestDay = computed(() => {
+    const bs = this.bars().filter((b) => b.value > 0);
+    if (!bs.length) return null;
+    return bs.reduce((a, b) => (b.value > a.value ? b : a));
+  });
+  protected pick(key: string): void {
+    this.selected.set(this.selected() === key ? null : key);
+  }
 
   protected readonly maxCat = computed(() => Math.max(1, ...this.byCategory().map((c) => c.revenue)));
 
@@ -186,6 +226,7 @@ export class Overview {
   }
   protected setRange(r: Range): void {
     this.range.set(r);
+    this.selected.set(null);
     this.chartKey.update((k) => k + 1);
   }
   protected fmt(n: number): string {

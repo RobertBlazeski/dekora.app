@@ -132,14 +132,116 @@
   display: flex;
   flex-direction: column;
   gap: 6px;
+  padding: 0;
+  border: 0;
+  background: none;
+  font: inherit;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
 }
 .bar-wrap {
   flex: 1;
   display: flex;
-  align-items: flex-end;
+  flex-direction: column;
+  justify-content: flex-end;
+  align-items: stretch;
   border-radius: 10px;
   border-bottom: 2px solid #efe5db;
-  overflow: hidden;
+  padding-top: 18px;
+  position: relative;
+}
+.bar-v {
+  margin-bottom: 4px;
+  font-size: 11px;
+  font-weight: 600;
+  text-align: center;
+  color: #4a3b3d;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+.bar-v--zero {
+  color: #b5a7a8;
+  font-weight: 400;
+}
+.chart--dense .bar-v {
+  position: absolute;
+  left: 50%;
+  top: 0;
+  transform: translateX(-50%);
+  padding: 2px 6px;
+  border-radius: 999px;
+  background: #8e1330;
+  color: #fff;
+}
+.col--on .bar {
+  background: #b0485f;
+}
+.col--on .bar--today,
+.bar--today {
+  background: #8e1330;
+}
+.col--on .col-l {
+  color: #8e1330;
+  font-weight: 600;
+}
+.col:focus-visible {
+  outline: 2px solid #8e1330;
+  outline-offset: 2px;
+  border-radius: 10px;
+}
+.delta {
+  margin-left: 8px;
+  font-family: var(--font-body);
+  font-style: normal;
+  font-size: 12px;
+  font-weight: 600;
+  color: #2f6b3a;
+  white-space: nowrap;
+}
+.delta--down {
+  color: #8e1330;
+}
+.day {
+  margin-top: 16px;
+  padding: 14px;
+  border-radius: 16px;
+  background: #faf4ee;
+}
+.day-h {
+  margin: 0 0 10px;
+  font-weight: 600;
+  font-size: 14px;
+}
+.day-facts {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 10px;
+  span {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+  }
+  small {
+    font-size: 11px;
+    color: #6e5f61;
+  }
+  b {
+    font-size: 15px;
+    font-variant-numeric: tabular-nums;
+  }
+  @media (max-width: 520px) {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+.day-best {
+  margin: 12px 0 0;
+  font-size: 12px;
+  color: #4a3b3d;
+}
+.day-hint {
+  margin: 4px 0 0;
+  font-size: 11px;
+  color: #6e5f61;
 }
 .bar {
   width: 100%;

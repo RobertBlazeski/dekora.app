@@ -6,7 +6,7 @@
         <div class="photo">
           @for (k of [photoIndex()]; track k) {
             @if (photoUrl(); as src) {
-              <img class="photo-img cu-a" [src]="src" [alt]="name()" fetchpriority="high" />
+              <img class="photo-img cu-a" [src]="src" [attr.srcset]="photoSrcset()" sizes="(min-width: 900px) 50vw, 100vw" [alt]="name()" fetchpriority="high" />
             }
           }
           @if (isDiscounted()) {
@@ -57,13 +57,29 @@
       }
 
       <!-- Size -->
-      @if (sizeMode() === 'fixed' && p.sizes.length) {
+      @if (p.sizesEnabled && p.sizes.length) {
+        @let withCustom = p.customSizeEnabled;
         <p class="label">{{ 'ui.pd.size' | translate }}</p>
-        <div class="sizes" [class.sizes--2]="p.sizes.length === 2">
+        <div class="sizes" [class.sizes--2]="p.sizes.length + (withCustom ? 1 : 0) === 2">
           @for (s of p.sizes; track s.id) {
-            <button type="button" class="size" [class.size--on]="selectedSizeName() === s.name" [attr.aria-pressed]="selectedSizeName() === s.name" (click)="selectSize(s.name)">
-              <span class="size-name">{{ s.name }}</span>
-              <span class="size-desc">{{ s.description || den(s.discountedPrice ?? s.price) + ' ден' }}</span>
+            @let on = sizeMode() === 'fixed' && selectedSizeName() === s.name;
+            <button type="button" class="size" [class.size--on]="on" [attr.aria-pressed]="on" (click)="selectSize(s.name)">
+              <span class="size-name">{{ sizeName(s) }}</span>
+              @if (sizeDesc(s); as d) {
+                <span class="size-desc">{{ d }}</span>
+              }
+              <span class="size-price">
+                @if (s.discountedPrice !== null && s.discountedPrice < s.price) {
+                  <s>{{ den(s.price) }}</s>
+                }
+                {{ den(s.discountedPrice ?? s.price) }} ден
+              </span>
+            </button>
+          }
+          @if (withCustom) {
+            <button type="button" class="size size--custom" [class.size--on]="sizeMode() === 'custom'" [attr.aria-pressed]="sizeMode() === 'custom'" (click)="chooseCustom()">
+              <span class="size-name">{{ 'ui.pd.otherAmount' | translate }}</span>
+              <span class="size-desc">{{ 'ui.pd.otherAmountSub' | translate: { unit: unitLabel() } }}</span>
             </button>
           }
         </div>
@@ -71,27 +87,41 @@
 
       <!-- How many (custom size calculator) -->
       @if (sizeMode() === 'custom') {
-        <p class="label">{{ 'ui.pd.howMany' | translate: { unit: p.customSizeUnitLabel || ('ui.pd.pieces' | translate) } }}</p>
-        <div class="howmany">
+        <p class="label">{{ 'ui.pd.howMany' | translate: { unit: unitLabel() } }}</p>
+        <div class="howmany" [class.howmany--sub]="p.sizesEnabled && p.sizes.length">
           <div class="hm-stepper">
-            <button type="button" (click)="changeQty(-1)" [disabled]="customSizeQuantity() <= 1" [attr.aria-label]="'ui.pd.fewer' | translate">−</button>
-            <input type="number" inputmode="numeric" min="1" max="999" [value]="customSizeQuantity()" (change)="onQtyInput($event)" [attr.aria-label]="'ui.pd.quantity' | translate" />
-            <button type="button" (click)="changeQty(1)" [attr.aria-label]="'ui.pd.more' | translate">+</button>
+            <button type="button" (click)="changeQty(-1)" [disabled]="customSizeQuantity() <= customMin()" [attr.aria-label]="'ui.pd.fewer' | translate">−</button>
+            <input type="number" inputmode="numeric" [attr.min]="customMin()" [attr.max]="customMax()" [value]="customSizeQuantity()" (change)="onQtyInput($event)" [attr.aria-label]="'ui.pd.quantity' | translate" />
+            <button type="button" (click)="changeQty(1)" [disabled]="customSizeQuantity() >= customMax()" [attr.aria-label]="'ui.pd.more' | translate">+</button>
           </div>
           <p class="hm-calc">
             <span>{{ customSizeQuantity() }} × {{ den(p.customSizeUnitPrice ?? 0) }}</span>
-            @if (p.customSizeBaseFee) {
-              <span> + {{ den(p.customSizeBaseFee) }}</span>
+            @if (customFeeNow()) {
+              <span> + {{ den(customFeeNow()) }} <small>{{ 'ui.pd.wrapFee' | translate }}</small></span>
             }
             <span> = <b>{{ den(basePrice()) }} ден</b></span>
           </p>
+          @if (customMin() > 1 || (p.customSizeMax ?? 0) > 0) {
+            <p class="hm-range">{{ 'ui.pd.amountRange' | translate: { min: customMin(), max: customMax() } }}</p>
+          }
         </div>
       }
 
       <!-- Colour groups -->
       @for (g of p.colorGroups; track g.id) {
-        <p class="label">{{ cn(g) }} <span class="label-sel">· {{ groupSelectionName(g) }}</span></p>
-        <div class="swatches">
+        @let miss = colourMissing().has(g.name);
+        <p class="label" [id]="'cg-' + g.id" [class.label--miss]="miss">
+          {{ cn(g) }}
+          @if (groupSelectionName(g); as picked) {
+            <span class="label-sel">· {{ picked }}</span>
+          } @else {
+            <span class="label-pick">· {{ 'ui.pd.pickColour' | translate }}</span>
+          }
+        </p>
+        @if (miss) {
+          <p class="pick-hint" role="alert">{{ 'ui.pd.pickColourHint' | translate: { group: cn(g) } }}</p>
+        }
+        <div class="swatches" [class.swatches--miss]="miss">
           @for (c of g.colors; track c.id) {
             <button
               type="button"

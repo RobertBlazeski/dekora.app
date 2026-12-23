@@ -72,7 +72,7 @@ export class Track {
     return formatDen(n);
   }
   protected img(u: string | null): string | null {
-    return resolveAssetUrl(environment.apiUrl, u);
+    return resolveAssetUrl(environment.apiUrl, u, 320);
   }
 
   protected find(): void {

@@ -19,3 +19,4 @@ export * from './models/shop-settings.model';
 export * from './legal/legal-content';
 export * from './models/colour-palette';
 export * from './utils/colour-name';
+export * from './utils/pricing';

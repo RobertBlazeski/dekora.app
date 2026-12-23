@@ -951,7 +951,27 @@ namespace Dekora.Api.Data.Migrations
                     b.Property<bool>("CustomSizeEnabled")
                         .HasColumnType("boolean");
 
+                    b.Property<int?>("CustomSizeMax")
+                        .HasColumnType("integer");
+
+                    b.Property<int?>("CustomSizeMin")
+                        .HasColumnType("integer");
+
+                    b.PrimitiveCollection<List<decimal>>("CustomSizeStepFee")
+                        .IsRequired()
+                        .HasColumnType("numeric[]");
+
+                    b.PrimitiveCollection<List<int>>("CustomSizeStepUpTo")
+                        .IsRequired()
+                        .HasColumnType("integer[]");
+
                     b.Property<string>("CustomSizeUnitLabel")
+                        .HasColumnType("text");
+
+                    b.Property<string>("CustomSizeUnitLabelEn")
+                        .HasColumnType("text");
+
+                    b.Property<string>("CustomSizeUnitLabelSq")
                         .HasColumnType("text");
 
                     b.Property<decimal?>("CustomSizeUnitPrice")
@@ -1159,6 +1179,12 @@ namespace Dekora.Api.Data.Migrations
                     b.Property<string>("Description")
                         .HasColumnType("text");
 
+                    b.Property<string>("DescriptionEn")
+                        .HasColumnType("text");
+
+                    b.Property<string>("DescriptionSq")
+                        .HasColumnType("text");
+
                     b.Property<decimal?>("DiscountedPrice")
                         .HasPrecision(18, 2)
                         .HasColumnType("numeric(18,2)");
@@ -1166,6 +1192,15 @@ namespace Dekora.Api.Data.Migrations
                     b.Property<string>("Name")
                         .IsRequired()
                         .HasColumnType("text");
+
+                    b.Property<string>("NameEn")
+                        .HasColumnType("text");
+
+                    b.Property<string>("NameSq")
+                        .HasColumnType("text");
+
+                    b.Property<bool>("NoShopSale")
+                        .HasColumnType("boolean");
 
                     b.Property<decimal>("Price")
                         .HasPrecision(18, 2)
@@ -1390,6 +1425,32 @@ namespace Dekora.Api.Data.Migrations
                         .IsUnique();
 
                     b.ToTable("StoredImages");
+                });
+
+            modelBuilder.Entity("Dekora.Api.Entities.SuggestionStat", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid");
+
+                    b.Property<int>("Added")
+                        .HasColumnType("integer");
+
+                    b.Property<DateOnly>("Date")
+                        .HasColumnType("date");
+
+                    b.Property<Guid>("ProductId")
+                        .HasColumnType("uuid");
+
+                    b.Property<int>("Shown")
+                        .HasColumnType("integer");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("Date", "ProductId")
+                        .IsUnique();
+
+                    b.ToTable("SuggestionStats");
                 });
 
             modelBuilder.Entity("Microsoft.AspNetCore.Identity.IdentityRole<System.Guid>", b =>

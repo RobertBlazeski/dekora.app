@@ -67,6 +67,16 @@ public class Product
     public decimal? CustomSizeUnitPrice { get; set; }
     public string? CustomSizeUnitLabel { get; set; }
     public decimal? CustomSizeBaseFee { get; set; }
+    public string? CustomSizeUnitLabelEn { get; set; }
+    public string? CustomSizeUnitLabelSq { get; set; }
+    // Smallest / largest amount a customer can order (null = 1 / 999).
+    public int? CustomSizeMin { get; set; }
+    public int? CustomSizeMax { get; set; }
+    // Wrapping/material fee that grows with the amount, instead of one flat fee: "up to 25 → 150,
+    // up to 51 → 300, more → 600". Same length lists, ascending UpTo; the last step covers anything
+    // bigger. Empty = CustomSizeBaseFee for any amount.
+    public List<int> CustomSizeStepUpTo { get; set; } = new();
+    public List<decimal> CustomSizeStepFee { get; set; } = new();
 
     public bool ExtrasEnabled { get; set; }
 

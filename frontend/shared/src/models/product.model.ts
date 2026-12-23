@@ -16,6 +16,20 @@ export interface ProductSize {
   // the price outright (e.g. Small = 450 ден total, not basePrice + 450).
   price: number;
   discountedPrice: number | null;
+  nameEn?: string | null;
+  nameSq?: string | null;
+  descriptionEn?: string | null;
+  descriptionSq?: string | null;
+  /** The shop-wide sale skips this size. */
+  noShopSale?: boolean;
+  /** Owner views: the size's own sale price. */
+  ownDiscountedPrice?: number | null;
+}
+
+/** Customer-chosen amount: the fee for amounts up to `upTo` (the last step covers anything bigger). */
+export interface CustomSizeStep {
+  upTo: number;
+  fee: number;
 }
 
 export interface ProductColor {
@@ -72,6 +86,8 @@ export interface ProductListItem {
 
 /** One card in the "Complete the gift" row (GET /products/addons). */
 export interface AddonSuggestion {
+  /** Adding it reaches free delivery. */
+  closesFreeDelivery?: boolean;
   id: string;
   name: string;
   nameEn: string | null;
@@ -130,6 +146,11 @@ export interface ProductDetail {
   addonProductIds?: string[];
   /** Add-ons never offered with this product. */
   addonExcludedIds?: string[];
+  customSizeUnitLabelEn?: string | null;
+  customSizeUnitLabelSq?: string | null;
+  customSizeMin?: number | null;
+  customSizeMax?: number | null;
+  customSizeSteps?: CustomSizeStep[];
 }
 
 export interface UpsertProductImageRequest {
@@ -142,6 +163,7 @@ export interface UpsertProductSizeRequest {
   description: string | null;
   price: number;
   discountedPrice: number | null;
+  noShopSale?: boolean;
 }
 
 export interface UpsertProductColorRequest {
@@ -193,6 +215,9 @@ export interface UpsertProductRequest {
   isAddon?: boolean;
   addonProductIds?: string[];
   addonExcludedIds?: string[];
+  customSizeMin?: number | null;
+  customSizeMax?: number | null;
+  customSizeSteps?: CustomSizeStep[];
 }
 
 /** GET /products/authoring-hints: what the editor learns from the owner's own products. */

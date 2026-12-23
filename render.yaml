@@ -58,3 +58,6 @@ services:
         sync: false
       - key: Translator__Region
         sync: false
+      # "Continue with Google" (Google Cloud › OAuth client ID, Web application). Empty = no button.
+      - key: Google__ClientId
+        sync: false

@@ -8,8 +8,12 @@
         New <i>product</i>
       }
     </h1>
-    @if (!isEdit()) {
-      <p class="ad-muted start">Tip: <b>Duplicate</b> a similar product from the Products page to start from a copy.</p>
+    @if (isEdit()) {
+      <button type="button" class="ad-b ad-b--sm similar-top" (click)="addSimilar()">+ Add a similar one</button>
+    } @else if (route.snapshot.queryParamMap.get('copy')) {
+      <p class="ad-muted start">A copy: everything is filled in. Add its <b>photos</b>, change the name and what's different, then publish.</p>
+    } @else {
+      <p class="ad-muted start">Tip: open a similar product and tap <b>+ Add a similar one</b> to start with everything filled in.</p>
     }
   </div>
 
@@ -140,43 +144,87 @@
               <!-- 3 · Price & sizes -->
               @case (2) {
                 <p class="ad-h2">Price &amp; <i>sizes</i></p>
+                @if (shopSale(); as ss) {
+                  <p class="shop-sale-note">
+                    <b>{{ ss.name }} −{{ ss.percent }}%</b> is on for this category: customers pay the sale price shown next to each price
+                    (rounded to a nice number). It never adds up with this product's own sale: the cheaper one wins.
+                  </p>
+                }
                 <div class="switch-row">
                   <span><b>Comes in different sizes</b><small>Small / Medium / Large, each with its own price</small></span>
-                  <button type="button" class="ad-switch" [class.on]="sizesEnabled()" role="switch" [attr.aria-checked]="sizesEnabled()" (click)="sizesEnabled.set(!sizesEnabled()); calcEnabled.set(false)"></button>
+                  <button type="button" class="ad-switch" [class.on]="sizesEnabled()" role="switch" [attr.aria-checked]="sizesEnabled()" (click)="sizesEnabled.set(!sizesEnabled())"></button>
                 </div>
                 @if (sizesEnabled()) {
                   <div class="sizes cu-a">
-                    <div class="size-head ad-hide-s"><span>Size</span><span>Shown as</span><span>Price</span><span>Sale price</span><span></span></div>
+                    <div class="size-head ad-hide-s"><span>Size</span><span>Shown as</span><span>Price</span><span>Own sale price</span><span>Shop sale</span><span></span></div>
                     @for (s of sizes(); track $index; let i = $index) {
+                      @let fin = finalPrice(s.price, s.sale ?? saleFor(s.price), s.noShopSale);
                       <div class="size-row">
-                        <input class="ad-in" placeholder="Среден" [ngModel]="s.name" (ngModelChange)="updateSize(i, { name: $event })" aria-label="Size name" />
-                        <input class="ad-in" placeholder="25 рози" [ngModel]="s.description" (ngModelChange)="updateSize(i, { description: $event })" aria-label="Size description" />
-                        <input class="ad-in" type="number" min="0" placeholder="ден" [ngModel]="s.price" (ngModelChange)="updateSize(i, { price: $event })" aria-label="Price" />
-                        <input class="ad-in" type="number" min="0" placeholder="optional" [ngModel]="s.sale" (ngModelChange)="updateSize(i, { sale: $event || null })" aria-label="Sale price" />
-                        <button type="button" class="x" (click)="removeSize(i)" aria-label="Remove size">×</button>
+                        <input class="ad-in sr-name" placeholder="Среден" [ngModel]="s.name" (ngModelChange)="updateSize(i, { name: $event })" aria-label="Size name" />
+                        <input class="ad-in sr-desc" placeholder="25 рози" [ngModel]="s.description" (ngModelChange)="updateSize(i, { description: $event })" aria-label="Size description" />
+                        <label class="unit-in sr-price"><input class="ad-in" type="number" min="0" inputmode="numeric" placeholder="Price" [ngModel]="s.price" (ngModelChange)="updateSize(i, { price: $event })" aria-label="Price" /><span>ден</span></label>
+                        <label class="unit-in sr-sale"><input class="ad-in" type="number" min="0" inputmode="numeric" placeholder="Sale" [ngModel]="s.sale" (ngModelChange)="updateSize(i, { sale: $event || null })" aria-label="Own sale price (optional)" /><span>ден</span></label>
+                        <button type="button" class="sr-shop" [class.off]="s.noShopSale" [attr.aria-pressed]="!s.noShopSale" (click)="updateSize(i, { noShopSale: !s.noShopSale })" [title]="s.noShopSale ? 'This size stays at full price in shop sales' : 'This size joins shop sales'">
+                          {{ s.noShopSale ? 'Full price' : 'In sales' }}
+                        </button>
+                        <button type="button" class="x sr-x" (click)="removeSize(i)" aria-label="Remove size">×</button>
+                        @if (fin && s.price && fin < s.price) {
+                          <p class="sr-final">Customers pay <s>{{ den(s.price) }}</s> <b>{{ den(fin) }} ден</b></p>
+                        }
                       </div>
                     }
                     <button type="button" class="ad-b ad-b--dashed" (click)="addSize()">+ Add size</button>
-                    <p class="hint">Each price is the full price for that size.</p>
+                    <p class="hint">Each price is the full price for that size. <b>In sales / Full price</b>: whether that size joins the shop-wide sale (e.g. keep the 101-rose bouquet at full price).</p>
                   </div>
-                } @else {
-                  <div class="switch-row">
-                    <span><b>Customer chooses how many</b><small>Price per piece, e.g. per rose</small></span>
-                    <button type="button" class="ad-switch" [class.on]="calcEnabled()" role="switch" [attr.aria-checked]="calcEnabled()" (click)="calcEnabled.set(!calcEnabled())"></button>
-                  </div>
-                  @if (calcEnabled()) {
-                    <div class="ad-field-row cu-a">
-                      <div><label class="ad-lab">Price per piece</label><input class="ad-in" type="number" min="0" [ngModel]="calcUnitPrice()" (ngModelChange)="calcUnitPrice.set($event)" /></div>
-                      <div><label class="ad-lab">Piece name</label><input class="ad-in" [ngModel]="calcUnitLabel()" (ngModelChange)="calcUnitLabel.set($event)" /></div>
-                      <div><label class="ad-lab">Fixed fee (wrapping)</label><input class="ad-in" type="number" min="0" [ngModel]="calcBaseFee()" (ngModelChange)="calcBaseFee.set($event)" /></div>
+                }
+                <div class="switch-row">
+                  <span><b>{{ sizesEnabled() ? 'Customers can also choose any amount' : 'Customer chooses how many' }}</b><small>{{ sizesEnabled() ? 'Next to the sizes: “Another amount”, e.g. 101 roses' : 'Price per piece, e.g. per rose' }}</small></span>
+                  <button type="button" class="ad-switch" [class.on]="calcEnabled()" role="switch" [attr.aria-checked]="calcEnabled()" (click)="calcEnabled.set(!calcEnabled())"></button>
+                </div>
+                @if (calcEnabled()) {
+                  <div class="calc cu-a">
+                    <div class="ad-field-row">
+                      <div><label class="ad-lab">Price per piece</label><span class="unit-in"><input class="ad-in" type="number" min="0" inputmode="numeric" [ngModel]="calcUnitPrice()" (ngModelChange)="calcUnitPrice.set($event)" /><span>ден</span></span></div>
+                      <div><label class="ad-lab">Piece name</label><input class="ad-in" [ngModel]="calcUnitLabel()" (ngModelChange)="calcUnitLabel.set($event)" placeholder="рози" /></div>
                     </div>
-                    <p class="example">{{ calcExample() }}</p>
-                  } @else {
-                    <label class="ad-lab" for="pr">Price (ден)</label>
-                    <input id="pr" class="ad-in price-in" type="number" min="0" [ngModel]="price()" (ngModelChange)="price.set($event)" />
+                    <div class="ad-field-row">
+                      <div><label class="ad-lab">Smallest amount <small>optional</small></label><input class="ad-in" type="number" min="1" inputmode="numeric" placeholder="1" [ngModel]="calcMin()" (ngModelChange)="calcMin.set($event || null)" /></div>
+                      <div><label class="ad-lab">Largest amount <small>optional</small></label><input class="ad-in" type="number" min="1" inputmode="numeric" placeholder="999" [ngModel]="calcMax()" (ngModelChange)="calcMax.set($event || null)" /></div>
+                    </div>
+                    <p class="ad-lab steps-t">Wrapping &amp; materials</p>
+                    @if (!calcSteps().length) {
+                      <div class="ad-field-row">
+                        <div><label class="ad-lab">One fee for any amount</label><span class="unit-in"><input class="ad-in" type="number" min="0" inputmode="numeric" [ngModel]="calcBaseFee()" (ngModelChange)="calcBaseFee.set($event)" /><span>ден</span></span></div>
+                      </div>
+                      <button type="button" class="ad-b ad-b--dashed ad-b--sm" (click)="addStep(); addStep()">Bigger amounts cost more to wrap →</button>
+                    } @else {
+                      <div class="fee-steps">
+                        @for (st of calcSteps(); track $index; let i = $index; let last = $last) {
+                          <div class="fee-step">
+                            <span>{{ last ? 'Up to (and above)' : 'Up to' }}</span>
+                            <input class="ad-in" type="number" min="1" inputmode="numeric" [ngModel]="st.upTo" (ngModelChange)="updateStep(i, { upTo: $event })" aria-label="Up to how many" />
+                            <span>{{ calcUnitLabel() || 'pieces' }} →</span>
+                            <span class="unit-in"><input class="ad-in" type="number" min="0" inputmode="numeric" [ngModel]="st.fee" (ngModelChange)="updateStep(i, { fee: $event })" aria-label="Fee" /><span>ден</span></span>
+                            <button type="button" class="x" (click)="removeStep(i)" aria-label="Remove step">×</button>
+                          </div>
+                        }
+                        <button type="button" class="ad-b ad-b--dashed ad-b--sm" (click)="addStep()">+ Add a step</button>
+                        <p class="hint">The fee is added once per order line. The last step also covers anything bigger.</p>
+                      </div>
+                    }
+                    @for (ex of calcExamples(); track ex) {
+                      <p class="example">{{ ex }}</p>
+                    }
+                  </div>
+                }
+                @if (!sizesEnabled() && !calcEnabled()) {
+                  <label class="ad-lab" for="pr">Price (ден)</label>
+                  <input id="pr" class="ad-in price-in" type="number" min="0" inputmode="numeric" [ngModel]="price()" (ngModelChange)="price.set($event)" />
+                  @if (shopSale() && price()) {
+                    <p class="sr-final">In the {{ shopSale()!.name }}: <s>{{ den(price()) }}</s> <b>{{ den(finalPrice(price(), saleFor(price()))) }} ден</b></p>
                   }
                 }
-                @if (!calcEnabled()) {
+                @if (!(calcEnabled() && !sizesEnabled())) {
                   <div class="switch-row">
                     <span><b>Put this product on sale</b><small>{{ sizesEnabled() ? 'Applies to every size without its own sale price' : 'Shown with the old price crossed out' }}</small></span>
                     <button type="button" class="ad-switch" [class.on]="saleEnabled()" role="switch" [attr.aria-checked]="saleEnabled()" (click)="saleEnabled.set(!saleEnabled())"></button>
@@ -192,6 +240,9 @@
                       <input class="ad-in sale-in" type="number" min="0" [ngModel]="saleValue()" (ngModelChange)="saleValue.set($event)" [attr.aria-label]="saleKind() === 'percent' ? 'Percent off' : 'New price'" />
                       <span class="ad-muted">{{ saleKind() === 'percent' ? '%' : 'ден' }}</span>
                     </div>
+                    @if (saleKind() === 'percent') {
+                      <p class="hint">Sale prices are rounded to a nice number: 840 / 860 → 850, 810 → 800.</p>
+                    }
                   }
                 }
                 @if (displayPrice(); as d) {
@@ -428,6 +479,7 @@
 
   <!-- Sticky Back / Next -->
   <div class="bar">
+    <button type="button" class="ad-b bar-exit" (click)="exit()" title="Back to products (asks first if something isn't saved)">Exit</button>
     <button type="button" class="ad-b" (click)="back()" [disabled]="step() === 0">← Back</button>
     @if (step() < steps.length - 1) {
       <button type="button" class="ad-b ad-b--primary" (click)="next()">Next: {{ steps[step() + 1] }} →</button>
@@ -465,6 +517,7 @@
       <span><b>{{ l.name }}</b><small>{{ l.price }} ден</small><em class="badge-live">Live in the shop</em></span>
     </div>
     <a class="ad-b ad-b--primary ad-b--block" [href]="shopUrl(l.id)" target="_blank" rel="noopener">See it in the shop →</a>
+    <button type="button" class="ad-b ad-b--outline ad-b--block similar" (click)="addSimilar(l.id)">+ Add a similar one <small>everything filled in, new photos</small></button>
     <div class="live-acts">
       <button type="button" class="ad-b" (click)="addAnother()">Add another</button>
       <a class="ad-b" routerLink="/products">All products</a>
@@ -475,4 +528,17 @@
 
 @if (toast(); as t) {
   <div class="ptoast cu-a" role="status">{{ t }}</div>
+}
+
+<!-- Leaving with unsaved changes -->
+@if (leaveAsk(); as answer) {
+  <div class="pb-scrim scrim" (click)="answer(false)"></div>
+  <div class="pb-card leave" role="alertdialog" aria-labelledby="leave-t">
+    <h2 id="leave-t" class="leave-t">Leave without <i>saving?</i></h2>
+    <p class="ad-muted">The changes you made to this product will be lost.</p>
+    <div class="leave-acts">
+      <button type="button" class="ad-b ad-b--primary" (click)="answer(false)">Keep editing</button>
+      <button type="button" class="ad-b" (click)="answer(true)">Leave without saving</button>
+    </div>
+  </div>
 }

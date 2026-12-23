@@ -4,6 +4,10 @@ public record RegisterRequest(string FullName, string Email, string Password, st
 
 public record LoginRequest(string Email, string Password);
 
+public record GoogleSignInRequest(string Credential);
+
+public record ChangePasswordRequest(string CurrentPassword, string NewPassword);
+
 public record AuthResponse(string Token, MeResponse User);
 
 public record MeResponse(Guid Id, string FullName, string Email, string? Phone, int Points, IReadOnlyList<string> Roles, string? Access = null);

@@ -466,6 +466,12 @@
       "cardUsually": "Usually {{p}} ден,",
       "cardNowFree": "free right now",
       "cardOptional": "Leave it empty if you don't want a card.",
+      "otherAmount": "Another amount",
+      "otherAmountSub": "You choose how many {{unit}}",
+      "wrapFee": "wrapping",
+      "amountRange": "From {{min}} to {{max}}.",
+      "pickColour": "choose one",
+      "pickColourHint": "Choose a colour for “{{group}}” before adding to your bag.",
       "cardWeWrite": "We write it by hand and tuck it into the gift.",
       "cardAdded": "Card added, we'll write it by hand.",
       "dlDays": "3–7 days, no Sundays",
@@ -695,6 +701,7 @@
       "browse": "Browse all gifts"
     },
     "si": {
+      "orEmail": "or with email",
       "tabIn": "Sign in",
       "tabNew": "New here?",
       "inTitle": "Welcome *back*",

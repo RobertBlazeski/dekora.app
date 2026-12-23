@@ -262,7 +262,7 @@ export class Header {
   }
 
   protected img(url: string | null): string | null {
-    return resolveAssetUrl(environment.apiUrl, url);
+    return resolveAssetUrl(environment.apiUrl, url, 320);
   }
 
   protected name(p: ProductListItem): string {
