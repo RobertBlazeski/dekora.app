@@ -108,6 +108,7 @@ builder.Services.AddScoped<ShopSettingsService>();
 builder.Services.AddSingleton<GoogleSignIn>();
 builder.Services.AddScoped<CustomerEmails>();
 builder.Services.AddHostedService<ReviewReminderService>();
+builder.Services.AddHostedService<TranslationBackfillService>();
 builder.Services.AddSingleton<IEmailSender, SmtpEmailSender>();
 builder.Services.AddHttpClient<ITelegramSender, TelegramSender>();
 builder.Services.AddHttpClient<ITextTranslator, TextTranslator>();
