@@ -48,7 +48,7 @@ public class TranslationBackfillService(IServiceScopeFactory scopes, ILogger<Tra
             .Concat(colours.Select(c => c.Name))
             .Where(t => !string.IsNullOrWhiteSpace(t)).Select(t => t!.Trim())
             .Distinct(StringComparer.OrdinalIgnoreCase).ToList();
-        if (texts.Count == 0) return 0;
+        if (texts.Count == 0) return await FixTeddyAsync(db, translator, ct);
 
         // Reuse what the shop already has for the same words.
         var known = new Dictionary<string, (string? En, string? Sq)>(StringComparer.OrdinalIgnoreCase);
