@@ -237,12 +237,20 @@
     margin-right: auto;
   }
 }
+.sq-box {
+  position: relative;
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+}
 .search-row {
   display: flex;
   gap: 8px;
   align-items: center;
   input {
     flex: 1;
+    padding-right: 48px !important;
     min-width: 0;
     height: 50px;
     border-radius: 14px;
@@ -255,6 +263,19 @@
     outline: none;
     box-shadow: 0 0 0 3px rgba(142, 19, 48, 0.12);
   }
+}
+.clear {
+  position: absolute;
+  right: 5px;
+  width: 40px;
+  height: 40px;
+  display: grid;
+  place-items: center;
+  border: 0;
+  border-radius: 50%;
+  background: #f3e9e1;
+  color: #6e5f61;
+  cursor: pointer;
 }
 .cancel {
   height: 44px;

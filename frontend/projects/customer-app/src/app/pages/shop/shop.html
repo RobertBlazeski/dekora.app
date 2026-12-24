@@ -116,7 +116,7 @@
             [imageUrl]="img(c.p.primaryImageUrl)"
             [sizes]="featureFirst() && i === 0 ? '(max-width: 760px) 100vw, 50vw' : '(max-width: 760px) 50vw, 25vw'"
             [tag]="tag(c)"
-            [tagTone]="c.p.isDiscounted && c.members === 1 ? 'sale' : 'plain'"
+            [tagTone]="(c.members === 1 ? c.p.isDiscounted : c.saleMax > 0) ? 'sale' : 'plain'"
             [soldOut]="c.p.soldOut"
             [soldOutLabel]="'ui.common.soldOut' | translate"
             [swatches]="c.swatches"

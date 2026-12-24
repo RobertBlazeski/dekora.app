@@ -37,6 +37,10 @@ export interface ShopCard {
   range: boolean;
   swatches: string[];
   members: number;
+  /** Members on sale now (not sold out): the card says "−10%" or "до −20%". */
+  avail: number;
+  saleMin: number;
+  saleMax: number;
 }
 
 /**
@@ -82,6 +86,10 @@ export function toCards(list: ProductListItem[], locale: string, collapse: boole
     if (fam) {
       fam.members++;
       if (!p.soldOut) {
+        fam.avail++;
+        const d = p.isDiscounted ? p.discountPercent ?? 0 : 0;
+        fam.saleMax = Math.max(fam.saleMax, d);
+        fam.saleMin = Math.min(fam.saleMin, d);
         const hex = HEX[p.colorFamily ?? ''];
         if (hex && !fam.swatches.includes(hex)) fam.swatches.push(hex);
         if (p.lowestPrice !== fam.price) fam.range = true;
@@ -96,6 +104,9 @@ export function toCards(list: ProductListItem[], locale: string, collapse: boole
       range: !!p.hasPriceRange,
       swatches: HEX[p.colorFamily ?? ''] ? [HEX[p.colorFamily!]] : [],
       members: 1,
+      avail: p.soldOut ? 0 : 1,
+      saleMin: p.isDiscounted ? p.discountPercent ?? 0 : 0,
+      saleMax: p.isDiscounted ? p.discountPercent ?? 0 : 0,
     };
     if (key) {
       byFamily.set(key, card);
@@ -298,7 +309,9 @@ export class Shop {
     this.go({ category: null, price: null, sort: null, q: null });
   }
   protected countFor(name: string): number {
-    return this.all().filter((p) => p.categories.includes(name) && (!this.type() || p.categories.includes(this.type()))).length;
+    // Counted the way the grid shows them: a teddy in five colours is one card.
+    const list = this.all().filter((p) => p.categories.includes(name) && (!this.type() || p.categories.includes(this.type())));
+    return toCards(list, this.translation.currentLocale(), true).length;
   }
 
   protected onSearch(e: Event): void {
@@ -332,11 +345,15 @@ export class Shop {
   protected tag(c: ShopCard): string | null {
     const p = c.p;
     if (c.members === 1 && p.isDiscounted && p.discountPercent) return `−${p.discountPercent}%`;
+    // A family: the sale shows too ("−10%", or "до −20%" when the colours differ).
+    if (c.members > 1 && c.saleMax > 0)
+      return c.saleMin === c.saleMax ? `−${c.saleMax}%` : this.translation.translate('ui.shop.upTo', { n: c.saleMax });
     if (p.isFeatured) return this.translation.translate('ui.common.bestseller');
     return null;
   }
   protected note(c: ShopCard): string | null {
-    return c.swatches.length > 1 ? this.translation.translate('ui.shop.colours', { n: c.swatches.length }) : null;
+    // Every colour on sale, as on the product page (not only the ones that have a dot).
+    return c.members > 1 && c.avail > 1 ? this.translation.translate('ui.shop.colours', { n: c.avail }) : null;
   }
   protected bandLabel(k: string): string {
     return this.translation.translate('ui.shop.band.' + k);

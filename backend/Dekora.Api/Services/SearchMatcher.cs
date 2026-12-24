@@ -38,8 +38,10 @@ public static class SearchMatcher
                 if (CharUnicodeInfo.GetUnicodeCategory(c) != UnicodeCategory.NonSpacingMark)
                     sb.Append(char.IsLetterOrDigit(c) ? c : ' ');
         }
-        // Albanian "q" and Macedonian "ќ/kj" sound alike; "buqetë" should find "букет".
-        return sb.ToString().Replace("kj", "k").Replace("q", "k").Replace("gj", "g");
+        // Albanian "q" and Macedonian "ќ/kj" sound alike; "buqetë" should find "букет". People also
+        // type without the h ("mece" for "мече", "cokolado" for "чоколадо"): both sides drop it.
+        return sb.ToString().Replace("kj", "k").Replace("q", "k").Replace("gj", "g")
+            .Replace("ch", "c").Replace("sh", "s").Replace("zh", "z");
     }
 
     private static IEnumerable<string> Words(string normalized) =>

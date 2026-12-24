@@ -200,7 +200,14 @@
   <div class="search hm-search" role="dialog" [attr.aria-label]="'ui.header.search' | translate" (keydown.escape)="closeSearch()">
     <form class="search-row" (submit)="$event.preventDefault(); submitSearch()">
       <label for="hsq" class="sr-only">{{ 'ui.search.label' | translate }}</label>
+      <span class="sq-box">
       <input #searchInput id="hsq" type="search" autocomplete="off" [placeholder]="'ui.search.placeholder' | translate" (input)="onSearch($event)" />
+      @if (q()) {
+        <button type="button" class="clear" (click)="clearSearch()" [attr.aria-label]="'ui.search.clear' | translate">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" /></svg>
+        </button>
+      }
+      </span>
       <button type="button" class="cancel" (click)="closeSearch()">{{ 'ui.common.cancel' | translate }}</button>
     </form>
     <p class="group">{{ (q().trim() ? 'ui.search.results' : 'ui.search.popular') | translate }}</p>

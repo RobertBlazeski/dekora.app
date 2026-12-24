@@ -9,6 +9,12 @@
   color: #f7f1ea;
   padding: 44px 20px calc(28px + env(safe-area-inset-bottom));
 }
+// A fixed bar at the bottom (product page, bag on a phone) would cover the last row.
+@media (max-width: 899.98px) {
+  :host-context(.has-bar) .foot {
+    padding-bottom: calc(110px + env(safe-area-inset-bottom));
+  }
+}
 .scallop {
   position: absolute;
   top: -1px;

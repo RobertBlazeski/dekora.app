@@ -153,3 +153,10 @@ textarea {
     scroll-behavior: auto !important;
   }
 }
+
+// The browser's own blue "×" in search boxes: off. Our search boxes bring their own clear button.
+input[type='search']::-webkit-search-cancel-button,
+input[type='search']::-webkit-search-decoration {
+  -webkit-appearance: none;
+  appearance: none;
+}

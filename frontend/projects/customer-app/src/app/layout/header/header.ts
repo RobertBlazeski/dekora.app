@@ -235,6 +235,18 @@ export class Header {
     this.searchOpen.set(false);
   }
 
+  protected clearSearch(): void {
+    const el = this.searchInput()?.nativeElement;
+    if (el) {
+      el.value = '';
+      el.focus();
+    }
+    clearTimeout(this.searchTimer);
+    this.q.set('');
+    this.results.set([]);
+    this.searching.set(false);
+  }
+
   protected onSearch(e: Event): void {
     const value = (e.target as HTMLInputElement).value;
     this.q.set(value);
