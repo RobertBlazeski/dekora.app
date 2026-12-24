@@ -19,7 +19,8 @@ public static class ProductTraits
         && !Roses.IsMatch(p.Name);
 
     public static bool HasBear(Product p) => p.HasBear ?? (IsBearProduct(p) || Bear.IsMatch(p.Name));
-    public static bool HasRoses(Product p) => p.HasRoses ?? (Roses.IsMatch(p.Name) || Roses.IsMatch(p.Description) || (p.Categories.Contains("Букети") && !IsBearProduct(p)));
+    // Said in the name or description: "Букет со Киндер" or "...со козметика Balea" have none.
+    public static bool HasRoses(Product p) => p.HasRoses ?? (Roses.IsMatch(p.Name) || Roses.IsMatch(p.Description));
     public static bool HasSweets(Product p) => p.HasSweets ?? (Sweets.IsMatch(p.Name) || p.Categories.Contains("Слатки подароци"));
 
     /// <summary>A teddy's height in cm from its name ("1.6м" → 160, "40цм" → 40), else null.</summary>
@@ -43,8 +44,9 @@ public static class ProductTraits
         if (Has(n, "крем", "бел", "слонова")) return "cream";
         if (Has(n, "беж")) return "beige";
         if (Has(n, "плав", "син", "небесн")) return "blue";
+        if (Has(n, "црвен", "бордо")) return "red";
         if (Has(n, "злат", "кралск")) return "gold";
-        if (Has(n, "црвен", "бордо", "срце", "валентајн")) return "red";
+        if (Has(n, "срце", "валентајн")) return "red";
         if (IsBearProduct(p)) return "cream";
         return HasRoses(p) ? "red" : null;
     }
@@ -122,20 +124,38 @@ public static class GiftVersions
         var result = new List<Version>();
         if (ProductTraits.IsBearProduct(main))
         {
-            // A teddy: sweets without a teddy, then a bouquet in its colour.
+            // A teddy: something sweet, then a bouquet in a suiting colour (the teddy's own colour
+            // first; cream and white teddies suit any). A small teddy gets a small bouquet instead.
+            var bearColour = ProductTraits.ColorFamily(main) ?? "cream";
+            int Fit(Product p)
+            {
+                var f = ProductTraits.ColorFamily(p);
+                if (f == bearColour) return 3;
+                if (bearColour is "cream" or "beige" || f is "cream" or "beige" or null) return 2;
+                if (bearColour == "pink" && f == "red" || bearColour == "brown" && f is "red" or "gold" || bearColour == "red" && f == "pink") return 1;
+                return 0;
+            }
+            Product? Bouquet(decimal min, decimal max) => pool
+                .Where(p => p.Categories.Contains("Букети") && !ProductTraits.HasBear(p) && Fit(p) > 0 && Price(p) >= min && Price(p) <= max)
+                .OrderByDescending(Fit).ThenByDescending(quality).ThenByDescending(p => p.Images.Count).FirstOrDefault();
+            if (mainPrice < 500)
+            {
+                var mini = Bouquet(0, Math.Max(mainPrice * 1.8m, 600));
+                if (mini is not null) result.Add(new("small", [mini]));
+                return result;
+            }
             var sweets = Best(pool.Where(p => ProductTraits.HasSweets(p) && !ProductTraits.HasBear(p) && Price(p) <= Math.Max(mainPrice * 2, 1200)));
-            var bouquet = Best(pool.Where(p => ProductTraits.HasRoses(p) && !ProductTraits.HasBear(p) && !ProductTraits.HasSweets(p) && Suits(p) && Price(p) <= Math.Max(mainPrice * 2.5m, 1500)));
             if (sweets is not null) result.Add(new("small", [sweets]));
-            if (bouquet is not null && mainPrice >= 700 || bouquet is not null && sweets is null) result.Add(new("big", [bouquet!]));
+            var floor = Math.Max(sweets is null ? 0 : Price(sweets) + 1, mainPrice * 0.4m);
+            var bouquet = Bouquet(floor, Math.Max(mainPrice * 1.5m, 1500));
+            if (bouquet is not null && bouquet.Id != sweets?.Id) result.Add(new(result.Count == 0 ? "small" : "big", [bouquet]));
             return result;
         }
 
-        if (ProductTraits.HasBear(main) || ProductTraits.HasRoses(main) && ProductTraits.HasSweets(main))
+        if (ProductTraits.HasBear(main))
         {
-            // Already roses and a teddy (or roses and sweets): something with neither roses nor a teddy.
-            var other = Best(pool.Where(p => !ProductTraits.HasRoses(p) && !ProductTraits.HasBear(p) && !ProductTraits.IsBearProduct(p)
-                && (ProductTraits.HasBear(main) || !ProductTraits.HasSweets(p)) && Price(p) <= mainPrice));
-            if (other is null && !ProductTraits.HasBear(main)) other = Teddy(40, BearFor.GetValueOrDefault(family, BearFor["red"]).S40);
+            // Already roses and a teddy: something with neither (sweets, cosmetics), not dearer than the gift.
+            var other = Best(pool.Where(p => !ProductTraits.HasRoses(p) && !ProductTraits.HasBear(p) && !ProductTraits.IsBearProduct(p) && Price(p) <= mainPrice));
             if (other is not null) result.Add(new("small", [other]));
             return result;
         }
