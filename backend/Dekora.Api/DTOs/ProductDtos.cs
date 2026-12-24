@@ -132,6 +132,9 @@ public record UpsertProductRequest(
 /// <summary>One version on the product page: "small" (Со додаток) or "big" (Голем гест).</summary>
 public record GiftVersionDto(string Key, IReadOnlyList<AddonSuggestionDto> Items);
 
+/// <summary>"Смени": Key similar | bigger | pair; each option is one or two things that replace it.</summary>
+public record SwapGroupDto(string Key, IReadOnlyList<IReadOnlyList<AddonSuggestionDto>> Options);
+
 public record SetSoldOutRequest(bool SoldOut);
 public record SetTrendingRequest(bool IsTrending, int? TrendingOrder);
 public record SetFeaturedRequest(bool IsFeatured);

@@ -124,7 +124,7 @@ public class ProductsController(DekoraDbContext db, IWebHostEnvironment env, ILo
             .ThenByDescending(p => p.CreatedAt)
             .Take(take)
             .ToListAsync();
-        products = await InSeasonFirstAsync(products);
+        products = GiftVersions.Mixed(await InSeasonFirstAsync(products));
 
         var sale = await CustomerSaleAsync();
         return Ok(products.Select(p => ToListItemDto(p, sale)).ToList());
@@ -264,6 +264,33 @@ public class ProductsController(DekoraDbContext db, IWebHostEnvironment env, ILo
             p.Id, p.Name, p.NameEn, p.NameSq, p.Slug, p.BasePrice, ProductPricing.Summarize(p, sale).LowestPrice,
             ProductPricing.Summarize(p, sale).IsDiscounted, p.Images.OrderBy(i => i.SortOrder).Select(i => i.Url).FirstOrDefault(),
             p.IsAddon, HasOptions(p), 0, null)).ToList())).ToList());
+    }
+
+    // "Смени" on something in the product page's set: similar things, bigger ones, a teddy with sweets.
+    [HttpGet("{id:guid}/swap")]
+    public async Task<ActionResult<IReadOnlyList<SwapGroupDto>>> GetSwap(Guid id, [FromQuery] Guid item, [FromQuery] string? inSet = null)
+    {
+        var products = await db.Products.AsNoTracking()
+            .Include(p => p.Sizes).Include(p => p.Images).Include(p => p.ColorGroups).ThenInclude(g => g.Colors)
+            .AsSplitQuery().ToListAsync();
+        var main = products.FirstOrDefault(p => p.Id == id);
+        var it = products.FirstOrDefault(p => p.Id == item);
+        if (main is null || it is null) return NotFound();
+        var set = (inSet ?? "").Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)
+            .Select(x => Guid.TryParse(x, out var g) ? g : Guid.Empty).Where(g => g != Guid.Empty).Take(20).ToHashSet();
+        var sale = await CustomerSaleAsync();
+        var ratings = await db.Reviews.AsNoTracking().Where(r => r.Status == Enums.ReviewStatus.Approved)
+            .GroupBy(r => r.ProductId).Select(g => new { g.Key, Avg = g.Average(r => (double)r.Rating), Count = g.Count() })
+            .ToDictionaryAsync(x => x.Key, x => (x.Avg, x.Count));
+        var groups = GiftVersions.Swap(main, it, products, sale, set, p => AddonRanker.Quality(p, ratings));
+        return Ok(groups.Select(g => new SwapGroupDto(g.Key, g.Options.Select(o => (IReadOnlyList<AddonSuggestionDto>)o.Select(p => Suggestion(p, sale)).ToList()).ToList())).ToList());
+    }
+
+    private static AddonSuggestionDto Suggestion(Product p, ActiveSale? sale)
+    {
+        var s = ProductPricing.Summarize(p, sale);
+        return new AddonSuggestionDto(p.Id, p.Name, p.NameEn, p.NameSq, p.Slug, p.BasePrice, s.LowestPrice, s.IsDiscounted,
+            p.Images.OrderBy(i => i.SortOrder).Select(i => i.Url).FirstOrDefault(), p.IsAddon, HasOptions(p), 0, null);
     }
 
     private static bool HasOptions(Product p) =>

@@ -182,4 +182,86 @@ public static class GiftVersions
         }
         return result;
     }
+
+    /// <summary>The kind of thing a product is, for mixing lists and for "Смени".</summary>
+    public static string KindOf(Product p) =>
+        ProductTraits.IsBearProduct(p) ? "bear"
+        : ProductTraits.HasRoses(p) && ProductTraits.HasBear(p) ? "roses+bear"
+        : ProductTraits.HasSweets(p) ? "sweets"
+        : ProductTraits.HasRoses(p) ? "roses"
+        : p.Categories.FirstOrDefault() ?? "other";
+
+    /// <summary>Keeps the given order but never puts two of the same kind side by side when
+    /// something else can go between (six teddies picked in a row become teddy, bouquet, teddy…).
+    /// Sold out goes last.</summary>
+    public static List<Product> Mixed(IEnumerable<Product> ordered)
+    {
+        var left = ordered.OrderBy(p => p.SoldOut).ToList();
+        var result = new List<Product>(left.Count);
+        while (left.Count > 0)
+        {
+            var last = result.Count > 0 ? KindOf(result[^1]) : null;
+            var next = left.FirstOrDefault(p => !p.SoldOut && KindOf(p) != last) ?? left[0];
+            result.Add(next);
+            left.Remove(next);
+        }
+        return result;
+    }
+
+    public sealed record SwapGroup(string Key, IReadOnlyList<IReadOnlyList<Product>> Options);
+
+    /// <summary>"Смени" on something in the set: the same kind of thing at a similar price, something
+    /// bigger, and for a teddy, a smaller teddy with sweets. Everything still follows the set's rules
+    /// (colours suit the gift, nothing sold out, nothing already in the set).</summary>
+    public static IReadOnlyList<SwapGroup> Swap(Product main, Product item, IReadOnlyList<Product> all, ActiveSale? sale,
+        ISet<Guid> inSet, Func<Product, double>? quality = null)
+    {
+        quality ??= _ => 0;
+        decimal Price(Product p) => ProductPricing.Summarize(p, sale).LowestPrice;
+        var family = ProductTraits.ColorFamily(main) ?? "red";
+        int Fit(Product p)
+        {
+            var f = ProductTraits.ColorFamily(p);
+            if (f == family) return 3;
+            if (f is null or "cream" or "beige" || family is "cream" or "beige") return 2;
+            if (family == "gold" && f is "brown" or "red" || family == "red" && f == "pink" || family == "pink" && f == "red") return 1;
+            return 0;
+        }
+        var pool = all.Where(p => p.Id != main.Id && p.Id != item.Id && !inSet.Contains(p.Id) && !p.SoldOut && p.Images.Count > 0
+            && !main.AddonExcludedIds.Contains(p.Id) && Price(p) > 0 && Fit(p) > 0).ToList();
+        // Never roses to roses, never a teddy to a teddy.
+        if (ProductTraits.HasRoses(main)) pool = pool.Where(p => !ProductTraits.HasRoses(p)).ToList();
+        if (ProductTraits.HasBear(main)) pool = pool.Where(p => !ProductTraits.HasBear(p)).ToList();
+
+        var kind = KindOf(item);
+        var price = Price(item);
+        var same = pool.Where(p => KindOf(p) == kind).ToList();
+        List<Product> Pick(decimal min, decimal max, int take) => same
+            .Where(p => Price(p) >= min && Price(p) <= max)
+            .OrderByDescending(Fit).ThenBy(p => Math.Abs(Price(p) - price)).ThenByDescending(quality)
+            .Take(take).ToList();
+
+        var groups = new List<SwapGroup>();
+        var similar = Pick(price * 0.7m, price * 1.35m, 8);
+        if (similar.Count > 0) groups.Add(new("similar", similar.Select(p => (IReadOnlyList<Product>)[p]).ToList()));
+        var bigger = Pick(price * 1.35m + 1, price * 3m, 4);
+        if (bigger.Count > 0) groups.Add(new("bigger", bigger.Select(p => (IReadOnlyList<Product>)[p]).ToList()));
+
+        // A teddy and something sweet together, at about the price of what's being changed.
+        if (kind == "bear" && !ProductTraits.HasSweets(main))
+        {
+            var sweets = pool.Where(p => KindOf(p) == "sweets" && Price(p) <= price).OrderByDescending(quality).Take(3).ToList();
+            var pairs = new List<IReadOnlyList<Product>>();
+            foreach (var sw in sweets)
+            {
+                var bear = same.Where(b => Price(b) + Price(sw) >= price * 0.85m && Price(b) + Price(sw) <= price * 1.7m)
+                    .OrderByDescending(Fit).ThenBy(b => Math.Abs(Price(b) + Price(sw) - price * 1.2m)).ThenByDescending(quality)
+                    .FirstOrDefault(b => pairs.All(x => x[0].Id != b.Id));
+                if (bear is not null) pairs.Add([bear, sw]);
+                if (pairs.Count == 2) break;
+            }
+            if (pairs.Count > 0) groups.Add(new("pair", pairs));
+        }
+        return groups;
+    }
 }
