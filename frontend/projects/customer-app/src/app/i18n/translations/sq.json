@@ -18,12 +18,12 @@
     "refundPolicy": "Politika e kthimit"
   },
   "consentBanner": {
-      "title": "Cookies për matje",
-      "message": "Përdorim cookies për matje dhe reklama (Google, Meta) vetëm nëse pajtoheni. Dyqani punon edhe pa to.",
-      "and": "dhe",
-      "accept": "Pranoj",
-      "decline": "Refuzoj",
-      "footer": "Cookies"
+    "title": "Cookies për matje",
+    "message": "Përdorim cookies për matje dhe reklama (Google, Meta) vetëm nëse pajtoheni. Dyqani punon edhe pa to.",
+    "and": "dhe",
+    "accept": "Pranoj",
+    "decline": "Refuzoj",
+    "footer": "Cookies"
   },
   "home": {
     "title": "Dekora",
@@ -542,7 +542,29 @@
       "thanksSub": "E lexojmë çdo vlerësim. I juaji do të shfaqet për të gjithë sapo ta kontrollojmë, zakonisht brenda një dite.",
       "dekoraCoins": "monedha Dekora",
       "thanksFine": "Vijnë në llogarinë tuaj kur vlerësimi të publikohet.",
-      "seeMine": "Shiko vlerësimin tim"
+      "seeMine": "Shiko vlerësimin tim",
+      "howManyRoses": "Sa trëndafila?",
+      "roses": "trëndafila",
+      "perRose": "Me {{n}} trëndafila, secili trëndafil del më lirë: {{p}} den.",
+      "vTitle": "Bëjeni *të veçantë*",
+      "vJust": "Vetëm kjo",
+      "vJustSub": "si në foto",
+      "vSmall": "Me një dhuratë",
+      "vBig": "Gjest i madh",
+      "included": "Në komplet",
+      "swap": "Ndrysho",
+      "removeX": "Hiq {{name}}",
+      "addMore": "Shto *diçka tjetër*",
+      "addSet": "Shto kompletin",
+      "fArrive": "{{a}}–{{b}}",
+      "fArriveSub": "nëse porosisni sot",
+      "fCash": "Me para në dorë",
+      "fCashSub": "kur ta merrni",
+      "fCall": "Ju telefonojmë më parë",
+      "fCallSub": "për të konfirmuar gjithçka",
+      "nFree": "Dërgesë falas për këtë porosi",
+      "nNear": "Edhe {{p}} den për dërgesë falas",
+      "nCoins": "Fitoni {{n}} monedha Dekora. Me {{m}} paguani dërgesën e radhës."
     },
     "bag": {
       "title": "Shporta *juaj*",

@@ -6,6 +6,7 @@ import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import {
   AddonSuggestion,
   Category,
+  GiftVersion,
   ProductColorGroup,
   ProductDetail as ProductDetailModel,
   ProductExtra,
@@ -56,7 +57,7 @@ const STAR_WORDS = ['', 'ui.pd.star1', 'ui.pd.star2', 'ui.pd.star3', 'ui.pd.star
   selector: 'app-product-detail',
   imports: [TranslatePipe, RouterLink, NgTemplateOutlet, Coin, EmText, Marquee, ProductCard, SaveHeart, BottomSheet, RibbonPreview, BalloonPreview, FreeDelivery, CoinProgress, GiftAddons, AddonQuickView],
   templateUrl: './product-detail.html',
-  styleUrl: './product-detail.scss',
+  styleUrls: ['./product-detail.scss', './product-detail-sales.scss'],
 })
 export class ProductDetail {
   private readonly route = inject(ActivatedRoute);
@@ -127,6 +128,127 @@ export class ProductDetail {
     if (!d) return null;
     return this.addonPicks()[d.id] ?? defaultChoice(d, this.pageAddons().find((a) => a.id === d.id)?.suggestedSize);
   });
+  // ---------- "Направете го посебен": the gift alone, with a small gift, a big gesture ----------
+  protected readonly versions = signal<GiftVersion[]>([]);
+  /** Which version the picks are now: 'none', a version, or 'custom' (picked by hand). */
+  protected readonly versionState = computed<'none' | 'small' | 'big' | 'custom'>(() => {
+    const ids = Object.keys(this.addonPicks()).sort().join(',');
+    if (!ids) return 'none';
+    const v = this.versions().find((x) => x.items.map((i) => i.id).sort().join(',') === ids);
+    return v ? v.key : 'custom';
+  });
+  protected readonly versionCards = computed(() => {
+    const p = this.product();
+    const vs = this.versions();
+    if (!p || !vs.length) return [];
+    const base = this.unitPrice();
+    const own = this.img(p.images[0]?.url ?? null);
+    return [
+      { key: 'none' as const, title: 'ui.pd.vJust', sub: this.t('ui.pd.vJustSub'), price: base, photos: [own], items: [] as AddonSuggestion[] },
+      ...vs.map((v) => ({
+        key: v.key,
+        title: v.key === 'small' ? 'ui.pd.vSmall' : 'ui.pd.vBig',
+        sub: v.items.map((i) => '+ ' + this.addonName(i)).join(', '),
+        price: base + v.items.reduce((n, i) => n + (this.addonPicks()[i.id]?.price ?? i.lowestPrice), 0),
+        photos: [own, ...v.items.map((i) => this.img(i.primaryImageUrl))],
+        items: v.items,
+      })),
+    ];
+  });
+  protected chooseVersion(key: 'none' | 'small' | 'big'): void {
+    const p = this.product();
+    if (!p) return;
+    this.addonPicks.set({});
+    this.marketing.track('version_selected', { item_id: p.id, version: key, page: 'product' });
+    if (key === 'none') return;
+    const v = this.versions().find((x) => x.key === key);
+    if (!v) return;
+    let ask: AddonSuggestion | null = null;
+    for (const a of v.items) {
+      const d = this.addonDetails()[a.id];
+      if (!d) continue;
+      const c = defaultChoice(d, a.suggestedSize);
+      if (missingColours(d, c).length) ask ??= a;
+      else this.addonPicks.update((m) => ({ ...m, [a.id]: c }));
+    }
+    // A colour to choose: the quick view opens for it, the rest is already in.
+    if (ask) this.openAddonView(ask);
+  }
+
+  /** What's in the set now, with photos: "Вклучено во комплетот". */
+  protected readonly pickedItems = computed(() => {
+    const picks = this.addonPicks();
+    const seen = new Map<string, AddonSuggestion>();
+    for (const a of [...this.versions().flatMap((v) => v.items), ...this.pageAddons()]) if (a.id in picks && !seen.has(a.id)) seen.set(a.id, a);
+    return [...seen.values()];
+  });
+  /** "Смени": take it out and show everything else that goes with it. */
+  protected swapPick(a: AddonSuggestion): void {
+    this.unpick(a.id);
+    if (typeof document !== 'undefined') document.getElementById('more-addons')?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+  }
+  protected removePick(a: AddonSuggestion): void {
+    this.unpick(a.id);
+  }
+
+  // ---------- sizes: price per rose ----------
+  /** "Со 25 рози секоја роза излегува најевтино: 63 ден", when every size states its roses (9+). */
+  /** Only roses in it: no teddy, no sweets, nothing else that a price per rose would hide.
+   * Boxes and sets with Ferrero, a bear etc. keep "Големина" and get no per-rose line. */
+  protected readonly rosesOnly = computed(() => {
+    const t = this.product()?.traits;
+    if (!t) return false;
+    return (t.hasRoses ?? t.autoHasRoses) && !(t.hasBear ?? t.autoHasBear) && !(t.hasSweets ?? t.autoHasSweets);
+  });
+  protected readonly perRose = computed(() => {
+    const p = this.product();
+    if (!p?.sizesEnabled || p.sizes.length < 2 || !this.rosesOnly()) return null;
+    if (!p.sizes.every((s) => (s.roseCount ?? 0) >= 9)) return null;
+    const each = p.sizes.map((s) => ({ n: s.roseCount!, per: Math.round((s.discountedPrice ?? s.price) / s.roseCount!) }));
+    const best = each.reduce((a, b) => (b.per < a.per ? b : a));
+    return best;
+  });
+  protected readonly sizeLabel = computed(() => {
+    const p = this.product();
+    if (this.rosesOnly() && p?.sizes.length && p.sizes.every((s) => (s.roseCount ?? 0) > 0)) return 'ui.pd.howManyRoses';
+    return 'ui.pd.size';
+  });
+
+  // ---------- three facts by the button ----------
+  protected readonly arrival = computed(() => {
+    this.shop.settings();
+    const w = this.shop.arrivalWindow();
+    const loc = this.locale() === 'sq' ? 'sq-AL' : this.locale() === 'en' ? 'en-GB' : 'mk-MK';
+    const sameMonth = w.from.getMonth() === w.to.getMonth();
+    const a = sameMonth ? String(w.from.getDate()) : w.from.toLocaleDateString(loc, { day: 'numeric', month: 'long' });
+    const b = w.to.toLocaleDateString(loc, { day: 'numeric', month: 'long' });
+    return { a, b };
+  });
+  /** Free delivery reached / close / the coins line, for what's being added now. */
+  protected readonly nudge = computed(() => this.shop.deliveryNudge(this.unitPrice() + this.picksTotal()));
+
+  /** With reviews: the best one, right under the price. */
+  protected readonly bestReview = computed(() => {
+    const r = this.reviews().filter((x) => x.rating >= 4 && x.text.trim().length >= 12);
+    if (!r.length) return null;
+    return [...r].sort((a, b) => b.rating - a.rating || Math.min(b.text.length, 160) - Math.min(a.text.length, 160))[0];
+  });
+
+  /** "Во тренд": nothing below half this gift's price, at most one teddy, not this one. */
+  protected readonly trendingShown = computed(() => {
+    const p = this.product();
+    const half = this.unitPrice() / 2;
+    let bears = 0;
+    return this.trending().filter((t) => {
+      if (t.id === p?.id || t.lowestPrice < half) return false;
+      if (t.categories.includes('Мечиња')) {
+        bears++;
+        if (bears > 1) return false;
+      }
+      return true;
+    });
+  });
+
   protected readonly picksTotal = computed(() => Object.values(this.addonPicks()).reduce((n, c) => n + c.price, 0));
   protected readonly picksCount = computed(() => Object.keys(this.addonPicks()).length);
   /** "Плишано мече (Големо · Розова) — 680 ден" for each pick: shown in, and copied into, the Instagram message. */
@@ -424,6 +546,7 @@ export class ProductDetail {
     this.bagSheet.set(false);
     this.addonPeek.set(false);
     this.pageAddons.set([]);
+    this.versions.set([]);
     this.addonPicks.set({});
     this.addonViewId.set(null);
 
@@ -445,12 +568,22 @@ export class ProductDetail {
             error: () => {},
           });
         this.productsApi.getAlsoOrdered(p.id, 4).subscribe({ next: (a) => this.alsoOrdered.set(a), error: () => {} });
+        this.productsApi.getVersions(p.id).subscribe({
+          next: (v) => {
+            this.versions.set(v);
+            for (const a of v.flatMap((x) => x.items))
+              if (!this.addonDetails()[a.id])
+                this.productsApi.getById(a.id).subscribe({ next: (d) => this.addonDetails.update((m) => ({ ...m, [d.id]: d })), error: () => {} });
+          },
+          error: () => {},
+        });
         if (p.sizesEnabled && p.sizes.length) {
           // Sizes first; "another amount" (custom) can sit next to them.
           this.sizeMode.set('fixed');
-          // Pre-select the cheapest size (old behaviour), so the price shown is the "from" price.
-          const cheapest = [...p.sizes].sort((a, b) => (a.discountedPrice ?? a.price) - (b.discountedPrice ?? b.price))[0];
-          this.selectedSizeName.set(cheapest.name);
+          // Three or more sizes open on the middle one (most chosen, best value); two on the
+          // smaller. A ?size= link still wins (applyDeepLink below).
+          const sorted = [...p.sizes].sort((a, b) => (a.discountedPrice ?? a.price) - (b.discountedPrice ?? b.price));
+          this.selectedSizeName.set(sorted[sorted.length >= 3 ? Math.floor((sorted.length - 1) / 2) : 0].name);
         } else if (p.customSizeEnabled) {
           this.sizeMode.set('custom');
         }

@@ -22,6 +22,8 @@ export interface ProductSize {
   descriptionSq?: string | null;
   /** The shop-wide sale skips this size. */
   noShopSale?: boolean;
+  /** Roses in this size (owner's number or read from "25 рози"); null = not a rose count. */
+  roseCount?: number | null;
   /** Owner views: the size's own sale price. */
   ownDiscountedPrice?: number | null;
 }
@@ -151,6 +153,13 @@ export interface ProductDetail {
   customSizeMin?: number | null;
   customSizeMax?: number | null;
   customSizeSteps?: CustomSizeStep[];
+  /** What it's made of (owner's setting and automatic). */
+  traits?: ProductTraits;
+  /** Products sharing a family show as one card in the shop ("Плишано мече 1 м · 4 бои"). */
+  familyKey?: string | null;
+  familyLabel?: string | null;
+  familyLabelEn?: string | null;
+  familyLabelSq?: string | null;
 }
 
 export interface UpsertProductImageRequest {
@@ -230,4 +239,22 @@ export interface ColourGroupHint {
 export interface AuthoringHints {
   colourGroups: ColourGroupHint[];
   tags: { tag: string; count: number }[];
+}
+
+/** "Направете го посебен": small = Со додаток, big = Голем гест (GET /products/{id}/versions). */
+export interface GiftVersion {
+  key: 'small' | 'big';
+  items: AddonSuggestion[];
+}
+
+/** What a gift is made of: the owner's setting (null = automatic) and the automatic value. */
+export interface ProductTraits {
+  colorFamily: string | null;
+  hasRoses: boolean | null;
+  hasBear: boolean | null;
+  hasSweets: boolean | null;
+  autoColorFamily: string | null;
+  autoHasRoses: boolean;
+  autoHasBear: boolean;
+  autoHasSweets: boolean;
 }

@@ -18,12 +18,12 @@
     "refundPolicy": "Refund Policy"
   },
   "consentBanner": {
-      "title": "Measuring cookies",
-      "message": "We use cookies for measuring and ads (Google, Meta) only if you agree. The shop works without them too.",
-      "and": "and",
-      "accept": "Accept",
-      "decline": "Decline",
-      "footer": "Cookies"
+    "title": "Measuring cookies",
+    "message": "We use cookies for measuring and ads (Google, Meta) only if you agree. The shop works without them too.",
+    "and": "and",
+    "accept": "Accept",
+    "decline": "Decline",
+    "footer": "Cookies"
   },
   "home": {
     "title": "Dekora",
@@ -542,7 +542,29 @@
       "thanksSub": "We read every review. Yours will appear for everyone once we've checked it, usually within a day.",
       "dekoraCoins": "Dekora coins",
       "thanksFine": "They land in your account when your review goes live.",
-      "seeMine": "See my review"
+      "seeMine": "See my review",
+      "howManyRoses": "How many roses?",
+      "roses": "roses",
+      "perRose": "With {{n}} roses each rose costs the least: {{p}} den.",
+      "vTitle": "Make it *special*",
+      "vJust": "Just this",
+      "vJustSub": "as in the photo",
+      "vSmall": "With a gift",
+      "vBig": "Big gesture",
+      "included": "In the set",
+      "swap": "Change",
+      "removeX": "Remove {{name}}",
+      "addMore": "Add *something else*",
+      "addSet": "Add the set",
+      "fArrive": "{{a}}–{{b}}",
+      "fArriveSub": "if you order today",
+      "fCash": "Cash",
+      "fCashSub": "when you receive it",
+      "fCall": "We call first",
+      "fCallSub": "to confirm everything",
+      "nFree": "Free delivery for this order",
+      "nNear": "{{p}} den more for free delivery",
+      "nCoins": "Earns {{n}} Dekora coins. With {{m}} you pay for your next delivery."
     },
     "bag": {
       "title": "Your *bag*",

@@ -82,6 +82,37 @@ export class ShopSettingsStore {
     return s?.dmGreeting ? resolveLocalizedText(this.translation.currentLocale(), s.dmGreeting, s.dmGreetingEn ?? null, s.dmGreetingSq ?? null) : '';
   });
 
+  /**
+   * When an order placed today arrives (ELS Kargo, 3–7 days): the first home-delivery day from 3
+   * days on, and from 7 days on. Sundays, Saturdays (office pickup) and closed dates are skipped.
+   */
+  arrivalWindow(today = new Date()): { from: Date; to: Date } {
+    const at = (days: number) => {
+      const d = new Date(today);
+      d.setHours(12, 0, 0, 0);
+      d.setDate(d.getDate() + days);
+      for (let i = 0; i < 21 && this.dayKind(d) !== 'home'; i++) d.setDate(d.getDate() + 1);
+      return d;
+    };
+    return { from: at(3), to: at(7) };
+  }
+
+  /**
+   * The delivery line under a total (product page, after adding, bag). Free delivery is a reward
+   * for big orders, so it is only promised close to the limit:
+   *  reached → 'free'; 1,000 ден or less missing → 'near' with what's left;
+   *  further → 'coins': coins this order earns and how many pay for the next delivery
+   *  (delivery fee ÷ coin value, never typed). No limit set → coins.
+   */
+  deliveryNudge(total: number): { kind: 'free' } | { kind: 'near'; left: number; pct: number } | { kind: 'coins'; earn: number; payNext: number } {
+    const over = this.freeDeliveryOver();
+    if (over && total >= over) return { kind: 'free' };
+    if (over && over - total <= 1000) return { kind: 'near', left: Math.ceil(over - total), pct: Math.round((total / over) * 100) };
+    const r = this.coinRules();
+    const per100 = this.settings()?.coinsPer100Den ?? 10;
+    return { kind: "coins", earn: Math.round((total * per100) / 100), payNext: Math.ceil(this.deliveryFee() / (r.value || 1)) };
+  }
+
   /** 'home' | 'office' | 'none' for a date under the owner's weekday plan and closed dates. */
   dayKind(d: Date): 'home' | 'office' | 'none' {
     const dow = d.getDay();

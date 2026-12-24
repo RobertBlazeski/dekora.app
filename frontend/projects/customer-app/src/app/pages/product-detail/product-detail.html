@@ -49,6 +49,13 @@
       @if (coinsEarned() > 0) {
         <p class="earn"><dk-coin [size]="18" /> {{ 'ui.pd.earn' | translate: { n: coinsEarned() } }}</p>
       }
+      @if (bestReview(); as br) {
+        <button type="button" class="best-rev" (click)="scrollToReviews()">
+          <span class="dk-stars">{{ starString(br.rating) }}</span>
+          <q>{{ br.text.length > 140 ? br.text.slice(0, 137) + '…' : br.text }}</q>
+          <span class="best-rev-by">{{ br.reviewerName }}</span>
+        </button>
+      }
       @if (description()) {
         <p class="desc">{{ description() }}</p>
       }
@@ -59,14 +66,19 @@
       <!-- Size -->
       @if (p.sizesEnabled && p.sizes.length) {
         @let withCustom = p.customSizeEnabled;
-        <p class="label">{{ 'ui.pd.size' | translate }}</p>
+        <p class="label">{{ sizeLabel() | translate }}</p>
         <div class="sizes" [class.sizes--2]="p.sizes.length + (withCustom ? 1 : 0) === 2">
           @for (s of p.sizes; track s.id) {
             @let on = sizeMode() === 'fixed' && selectedSizeName() === s.name;
             <button type="button" class="size" [class.size--on]="on" [attr.aria-pressed]="on" (click)="selectSize(s.name)">
-              <span class="size-name">{{ sizeName(s) }}</span>
-              @if (sizeDesc(s); as d) {
-                <span class="size-desc">{{ d }}</span>
+              @if (sizeLabel() === 'ui.pd.howManyRoses') {
+                <span class="size-name size-name--n">{{ s.roseCount }}</span>
+                <span class="size-desc">{{ 'ui.pd.roses' | translate }}</span>
+              } @else {
+                <span class="size-name">{{ sizeName(s) }}</span>
+                @if (sizeDesc(s); as d) {
+                  <span class="size-desc">{{ d }}</span>
+                }
               }
               <!-- The price now only: the old price is already crossed out above the sizes. -->
               <span class="size-price">{{ den(s.discountedPrice ?? s.price) }} ден</span>
@@ -79,6 +91,9 @@
             </button>
           }
         </div>
+        @if (perRose(); as r) {
+          <p class="per-rose">{{ 'ui.pd.perRose' | translate: { n: r.n, p: den(r.per) } }}</p>
+        }
       }
 
       <!-- How many (custom size calculator) -->
@@ -256,10 +271,58 @@
         </div>
       }
 
+      <!-- "Направете го посебен": the gift alone, with a small gift, a big gesture. Every price is
+           the full price; nothing is added until it's tapped. -->
+      @if (versionCards().length > 1 && !p.soldOut) {
+        <p class="set-title vers-title"><dk-em [text]="'ui.pd.vTitle' | translate" /></p>
+        <div class="vers" [class.vers--2]="versionCards().length === 2" role="group" [attr.aria-label]="'ui.pd.vTitle' | translate">
+          @for (v of versionCards(); track v.key) {
+            @let on = versionState() === v.key;
+            <button type="button" class="ver" [class.ver--on]="on" [attr.aria-pressed]="on" (click)="chooseVersion(v.key)">
+              <span class="ver-ph">
+                @for (u of v.photos.slice(0, 2); track $index) {
+                  @if (u) {
+                    <img [src]="u" alt="" loading="lazy" />
+                  }
+                }
+              </span>
+              <span class="ver-t">
+                <b>{{ v.title | translate }}</b>
+                <small>{{ v.sub }}</small>
+                <strong>{{ den(v.price) }} ден</strong>
+              </span>
+            </button>
+          }
+        </div>
+      }
+      @if (pickedItems().length) {
+        <div class="incl">
+          <p class="incl-t">{{ 'ui.pd.included' | translate }}</p>
+          @for (a of pickedItems(); track a.id) {
+            <div class="incl-row">
+              @if (img(a.primaryImageUrl); as u) {
+                <img [src]="u" alt="" loading="lazy" />
+              } @else {
+                <span class="incl-ph"></span>
+              }
+              <span class="incl-name">
+                {{ addonName(a) }}
+                @if (pickSummary(a.id); as sum) {
+                  <small>{{ sum }}</small>
+                }
+                <b>+{{ den(pickPrice(a)) }} ден</b>
+              </span>
+              <button type="button" class="incl-btn" (click)="swapPick(a)">{{ 'ui.pd.swap' | translate }}</button>
+              <button type="button" class="incl-x" (click)="removePick(a)" [attr.aria-label]="'ui.pd.removeX' | translate: { name: addonName(a) }">×</button>
+            </div>
+          }
+        </div>
+      }
+
       <!-- Make it a set: the owner's add-ons, picked here go into the bag with this gift -->
       @if (pageAddons().length) {
-        <div class="set-head">
-          <p class="set-title"><dk-em [text]="'ui.ga.setTitle' | translate" /></p>
+        <div class="set-head" id="more-addons">
+          <p class="set-title"><dk-em [text]="(versionCards().length > 1 ? 'ui.pd.addMore' : 'ui.ga.setTitle') | translate" /></p>
           @if (picksCount()) {
             <span class="set-sum">{{ (picksCount() === 1 ? 'ui.ga.pdSum1' : 'ui.ga.pdSum') | translate: { n: picksCount(), p: den(picksTotal()) } }}</span>
           }
@@ -303,24 +366,45 @@
       <label for="note" class="label label--block">{{ (p.customTextEnabled ? 'ui.pd.describe' : 'ui.pd.anythingElse') | translate }}</label>
       <textarea id="note" class="note" rows="2" [value]="note()" (input)="onNote($event)" [placeholder]="(p.customTextEnabled ? 'ui.pd.describePh' : 'ui.pd.anythingElsePh') | translate"></textarea>
 
-      <!-- Delivery info: three short lines -->
-      <ul class="delivery" role="list">
+      <!-- Three facts: when it arrives, how it's paid, that we call first -->
+      <ul class="facts" role="list">
         <li>
-          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#8E1330" stroke-width="1.5" stroke-linejoin="round" aria-hidden="true"><path d="M3 7h11v9H3zM14 10h4l3 3v3h-7" /><circle cx="7" cy="17" r="2" /><circle cx="17" cy="17" r="2" /></svg>
-          <span><b>ELS Kargo</b> · {{ 'ui.pd.dlDays' | translate }}</span>
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#8E1330" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3.5" y="5" width="17" height="15" rx="2.5" /><path d="M3.5 10h17M8 3v4M16 3v4" /></svg>
+          <b>{{ 'ui.pd.fArrive' | translate: { a: arrival().a, b: arrival().b } }}</b>
+          <span>{{ 'ui.pd.fArriveSub' | translate }}</span>
         </li>
         <li>
-          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#8E1330" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3.5" y="5" width="17" height="15" rx="2.5" /><path d="M3.5 10h17M8 3v4M16 3v4" /></svg>
-          <span>{{ 'ui.pd.dlDate' | translate }}</span>
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#8E1330" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="7" width="18" height="10" rx="2" /><circle cx="12" cy="12" r="1.8" /></svg>
+          <b>{{ 'ui.pd.fCash' | translate }}</b>
+          <span>{{ 'ui.pd.fCashSub' | translate }}</span>
         </li>
         <li>
-          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#8E1330" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 21s-6.5-5.6-6.5-11a6.5 6.5 0 0 1 13 0c0 5.4-6.5 11-6.5 11z" /><circle cx="12" cy="10" r="2.3" /></svg>
-          <span><b>{{ 'ui.pd.dlTetovo' | translate }}</b> {{ 'ui.pd.dlTetovoSub' | translate }}</span>
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#8E1330" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 4h3l1.5 4-2 1.5a10 10 0 0 0 5 5l1.5-2 4 1.5v3a2 2 0 0 1-2 2A15 15 0 0 1 4 6a2 2 0 0 1 2-2" /></svg>
+          <b>{{ 'ui.pd.fCall' | translate }}</b>
+          <span>{{ 'ui.pd.fCallSub' | translate }}</span>
         </li>
-        @if (shop.freeDeliveryOver(); as fo) {
-          <li class="dl-free">{{ 'ui.pd.dlFree' | translate: { n: den(fo) } }}</li>
-        }
       </ul>
+      <p class="dl-line"><b>ELS Kargo</b> · {{ 'ui.pd.dlDays' | translate }} · <b>{{ 'ui.pd.dlTetovo' | translate }}</b> {{ 'ui.pd.dlTetovoSub' | translate }}</p>
+      @if (!p.soldOut) {
+        @switch (nudge().kind) {
+          @case ('free') {
+            <p class="nudge nudge--ok">✓ {{ 'ui.pd.nFree' | translate }}</p>
+          }
+          @case ('near') {
+            @let n = $any(nudge());
+            <div class="nudge">
+              <span>{{ 'ui.pd.nNear' | translate: { p: den(n.left) } }}</span>
+              <span class="nudge-bar"><i [style.width.%]="n.pct"></i></span>
+            </div>
+          }
+          @case ('coins') {
+            @let n = $any(nudge());
+            @if (n.earn > 0) {
+              <p class="nudge nudge--coins"><dk-coin [size]="16" /> {{ 'ui.pd.nCoins' | translate: { n: n.earn, m: n.payNext } }}</p>
+            }
+          }
+        }
+      }
 
       <!-- Action bar -->
       <div class="actions">
@@ -332,7 +416,7 @@
           @if (p.soldOut) {
             {{ 'ui.common.soldOut' | translate }}
           } @else {
-            {{ (flying() ? 'ui.pd.wrapping' : 'ui.pd.addToBag') | translate }}
+            {{ (flying() ? 'ui.pd.wrapping' : picksCount() ? 'ui.pd.addSet' : 'ui.pd.addToBag') | translate }}
             <span class="add-price">{{ den(unitPrice() + picksTotal()) }} ден</span>
           }
         </button>
@@ -401,10 +485,10 @@
   </section>
 
   <!-- Trending -->
-  @if (trending().length) {
+  @if (trendingShown().length) {
     <section class="rail">
       <h2 class="rail-title"><dk-em [text]="'ui.pd.trending' | translate" /></h2>
-      <dk-marquee [items]="trending()" variant="product" [inset]="12">
+      <dk-marquee [items]="trendingShown()" variant="product" [inset]="12">
         <ng-template let-t>
           <dk-product-card variant="rail" [name]="listName(t)" [link]="link('product', t.slug || t.id)" [price]="den(t.lowestPrice) + ' ден'" [imageUrl]="img(t.primaryImageUrl)" [showHeart]="false" />
         </ng-template>
