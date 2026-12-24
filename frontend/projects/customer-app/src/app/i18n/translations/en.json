@@ -1073,7 +1073,11 @@
       "toBag": "View bag",
       "adding": "Adding…",
       "add": "Add the set",
-      "change": "Change something"
+      "change": "Change something",
+      "lede": "Chosen to go together. One order, one delivery.",
+      "together": "All together",
+      "trust": "Pay in cash when it arrives",
+      "more": "All sets"
     }
   }
 }

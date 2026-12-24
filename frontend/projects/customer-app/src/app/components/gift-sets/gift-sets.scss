@@ -1,9 +1,12 @@
-// "Готови комплети": deep burgundy, one set large. Photos stay as they are; the second sits
-// over the quiet lower right corner of the first, the emblem joins them.
+// "Готови комплети": deep burgundy, full width. One set at a time on a soft "tray": its products
+// side by side joined by "+", each with its name and price, the Dekora emblem stamped on the
+// corner. Name, total and one wide button beside it (below it on a phone). Even cards for the
+// other sets underneath.
 $deep: #5e0b20;
 $cream: #fff6f0;
 $soft: #f1d9d3;
 $gold: #e3be84;
+$line: rgba(255, 246, 240, 0.16);
 
 :host {
   display: block;
@@ -11,9 +14,10 @@ $gold: #e3be84;
 .gs {
   // Full width, whatever the page's column is.
   margin: 48px calc(50% - 50vw) 0;
-  padding: 40px max(20px, calc(50vw - 580px)) 34px;
+  padding: 34px max(20px, calc(50vw - 580px)) 30px;
   background:
-    radial-gradient(90% 60% at 85% 0%, rgba(142, 19, 48, 0.55) 0%, rgba(142, 19, 48, 0) 70%),
+    radial-gradient(70% 50% at 100% 0%, rgba(142, 19, 48, 0.6) 0%, rgba(142, 19, 48, 0) 70%),
+    radial-gradient(60% 40% at 0% 100%, rgba(227, 190, 132, 0.08) 0%, rgba(227, 190, 132, 0) 70%),
     $deep;
   color: $cream;
 }
@@ -26,98 +30,191 @@ $gold: #e3be84;
   max-width: 1160px;
   margin: 0 auto;
 }
+
+// ---------- Head ----------
 .gs-eye {
-  margin: 0 0 6px;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0 0 10px;
   font-size: 12px;
   font-weight: 600;
   letter-spacing: 0.12em;
   text-transform: uppercase;
   color: $gold;
 }
+.gs-eye-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: $gold;
+  box-shadow: 0 0 0 4px rgba(227, 190, 132, 0.18);
+}
 .gs-title {
-  margin: 0 0 16px;
+  margin: 0;
   font-family: var(--font-display);
   font-weight: 400;
-  font-size: 32px;
-  line-height: 1.1;
+  font-size: 31px;
+  line-height: 1.08;
+  letter-spacing: -0.01em;
+  text-wrap: balance;
+  i {
+    color: #ffd9cf;
+  }
+}
+.gs-lede {
+  margin: 10px 0 0;
+  max-width: 440px;
+  font-size: 15px;
+  line-height: 1.5;
+  color: $soft;
 }
 .gs-who {
-  display: flex;
-  gap: 24px;
-  margin: 0 0 22px;
-  border-bottom: 1px solid rgba(255, 246, 240, 0.22);
+  display: inline-flex;
+  gap: 4px;
+  margin: 20px 0 0;
+  padding: 4px;
+  border-radius: 99px;
+  background: rgba(255, 246, 240, 0.08);
+  border: 1px solid $line;
+  max-width: 100%;
   overflow-x: auto;
 }
 .gs-tab {
   flex: none;
-  min-height: 46px;
-  margin-bottom: -1px;
-  padding: 0;
+  min-height: 40px;
+  padding: 0 18px;
   border: 0;
-  border-bottom: 2px solid transparent;
+  border-radius: 99px;
   background: none;
   font: inherit;
-  font-size: 16px;
+  font-size: 15px;
+  font-weight: 500;
   color: $cream;
-  opacity: 0.72;
+  opacity: 0.8;
   cursor: pointer;
+  transition:
+    background 0.25s ease,
+    color 0.25s ease;
   &.gs-tab--on {
     opacity: 1;
+    background: $cream;
+    color: #8e1330;
     font-weight: 600;
-    border-color: $gold;
   }
 }
 
-.gs-pair {
+// ---------- Stage ----------
+.gs-stage {
+  margin-top: 22px;
+}
+.gs-tray {
   position: relative;
-  display: block;
-  width: 100%;
-  max-width: 480px;
-  aspect-ratio: 350 / 420;
+  display: grid;
+  grid-template-columns: repeat(var(--n, 2), minmax(0, 1fr));
+  gap: 14px;
+  padding: 12px 12px 14px;
+  border-radius: 26px;
+  background: linear-gradient(160deg, rgba(255, 246, 240, 0.1), rgba(255, 246, 240, 0.04));
+  border: 1px solid $line;
+}
+.gs-tile {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
   padding: 0;
   border: 0;
   background: none;
+  font: inherit;
+  color: inherit;
+  text-align: left;
   cursor: pointer;
+  animation: gsCome 0.55s cubic-bezier(0.2, 0.8, 0.2, 1) backwards;
+  // "+" between two products, on the seam of the photos.
+  & + .gs-tile::before {
+    content: '+';
+    position: absolute;
+    z-index: 2;
+    left: -7px;
+    width: 30px;
+    height: 30px;
+    transform: translate(-50%, 0);
+    display: grid;
+    place-items: center;
+    border-radius: 50%;
+    background: $cream;
+    color: #8e1330;
+    font-size: 20px;
+    font-weight: 600;
+    line-height: 1;
+    box-shadow: 0 0 0 4px $deep;
+    // In the middle of the photo: the tile is the photo plus ~52px of name and price.
+    top: calc((100% - 52px) / 2 - 15px);
+  }
 }
-.gs-ph1,
-.gs-ph2 {
-  position: absolute;
+.gs-tile-ph {
+  display: block;
+  width: 100%;
+  aspect-ratio: 4 / 5;
+  border-radius: 18px;
   overflow: hidden;
   background: rgba(255, 246, 240, 0.08);
-  animation: gsCome 0.55s cubic-bezier(0.2, 0.8, 0.2, 1) backwards;
   img {
     width: 100%;
     height: 100%;
     object-fit: cover;
     display: block;
+    transition: transform 0.6s cubic-bezier(0.2, 0.8, 0.2, 1);
   }
 }
-.gs-ph1 {
-  left: 0;
-  top: 0;
-  width: 76%;
-  height: 82%;
-  border-radius: 22px;
+.gs-tile:hover .gs-tile-ph img {
+  transform: scale(1.04);
 }
-.gs-ph2 {
-  right: 0;
-  bottom: 0;
-  width: 50%;
-  height: 52%;
-  border-radius: 18px;
-  box-shadow: 0 0 0 6px $deep;
-  animation-delay: 0.09s;
+.gs-tile-n {
+  display: -webkit-box;
+  -webkit-line-clamp: 1;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+  margin: 10px 2px 0;
+  font-size: 13px;
+  line-height: 1.35;
+  color: $soft;
+}
+.gs-tile-p {
+  margin: 2px 2px 0;
+  font-size: 14px;
+  font-weight: 600;
+}
+.gs-tray--many {
+  gap: 10px;
+  .gs-tile-ph {
+    aspect-ratio: 1;
+    border-radius: 14px;
+  }
+  .gs-tile + .gs-tile::before {
+    width: 24px;
+    height: 24px;
+    font-size: 17px;
+    left: -5px;
+    top: calc((100% - 52px) / 2 - 12px);
+    box-shadow: 0 0 0 3px $deep;
+  }
 }
 .gs-seal {
   position: absolute;
-  left: calc(76% - 31px);
-  top: calc(48% - 31px);
-  width: 62px;
-  height: 62px;
-  padding: 6px;
+  z-index: 3;
+  right: 14px;
+  top: -16px;
+  width: 52px;
+  height: 52px;
+  padding: 5px;
   border-radius: 50%;
   background: $cream;
-  box-shadow: 0 0 0 4px $deep;
+  box-shadow:
+    0 0 0 4px $deep,
+    0 8px 20px rgba(0, 0, 0, 0.25);
+  transform: rotate(-10deg);
   animation: gsStamp 0.45s 0.3s cubic-bezier(0.3, 1.5, 0.5, 1) backwards;
 }
 @keyframes gsCome {
@@ -129,79 +226,103 @@ $gold: #e3be84;
 @keyframes gsStamp {
   from {
     opacity: 0;
-    transform: scale(1.7);
+    transform: rotate(-10deg) scale(1.7);
   }
 }
 
+// ---------- Info ----------
+.gs-info {
+  margin-top: 20px;
+  animation: gsCome 0.55s 0.12s cubic-bezier(0.2, 0.8, 0.2, 1) backwards;
+}
 .gs-name {
-  margin: 24px 0 6px;
+  margin: 0;
   font-family: var(--font-display);
   font-style: italic;
   font-weight: 400;
-  font-size: 40px;
+  font-size: 36px;
   line-height: 1.05;
   overflow-wrap: break-word;
 }
 .gs-what {
-  margin: 0;
-  font-size: 17px;
+  margin: 6px 0 0;
+  font-size: 15px;
+  line-height: 1.5;
   color: $soft;
-}
-.gs-items {
-  margin: 14px 0 0;
-  padding: 0;
-  list-style: none;
-  font-size: 14px;
-  color: $soft;
-  li {
-    display: flex;
-    justify-content: space-between;
-    gap: 12px;
-    padding: 6px 0;
-    border-top: 1px solid rgba(255, 246, 240, 0.14);
-  }
-  b {
-    font-weight: 500;
-    white-space: nowrap;
-  }
 }
 .gs-pay {
   display: flex;
-  align-items: center;
-  gap: 12px;
-  margin: 14px 0 14px;
-  b {
-    font-family: var(--font-display);
-    font-weight: 400;
-    font-size: 30px;
-  }
+  flex-wrap: wrap;
+  align-items: baseline;
+  column-gap: 12px;
+  row-gap: 6px;
+  margin: 16px 0 14px;
+  padding-top: 14px;
+  border-top: 1px solid $line;
+}
+.gs-pay-l {
+  flex-basis: 100%;
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: rgba(255, 246, 240, 0.7);
+}
+.gs-pay-v {
+  font-family: var(--font-display);
+  font-weight: 400;
+  font-size: 32px;
+  line-height: 1;
 }
 .gs-free {
-  padding: 4px 10px;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 5px 11px;
   border-radius: 99px;
   background: rgba(227, 190, 132, 0.18);
   color: $gold;
   font-size: 13px;
   font-weight: 600;
+  align-self: center;
+}
+.gs-acts {
+  display: grid;
+  gap: 4px;
 }
 .gs-btn {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
   width: 100%;
   min-height: 56px;
+  padding: 0 22px;
   border: 0;
-  border-radius: 14px;
+  border-radius: 16px;
   background: $cream;
   color: #8e1330;
   font: inherit;
   font-size: 17px;
   font-weight: 600;
   cursor: pointer;
-  transition: transform 0.15s ease;
+  box-shadow: 0 10px 26px rgba(0, 0, 0, 0.22);
+  transition:
+    transform 0.15s ease,
+    box-shadow 0.2s ease;
+  &:hover {
+    box-shadow: 0 14px 30px rgba(0, 0, 0, 0.28);
+  }
   &:active {
     transform: scale(0.98);
   }
   &:disabled {
     opacity: 0.7;
   }
+}
+.gs-btn-p {
+  font-weight: 500;
+  opacity: 0.8;
 }
 .gs-done {
   display: grid;
@@ -210,100 +331,295 @@ $gold: #e3be84;
     font-weight: 600;
     color: $gold;
   }
+  .gs-btn {
+    justify-content: center;
+  }
 }
 .gs-swap {
-  display: block;
-  min-height: 48px;
-  margin-top: 4px;
+  min-height: 46px;
   padding: 0;
   border: 0;
   background: none;
   font: inherit;
+  font-size: 15px;
   font-weight: 600;
   color: $cream;
   text-decoration: underline;
+  text-decoration-color: rgba(255, 246, 240, 0.45);
   text-underline-offset: 5px;
   cursor: pointer;
 }
-
-.gs-more {
+.gs-trust {
   display: flex;
-  align-items: flex-start;
-  gap: 12px;
-  overflow-x: auto;
-  margin: 22px -20px 0;
-  padding: 4px 20px;
-}
-.gs-mini {
-  flex: 0 0 132px;
-  display: block;
-  padding: 0;
-  border: 0;
-  background: none;
-  font: inherit;
-  font-size: 14px;
-  line-height: 1.35;
-  color: $cream;
-  text-align: left;
-  opacity: 0.78;
-  cursor: pointer;
-  &.gs-mini--on {
-    opacity: 1;
-    .gs-m2 {
-      box-shadow:
-        0 0 0 2px $deep,
-        0 0 0 4px $gold;
-    }
+  align-items: center;
+  gap: 8px;
+  margin: 6px 0 0;
+  font-size: 13px;
+  color: rgba(255, 246, 240, 0.75);
+  svg {
+    flex: none;
+    color: $gold;
   }
-  b {
-    display: block;
+}
+
+// ---------- The other sets ----------
+.gs-rail-h {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 30px 0 12px;
+  padding-top: 20px;
+  border-top: 1px solid $line;
+  p {
+    margin: 0;
+    font-size: 13px;
+    font-weight: 600;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: rgba(255, 246, 240, 0.8);
+  }
+  span {
+    min-width: 22px;
+    height: 22px;
+    padding: 0 6px;
+    display: grid;
+    place-items: center;
+    border-radius: 99px;
+    background: rgba(255, 246, 240, 0.12);
+    font-size: 12px;
     font-weight: 600;
   }
 }
+.gs-more {
+  display: flex;
+  align-items: stretch;
+  gap: 12px;
+  overflow-x: auto;
+  scroll-snap-type: x mandatory;
+  margin: 0 -20px;
+  padding: 6px 20px 4px;
+}
+.gs-mini {
+  flex: 0 0 148px;
+  display: flex;
+  flex-direction: column;
+  padding: 8px 8px 10px;
+  border: 1px solid transparent;
+  border-radius: 20px;
+  background: rgba(255, 246, 240, 0.06);
+  font: inherit;
+  font-size: 14px;
+  line-height: 1.3;
+  color: $cream;
+  text-align: left;
+  scroll-snap-align: start;
+  cursor: pointer;
+  transition:
+    background 0.2s ease,
+    border-color 0.2s ease;
+  &:hover {
+    background: rgba(255, 246, 240, 0.1);
+  }
+  &.gs-mini--on {
+    border-color: $gold;
+    background: rgba(255, 246, 240, 0.12);
+  }
+  b {
+    display: block;
+    margin: 9px 2px 0;
+    font-weight: 600;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+}
+.gs-m-p {
+  margin: 2px 2px 0;
+  color: $soft;
+  font-size: 13px;
+}
 .gs-m2 {
+  position: relative;
   display: grid;
   grid-template-columns: 1fr 1fr;
-  gap: 2px;
-  margin-bottom: 8px;
+  gap: 3px;
+  aspect-ratio: 8 / 5;
   border-radius: 14px;
   overflow: hidden;
+  > span {
+    display: block;
+    min-height: 0;
+    background: rgba(255, 246, 240, 0.08);
+  }
   img {
     width: 100%;
-    aspect-ratio: 3 / 4.3;
+    height: 100%;
     object-fit: cover;
     display: block;
   }
 }
+.gs-m-n {
+  position: absolute;
+  right: 6px;
+  bottom: 6px;
+  padding: 2px 8px;
+  border-radius: 99px;
+  background: rgba(94, 11, 32, 0.85);
+  color: $cream;
+  font-size: 12px;
+  font-style: normal;
+  font-weight: 600;
+}
 
+// Phone: the sum lives in the button only, the tabs share the width.
+@media (max-width: 759.98px) {
+  .gs-who {
+    display: flex;
+    width: 100%;
+  }
+  .gs-tab {
+    flex: 1;
+    padding: 0 10px;
+  }
+  .gs-pay-l,
+  .gs-pay-v {
+    display: none;
+  }
+  .gs-pay {
+    margin: 12px 0 14px;
+    padding-top: 0;
+    border-top: 0;
+    &:not(:has(.gs-free)) {
+      display: none;
+    }
+  }
+  .gs-acts {
+    margin-top: 18px;
+  }
+  .gs-pay:has(.gs-free) + .gs-acts {
+    margin-top: 0;
+  }
+}
+
+// ---------- Tablet and up ----------
 @media (min-width: 760px) {
+  .gs-btn {
+    justify-content: center;
+  }
+  .gs-btn-p {
+    display: none;
+  }
   .gs {
-    padding: 56px max(40px, calc(50vw - 580px)) 48px;
+    padding: 64px max(40px, calc(50vw - 580px)) 52px;
+  }
+  .gs-head {
+    display: flex;
+    align-items: flex-end;
+    justify-content: space-between;
+    gap: 32px;
   }
   .gs-title {
-    font-size: 46px;
+    font-size: 48px;
   }
-  .gs-main {
+  .gs-lede {
+    font-size: 16px;
+  }
+  .gs-who {
+    flex: none;
+    margin: 0;
+  }
+  .gs-stage {
     display: grid;
-    grid-template-columns: minmax(0, 480px) minmax(0, 1fr);
-    gap: 70px;
+    grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr);
+    gap: 56px;
     align-items: center;
+    margin-top: 36px;
+  }
+  .gs-tray {
+    padding: 18px 18px 20px;
+    gap: 22px;
+    border-radius: 32px;
+  }
+  .gs-tray--many {
+    gap: 14px;
+  }
+  .gs-tile + .gs-tile::before {
+    left: -11px;
+  }
+  .gs-tray--many .gs-tile + .gs-tile::before {
+    left: -7px;
+  }
+  .gs-tile-ph {
+    border-radius: 22px;
+  }
+  .gs-tile-n {
+    margin-top: 12px;
+    font-size: 14px;
+  }
+  .gs-tile-p {
+    font-size: 15px;
+  }
+  .gs-seal {
+    width: 64px;
+    height: 64px;
+    top: -22px;
+    right: 22px;
+  }
+  .gs-info {
+    margin-top: 0;
   }
   .gs-name {
-    margin-top: 0;
-    font-size: 60px;
+    font-size: 58px;
   }
-  .gs-btn {
+  .gs-what {
+    font-size: 17px;
+    max-width: 420px;
+  }
+  .gs-pay {
+    margin-top: 22px;
+    padding-top: 20px;
+  }
+  .gs-pay-v {
+    font-size: 40px;
+  }
+  .gs-acts {
+    grid-template-columns: minmax(0, 340px) auto;
+    align-items: center;
+    gap: 22px;
+  }
+  .gs-done {
+    grid-column: 1 / -1;
     max-width: 340px;
   }
-  .gs-items {
-    max-width: 420px;
+  .gs-trust {
+    margin-top: 14px;
+  }
+  .gs-rail-h {
+    margin-top: 44px;
+  }
+  .gs-more {
+    display: grid;
+    grid-template-columns: repeat(clamp(3, var(--m, 4), 5), minmax(0, 1fr));
+    gap: 16px;
+    margin: 0;
+    padding: 0;
+    overflow: visible;
+  }
+  .gs-mini {
+    padding: 10px 10px 14px;
+    b {
+      font-size: 15px;
+    }
   }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .gs-ph1,
-  .gs-ph2,
+  .gs-tile,
+  .gs-info,
   .gs-seal {
     animation: none;
+  }
+  .gs-tile-ph img {
+    transition: none;
   }
 }

@@ -1,83 +1,108 @@
 @if (current(); as s) {
   <section class="gs" [class.gs--shop]="page() === 'shop'" aria-labelledby="gs-t">
     <div class="gs-in">
-      <div class="gs-head">
-        @if (data()?.season && (data()?.daysLeft ?? 99) <= 60) {
-          <p class="gs-eye">{{ (data()!.daysLeft === 0 ? 'ui.sets.today' : 'ui.sets.daysLeft') | translate: { n: data()!.daysLeft! } }}</p>
-        }
-        <h2 class="gs-title" id="gs-t">{{ title() }}</h2>
-      </div>
-
-      @if (audiences().length > 1) {
-        <div class="gs-who" role="tablist" [attr.aria-label]="'ui.sets.forWho' | translate">
-          @for (a of audiences(); track a) {
-            <button type="button" role="tab" class="gs-tab" [class.gs-tab--on]="a === activeWho()" [attr.aria-selected]="a === activeWho()" (click)="pickWho(a)">
-              {{ 'ui.sets.who.' + a | translate }}
-            </button>
+      <header class="gs-head">
+        <div class="gs-head-t">
+          @if (data()?.season && (data()?.daysLeft ?? 99) <= 60) {
+            <p class="gs-eye">
+              <span class="gs-eye-dot" aria-hidden="true"></span>
+              {{ (data()!.daysLeft === 0 ? 'ui.sets.today' : 'ui.sets.daysLeft') | translate: { n: data()!.daysLeft! } }}
+            </p>
           }
+          <h2 class="gs-title" id="gs-t">
+            {{ titleParts()[0] }}@if (titleParts()[1]) {<i>{{ titleParts()[1] }}</i>}{{ titleParts()[2] }}
+          </h2>
+          <p class="gs-lede">{{ 'ui.sets.lede' | translate }}</p>
         </div>
-      }
+
+        @if (audiences().length > 1) {
+          <div class="gs-who" role="tablist" [attr.aria-label]="'ui.sets.forWho' | translate">
+            @for (a of audiences(); track a) {
+              <button type="button" role="tab" class="gs-tab" [class.gs-tab--on]="a === activeWho()" [attr.aria-selected]="a === activeWho()" (click)="pickWho(a)">
+                {{ 'ui.sets.who.' + a | translate }}
+              </button>
+            }
+          </div>
+        }
+      </header>
 
       @for (g of [gen()]; track g) {
-        <div class="gs-main">
-          <button type="button" class="gs-pair" (click)="openSet(s)" [attr.aria-label]="setName(s)">
-            <span class="gs-ph1" #photo>
-              @if (img(s.items[0]?.imageUrl); as u) {
-                <img [src]="u" alt="" />
-              }
-            </span>
-            @if (s.items[1]; as second) {
-              <span class="gs-ph2">
-                @if (img(second.imageUrl); as u) {
-                  <img [src]="u" alt="" loading="lazy" />
-                }
-              </span>
+        <div class="gs-stage">
+          <!-- The tray: every product of the set side by side, joined by "+" -->
+          <div class="gs-tray" [class.gs-tray--many]="s.items.length > 2" [style.--n]="s.items.length">
+            @for (i of s.items; track i.productId; let k = $index) {
+              <button type="button" class="gs-tile" [style.animation-delay]="k * 80 + 'ms'" (click)="openSet(s)" [attr.aria-label]="itemName(i)">
+                <span class="gs-tile-ph" #photo>
+                  @if (img(i.imageUrl); as u) {
+                    <img [src]="u" alt="" [attr.loading]="k ? 'lazy' : null" />
+                  }
+                </span>
+                <span class="gs-tile-n">{{ itemName(i) }}</span>
+                <span class="gs-tile-p">{{ den(i.price) }} ден</span>
+              </button>
             }
-            <img class="gs-seal" src="brand/dekora_emblem.svg" alt="" width="62" height="62" />
-          </button>
+            <img class="gs-seal" src="brand/dekora_emblem.svg" alt="" width="52" height="52" />
+          </div>
 
-          <div class="gs-text">
+          <div class="gs-info">
             <h3 class="gs-name">{{ setName(s) }}</h3>
             @if (setDesc(s)) {
               <p class="gs-what">{{ setDesc(s) }}</p>
             }
-            <ul class="gs-items" role="list">
-              @for (i of s.items; track i.productId) {
-                <li><span>{{ itemName(i) }}</span><b>{{ den(i.price) }} ден</b></li>
-              }
-            </ul>
-            <p class="gs-pay">
-              <b>{{ den(s.total) }} ден</b>
+            <div class="gs-pay">
+              <span class="gs-pay-l">{{ 'ui.sets.together' | translate }}</span>
+              <b class="gs-pay-v">{{ den(s.total) }} ден</b>
               @if (free(s)) {
-                <span class="gs-free">{{ 'ui.sets.freeDelivery' | translate }}</span>
+                <span class="gs-free">
+                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5" /></svg>
+                  {{ 'ui.sets.freeDelivery' | translate }}
+                </span>
               }
+            </div>
+            <div class="gs-acts">
+              @if (added() === s.id) {
+                <div class="gs-done" role="status">
+                  <span>✓ {{ 'ui.sets.added' | translate }}</span>
+                  <button type="button" class="gs-btn" (click)="goBag()">{{ 'ui.sets.toBag' | translate }} <span aria-hidden="true">→</span></button>
+                </div>
+              } @else {
+                <button type="button" class="gs-btn" [disabled]="busy()" (click)="addSet(s)">
+                  {{ (busy() ? 'ui.sets.adding' : 'ui.sets.add') | translate }}
+                  <span class="gs-btn-p">{{ den(s.total) }} ден</span>
+                </button>
+                <button type="button" class="gs-swap" (click)="openSet(s)">{{ 'ui.sets.change' | translate }}</button>
+              }
+            </div>
+            <p class="gs-trust">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2.5" y="6" width="19" height="12" rx="3" /><circle cx="12" cy="12" r="2.6" /></svg>
+              {{ 'ui.sets.trust' | translate }}
             </p>
-            @if (added() === s.id) {
-              <div class="gs-done" role="status">
-                <span>✓ {{ 'ui.sets.added' | translate }}</span>
-                <button type="button" class="gs-btn" (click)="goBag()">{{ 'ui.sets.toBag' | translate }}</button>
-              </div>
-            } @else {
-              <button type="button" class="gs-btn" [disabled]="busy()" (click)="addSet(s)">{{ (busy() ? 'ui.sets.adding' : 'ui.sets.add') | translate }}</button>
-            }
-            <button type="button" class="gs-swap" (click)="openSet(s)">{{ 'ui.sets.change' | translate }}</button>
           </div>
         </div>
       }
 
       @if (mine().length > 1) {
-        <div class="gs-more no-scrollbar" role="list">
+        <div class="gs-rail-h">
+          <p>{{ 'ui.sets.more' | translate }}</p>
+          <span>{{ mine().length }}</span>
+        </div>
+        <div class="gs-more no-scrollbar" role="list" [style.--m]="mine().length">
           @for (m of mine(); track m.id) {
             <button type="button" role="listitem" class="gs-mini" [class.gs-mini--on]="m.id === s.id" [attr.aria-pressed]="m.id === s.id" (click)="pickSet(m)">
               <span class="gs-m2">
                 @for (i of m.items.slice(0, 2); track i.productId) {
-                  @if (img(i.imageUrl); as u) {
-                    <img [src]="u" alt="" loading="lazy" />
-                  }
+                  <span>
+                    @if (img(i.imageUrl); as u) {
+                      <img [src]="u" alt="" loading="lazy" />
+                    }
+                  </span>
+                }
+                @if (m.items.length > 2) {
+                  <em class="gs-m-n">+{{ m.items.length - 2 }}</em>
                 }
               </span>
               <b>{{ setName(m) }}</b>
-              <span>{{ den(m.total) }} ден</span>
+              <span class="gs-m-p">{{ den(m.total) }} ден</span>
             </button>
           }
         </div>

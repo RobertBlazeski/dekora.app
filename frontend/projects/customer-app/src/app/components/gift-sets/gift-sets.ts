@@ -79,6 +79,16 @@ export class GiftSets {
     return this.translation.translate('ui.sets.title');
   });
 
+  /** The title split around the occasion, so the occasion can be set in italic. */
+  protected readonly titleParts = computed<[string, string, string]>(() => {
+    const d = this.data();
+    if (!d?.season) return [this.title(), '', ''];
+    const occ = this.occName(d.season);
+    const t = this.title();
+    const at = t.indexOf(occ);
+    return at < 0 ? [t, '', ''] : [t.slice(0, at), occ, t.slice(at + occ.length)];
+  });
+
   private readonly categories = signal<Category[]>([]);
 
   constructor() {

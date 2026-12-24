@@ -1073,7 +1073,11 @@
       "toBag": "Shiko shportën",
       "adding": "Po shtohet…",
       "add": "Shto kompletin",
-      "change": "Ndrysho diçka"
+      "change": "Ndrysho diçka",
+      "lede": "Të zgjedhura të shkojnë bashkë. Një porosi, një dërgesë.",
+      "together": "Gjithsej",
+      "trust": "Paguani me para në dorë kur ta merrni",
+      "more": "Të gjitha kompletet"
     }
   }
 }
