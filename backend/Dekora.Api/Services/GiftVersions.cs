@@ -247,6 +247,8 @@ public static class GiftVersions
         // Never roses to roses, never a teddy to a teddy.
         if (ProductTraits.HasRoses(main)) pool = pool.Where(p => !ProductTraits.HasRoses(p)).ToList();
         if (ProductTraits.HasBear(main)) pool = pool.Where(p => !ProductTraits.HasBear(p)).ToList();
+        // …and never a bouquet to a bouquet ("Букет со Киндер" is sweets, but still a bouquet).
+        if (main.Categories.Contains("Букети")) pool = pool.Where(p => !p.Categories.Contains("Букети")).ToList();
 
         var kind = KindOf(item);
         var price = Price(item);
