@@ -41,9 +41,9 @@
         </button>
       }
       <div class="price-row">
-        <span class="price">{{ den(unitPrice()) }} ден</span>
+        <span class="price">{{ den(unitPrice()) }} {{ 'ui.cur' | translate }}</span>
         @if (isDiscounted()) {
-          <s class="was">{{ den(regularUnitPrice()) }} ден</s>
+          <s class="was">{{ den(regularUnitPrice()) }} {{ 'ui.cur' | translate }}</s>
         }
       </div>
       @if (coinsEarned() > 0) {
@@ -71,7 +71,7 @@
             @let on = s.key === familyColours()[0]?.familyKey;
             <a class="fam-size" [class.fam-size--on]="on" [attr.aria-current]="on ? 'true' : null" [routerLink]="familyLink(s.target)" replaceUrl>
               <b>{{ s.label }}</b>
-              <span>{{ den(s.price) }} ден</span>
+              <span>{{ den(s.price) }} {{ 'ui.cur' | translate }}</span>
             </a>
           }
         </div>
@@ -108,7 +108,7 @@
                 }
               }
               <!-- The price now only: the old price is already crossed out above the sizes. -->
-              <span class="size-price">{{ den(s.discountedPrice ?? s.price) }} ден</span>
+              <span class="size-price">{{ den(s.discountedPrice ?? s.price) }} {{ 'ui.cur' | translate }}</span>
             </button>
           }
           @if (withCustom) {
@@ -137,7 +137,7 @@
             @if (customFeeNow()) {
               <span> + {{ den(customFeeNow()) }} <small>{{ 'ui.pd.wrapFee' | translate }}</small></span>
             }
-            <span> = <b>{{ den(basePrice()) }} ден</b></span>
+            <span> = <b>{{ den(basePrice()) }} {{ 'ui.cur' | translate }}</b></span>
           </p>
           @if (customMin() > 1 || (p.customSizeMax ?? 0) > 0) {
             <p class="hm-range">{{ 'ui.pd.amountRange' | translate: { min: customMin(), max: customMax() } }}</p>
@@ -189,7 +189,7 @@
         <section class="stage" aria-labelledby="stage-t">
           <div class="stage-top">
             <p class="set-title" id="stage-t"><dk-em [text]="'ui.pd.vTitle' | translate" /></p>
-            <span class="stage-total" aria-live="polite">{{ den(stageTotal()) }} ден</span>
+            <span class="stage-total" aria-live="polite">{{ den(stageTotal()) }} {{ 'ui.cur' | translate }}</span>
           </div>
           <div class="stage-card">
             <div class="stage-pics" [class.stage-pics--n]="picked.length > 1">
@@ -223,7 +223,7 @@
                   @let on = versionState() === v.key;
                   <button type="button" role="radio" class="seg-b" [class.seg-b--on]="on" [attr.aria-checked]="on" (click)="chooseVersion(v.key)">
                     <span class="seg-t">{{ v.title | translate }}</span>
-                    <span class="seg-p">{{ den(v.price) }} ден</span>
+                    <span class="seg-p">{{ den(v.price) }} {{ 'ui.cur' | translate }}</span>
                   </button>
                 }
               </div>
@@ -261,9 +261,9 @@
           <div class="personal-head">
             <p class="personal-title"><dk-em [text]="'ui.pd.personalise' | translate" /></p>
             @if (personalFree()) {
-              <span class="dk-tag dk-tag--strong"><s>{{ personal().price }} ден</s> {{ 'ui.home.freeNow' | translate: { date: shop.freeUntilShort() } }}</span>
+              <span class="dk-tag dk-tag--strong"><s>{{ personal().price }} {{ 'ui.cur' | translate }}</s> {{ 'ui.home.freeNow' | translate: { date: shop.freeUntilShort() } }}</span>
             } @else {
-              <span class="dk-tag dk-tag--strong">+{{ personal().price }} ден</span>
+              <span class="dk-tag dk-tag--strong">+{{ personal().price }} {{ 'ui.cur' | translate }}</span>
             }
           </div>
           <p class="personal-sub">{{ (letteringType() === 'balloon' ? 'ui.pd.personalSubBalloon' : 'ui.pd.personalSubRibbon') | translate }}</p>
@@ -304,9 +304,9 @@
                 <b>{{ 'ui.pd.cardOnlyTitle' | translate }}</b>
                 <small>
                   @if (personalFree()) {
-                    <s>{{ cardPrice() }} ден</s> <em>{{ 'ui.home.freeNow' | translate: { date: shop.freeUntilShort() } }}</em>
+                    <s>{{ cardPrice() }} {{ 'ui.cur' | translate }}</s> <em>{{ 'ui.home.freeNow' | translate: { date: shop.freeUntilShort() } }}</em>
                   } @else {
-                    <em>+{{ cardPrice() }} ден</em>
+                    <em>+{{ cardPrice() }} {{ 'ui.cur' | translate }}</em>
                   }
                 </small>
               </span>
@@ -320,9 +320,9 @@
               @if (cardOnly()) {
                 <p class="gcard-price">
                   @if (personalFree()) {
-                    <s>{{ cardPrice() }} ден</s> <b>{{ 'ui.home.freeNow' | translate: { date: shop.freeUntilLong() } }}</b>
+                    <s>{{ cardPrice() }} {{ 'ui.cur' | translate }}</s> <b>{{ 'ui.home.freeNow' | translate: { date: shop.freeUntilLong() } }}</b>
                   } @else {
-                    <b>+{{ cardPrice() }} ден</b>
+                    <b>+{{ cardPrice() }} {{ 'ui.cur' | translate }}</b>
                   }
                 </p>
               }
@@ -363,7 +363,7 @@
             <button type="button" class="extra" [class.extra--on]="selectedExtraNames().has(x.name)" [attr.aria-pressed]="selectedExtraNames().has(x.name)" (click)="toggleExtra(x.name)">
               <span class="tick">{{ selectedExtraNames().has(x.name) ? '✓' : '' }}</span>
               <span class="extra-name">{{ extraName(x) }}</span>
-              <span class="extra-price">+{{ den(x.price) }} ден</span>
+              <span class="extra-price">+{{ den(x.price) }} {{ 'ui.cur' | translate }}</span>
             </button>
             @if (x.customTextEnabled && selectedExtraNames().has(x.name)) {
               <input class="pin extra-text cu-a" [value]="selectedExtraTexts()[x.name] ?? ''" (input)="setExtraText(x.name, $event)" [placeholder]="'ui.pd.extraTextPh' | translate" [attr.aria-label]="'ui.pd.extraTextPh' | translate" />
@@ -407,7 +407,7 @@
                   @if (on && pickSummary(a.id); as sum) {
                     {{ sum }} ·
                   }
-                  <b>{{ !on && manySizes(a.id) ? ('ui.ga.from' | translate: { p: den(a.lowestPrice) }) : '+' + den(pickPrice(a)) + ' ден' }}</b>
+                  <b>{{ !on && manySizes(a.id) ? ('ui.ga.from' | translate: { p: den(a.lowestPrice) }) : '+' + den(pickPrice(a)) + ' ' + ('ui.cur' | translate) }}</b>
                 </span>
               </button>
             </div>
@@ -464,7 +464,7 @@
             {{ 'ui.common.soldOut' | translate }}
           } @else {
             {{ (flying() ? 'ui.pd.wrapping' : picksCount() ? 'ui.pd.addSet' : 'ui.pd.addToBag') | translate }}
-            <span class="add-price">{{ den(unitPrice() + picksTotal()) }} ден</span>
+            <span class="add-price">{{ den(unitPrice() + picksTotal()) }} {{ 'ui.cur' | translate }}</span>
           }
         </button>
       </div>
@@ -537,7 +537,7 @@
       <h2 class="rail-title"><dk-em [text]="'ui.pd.trending' | translate" /></h2>
       <dk-marquee [items]="trendingShown()" variant="product" [inset]="12">
         <ng-template let-t>
-          <dk-product-card variant="rail" [name]="listName(t)" [link]="link('product', t.slug || t.id)" [price]="den(t.lowestPrice) + ' ден'" [imageUrl]="img(t.primaryImageUrl)" [showHeart]="false" />
+          <dk-product-card variant="rail" [name]="listName(t)" [link]="link('product', t.slug || t.id)" [price]="den(t.lowestPrice) + ' ' + ('ui.cur' | translate)" [imageUrl]="img(t.primaryImageUrl)" [showHeart]="false" />
         </ng-template>
       </dk-marquee>
     </section>
@@ -549,7 +549,7 @@
       <h2 class="rail-title rail-title--in"><dk-em [text]="'ui.pd.alsoOrdering' | translate" /></h2>
       <div class="also-grid">
         @for (a of alsoOrdered(); track a.id) {
-          <dk-product-card [name]="listName(a)" [link]="link('product', a.slug || a.id)" [price]="den(a.lowestPrice) + ' ден'" [imageUrl]="img(a.primaryImageUrl)" [saved]="wishlist.has(a.id)" (savedChange)="wishlist.toggle(a.id)" />
+          <dk-product-card [name]="listName(a)" [link]="link('product', a.slug || a.id)" [price]="den(a.lowestPrice) + ' ' + ('ui.cur' | translate)" [imageUrl]="img(a.primaryImageUrl)" [saved]="wishlist.has(a.id)" (savedChange)="wishlist.toggle(a.id)" />
         }
       </div>
     </section>
@@ -589,13 +589,13 @@
             <p class="added-let">“{{ la.lettering }}”</p>
           }
         </div>
-        <span class="added-price">{{ den(la.price) }} ден</span>
+        <span class="added-price">{{ den(la.price) }} {{ 'ui.cur' | translate }}</span>
       </div>
     }
     @if (!addonPeek() && lastAdded()?.extras?.length) {
       <ul class="added-extras sh-item">
         @for (x of lastAdded()!.extras; track $index) {
-          <li><span>+ {{ x.name }}</span><b>{{ den(x.price) }} ден</b></li>
+          <li><span>+ {{ x.name }}</span><b>{{ den(x.price) }} {{ 'ui.cur' | translate }}</b></li>
         }
       </ul>
     }
@@ -603,7 +603,7 @@
       <app-gift-addons [for]="[pp.id]" [price]="lastAdded()?.price ?? null" (peeking)="addonPeek.set($event)" />
     }
     @if (!addonPeek()) {
-      <div class="bag-line"><span>{{ 'ui.pd.bagItems' | translate: { n: cartSvc.itemCount() } }}</span><b>{{ den(cartSvc.subtotal()) }} ден</b></div>
+      <div class="bag-line"><span>{{ 'ui.pd.bagItems' | translate: { n: cartSvc.itemCount() } }}</span><b>{{ den(cartSvc.subtotal()) }} {{ 'ui.cur' | translate }}</b></div>
     <app-coin-progress [compact]="true" />
     <dk-free-delivery [near]="1000" [over]="shop.freeDeliveryOver()" [total]="cartSvc.subtotal()" [leftTemplate]="'ui.fd.left' | translate" [doneText]="'ui.fd.done' | translate" />
     <p class="bag-note">{{ 'ui.pd.bagNote' | translate }}</p>
@@ -643,7 +643,7 @@
         @if (img(was.primaryImageUrl); as u) {
           <img [src]="u" alt="" />
         }
-        <span>{{ 'ui.pd.swNow' | translate }} <b>{{ addonName(was) }}</b> · {{ den(pickPrice(was)) }} ден</span>
+        <span>{{ 'ui.pd.swNow' | translate }} <b>{{ addonName(was) }}</b> · {{ den(pickPrice(was)) }} {{ 'ui.cur' | translate }}</span>
       </div>
       @if (swapGroups(); as groups) {
         @for (g of groups; track g.key) {
@@ -659,7 +659,7 @@
                   }
                 </span>
                 <span class="sw-name">{{ optionName(o) }}</span>
-                <span class="sw-price"><b>{{ den(optionPrice(o)) }} ден</b> <small>{{ optionDelta(o) }}</small></span>
+                <span class="sw-price"><b>{{ den(optionPrice(o)) }} {{ 'ui.cur' | translate }}</b> <small>{{ optionDelta(o) }}</small></span>
               </button>
             }
           </div>

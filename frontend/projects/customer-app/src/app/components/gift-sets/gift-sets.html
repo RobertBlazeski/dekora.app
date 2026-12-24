@@ -38,7 +38,7 @@
                   }
                 </span>
                 <span class="gs-tile-n">{{ itemName(i) }}</span>
-                <span class="gs-tile-p">{{ den(i.price) }} ден</span>
+                <span class="gs-tile-p">{{ den(i.price) }} {{ 'ui.cur' | translate }}</span>
               </button>
             }
             <img class="gs-seal" src="brand/dekora_emblem.svg" alt="" width="52" height="52" />
@@ -51,7 +51,7 @@
             }
             <div class="gs-pay">
               <span class="gs-pay-l">{{ 'ui.sets.together' | translate }}</span>
-              <b class="gs-pay-v">{{ den(s.total) }} ден</b>
+              <b class="gs-pay-v">{{ den(s.total) }} {{ 'ui.cur' | translate }}</b>
               @if (free(s)) {
                 <span class="gs-free">
                   <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5" /></svg>
@@ -68,7 +68,7 @@
               } @else {
                 <button type="button" class="gs-btn" [disabled]="busy()" (click)="addSet(s)">
                   {{ (busy() ? 'ui.sets.adding' : 'ui.sets.add') | translate }}
-                  <span class="gs-btn-p">{{ den(s.total) }} ден</span>
+                  <span class="gs-btn-p">{{ den(s.total) }} {{ 'ui.cur' | translate }}</span>
                 </button>
                 <button type="button" class="gs-swap" (click)="openSet(s)">{{ 'ui.sets.change' | translate }}</button>
               }
@@ -102,7 +102,7 @@
                 }
               </span>
               <b>{{ setName(m) }}</b>
-              <span class="gs-m-p">{{ den(m.total) }} ден</span>
+              <span class="gs-m-p">{{ den(m.total) }} {{ 'ui.cur' | translate }}</span>
             </button>
           }
         </div>

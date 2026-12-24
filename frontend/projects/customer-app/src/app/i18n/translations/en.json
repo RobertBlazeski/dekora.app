@@ -34,15 +34,15 @@
     "eyebrow": "Handmade in Tetovo",
     "shopBestsellers": "Shop bestsellers",
     "defaultCtaLabel": "Design your box",
-    "fromPrice": "From {{price}} ден",
+    "fromPrice": "From {{price}} MKD",
     "shopByOccasion": "Shop by occasion",
     "shopByType": "Shop by type",
     "pointsBannerTitle": "Earn points with every order",
     "pointsBannerSubtitle": "Create a free account and get 5% of every order back as points you can redeem on future gifts.",
     "createAccount": "Create account",
     "pointsBalanceTitle": "You have {{points}} points",
-    "pointsBalanceReady": "That's enough to redeem {{amount}} ден off your next order!",
-    "pointsBalanceProgress": "Earn {{needed}} more points to unlock your first {{amount}} ден discount.",
+    "pointsBalanceReady": "That's enough to redeem {{amount}} MKD off your next order!",
+    "pointsBalanceProgress": "Earn {{needed}} more points to unlock your first {{amount}} MKD discount.",
     "shopNow": "Shop now"
   },
   "shop": {
@@ -99,9 +99,9 @@
       "customOrders": "Can I request a custom order?"
     },
     "a": {
-      "delivery": "Delivery is a flat 170 ден across Tetovo. Once your order is marked as shipped, delivery can take up to 3 business days.",
+      "delivery": "Delivery is a flat 170 MKD across Tetovo. Once your order is marked as shipped, delivery can take up to 3 business days.",
       "payment": "Pay at delivery is available now — we'll call to confirm your order before preparing it. Card payment is coming soon.",
-      "points": "You earn 5% of your order subtotal (excluding delivery) as points whenever you're signed in at checkout. Once you have at least 300 points, you can redeem them for 0.6 ден off per point.",
+      "points": "You earn 5% of your order subtotal (excluding delivery) as points whenever you're signed in at checkout. Once you have at least 300 points, you can redeem them for 0.6 MKD off per point.",
       "guestOrders": "Yes — guest checkout is always available. Guest orders don't earn points and can't be tracked afterward; sign in if you'd like to track your order.",
       "soldOut": "Sold-out products or colors are clearly marked and can't be added to your cart. Check back later — we restock regularly.",
       "customOrders": "For custom requests, reach out to us directly using the contact details below and we'll do our best to help."
@@ -136,11 +136,11 @@
     "customText": "Order details",
     "customTextPlaceholder": "Write details on how your order should look…",
     "customSizeLabel": "Custom size",
-    "customSizeFrom": "from {{price}} ден/{{unit}}",
+    "customSizeFrom": "from {{price}} MKD/{{unit}}",
     "customSizeQuantity": "Quantity ({{unit}})",
-    "customSizeMath": "{{quantity}} {{unit}} × {{unitPrice}} ден",
-    "customSizeMathFee": "+ {{fee}} ден wrapping & box",
-    "customSizeMathTotal": "= {{total}} ден",
+    "customSizeMath": "{{quantity}} {{unit}} × {{unitPrice}} MKD",
+    "customSizeMathFee": "+ {{fee}} MKD wrapping & box",
+    "customSizeMathTotal": "= {{total}} MKD",
     "quantity": "Quantity",
     "addToCart": "Add to cart",
     "addedToCart": "Added to cart",
@@ -260,7 +260,7 @@
     "noOrders": "No orders yet.",
     "signOut": "Sign out",
     "loginPrompt": "Sign in to see your profile.",
-    "pointsRedeemNote": "{{minimum}} points = {{amount}} ден off",
+    "pointsRedeemNote": "{{minimum}} points = {{amount}} MKD off",
     "leaveReview": "Leave a review",
     "submitReview": "Submit",
     "cancel": "Cancel",
@@ -328,8 +328,8 @@
     },
     "common": {
       "cancel": "Cancel",
-      "fromPrice": "from {{price}} ден",
-      "price": "{{price}} ден",
+      "fromPrice": "from {{price}} MKD",
+      "price": "{{price}} MKD",
       "seeAll": "See all",
       "save": "Save",
       "saved": "Saved",
@@ -480,7 +480,7 @@
       "balloonPh": "Ana",
       "card": "Handwritten card",
       "free": "free",
-      "plus100": "+{{n}} ден",
+      "plus100": "+{{n}} MKD",
       "yourCard": "Your card",
       "cardPh": "To my favourite person…",
       "cardShort": "card",
@@ -496,7 +496,7 @@
       "delivery3": "We'll call you to arrange a pickup.",
       "cardSub": "Your message, written by hand",
       "cardOnlyTitle": "Add a handwritten card",
-      "cardUsually": "Usually {{p}} ден,",
+      "cardUsually": "Usually {{p}} MKD,",
       "cardNowFree": "free right now",
       "cardOptional": "Leave it empty if you don't want a card.",
       "otherAmount": "Another amount",
@@ -511,7 +511,7 @@
       "dlDate": "Pick a preferred date at checkout",
       "dlTetovo": "Tetovo:",
       "dlTetovoSub": "free pickup, we'll call you",
-      "dlFree": "Free delivery over {{n}} ден",
+      "dlFree": "Free delivery over {{n}} MKD",
       "firstTitle": "Be the *first* to review it",
       "firstSub": "Got this gift? A few words help the next person choose, and you earn Dekora coins.",
       "dmAria": "Order through Instagram DM",
@@ -630,7 +630,11 @@
       "goCheckout": "Go to checkout",
       "soldOutBanner": "Something in your bag just sold out. Remove it to continue — everything else stays.",
       "removeSoldOut": "Remove sold-out items",
-      "soldOutLine": "Sold out — can't be ordered right now"
+      "soldOutLine": "Sold out — can't be ordered right now",
+      "feeLine": "{{fee}} MKD",
+      "tetovoFree": "Tetovo: no delivery fee",
+      "freeOver": "free over {{over}} MKD",
+      "feeFree": "Free"
     },
     "co": {
       "title": "Checkout",
@@ -640,7 +644,7 @@
       "fullName": "Full name",
       "phone": "Phone",
       "email": "Email",
-      "emailWhy": "for your receipt and updates",
+      "emailWhy": "optional · to confirm your order",
       "where": "Where are you?",
       "tetovo": "Tetovo",
       "otherCity": "Another city",
@@ -674,7 +678,7 @@
       "payPickup": "Pay at pickup",
       "payPickupHint": "Pay in cash when you pick it up.",
       "useCoins": "Use my Dekora coins",
-      "coinsWorth": "{{n}} coins · −{{d}} ден",
+      "coinsWorth": "{{n}} coins · −{{d}} MKD",
       "coinsMin": "You have {{n}} coins · spend from {{min}}",
       "ribbonLettering": "Ribbon lettering",
       "balloonLettering": "Balloon lettering",
@@ -716,7 +720,8 @@
       "itemsMany": "{{n}} items",
       "editBag": "Edit bag",
       "trustCash": "Pay in cash when you receive it",
-      "trustHand": "Made and wrapped by hand"
+      "trustHand": "Made and wrapped by hand",
+      "tetovoSwitched": "Tetovo has no courier: after you order we'll call you to arrange a pickup. No delivery fee."
     },
     "ok": {
       "order": "Order {{n}}",
@@ -836,7 +841,7 @@
     "ac": {
       "eyebrow": "Your account",
       "hello": "Hello,",
-      "worth": "Worth {{d}} ден on your next gift",
+      "worth": "Worth {{d}} MKD on your next gift",
       "toNext": "{{n}} more coins to your next reward",
       "ready": "Ready to spend at checkout (from {{min}} coins)",
       "onTheWay": "on the way · lands when your gift is delivered",
@@ -852,7 +857,7 @@
       "leaveReview": "Leave a review · +{{n}} coins",
       "coins": "coins",
       "sCancelled": "Cancelled",
-      "redeemNote": "Spend coins at checkout once you have {{min}} · {{min}} coins = {{w}} ден off",
+      "redeemNote": "Spend coins at checkout once you have {{min}} · {{min}} coins = {{w}} MKD off",
       "signOut": "Sign out"
     },
     "seo": {
@@ -881,30 +886,30 @@
       "birthday": "Make their day",
       "anniversary": "Years together",
       "wedding": "For the big day",
-      "thanks": "Say it with flowers",
-      "surprise": "No reason needed",
+      "thanks": "Say thank you",
+      "surprise": "Just because",
       "mother": "For mum",
       "graduation": "They did it!",
       "baby": "Hello, little one",
       "flower": "Something lovely"
     },
     "coins": {
-      "perLine": "coin for every {{per}} ден you spend",
-      "valueLine": "coins = {{worth}} ден off your next gift",
+      "perLine": "coin for every {{per}} MKD you spend",
+      "valueLine": "coins = {{worth}} MKD off your next gift",
       "signupLine": "for a new account",
       "reviewLine": "for a review",
       "welcome": "+{{n}} coins as a welcome gift"
     },
     "fd": {
-      "left": "Add {{n}} ден more for free delivery",
+      "left": "Add {{n}} MKD more for free delivery",
       "done": "Free delivery on this order",
-      "over": "Free delivery over {{n}} ден."
+      "over": "Free delivery over {{n}} MKD."
     },
     "cg": {
       "afterDelivery": "coins after delivery",
-      "canUse": "You have {{n}} coins: use them for {{d}} ден off at checkout.",
-      "missing": "{{coins}} more coins to reach {{min}} ({{worth}} ден off). That's {{den}} ден more in your bag.",
-      "reached": "This order takes you to {{min}} coins: {{worth}} ден off your next gift.",
+      "canUse": "You have {{n}} coins: use them for {{d}} MKD off at checkout.",
+      "missing": "{{coins}} more coins to reach {{min}} ({{worth}} MKD off). That's {{den}} MKD more in your bag.",
+      "reached": "This order takes you to {{min}} coins: {{worth}} MKD off your next gift.",
       "thisOrder": "+{{n}} coins from this order, after delivery",
       "guestTitle": "Earn {{n}} Dekora coins",
       "guestSub": "+{{welcome}} for a new account and +{{n}} from this order. Sign in or create an account.",
@@ -915,9 +920,9 @@
       "add": "+ Add",
       "cashOnly": "Cash only, paid on delivery.",
       "celCoinsT": "{{n}} coins!",
-      "celCoinsS": "After delivery you'll have {{n}} coins, that's {{d}} ден off your next gift.",
+      "celCoinsS": "After delivery you'll have {{n}} coins, that's {{d}} MKD off your next gift.",
       "celDeliveryT": "Free delivery!",
-      "celDeliveryS": "Your order is over {{n}} ден, so delivery is on us."
+      "celDeliveryS": "Your order is over {{n}} MKD, so delivery is on us."
     },
     "decor": {
       "new": "New",
@@ -1046,15 +1051,15 @@
       "more": "More",
       "less": "Less",
       "size": "Size",
-      "addBtn": "Add to the gift · {{p}} ден",
+      "addBtn": "Add to the gift · {{p}} MKD",
       "full": "See the full page",
       "custom": "The amount is chosen on the product page.",
       "view": "View: {{name}}",
-      "pickBtn": "Choose · {{p}} ден",
+      "pickBtn": "Choose · {{p}} MKD",
       "picked": "Chosen ✓",
-      "pdSum": "+ {{n}} extras · {{p}} ден",
-      "pdSum1": "+ 1 extra · {{p}} ден",
-      "from": "from {{p}} ден",
+      "pdSum": "+ {{n}} extras · {{p}} MKD",
+      "pdSum1": "+ 1 extra · {{p}} MKD",
+      "from": "from {{p}} MKD",
       "setTitle": "Make it a *set*",
       "setSub": "Gifts that go with this one. The ones you pick go into the bag together."
     },
@@ -1079,6 +1084,7 @@
       "together": "All together",
       "trust": "Pay in cash when it arrives",
       "more": "All sets"
-    }
+    },
+    "cur": "MKD"
   }
 }

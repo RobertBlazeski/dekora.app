@@ -30,9 +30,9 @@
   <div class="qv-head">
     <h3 class="qv-name">{{ name(d) }}</h3>
     <p class="qv-price">
-      <b>{{ den(price()) }} ден</b>
+      <b>{{ den(price()) }} {{ 'ui.cur' | translate }}</b>
       @if (regular() > price()) {
-        <s>{{ den(regular()) }} ден</s>
+        <s>{{ den(regular()) }} {{ 'ui.cur' | translate }}</s>
       }
     </p>
   </div>

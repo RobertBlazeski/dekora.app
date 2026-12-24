@@ -43,7 +43,7 @@
         <h1>{{ title(it) }}</h1>
         <p class="price">
           @if (it.priceFrom) {
-            {{ 'ui.dg.from' | translate }} <b>{{ price(it.priceFrom) }} ден</b>
+            {{ 'ui.dg.from' | translate }} <b>{{ price(it.priceFrom) }} {{ 'ui.cur' | translate }}</b>
           } @else {
             {{ 'ui.dg.onRequest' | translate }}
           }

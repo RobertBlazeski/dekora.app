@@ -185,7 +185,7 @@
       @if (shop.personalFree()) {
         <span class="dk-tag dk-tag--strong">{{ 'ui.common.freeUntil' | translate: { date: shop.freeUntilShort() } }}</span>
       } @else {
-        <span class="dk-tag dk-tag--strong">+{{ shop.personal().price }} ден</span>
+        <span class="dk-tag dk-tag--strong">+{{ shop.personal().price }} {{ 'ui.cur' | translate }}</span>
       }
     </div>
     <h2 class="personal-title"><dk-em [text]="'ui.home.personalTitle' | translate" /></h2>
@@ -199,7 +199,7 @@
     </div>
     <p class="personal-foot">{{ 'ui.home.personalFoot' | translate }}</p>
     @if (shop.personalFree()) {
-      <p class="price-note"><s>{{ shop.personal().price }} ден</s> <b>{{ 'ui.home.freeNow' | translate: { date: shop.freeUntilLong() } }}</b></p>
+      <p class="price-note"><s>{{ shop.personal().price }} {{ 'ui.cur' | translate }}</s> <b>{{ 'ui.home.freeNow' | translate: { date: shop.freeUntilLong() } }}</b></p>
     }
   </section>
 

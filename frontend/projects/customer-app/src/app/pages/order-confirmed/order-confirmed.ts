@@ -6,6 +6,7 @@ import { AuthService } from '../../core/auth/auth.service';
 import { LastOrderService } from '../../core/cart/last-order.service';
 import { TranslatePipe } from '../../i18n/translate.pipe';
 import { TranslationService } from '../../i18n/translation.service';
+import { formatDay } from '../../core/dates';
 import { formatDen } from '../home/home';
 
 /** Order confirmed (prototype Success.dc.html): the gift box wraps itself, coins fall in. */
@@ -48,11 +49,7 @@ export class OrderConfirmed {
     const d = this.order()?.preferredDate;
     if (!d) return '';
     const l = this.translation.currentLocale();
-    return new Date(d + 'T12:00:00').toLocaleDateString(l === 'mk' ? 'mk-MK' : l === 'sq' ? 'sq-AL' : 'en-GB', {
-      weekday: 'long',
-      day: 'numeric',
-      month: 'long',
-    });
+    return formatDay(d, l, { weekday: 'long', month: 'long' });
   });
 
   protected link(...p: string[]): string[] {

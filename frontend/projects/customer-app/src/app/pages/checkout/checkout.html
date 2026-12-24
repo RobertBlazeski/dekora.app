@@ -15,13 +15,13 @@
           @if (options(i)) { <p class="it-opts">{{ options(i) }}</p> }
           @if (i.lettering) {
             <p class="it-let">
-              <span class="it-let-tag">{{ (i.letteringType === 'balloon' ? 'ui.co.balloonLettering' : 'ui.co.ribbonLettering') | translate }} · <b>{{ shop.personalFree() ? ('ui.co.free' | translate) : '+' + den(shop.personal().price) + ' ден' }}</b></span>
+              <span class="it-let-tag">{{ (i.letteringType === 'balloon' ? 'ui.co.balloonLettering' : 'ui.co.ribbonLettering') | translate }} · <b>{{ shop.personalFree() ? ('ui.co.free' | translate) : '+' + den(shop.personal().price) + ' ' + ('ui.cur' | translate) }}</b></span>
               <span class="it-let-text">“{{ i.lettering }}”</span>
             </p>
           }
           @if (stock.unavailableLines().has(i.id)) { <b class="out-tag">{{ 'ui.common.soldOut' | translate }}</b> }
         </div>
-        <span class="it-price">{{ den(i.unitPrice * i.quantity) }} ден</span>
+        <span class="it-price">{{ den(i.unitPrice * i.quantity) }} {{ 'ui.cur' | translate }}</span>
       </li>
     }
   </ul>
@@ -58,7 +58,7 @@
             </span>
             <span class="peek-txt">
               <span class="peek-title">{{ 'ui.co.yourOrder' | translate }}</span>
-              <span class="peek-sub">{{ itemsLabel() }} · <b>{{ den(total()) }} ден</b></span>
+              <span class="peek-sub">{{ itemsLabel() }} · <b>{{ den(total()) }} {{ 'ui.cur' | translate }}</b></span>
             </span>
             <svg class="peek-chev" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 9l6 6 6-6" /></svg>
           </button>
@@ -97,10 +97,11 @@
             <button type="button" role="radio" class="where-btn" [class.where-btn--on]="tetovo() === false" [attr.aria-checked]="tetovo() === false" (click)="pickWhere(false)">{{ 'ui.co.otherCity' | translate }}</button>
           </div>
           @if (showMissing() && whereMissing()) { <p class="dk-field-error">{{ 'ui.co.errWhere' | translate }}</p> }
+          @if (tetovoSwitched() && tetovo() === true) { <p class="ck-switched" role="status">{{ 'ui.co.tetovoSwitched' | translate }}</p> }
           @if (tetovo() === false) {
             <div class="ck-pop">
               <label class="ck-lab" for="ck-city">{{ 'ui.co.city' | translate }}</label>
-              <input id="ck-city" class="ck-in" [class.is-invalid]="err('city')" type="text" list="ck-cities" autocomplete="address-level2" [placeholder]="'ui.co.cityPh' | translate" [value]="city()" (input)="city.set(val($event))" (blur)="touch('city')" />
+              <input id="ck-city" class="ck-in" [class.is-invalid]="err('city')" type="text" list="ck-cities" autocomplete="address-level2" [placeholder]="'ui.co.cityPh' | translate" [value]="city()" (input)="onCity(val($event))" (blur)="touch('city')" />
               <datalist id="ck-cities">
                 @for (c of cities(); track c.id) {
                   <option [value]="c.name"></option>
@@ -222,12 +223,12 @@
           <a class="edit-bag edit-bag--head" [routerLink]="link('cart')">{{ 'ui.co.editBag' | translate }}</a>
         </div>
         <div class="sum-items"><ng-container *ngTemplateOutlet="itemsTpl" /></div>
-        <div class="srow srow--first"><span>{{ 'ui.bag.products' | translate }}</span><span>{{ den(cart.subtotal()) }} ден</span></div>
+        <div class="srow srow--first"><span>{{ 'ui.bag.products' | translate }}</span><span>{{ den(cart.subtotal()) }} {{ 'ui.cur' | translate }}</span></div>
         <!-- Promo code -->
         @if (promo(); as pr) {
           <div class="srow promo-line cu-a">
             <span><span class="promo-code">{{ pr.code }}</span> −{{ pr.percent }}% <button type="button" class="promo-x" (click)="removePromo()" [attr.aria-label]="'ui.co.promoRemove' | translate">×</button></span>
-            <span class="burg">−{{ den(promoDiscount()) }} ден</span>
+            <span class="burg">−{{ den(promoDiscount()) }} {{ 'ui.cur' | translate }}</span>
           </div>
         } @else if (shop.promoAvailable()) {
           @if (!promoOpen()) {
@@ -242,7 +243,7 @@
             }
           }
         }
-        <div class="srow"><span>{{ deliveryLabel() }}</span><span>{{ deliveryFee() ? den(deliveryFee()) + ' ден' : ('ui.co.free' | translate) }}</span></div>
+        <div class="srow"><span>{{ deliveryLabel() }}</span><span>{{ deliveryFee() ? den(deliveryFee()) + ' ' + ('ui.cur' | translate) : ('ui.co.free' | translate) }}</span></div>
         @if (!tetovo()) {
           <dk-free-delivery [over]="shop.freeDeliveryOver()" [total]="productsTotal()" [leftTemplate]="'ui.fd.left' | translate" [doneText]="'ui.fd.done' | translate" />
         }
@@ -255,14 +256,14 @@
                 <span class="ck-pour pour-3"><dk-coin [size]="18" /></span>
                 {{ 'ui.co.coinsLine' | translate: { n: coinsSpent() } }}
               </span>
-              <span class="ck-num-wrap">−{{ den(coinsDiscount()) }} ден</span>
+              <span class="ck-num-wrap">−{{ den(coinsDiscount()) }} {{ 'ui.cur' | translate }}</span>
             </div>
           }
         }
         @for (k of [flash()]; track k) {
           <div class="total" [class.ck-flash]="k > 0">
             <span class="total-label">{{ (tetovo() ? 'ui.co.toPayPickup' : 'ui.co.toPayDelivery') | translate }}</span>
-            <span class="total-amt">{{ den(total()) }} ден</span>
+            <span class="total-amt">{{ den(total()) }} {{ 'ui.cur' | translate }}</span>
           </div>
         }
 

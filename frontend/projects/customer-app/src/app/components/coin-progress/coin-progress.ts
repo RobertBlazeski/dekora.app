@@ -73,6 +73,6 @@ export class CoinProgress {
   protected readonly markPct = computed(() => Math.min(100, (this.g.min() / this.scale()) * 100));
 
   protected fmt(n: number): string {
-    return Math.round(n).toLocaleString('en-US').replace(/,/g, ' ');
+    return Math.round(n).toLocaleString('en-US').replace(/,/g, '.');
   }
 }

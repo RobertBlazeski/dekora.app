@@ -9,7 +9,7 @@ public static class DeliveryRules
 {
     // ELS needs at least one working day to pick a parcel up, so the earliest preferred date is
     // the day after tomorrow (Skopje time).
-    public const int EarliestDaysAhead = 2;
+    public const int EarliestDaysAhead = 3;
     public const int LatestDaysAhead = 90;
 
     private static readonly TimeZoneInfo Skopje = FindSkopje();

@@ -60,7 +60,7 @@
               <b>{{ title(it) }}</b>
               <small>
                 @if (it.priceFrom) {
-                  {{ 'ui.dg.from' | translate }} {{ price(it.priceFrom) }} ден
+                  {{ 'ui.dg.from' | translate }} {{ price(it.priceFrom) }} {{ 'ui.cur' | translate }}
                 } @else {
                   {{ 'ui.dg.onRequest' | translate }}
                 }

@@ -49,5 +49,5 @@ export class Celebration {
   protected readonly g = inject(CoinGoalService);
   protected readonly burst = BURST;
   protected readonly min = this.g.min;
-  protected readonly over = computed(() => (this.g.freeOver() ?? 0).toLocaleString('en-US').replace(/,/g, ' '));
+  protected readonly over = computed(() => (this.g.freeOver() ?? 0).toLocaleString('en-US').replace(/,/g, '.'));
 }

@@ -37,7 +37,7 @@
               }
               <div class="row">
                 <dk-qty-stepper [value]="it.quantity" [min]="0" [decLabel]="'ui.pd.fewer' | translate" [incLabel]="'ui.pd.more' | translate" [label]="'ui.pd.quantity' | translate" (valueChange)="setQty(it, $event)" />
-                <span class="price">{{ den(it.unitPrice * it.quantity) }} ден</span>
+                <span class="price">{{ den(it.unitPrice * it.quantity) }} {{ 'ui.cur' | translate }}</span>
               </div>
               <div class="acts">
                 <a [routerLink]="link('product', it.productId)">{{ 'ui.bag.edit' | translate }}</a>
@@ -50,8 +50,15 @@
       </div>
 
       <aside class="summary">
-        <div class="sum-row"><span>{{ 'ui.bag.products' | translate }}</span><span>{{ den(cart.subtotal()) }} ден</span></div>
-        <div class="sum-row"><span>{{ 'ui.bag.delivery' | translate }}</span><span class="muted">{{ 'ui.bag.setAtCheckout' | translate }}</span></div>
+        <div class="sum-row"><span>{{ 'ui.bag.products' | translate }}</span><span>{{ den(cart.subtotal()) }} {{ 'ui.cur' | translate }}</span></div>
+        <div class="sum-row"><span>{{ 'ui.bag.delivery' | translate }}</span><span>@if (shop.freeDeliveryOver() && cart.subtotal() >= shop.freeDeliveryOver()!) {
+          {{ 'ui.bag.feeFree' | translate }}
+        } @else {
+          {{ 'ui.bag.feeLine' | translate: { fee: den(shop.deliveryFee()) } }}
+        }</span></div>
+        <p class="sum-note">{{ 'ui.bag.tetovoFree' | translate }}@if (shop.freeDeliveryOver(); as over) {
+          · {{ 'ui.bag.freeOver' | translate: { over: den(over) } }}
+        }</p>
         <dk-free-delivery [near]="1000" [over]="shop.freeDeliveryOver()" [total]="cart.subtotal()" [leftTemplate]="'ui.fd.left' | translate" [doneText]="'ui.fd.done' | translate" />
         <p class="sum-cash">{{ 'ui.cg.cashOnly' | translate }}</p>
         <a class="dk-btn dk-btn--block dk-btn--split dk-btn--lg go" [routerLink]="link('checkout')">{{ 'ui.bag.goCheckout' | translate }} <span aria-hidden="true">→</span></a>

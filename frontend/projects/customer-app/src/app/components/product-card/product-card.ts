@@ -6,6 +6,7 @@ import { TranslationService } from '../../i18n/translation.service';
 import { TranslatePipe } from '../../i18n/translate.pipe';
 import { WishlistService } from '../../core/wishlist/wishlist.service';
 import { WishlistToastService } from '../../core/wishlist/wishlist-toast.service';
+import { formatDen } from '../../pages/home/home';
 
 @Component({
   selector: 'app-product-card',
@@ -20,6 +21,9 @@ export class ProductCard {
   @Input() hidden = false;
 
   protected readonly translation = inject(TranslationService);
+  protected den(n: number): string {
+    return formatDen(n);
+  }
   protected readonly wishlist = inject(WishlistService);
   private readonly wishlistToast = inject(WishlistToastService);
 

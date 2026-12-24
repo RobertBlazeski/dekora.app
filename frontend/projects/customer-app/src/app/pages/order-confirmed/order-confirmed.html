@@ -42,7 +42,7 @@
       @if (placed()?.cardMessage) {
         <div class="cardrow"><span class="cap-l">{{ 'ui.ok.card' | translate }}</span><span class="byhand">{{ 'ui.ok.byHand' | translate }}</span></div>
       }
-      <div class="cardrow"><span class="cap-l">{{ (o.isTetovo ? 'ui.co.toPayPickup' : 'ui.co.toPayDelivery') | translate }}</span><b>{{ den(o.total) }} ден</b></div>
+      <div class="cardrow"><span class="cap-l">{{ (o.isTetovo ? 'ui.co.toPayPickup' : 'ui.co.toPayDelivery') | translate }}</span><b>{{ den(o.total) }} {{ 'ui.cur' | translate }}</b></div>
     </div>
 
     <div class="ok-up3 actions">

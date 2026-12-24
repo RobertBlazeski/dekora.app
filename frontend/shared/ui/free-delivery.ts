@@ -40,5 +40,5 @@ export class FreeDelivery {
   readonly doneText = input('');
   protected readonly left = computed(() => Math.max(0, (this.over() ?? 0) - this.total()));
   protected readonly pct = computed(() => Math.min(100, (this.total() / (this.over() || 1)) * 100));
-  protected readonly leftText = computed(() => this.leftTemplate().replace('{{n}}', Math.ceil(this.left()).toLocaleString('en-US').replace(/,/g, ' ')));
+  protected readonly leftText = computed(() => this.leftTemplate().replace('{{n}}', Math.ceil(this.left()).toLocaleString('en-US').replace(/,/g, '.')));
 }

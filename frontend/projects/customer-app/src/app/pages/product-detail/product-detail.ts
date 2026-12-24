@@ -44,6 +44,7 @@ import {
 } from '../../core/personalisation';
 import { TranslatePipe } from '../../i18n/translate.pipe';
 import { TranslationService } from '../../i18n/translation.service';
+import { formatDay } from '../../core/dates';
 import { formatDen } from '../home/home';
 
 type SizeMode = 'none' | 'fixed' | 'custom';
@@ -233,7 +234,7 @@ export class ProductDetail {
     if (!was) return '';
     const d = this.optionPrice(o) - this.pickPrice(was);
     if (Math.abs(d) < 1) return this.t('ui.pd.swSame');
-    return (d > 0 ? '+' : '−') + this.den(Math.abs(d)) + ' ден';
+    return (d > 0 ? '+' : '−') + this.den(Math.abs(d)) + ' ' + this.translation.translate('ui.cur');
   }
   protected takeSwap(o: AddonSuggestion[]): void {
     const was = this.swapFor();
@@ -359,7 +360,7 @@ export class ProductDetail {
       const d = this.addonDetails()[id];
       if (!d) return [];
       const sum = choiceSummary(d, c, this.locale());
-      return [`${resolveProductName(this.locale(), d)}${sum ? ' (' + sum + ')' : ''} — ${formatDen(c.price)} ден`];
+      return [`${resolveProductName(this.locale(), d)}${sum ? ' (' + sum + ')' : ''} — ${formatDen(c.price)} ${this.translation.translate('ui.cur')}`];
     }),
   );
   /** The "Complete the gift" quick view is open inside the bag sheet. */
@@ -785,11 +786,7 @@ export class ProductDetail {
     return '★'.repeat(r) + '☆'.repeat(5 - r);
   }
   protected when(r: Review): string {
-    return new Date(r.createdAt).toLocaleDateString(this.locale() === 'sq' ? 'sq-AL' : this.locale() === 'mk' ? 'mk-MK' : 'en-GB', {
-      day: 'numeric',
-      month: 'short',
-      year: 'numeric',
-    });
+    return formatDay(new Date(r.createdAt), this.locale(), { month: 'short', year: true });
   }
   protected groupSelection(g: ProductColorGroup): string {
     return this.selectedColorByGroup()[g.name] ?? '';

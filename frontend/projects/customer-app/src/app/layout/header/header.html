@@ -221,7 +221,7 @@
           </span>
           <span class="res-txt">
             <span class="res-name">{{ name(p) }}</span>
-            <span class="res-price">{{ 'ui.common.fromPrice' | translate: { price: p.lowestPrice } }}</span>
+            <span class="res-price">{{ (p.hasPriceRange ? 'ui.common.fromPrice' : 'ui.common.price') | translate: { price: den(p.lowestPrice) } }}</span>
           </span>
           <span aria-hidden="true" class="arrow">→</span>
         </a>

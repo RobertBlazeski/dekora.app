@@ -30,6 +30,6 @@
   </div>
 
   <p class="name">{{ displayName }}</p>
-  <p class="price">{{ product.lowestPrice }} ден</p>
+  <p class="price">{{ 'ui.common.price' | translate: { price: den(product.lowestPrice) } }}</p>
   <span class="order-now">{{ 'product.orderNow' | translate }}</span>
 </a>

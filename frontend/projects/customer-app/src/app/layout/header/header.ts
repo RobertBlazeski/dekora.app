@@ -35,6 +35,7 @@ import { TranslatePipe } from '../../i18n/translate.pipe';
 import { TranslationService } from '../../i18n/translation.service';
 import { INSTAGRAM_DM_URL } from '../../core/brand';
 import { ShopSettingsStore } from '../../core/shop-settings.store';
+import { formatDen } from '../../pages/home/home';
 
 /**
  * Site header (prototype Home.dc.html): sticky cream bar with menu + search, centred wordmark,
@@ -265,6 +266,9 @@ export class Header {
     return resolveAssetUrl(environment.apiUrl, url, 320);
   }
 
+  protected den(n: number): string {
+    return formatDen(n);
+  }
   protected name(p: ProductListItem): string {
     return resolveProductName(this.translation.currentLocale(), p);
   }

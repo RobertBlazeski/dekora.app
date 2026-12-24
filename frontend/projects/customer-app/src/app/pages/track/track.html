@@ -32,11 +32,11 @@
       }
       <p class="line">
         @if (o.isTetovo) {
-          {{ 'ui.tr.lineTetovo' | translate }} <b>{{ den(o.total) }} ден</b> {{ 'ui.tr.inCash' | translate }}
+          {{ 'ui.tr.lineTetovo' | translate }} <b>{{ den(o.total) }} {{ 'ui.cur' | translate }}</b> {{ 'ui.tr.inCash' | translate }}
         } @else if (o.preferredDate) {
-          {{ (o.deliveryMethod === 'ElsOfficePickup' ? 'ui.tr.lineOffice' : 'ui.tr.lineDate') | translate }} <b>{{ dateText() }}</b>. {{ 'ui.tr.payCourier' | translate }} <b>{{ den(o.total) }} ден</b> {{ 'ui.tr.inCash' | translate }}
+          {{ (o.deliveryMethod === 'ElsOfficePickup' ? 'ui.tr.lineOffice' : 'ui.tr.lineDate') | translate }} <b>{{ dateText() }}</b>. {{ 'ui.tr.payCourier' | translate }} <b>{{ den(o.total) }} {{ 'ui.cur' | translate }}</b> {{ 'ui.tr.inCash' | translate }}
         } @else {
-          {{ 'ui.tr.lineAsap' | translate }} {{ 'ui.tr.payCourier' | translate }} <b>{{ den(o.total) }} ден</b> {{ 'ui.tr.inCash' | translate }}
+          {{ 'ui.tr.lineAsap' | translate }} {{ 'ui.tr.payCourier' | translate }} <b>{{ den(o.total) }} {{ 'ui.cur' | translate }}</b> {{ 'ui.tr.inCash' | translate }}
         }
       </p>
       <p class="help">{{ 'ui.tr.change' | translate }} <a [routerLink]="link('faq')">{{ 'ui.tr.contact' | translate }}</a></p>

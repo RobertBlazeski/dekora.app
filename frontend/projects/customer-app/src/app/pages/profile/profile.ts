@@ -10,6 +10,7 @@ import { REVIEW_COINS } from '../../core/personalisation';
 import { Locale, SUPPORTED_LOCALES } from '../../i18n/locale';
 import { TranslatePipe } from '../../i18n/translate.pipe';
 import { TranslationService } from '../../i18n/translation.service';
+import { formatDay } from '../../core/dates';
 import { formatDen } from '../home/home';
 
 const STEP: Record<string, number> = { PendingConfirmation: 0, Confirmed: 0, Preparing: 1, Shipped: 2, Delivered: 3 };
@@ -102,7 +103,7 @@ export class Profile {
   }
   protected date(iso: string): string {
     const l = this.translation.currentLocale();
-    return new Date(iso).toLocaleDateString(l === 'mk' ? 'mk-MK' : l === 'sq' ? 'sq-AL' : 'en-GB', { day: 'numeric', month: 'short', year: 'numeric' });
+    return formatDay(new Date(iso), l, { month: 'short', year: true });
   }
   protected step(o: Order): number {
     return STEP[o.status] ?? 0;
@@ -121,7 +122,7 @@ export class Profile {
     if (o.isTetovo) return this.translation.translate('ui.ac.aimTetovo');
     if (o.preferredDate) {
       const l = this.translation.currentLocale();
-      const d = new Date(o.preferredDate + 'T12:00:00').toLocaleDateString(l === 'mk' ? 'mk-MK' : l === 'sq' ? 'sq-AL' : 'en-GB', { weekday: 'short', day: 'numeric', month: 'short' });
+      const d = formatDay(o.preferredDate, l);
       return this.translation.translate('ui.ac.aimDate', { d });
     }
     return this.translation.translate('ui.ac.aimAsap');

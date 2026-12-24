@@ -17,10 +17,11 @@ import { buildPersonalNote } from '../../core/personalisation';
 import { ShopSettingsStore } from '../../core/shop-settings.store';
 import { TranslatePipe } from '../../i18n/translate.pipe';
 import { TranslationService } from '../../i18n/translation.service';
+import { monthShort, weekdayShort } from '../../core/dates';
 import { formatDen } from '../home/home';
 
 const SAVED_DETAILS_KEY = 'dekora.last-order-details';
-const EARLIEST_DAYS_AHEAD = 2; // = server DeliveryRules.EarliestDaysAhead
+const EARLIEST_DAYS_AHEAD = 3; // = server DeliveryRules.EarliestDaysAhead
 
 interface SavedDetails {
   customerName: string;
@@ -91,7 +92,6 @@ export class Checkout {
 
   // ---------- delivery dates ----------
   protected readonly days = computed<DayChip[]>(() => {
-    const locale = this.dateLocale();
     const start = new Date();
     start.setHours(12, 0, 0, 0);
     start.setDate(start.getDate() + EARLIEST_DAYS_AHEAD);
@@ -100,9 +100,9 @@ export class Checkout {
       d.setDate(start.getDate() + i);
       return {
         iso: toIso(d),
-        wd: d.toLocaleDateString(locale, { weekday: 'short' }),
+        wd: weekdayShort(d, this.translation.currentLocale()),
         n: d.getDate(),
-        month: d.toLocaleDateString(locale, { month: 'short' }),
+        month: monthShort(d, this.translation.currentLocale()),
         kind: this.shop.dayKind(d),
       };
     });
@@ -255,9 +255,16 @@ export class Checkout {
   protected link(...p: string[]): string[] {
     return ['/', this.translation.currentLocale(), ...p];
   }
-  private dateLocale(): string {
-    const l = this.translation.currentLocale();
-    return l === 'mk' ? 'mk-MK' : l === 'sq' ? 'sq-AL' : 'en-GB';
+  /** Typing Tetovo under "another city" means pickup: no courier and no fee there. */
+  protected readonly tetovoSwitched = signal(false);
+  protected onCity(v: string): void {
+    if (/^\s*(тетово|tetovo|tetovë|tetova)\s*$/i.test(v)) {
+      this.city.set('');
+      this.tetovoSwitched.set(true);
+      this.pickWhere(true);
+      return;
+    }
+    this.city.set(v);
   }
   protected val(e: Event): string {
     return (e.target as HTMLInputElement).value;

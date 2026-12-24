@@ -7,6 +7,7 @@ import { environment } from '../../../environments/environment';
 import { OrdersApi } from '../../core/api/orders.api';
 import { TranslatePipe } from '../../i18n/translate.pipe';
 import { TranslationService } from '../../i18n/translation.service';
+import { formatDay } from '../../core/dates';
 import { formatDen } from '../home/home';
 
 const STEP: Record<OrderStatus, number> = {
@@ -59,7 +60,7 @@ export class Track {
     const d = this.order()?.preferredDate;
     if (!d) return '';
     const l = this.translation.currentLocale();
-    return new Date(d + 'T12:00:00').toLocaleDateString(l === 'mk' ? 'mk-MK' : l === 'sq' ? 'sq-AL' : 'en-GB', { weekday: 'short', day: 'numeric', month: 'short' });
+    return formatDay(d, l);
   });
 
   protected val(e: Event): string {
