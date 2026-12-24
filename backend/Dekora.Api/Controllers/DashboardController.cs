@@ -65,7 +65,8 @@ public class DashboardController(DekoraDbContext db) : ControllerBase
         DateTimeOffset StartOf(DateOnly d)
         {
             var local = d.ToDateTime(TimeOnly.MinValue);
-            return new DateTimeOffset(local, Skopje.GetUtcOffset(local));
+            // The database only takes UTC times, so the start of the Skopje day is sent as UTC.
+            return new DateTimeOffset(local, Skopje.GetUtcOffset(local)).ToUniversalTime();
         }
 
         var open = await db.Orders.AsNoTracking()

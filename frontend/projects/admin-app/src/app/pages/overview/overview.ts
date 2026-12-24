@@ -16,6 +16,7 @@ import {
   TopProduct,
   resolveAssetUrl,
 } from '@dekora/shared';
+import { timeout } from 'rxjs';
 import { environment } from '../../../environments/environment';
 import { AnalyticsApi } from '../../core/api/analytics.api';
 import { OrdersApi } from '../../core/api/orders.api';
@@ -352,16 +353,28 @@ export class Overview {
     });
   }
 
-  private loadToday(): void {
-    this.analytics.today().subscribe({
+  /** "За денес" didn't come back (no connection, server restarting): say so with a retry, never an endless grey box. */
+  protected readonly todayFailed = signal(false);
+  protected readonly todayLoading = signal(false);
+
+  protected loadToday(): void {
+    if (this.todayLoading()) return;
+    this.todayLoading.set(true);
+    this.analytics.today().pipe(timeout(20_000)).subscribe({
       next: (d) => {
+        this.todayLoading.set(false);
+        this.todayFailed.set(false);
         this.t.set(d);
         this.restReady.set(true);
         try {
           sessionStorage.setItem(Overview.CACHE, JSON.stringify(d));
         } catch {}
       },
-      error: () => this.restReady.set(true),
+      error: () => {
+        this.todayLoading.set(false);
+        this.todayFailed.set(true);
+        this.restReady.set(true);
+      },
     });
   }
 

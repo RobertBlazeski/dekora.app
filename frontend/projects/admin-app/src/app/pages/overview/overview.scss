@@ -702,6 +702,32 @@ $mute: #6e5f61;
     color: $mute;
   }
 }
+.todo-fail {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+  margin: 6px 8px;
+  padding: 14px 16px;
+  border-radius: 14px;
+  background: #fbf1f1;
+  div {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+  }
+  b {
+    font-size: 15px;
+  }
+  span {
+    font-size: 13px;
+    color: #776a6c;
+  }
+  .ad-btn {
+    min-height: 44px;
+  }
+}
 .todo-skel {
   height: 56px;
   margin: 6px 8px;

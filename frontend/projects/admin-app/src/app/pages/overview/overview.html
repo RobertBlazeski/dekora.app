@@ -53,7 +53,12 @@
       <p class="ad-h2" id="todo-h">To do <i>today</i></p>
       <a class="todo-all" routerLink="/orders">All orders →</a>
     </div>
-    @if (!t()) {
+    @if (!t() && todayFailed()) {
+      <div class="todo-fail" role="alert">
+        <div><b>Couldn't load today's list</b><span>The connection dropped or the server is restarting.</span></div>
+        <button type="button" class="ad-btn" (click)="loadToday()" [disabled]="todayLoading()">{{ todayLoading() ? 'Loading…' : 'Try again' }}</button>
+      </div>
+    } @else if (!t()) {
       @for (k of [1, 2, 3]; track k) {
         <div class="todo-skel"></div>
       }
