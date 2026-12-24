@@ -162,6 +162,9 @@ namespace Dekora.Api.Data.Migrations
                     b.Property<string>("NameSq")
                         .HasColumnType("text");
 
+                    b.PrimitiveCollection<List<Guid>>("PinnedProductIds")
+                        .HasColumnType("uuid[]");
+
                     b.Property<bool>("ShowInMenu")
                         .HasColumnType("boolean");
 
@@ -549,6 +552,59 @@ namespace Dekora.Api.Data.Migrations
                     b.ToTable("FaqEntries");
                 });
 
+            modelBuilder.Entity("Dekora.Api.Entities.GiftSet", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid");
+
+                    b.Property<bool>("Active")
+                        .HasColumnType("boolean");
+
+                    b.Property<string>("Audience")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("Description")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.Property<string>("DescriptionEn")
+                        .HasColumnType("text");
+
+                    b.Property<string>("DescriptionSq")
+                        .HasColumnType("text");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(120)
+                        .HasColumnType("character varying(120)");
+
+                    b.Property<string>("NameEn")
+                        .HasColumnType("text");
+
+                    b.Property<string>("NameSq")
+                        .HasColumnType("text");
+
+                    b.PrimitiveCollection<List<Guid>>("ProductIds")
+                        .IsRequired()
+                        .HasColumnType("uuid[]");
+
+                    b.PrimitiveCollection<List<string>>("ProductSizes")
+                        .IsRequired()
+                        .HasColumnType("text[]");
+
+                    b.Property<int>("SortOrder")
+                        .HasColumnType("integer");
+
+                    b.HasKey("Id");
+
+                    b.ToTable("GiftSets");
+                });
+
             modelBuilder.Entity("Dekora.Api.Entities.HomepageContent", b =>
                 {
                     b.Property<Guid>("Id")
@@ -733,6 +789,61 @@ namespace Dekora.Api.Data.Migrations
                     b.ToTable("NotificationSettings");
                 });
 
+            modelBuilder.Entity("Dekora.Api.Entities.OccasionReminder", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTimeOffset>("ConsentAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<int>("Day")
+                        .HasColumnType("integer");
+
+                    b.Property<string>("Email")
+                        .IsRequired()
+                        .HasMaxLength(256)
+                        .HasColumnType("character varying(256)");
+
+                    b.Property<int?>("LastSentYear")
+                        .HasColumnType("integer");
+
+                    b.Property<string>("Locale")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.Property<int>("Month")
+                        .HasColumnType("integer");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.Property<string>("Occasion")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.Property<Guid?>("OrderId")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("UnsubscribeToken")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.Property<DateTimeOffset?>("UnsubscribedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("UnsubscribeToken")
+                        .IsUnique();
+
+                    b.HasIndex("Month", "Day");
+
+                    b.ToTable("OccasionReminders");
+                });
+
             modelBuilder.Entity("Dekora.Api.Entities.Order", b =>
                 {
                     b.Property<Guid>("Id")
@@ -819,6 +930,9 @@ namespace Dekora.Api.Data.Migrations
 
                     b.Property<decimal>("PromoDiscount")
                         .HasColumnType("numeric");
+
+                    b.Property<bool>("RefusedAtDoor")
+                        .HasColumnType("boolean");
 
                     b.Property<DateTimeOffset?>("ReviewReminderSentAt")
                         .HasColumnType("timestamp with time zone");
@@ -941,6 +1055,9 @@ namespace Dekora.Api.Data.Migrations
                         .IsRequired()
                         .HasColumnType("text[]");
 
+                    b.Property<string>("ColorFamily")
+                        .HasColumnType("text");
+
                     b.Property<DateTimeOffset>("CreatedAt")
                         .HasColumnType("timestamp with time zone");
 
@@ -996,6 +1113,27 @@ namespace Dekora.Api.Data.Migrations
                         .HasColumnType("numeric(18,2)");
 
                     b.Property<bool>("ExtrasEnabled")
+                        .HasColumnType("boolean");
+
+                    b.Property<string>("FamilyKey")
+                        .HasColumnType("text");
+
+                    b.Property<string>("FamilyLabel")
+                        .HasColumnType("text");
+
+                    b.Property<string>("FamilyLabelEn")
+                        .HasColumnType("text");
+
+                    b.Property<string>("FamilyLabelSq")
+                        .HasColumnType("text");
+
+                    b.Property<bool?>("HasBear")
+                        .HasColumnType("boolean");
+
+                    b.Property<bool?>("HasRoses")
+                        .HasColumnType("boolean");
+
+                    b.Property<bool?>("HasSweets")
                         .HasColumnType("boolean");
 
                     b.Property<bool>("IsAddon")
@@ -1209,6 +1347,9 @@ namespace Dekora.Api.Data.Migrations
                     b.Property<Guid>("ProductId")
                         .HasColumnType("uuid");
 
+                    b.Property<int?>("RoseCount")
+                        .HasColumnType("integer");
+
                     b.HasKey("Id");
 
                     b.HasIndex("ProductId");
@@ -1343,6 +1484,9 @@ namespace Dekora.Api.Data.Migrations
                     b.Property<decimal>("PersonalisationPrice")
                         .HasColumnType("numeric");
 
+                    b.PrimitiveCollection<List<Guid>>("PinnedProductIds")
+                        .HasColumnType("uuid[]");
+
                     b.Property<string>("PromoCode")
                         .HasColumnType("text");
 
@@ -1380,6 +1524,10 @@ namespace Dekora.Api.Data.Migrations
 
                     b.Property<DateTimeOffset?>("SaleStartsAt")
                         .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("SeasonsJson")
+                        .IsRequired()
+                        .HasColumnType("text");
 
                     b.Property<int>("SignupBonusCoins")
                         .HasColumnType("integer");

@@ -106,14 +106,23 @@
   gap: 2px;
   min-width: 0;
   a,
-  span.ci {
+  span.ci,
+  .cookie-link {
     padding: 6px 0;
     font-size: 15px;
     color: #f7f1ea;
     text-decoration: none;
     transition: color 0.2s, transform 0.2s;
   }
-  a:hover {
+  .cookie-link {
+    border: 0;
+    background: none;
+    font: inherit;
+    text-align: left;
+    cursor: pointer;
+  }
+  a:hover,
+  .cookie-link:hover {
     color: #f3c9cf;
     transform: translateX(2px);
   }

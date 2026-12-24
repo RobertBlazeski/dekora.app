@@ -58,6 +58,22 @@ public class Product
     // Add-ons never offered with THIS product (e.g. no teddy next to a box that has a teddy inside).
     public List<Guid> AddonExcludedIds { get; set; } = new();
 
+    // What the gift is made of, for the three versions on the product page ("Само ова / Со
+    // додаток / Голем гест"): colours must suit each other, never roses added to roses, never a
+    // bear added to a bear. Null = worked out from the name, categories and description
+    // (ProductTraits); the owner can set them in the editor.
+    public string? ColorFamily { get; set; }
+    public bool? HasRoses { get; set; }
+    public bool? HasBear { get; set; }
+    public bool? HasSweets { get; set; }
+
+    // Products sharing a FamilyKey show as one card in the shop ("Плишано мече 1 м · 4 бои");
+    // each keeps its own page, address, photos and stock. Null = no family.
+    public string? FamilyKey { get; set; }
+    public string? FamilyLabel { get; set; }
+    public string? FamilyLabelEn { get; set; }
+    public string? FamilyLabelSq { get; set; }
+
     public bool SizesEnabled { get; set; }
 
     // Custom size uses a price calculator instead of a fixed size list: base unit price

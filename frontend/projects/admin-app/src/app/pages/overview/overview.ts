@@ -6,6 +6,7 @@ import {
   CategorySales,
   DailyMetric,
   DailySales,
+  OrderQuality,
   OrderSummary,
   ProductListItem,
   ShopSettings,
@@ -182,10 +183,37 @@ export class Overview {
     this.selected.set(this.selected() === key ? null : key);
   }
 
+  // ---------- Order quality (last 28 days vs the 28 before) ----------
+  protected readonly quality = signal<OrderQuality | null>(null);
+  protected readonly qualityRows = computed(() => {
+    const q = this.quality();
+    if (!q) return [];
+    const c = q.current;
+    const p = q.previous;
+    const row = (label: string, now: number, before: number, show: (n: number) => string, hint: string, lowerIsBetter = false) => {
+      const d = before ? Math.round(((now - before) / before) * 100) : null;
+      return { label, value: show(now), before: show(before), delta: d, good: d === null ? null : lowerIsBetter ? d <= 0 : d >= 0, hint };
+    };
+    return [
+      row('Average order', c.averageOrder, p.averageOrder, (n) => fmt(n) + ' ден', 'products only, without delivery'),
+      row('Items per order', c.itemsPerOrder, p.itemsPerOrder, (n) => n.toFixed(1), 'pieces in one order'),
+      row('Orders with an add-on', c.addonSharePercent, p.addonSharePercent, (n) => n.toFixed(0) + '%', 'a teddy, chocolates… added'),
+      row('Orders per 100 visits', c.ordersPer100Visits, p.ordersPer100Visits, (n) => n.toFixed(1), fmt(c.visits) + ' visits'),
+      row('Cancelled', c.cancelled, p.cancelled, (n) => String(n), 'before it was sent', true),
+      row('Refused at the door', c.refused, p.refused, (n) => String(n), 'cancelled after it was sent', true),
+    ];
+  });
+  protected readonly sizeShares = computed(() => {
+    const s = this.quality()?.current.sizes ?? [];
+    const total = s.reduce((a, x) => a + x.count, 0);
+    return total ? s.map((x) => ({ size: x.size, pct: Math.round((x.count / total) * 100) })) : [];
+  });
+
   protected readonly maxCat = computed(() => Math.max(1, ...this.byCategory().map((c) => c.revenue)));
 
   constructor() {
     this.analytics.getOverview().subscribe({ next: (o) => this.overview.set(o), error: () => {} });
+    this.analytics.getQuality(28).subscribe({ next: (q) => this.quality.set(q), error: () => {} });
     this.analytics.getSalesPerDay('30d').subscribe({ next: (d) => this.sales30.set(d), error: () => {} });
     this.analytics.getDaily('30d').subscribe({ next: (d) => this.metrics.set(d), error: () => {} });
     inject(OrdersApi).getAll().subscribe({ next: (o) => this.orders.set(o), error: () => {} });

@@ -202,4 +202,47 @@ public class AnalyticsController(DekoraDbContext db) : ControllerBase
 
         return Ok(new AnalyticsOverviewDto(totalOrders, totalRevenue, totalCustomers, pendingOrders, averageOrderValue, salesToday, visitorsToday));
     }
+
+    // How good the orders are, this period against the one before (same length): average order,
+    // items per order, orders with an add-on, which sizes are chosen, orders per 100 visits.
+    // Cancelled and refused-at-the-door orders are left out of these and counted on their own.
+    [HttpGet("quality")]
+    [Authorize(Roles = Roles.Admin)]
+    public async Task<ActionResult<OrderQualityDto>> GetQuality([FromQuery] int days = 28)
+    {
+        days = Math.Clamp(days, 7, 90);
+        var now = DateTimeOffset.UtcNow;
+        var start = now.AddDays(-days);
+        var prevStart = start.AddDays(-days);
+        var orders = await db.Orders.AsNoTracking().Include(o => o.Items)
+            .Where(o => o.CreatedAt >= prevStart && !o.IsManualEntry).ToListAsync();
+        var addonIds = (await db.Products.AsNoTracking().Where(p => p.IsAddon).Select(p => p.Id).ToListAsync()).ToHashSet();
+        var visits = await db.DailyMetrics.AsNoTracking()
+            .Where(m => m.Date >= DateOnly.FromDateTime(prevStart.UtcDateTime))
+            .Select(m => new { m.Date, m.VisitorCount }).ToListAsync();
+
+        OrderQualityPeriodDto Period(DateTimeOffset from, DateTimeOffset to)
+        {
+            var all = orders.Where(o => o.CreatedAt >= from && o.CreatedAt < to).ToList();
+            var live = all.Where(o => o.Status != OrderStatus.Cancelled).ToList();
+            var n = live.Count;
+            var v = visits.Where(m => m.Date >= DateOnly.FromDateTime(from.UtcDateTime) && m.Date < DateOnly.FromDateTime(to.UtcDateTime)).Sum(m => m.VisitorCount);
+            var sized = live.SelectMany(o => o.Items).Where(i => !string.IsNullOrEmpty(i.SelectedSize)).ToList();
+            var sizes = sized.GroupBy(i => i.SelectedSize!).Select(g => new SizeShareDto(g.Key, g.Sum(i => i.Quantity)))
+                .OrderByDescending(x => x.Count).Take(8).ToList();
+            return new OrderQualityPeriodDto(
+                n,
+                live.Sum(o => o.Subtotal),
+                n == 0 ? 0 : Math.Round(live.Average(o => o.Subtotal)),
+                n == 0 ? 0 : Math.Round(live.Average(o => (double)o.Items.Sum(i => i.Quantity)), 2),
+                n == 0 ? 0 : Math.Round(100.0 * live.Count(o => o.Items.Any(i => addonIds.Contains(i.ProductId))) / n, 1),
+                v,
+                v == 0 ? 0 : Math.Round(100.0 * n / v, 2),
+                all.Count(o => o.Status == OrderStatus.Cancelled && !o.RefusedAtDoor),
+                all.Count(o => o.Status == OrderStatus.Cancelled && o.RefusedAtDoor),
+                sizes);
+        }
+
+        return Ok(new OrderQualityDto(days, Period(start, now), Period(prevStart, start)));
+    }
 }

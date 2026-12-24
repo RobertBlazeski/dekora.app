@@ -64,4 +64,11 @@ public class ShopSettings
     public bool PromoEnabled { get; set; }
     public string? PromoCode { get; set; }
     public int PromoPercent { get; set; } = 10;
+
+    // "Сите подароци": the owner's first products for the whole shop (max 5). Null = never set.
+    public List<Guid>? PinnedProductIds { get; set; }
+
+    // Seasons the home page follows (hero button, first occasion chip), prepared ahead by the
+    // owner: [{ from, to, button, buttonEn, buttonSq, link, chip }]. JSON, see SeasonDto.
+    public string SeasonsJson { get; set; } = "[]";
 }

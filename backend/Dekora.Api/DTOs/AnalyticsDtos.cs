@@ -32,3 +32,9 @@ public record ChannelSplitDto(
     int InstagramTaps,
     int AddonOrders,
     decimal AddonRevenue);
+
+public record SizeShareDto(string Size, int Count);
+public record OrderQualityPeriodDto(
+    int Orders, decimal Revenue, decimal AverageOrder, double ItemsPerOrder, double AddonSharePercent,
+    int Visits, double OrdersPer100Visits, int Cancelled, int Refused, IReadOnlyList<SizeShareDto> Sizes);
+public record OrderQualityDto(int Days, OrderQualityPeriodDto Current, OrderQualityPeriodDto Previous);

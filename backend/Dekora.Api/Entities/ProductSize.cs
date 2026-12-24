@@ -28,4 +28,8 @@ public class ProductSize
 
     // The shop-wide sale skips this size (e.g. the big 101-rose bouquet stays at full price).
     public bool NoShopSale { get; set; }
+    // How many roses this size has (null = not a rose count). Used for "with 25 roses each rose
+    // costs least: 63 ден", always calculated, never typed. Filled from a description starting
+    // with a number ("25 рози").
+    public int? RoseCount { get; set; }
 }

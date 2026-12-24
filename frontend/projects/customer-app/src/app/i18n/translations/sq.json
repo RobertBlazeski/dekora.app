@@ -18,9 +18,12 @@
     "refundPolicy": "Politika e kthimit"
   },
   "consentBanner": {
-    "message": "Duke përdorur Dekora, ju pajtoheni me",
-    "and": "dhe",
-    "accept": "Në rregull"
+      "title": "Cookies për matje",
+      "message": "Përdorim cookies për matje dhe reklama (Google, Meta) vetëm nëse pajtoheni. Dyqani punon edhe pa to.",
+      "and": "dhe",
+      "accept": "Pranoj",
+      "decline": "Refuzoj",
+      "footer": "Cookies"
   },
   "home": {
     "title": "Dekora",

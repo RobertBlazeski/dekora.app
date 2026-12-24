@@ -366,6 +366,9 @@ public class OrdersController(
 
         var wasStatus = order.Status;
         await ApplyCoinsForStatusChange(order, order.Status, request.Status);
+        // Cancelled once it was on its way = refused at the door (cash on delivery).
+        if (request.Status == OrderStatus.Cancelled && wasStatus == OrderStatus.Shipped) order.RefusedAtDoor = true;
+        if (request.Status != OrderStatus.Cancelled) order.RefusedAtDoor = false;
         order.Status = request.Status;
         order.StatusUpdatedAt = DateTimeOffset.UtcNow;
         await db.SaveChangesAsync();

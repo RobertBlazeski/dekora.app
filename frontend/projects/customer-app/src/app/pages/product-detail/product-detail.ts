@@ -481,7 +481,7 @@ export class ProductDetail {
   private applyDeepLink(p: ProductDetailModel): void {
     const q = this.route.snapshot.queryParamMap;
     const size = q.get('size');
-    if (size && p.sizes.some((s) => s.name === size)) this.selectSize(size);
+    if (size && p.sizes.some((s) => s.name === size)) this.selectSize(size, false);
     const qty = Number(q.get('qty'));
     if (qty > 0 && p.customSizeEnabled) this.customSizeQuantity.set(qty);
     const sel = { ...this.selectedColorByGroup() };
@@ -541,9 +541,11 @@ export class ProductDetail {
   protected pickPhoto(i: number): void {
     this.photoIndex.set(i);
   }
-  protected selectSize(name: string): void {
+  protected selectSize(name: string, byHand = true): void {
     this.selectedSizeName.set(name);
     this.sizeMode.set('fixed');
+    const p = this.product();
+    if (byHand && p) this.marketing.track('select_size', { item_id: p.id, size: name, page: 'product' });
   }
   /** "Another amount": the customer types how many (e.g. 101 roses) instead of a ready size. */
   protected chooseCustom(): void {
@@ -692,6 +694,7 @@ export class ProductDetail {
       });
       extras.push({ name: n, price: c.price });
       this.marketing.addToCart({ id: d.id, name: d.name, price: c.price }, 'addon');
+      this.marketing.track('addon_added', { item_id: d.id, value: c.price, page: 'product' });
     }
     this.addonPicks.set({});
     this.lastAdded.set({ name: this.name(), summary: this.summary(), lettering, price: this.unitPrice(), image: this.img(imageUrl), extras });

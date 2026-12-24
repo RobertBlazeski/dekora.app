@@ -6,9 +6,10 @@
   bottom: calc(12px + env(safe-area-inset-bottom, 0px));
   z-index: 80;
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
-  gap: 12px;
-  max-width: 560px;
+  gap: 10px 12px;
+  max-width: 620px;
   margin: 0 auto;
   padding: 12px 12px 12px 16px;
   border-radius: 20px;
@@ -19,7 +20,7 @@
   animation: cuIn 0.5s cubic-bezier(0.2, 0.8, 0.2, 1) both;
 
   p {
-    flex: 1;
+    flex: 1 1 260px;
     margin: 0;
     font-size: 13px;
     line-height: 1.5;
@@ -30,14 +31,20 @@
     padding-block: 12px;
   }
 
+  // Accept and Decline look the same: an equal choice, not a nudge.
+  .acts {
+    display: flex;
+    gap: 8px;
+    flex: 1 1 200px;
+  }
   button {
-    flex: none;
+    flex: 1;
     height: 44px;
-    padding: 0 18px;
-    border: 0;
+    padding: 0 16px;
+    border: 1.5px solid #8e1330;
     border-radius: 12px;
-    background: #8e1330;
-    color: #f7f1ea;
+    background: #fffdf9;
+    color: #8e1330;
     font: inherit;
     font-size: 14px;
     font-weight: 600;

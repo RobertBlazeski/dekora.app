@@ -47,6 +47,7 @@
         <a [routerLink]="link('terms')">{{ 'ui.nav.terms' | translate }}</a>
         <a [routerLink]="link('privacy')">{{ 'ui.nav.privacy' | translate }}</a>
         <a [routerLink]="link('refund-policy')">{{ 'ui.nav.returns' | translate }}</a>
+        <button type="button" class="cookie-link" (click)="tags.asking.set(true)">{{ 'consentBanner.footer' | translate }}</button>
       </nav>
       <div class="col col--contact">
         <p class="head">{{ 'ui.footer.contactHead' | translate }}</p>

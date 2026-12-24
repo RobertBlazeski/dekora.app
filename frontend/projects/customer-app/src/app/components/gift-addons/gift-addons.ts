@@ -244,5 +244,6 @@ export class GiftAddons {
     if (line) this.added.update((m) => ({ ...m, [d.id]: line.id }));
     this.justAdded.set(d.id);
     this.marketing.addToCart({ id: d.id, name: d.name, price: c.price }, 'addon');
+    this.marketing.track('addon_added', { item_id: d.id, value: c.price, page: this.variant() === 'page' ? 'bag' : 'after_add' });
   }
 }

@@ -1,15 +1,14 @@
 import { isPlatformBrowser } from '@angular/common';
-import { Component, PLATFORM_ID, inject, signal } from '@angular/core';
+import { Component, PLATFORM_ID, computed, inject, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { TranslatePipe } from '../../i18n/translate.pipe';
 import { TranslationService } from '../../i18n/translation.service';
 
 import { CONSENT_KEY as STORAGE_KEY, MarketingTagsService } from '../../core/marketing-tags.service';
 
-// Shown once per browser on first visit — a plain acknowledgement of the site's policies
-// (delivery/payment/no-refund terms, what we store), not a cookie-consent/opt-out control,
-// since we don't use third-party tracking cookies (see privacy policy). Dismissing it just
-// records that the visitor has seen it; it never blocks browsing.
+// Asks once per browser whether measuring/ad cookies (Google Analytics, Meta Pixel) may be used.
+// "Accept" and "Decline" are equal buttons; browsing works either way, and nothing is loaded
+// before a "yes". The footer's "Cookies" link opens it again. Also points to the shop's policies.
 @Component({
   selector: 'app-consent-banner',
   imports: [TranslatePipe, RouterLink],
@@ -21,11 +20,11 @@ export class ConsentBanner {
   protected readonly translation = inject(TranslationService);
   private readonly tags = inject(MarketingTagsService);
 
-  protected readonly visible = signal(this.isBrowser && !localStorage.getItem(STORAGE_KEY));
+  private readonly read = signal(this.isBrowser ? localStorage.getItem(STORAGE_KEY) : 'skip');
+  protected readonly visible = computed(() => this.isBrowser && (this.tags.asking() || (this.read() !== 'yes' && this.read() !== 'no' && this.tags.choice() === null)));
 
-  protected acknowledge(): void {
-    this.visible.set(false);
-    if (this.isBrowser) localStorage.setItem(STORAGE_KEY, '1');
-    this.tags.accept();
+  protected decide(yes: boolean): void {
+    this.read.set(yes ? 'yes' : 'no');
+    this.tags.decide(yes);
   }
 }

@@ -22,4 +22,8 @@ public class Category
     // they just aren't offered there. At most one is featured: it goes first, with its own design.
     public bool ShowInMenu { get; set; } = true;
     public bool IsFeatured { get; set; }
+
+    // The owner's own first products in this category, in order (max 5). Null = never set: the
+    // starting picks are seeded once; an empty list means "no picks".
+    public List<Guid>? PinnedProductIds { get; set; }
 }

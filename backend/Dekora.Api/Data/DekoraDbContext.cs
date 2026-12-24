@@ -19,6 +19,8 @@ public class DekoraDbContext(DbContextOptions<DekoraDbContext> options)
     public DbSet<Review> Reviews => Set<Review>();
     public DbSet<DailyMetric> DailyMetrics => Set<DailyMetric>();
     public DbSet<SuggestionStat> SuggestionStats => Set<SuggestionStat>();
+    public DbSet<GiftSet> GiftSets => Set<GiftSet>();
+    public DbSet<OccasionReminder> OccasionReminders => Set<OccasionReminder>();
     public DbSet<NotificationSettings> NotificationSettings => Set<NotificationSettings>();
     public DbSet<HomepageContent> HomepageContent => Set<HomepageContent>();
     public DbSet<SavedColor> SavedColors => Set<SavedColor>();
@@ -137,6 +139,13 @@ public class DekoraDbContext(DbContextOptions<DekoraDbContext> options)
 
         builder.Entity<DailyMetric>(e => e.HasIndex(m => m.Date).IsUnique());
         builder.Entity<SuggestionStat>(e => e.HasIndex(m => new { m.Date, m.ProductId }).IsUnique());
+        builder.Entity<GiftSet>(e => e.Property(g => g.Name).HasMaxLength(120));
+        builder.Entity<OccasionReminder>(e =>
+        {
+            e.HasIndex(r => r.UnsubscribeToken).IsUnique();
+            e.HasIndex(r => new { r.Month, r.Day });
+            e.Property(r => r.Email).HasMaxLength(256);
+        });
 
         builder.Entity<HomepageContent>(e =>
             e.HasOne(c => c.FeaturedProduct).WithMany().HasForeignKey(c => c.FeaturedProductId).OnDelete(DeleteBehavior.SetNull));

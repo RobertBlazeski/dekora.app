@@ -18,9 +18,12 @@
     "refundPolicy": "Refund Policy"
   },
   "consentBanner": {
-    "message": "By using Dekora you agree to our",
-    "and": "and",
-    "accept": "Got it"
+      "title": "Measuring cookies",
+      "message": "We use cookies for measuring and ads (Google, Meta) only if you agree. The shop works without them too.",
+      "and": "and",
+      "accept": "Accept",
+      "decline": "Decline",
+      "footer": "Cookies"
   },
   "home": {
     "title": "Dekora",

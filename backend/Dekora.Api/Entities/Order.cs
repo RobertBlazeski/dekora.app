@@ -70,5 +70,9 @@ public class Order
     // ReviewReminderService). Null = not sent yet.
     public DateTimeOffset? ReviewReminderSentAt { get; set; }
 
+    // Cancelled after it was shipped: the customer refused the parcel at the door (cash on
+    // delivery). Set by the status change itself; counted apart from ordinary cancellations.
+    public bool RefusedAtDoor { get; set; }
+
     public List<OrderItem> Items { get; set; } = new();
 }

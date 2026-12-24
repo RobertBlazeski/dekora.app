@@ -1,10 +1,11 @@
 import { DOCUMENT, isPlatformBrowser } from '@angular/common';
-import { Injectable, PLATFORM_ID, effect, inject, signal } from '@angular/core';
+import { Injectable, PLATFORM_ID, computed, effect, inject, signal } from '@angular/core';
 import { NavigationEnd, Router } from '@angular/router';
 import { filter } from 'rxjs';
 import { ShopSettingsStore } from './shop-settings.store';
 
-export const CONSENT_KEY = 'dekora.consent-acknowledged';
+/** The visitor's own choice about measuring/ad cookies: 'yes' or 'no' (nothing = not asked yet). */
+export const CONSENT_KEY = 'dekora.consent';
 
 export interface TrackedItem {
   id: string;
@@ -17,8 +18,9 @@ type Win = Window & { dataLayer?: unknown[]; gtag?: (...a: unknown[]) => void; f
 
 /**
  * Google Analytics 4 and the Meta Pixel, when the owner has entered their IDs in Settings ›
- * Instagram & ads. Only loaded in the browser, and only after the visitor has accepted the
- * notice banner. Page views are sent on every navigation (the shop is a single-page app).
+ * Instagram & ads. Only loaded in the browser, and only after the visitor chose "Accept" in the
+ * banner (Accept and Decline are equal buttons; the footer's "Cookies" link asks again). Page views
+ * are sent on every navigation (the shop is a single-page app).
  */
 @Injectable({ providedIn: 'root' })
 export class MarketingTagsService {
@@ -26,14 +28,18 @@ export class MarketingTagsService {
   private readonly isBrowser = isPlatformBrowser(inject(PLATFORM_ID));
   private readonly shop = inject(ShopSettingsStore);
   private readonly router = inject(Router);
-  readonly consented = signal(false);
+  readonly choice = signal<'yes' | 'no' | null>(null);
+  readonly consented = computed(() => this.choice() === 'yes');
+  /** The footer's "Cookies" link opens the banner again. */
+  readonly asking = signal(false);
   private gaLoaded = false;
   private pixelLoaded = false;
 
   init(): void {
     if (!this.isBrowser) return;
     try {
-      this.consented.set(!!localStorage.getItem(CONSENT_KEY));
+      const v = localStorage.getItem(CONSENT_KEY);
+      this.choice.set(v === 'yes' || v === 'no' ? v : null);
     } catch {
       /* storage blocked: stay without trackers */
     }
@@ -46,15 +52,37 @@ export class MarketingTagsService {
       },
     );
     this.router.events.pipe(filter((e) => e instanceof NavigationEnd)).subscribe((e) => {
-      const w = this.doc.defaultView as Win;
+      const w = this.win();
+      if (!w) return;
       w.gtag?.('event', 'page_view', { page_path: (e as NavigationEnd).urlAfterRedirects });
       w.fbq?.('track', 'PageView');
     });
   }
 
-  /** Called when the visitor accepts the banner. */
-  accept(): void {
-    this.consented.set(true);
+  /** The visitor's answer in the banner. Declining after accepting stops everything from here on. */
+  decide(yes: boolean): void {
+    this.choice.set(yes ? 'yes' : 'no');
+    this.asking.set(false);
+    try {
+      localStorage.setItem(CONSENT_KEY, yes ? 'yes' : 'no');
+    } catch {
+      /* storage blocked: asked again next visit */
+    }
+    if (!yes) {
+      const w = this.win();
+      w?.gtag?.('consent', 'update', { analytics_storage: 'denied', ad_storage: 'denied' });
+      w?.fbq?.('consent', 'revoke');
+    }
+  }
+
+  /**
+   * A step in choosing (size, version, add-on, set), sent to both tools with the page it came
+   * from. Names: select_size, version_selected, addon_added, addon_swapped, set_added.
+   */
+  track(name: 'select_size' | 'version_selected' | 'addon_added' | 'addon_swapped' | 'set_added', params: Record<string, string | number>): void {
+    const w = this.win();
+    w?.gtag?.('event', name, { currency: 'MKD', ...params });
+    w?.fbq?.('trackCustom', name, params);
   }
 
   /** Product page or quick view opened. `list` says where (e.g. "addon"). */
@@ -110,7 +138,7 @@ export class MarketingTagsService {
   }
 
   private win(): Win | null {
-    return this.isBrowser ? (this.doc.defaultView as Win | null) : null;
+    return this.isBrowser && this.consented() ? (this.doc.defaultView as Win | null) : null;
   }
   private gaItem(i: TrackedItem, list?: string) {
     return { item_id: i.id, item_name: i.name, price: i.price, quantity: i.quantity ?? 1, ...(list ? { item_list_name: list } : {}) };

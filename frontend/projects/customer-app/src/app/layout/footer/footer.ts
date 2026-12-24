@@ -1,3 +1,4 @@
+import { MarketingTagsService } from '../../core/marketing-tags.service';
 import { Component, computed, inject, signal } from '@angular/core';
 import { Category, resolveProductName } from '@dekora/shared';
 import { CategoriesApi } from '../../core/api/categories.api';
@@ -17,6 +18,7 @@ import { TranslationService } from '../../i18n/translation.service';
   styleUrl: './footer.scss',
 })
 export class Footer {
+  protected readonly tags = inject(MarketingTagsService);
   private readonly router = inject(Router);
   protected readonly translation = inject(TranslationService);
   protected readonly auth = inject(AuthService);

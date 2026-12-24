@@ -143,5 +143,35 @@
     </section>
   </div>
 
+  @if (qualityRows().length) {
+    <section class="ad-card panel ad-in-anim quality">
+      <p class="ad-h2">Order <i>quality</i></p>
+      <p class="ad-muted small">Last {{ quality()!.days }} days, compared with the {{ quality()!.days }} days before. Your own manual orders are left out.</p>
+      <div class="q-grid">
+        @for (r of qualityRows(); track r.label) {
+          <div class="q">
+            <small>{{ r.label }}</small>
+            <b>{{ r.value }}</b>
+            <span class="q-d" [class.q-d--good]="r.good === true" [class.q-d--bad]="r.good === false">
+              @if (r.delta !== null) {
+                {{ r.delta >= 0 ? '▲' : '▼' }} {{ r.delta < 0 ? -r.delta : r.delta }}% · before {{ r.before }}
+              } @else {
+                {{ r.hint }}
+              }
+            </span>
+          </div>
+        }
+      </div>
+      @if (sizeShares().length) {
+        <p class="q-sizes-t">Sizes chosen</p>
+        <div class="q-sizes">
+          @for (s of sizeShares(); track s.size) {
+            <span class="q-size"><b>{{ s.pct }}%</b> {{ s.size }}</span>
+          }
+        </div>
+      }
+    </section>
+  }
+
   <p class="tg">Telegram alerts: ask the Dekora bot for <b>/today</b>, <b>/week</b> or <b>/month</b> any time.</p>
 </div>

@@ -48,3 +48,22 @@ export interface ChannelSplit {
   addonOrders: number;
   addonRevenue: number;
 }
+
+/** GET /analytics/quality: this period against the one before. Cancelled/refused left out. */
+export interface OrderQualityPeriod {
+  orders: number;
+  revenue: number;
+  averageOrder: number;
+  itemsPerOrder: number;
+  addonSharePercent: number;
+  visits: number;
+  ordersPer100Visits: number;
+  cancelled: number;
+  refused: number;
+  sizes: { size: string; count: number }[];
+}
+export interface OrderQuality {
+  days: number;
+  current: OrderQualityPeriod;
+  previous: OrderQualityPeriod;
+}
