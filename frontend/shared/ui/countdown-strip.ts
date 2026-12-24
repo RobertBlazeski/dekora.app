@@ -1,6 +1,7 @@
 import { ChangeDetectionStrategy, Component, computed, input } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { injectCountdown } from './countdown';
+import { SeasonFx } from './season-fx';
 import { splitLink } from './misc';
 
 /**
@@ -9,20 +10,20 @@ import { splitLink } from './misc';
  */
 @Component({
   selector: 'dk-countdown-strip',
-  imports: [RouterLink],
+  imports: [RouterLink, SeasonFx],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     @if (link(); as l) {
       @if (isExternal(l)) {
         <a class="strip" [href]="l">
-          <span class="msg">{{ message() }}</span>
+          <dk-season-fx /><span class="msg">{{ message() }}</span>
           @if (hasClock()) {
             <span class="pill">{{ clock() }}</span>
           }
         </a>
       } @else {
         <a class="strip" [routerLink]="splitLink(l).path" [queryParams]="splitLink(l).query">
-          <span class="msg">{{ message() }}</span>
+          <dk-season-fx /><span class="msg">{{ message() }}</span>
           @if (hasClock()) {
             <span class="pill">{{ clock() }}</span>
           }
@@ -30,7 +31,7 @@ import { splitLink } from './misc';
       }
     } @else {
       <div class="strip">
-        <span class="msg">{{ message() }}</span>
+        <dk-season-fx /><span class="msg">{{ message() }}</span>
         @if (hasClock()) {
           <span class="pill">{{ clock() }}</span>
         }
@@ -40,11 +41,13 @@ import { splitLink } from './misc';
   styles: `
     :host { display: block; }
     .strip {
+      position: relative; overflow: hidden;
       background: #8E1330; color: #F7F1EA; padding: 9px 14px;
       display: flex; align-items: center; justify-content: center; gap: 10px;
       font-size: 13px; text-decoration: none; min-height: 40px; text-align: center;
     }
     a.strip:hover { color: #F7F1EA; background: #7d102a; }
+    .msg, .pill { position: relative; }
     .msg { min-width: 0; }
     .pill {
       flex: none; background: rgba(247,241,234,.16); border-radius: 999px; padding: 3px 10px;

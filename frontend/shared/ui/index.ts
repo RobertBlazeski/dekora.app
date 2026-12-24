@@ -9,3 +9,4 @@ export * from './product-card';
 export * from './misc';
 export * from './em-text';
 export * from './free-delivery';
+export * from './season-fx';

@@ -1,5 +1,5 @@
 @if (sets().length) {
-  <section class="gs" [class.gs--shop]="page() === 'shop'" [class.gs--in]="inView()" aria-labelledby="gs-t">
+  <section class="gs" [class.gs--more2]="sets().length > 2" [class.gs--more4]="sets().length > 4" [class.gs--shop]="page() === 'shop'" [class.gs--in]="inView()" aria-labelledby="gs-t">
     <!-- Small hearts rising behind the section -->
     <div class="gs-hearts" aria-hidden="true">
       @for (h of hearts; track $index) {
@@ -23,7 +23,7 @@
           <button type="button" class="gs-arr" (click)="go(-1)" [disabled]="at() === 0" [attr.aria-label]="'ui.common.prev' | translate">
             <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7" /></svg>
           </button>
-          <button type="button" class="gs-arr" (click)="go(1)" [disabled]="at() >= sets().length - 1" [attr.aria-label]="'ui.common.next' | translate">
+          <button type="button" class="gs-arr" (click)="go(1)" [disabled]="atEnd()" [attr.aria-label]="'ui.common.next' | translate">
             <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 5l7 7-7 7" /></svg>
           </button>
         </div>

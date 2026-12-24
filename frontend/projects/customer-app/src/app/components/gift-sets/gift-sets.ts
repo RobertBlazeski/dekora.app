@@ -229,14 +229,20 @@ export class GiftSets {
     const el = this.rail()?.nativeElement;
     const card = el?.querySelector('.gs-card') as HTMLElement | null;
     if (!el || !card) return;
-    this.at.set(Math.round(el.scrollLeft / (card.offsetWidth + 12)));
+    this.at.set(Math.round(el.scrollLeft / (card.offsetWidth + this.gap(el))));
+    this.atEnd.set(el.scrollLeft + el.clientWidth >= el.scrollWidth - 4);
+  }
+  /** The last card is in view (on a computer four show at once). */
+  protected readonly atEnd = signal(false);
+  private gap(el: HTMLElement): number {
+    return parseFloat(getComputedStyle(el).columnGap) || 12;
   }
   protected go(dir: -1 | 1): void {
     const el = this.rail()?.nativeElement;
     const card = el?.querySelector('.gs-card') as HTMLElement | null;
     if (!el || !card) return;
     const i = Math.max(0, Math.min(this.sets().length - 1, this.at() + dir));
-    el.scrollTo({ left: i * (card.offsetWidth + 12), behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
+    el.scrollTo({ left: i * (card.offsetWidth + this.gap(el)), behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
   }
 
   /** One tap: every product as its own bag line, colours as in the photo. Never leaves the page. */

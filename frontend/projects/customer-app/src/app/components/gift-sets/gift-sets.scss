@@ -475,19 +475,34 @@
   .gs-title {
     font-size: 36px;
   }
+  // Up to four side by side; more than that slide along with ‹ › (no card left alone on a row).
   .gs-rail {
-    grid-auto-flow: row;
-    grid-template-columns: repeat(min(var(--n), 4), minmax(0, 1fr));
-    padding: 4px 30px 6px;
-    overflow: visible;
+    --per: min(var(--n), 4);
+    grid-auto-columns: calc((100% - (var(--per) - 1) * 16px) / var(--per));
+    gap: 16px;
+    padding: 4px 30px 18px;
+    scroll-padding-left: 30px;
+    scrollbar-width: none;
+    &::-webkit-scrollbar {
+      display: none;
+    }
   }
   .gs-nav {
+    display: none;
+  }
+  .gs--more4 .gs-nav {
+    display: flex;
+  }
+  .gs-count {
     display: none;
   }
 }
 @media (min-width: 760px) and (max-width: 1023.98px) {
   .gs-rail {
-    grid-template-columns: repeat(min(var(--n), 2), minmax(0, 1fr));
+    --per: min(var(--n), 2);
+  }
+  .gs--more2 .gs-nav {
+    display: flex;
   }
 }
 

@@ -21,7 +21,7 @@ import {
   resolveLocalizedText,
   resolveProductName,
 } from '@dekora/shared';
-import { CountdownStrip } from '@dekora/ui';
+import { CountdownStrip, SeasonFx } from '@dekora/ui';
 import { HomepageContentApi } from '../../core/api/homepage-content.api';
 import { filter, map } from 'rxjs';
 import { environment } from '../../../environments/environment';
@@ -45,7 +45,7 @@ import { formatDen } from '../../pages/home/home';
  */
 @Component({
   selector: 'app-header',
-  imports: [RouterLink, TranslatePipe, CountdownStrip],
+  imports: [RouterLink, TranslatePipe, CountdownStrip, SeasonFx],
   templateUrl: './header.html',
   styleUrl: './header.scss',
 })
