@@ -42,7 +42,8 @@ public class GiftSetsController(DekoraDbContext db, ITextTranslator translator, 
             .Select(x => ToDto(x.Set, products, sale))
             .Where(d => d.Items.Count >= 2 && d.Items.All(i => !i.SoldOut))
             .ToList();
-        var season = upcoming.FirstOrDefault(u => sets.Any(s => s.Occasion == u.Category));
+        // The occasion coming up names the section (and picks the first tab), sets made for it or not.
+        var season = upcoming.FirstOrDefault();
         return Ok(new GiftSetsNowDto(season.Category, season.Category is null ? null : season.DaysLeft, shown));
     }
 
