@@ -24,7 +24,9 @@ public class SwapTests
         var other = P("Мини букет со мече", 500, ["Букети", "Кутии", "Мечиња"], "red");
         var box = P("Мини букет во кутија", 500, ["Букети", "Кутии"], "pink");
         var rose = P("Букет со една роза", 500, ["Букети"], "red");
-        var offered = Offered(teddy, item, [teddy, item, other, box, rose]);
+        var heartTeddy = P("Мече со срце од рози 40цм", 550, ["Мечиња"], "red");
+        var offered = Offered(teddy, item, [teddy, item, other, box, rose, heartTeddy]);
+        Assert.DoesNotContain("Мече со срце од рози 40цм", offered);
         Assert.Contains("Мини букет со мече", offered);
         Assert.Contains("Букет со една роза", offered);
     }

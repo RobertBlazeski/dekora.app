@@ -298,7 +298,8 @@ public static class GiftVersions
         // or not: "Букет во облик на срце" and "Мини букет со мече" stand in for each other),
         // sweets, or else its first category.
         static string Group(Product p) =>
-            ProductTraits.IsBearProduct(p) ? "bear"
+            // A teddy holding a rose heart is still a teddy, not flowers.
+            ProductTraits.IsBearProduct(p) || (p.Categories.Contains("Мечиња") && !p.Categories.Contains("Букети") && !p.Categories.Contains("Кутии")) ? "bear"
             : p.Categories.Contains("Букети") || p.Categories.Contains("Кутии") || ProductTraits.HasRoses(p) ? "flowers"
             : ProductTraits.HasSweets(p) ? "sweets"
             : p.Categories.FirstOrDefault() ?? "other";
