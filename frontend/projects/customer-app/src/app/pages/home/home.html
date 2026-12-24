@@ -118,7 +118,7 @@
         <h2 class="sec-title"><dk-em [text]="'ui.home.topPicks' | translate" /></h2>
         <a class="see-all" [routerLink]="link('shop')">{{ 'ui.common.seeAll' | translate }}</a>
       </div>
-      <dk-marquee [items]="picks()" variant="home">
+      <dk-marquee [items]="picks()" variant="home" class="fade" [prevLabel]="'ui.common.prev' | translate" [nextLabel]="'ui.common.next' | translate">
         <ng-template let-p>
           <dk-product-card
             variant="rail"

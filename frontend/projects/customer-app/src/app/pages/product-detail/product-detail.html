@@ -551,7 +551,7 @@
   @if (trendingShown().length) {
     <section class="rail">
       <h2 class="rail-title"><dk-em [text]="'ui.pd.trending' | translate" /></h2>
-      <dk-marquee [items]="trendingShown()" variant="product" [inset]="12">
+      <dk-marquee [items]="trendingShown()" variant="product" [inset]="12" [prevLabel]="'ui.common.prev' | translate" [nextLabel]="'ui.common.next' | translate">
         <ng-template let-t>
           <dk-product-card variant="rail" [name]="listName(t)" [link]="link('product', t.slug || t.id)" [price]="den(t.lowestPrice) + ' ' + ('ui.cur' | translate)" [imageUrl]="img(t.primaryImageUrl)" [showHeart]="false" />
         </ng-template>

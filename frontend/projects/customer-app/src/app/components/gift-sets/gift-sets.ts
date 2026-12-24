@@ -1,5 +1,5 @@
 import { isPlatformBrowser } from '@angular/common';
-import { Component, ElementRef, PLATFORM_ID, computed, inject, input, signal, viewChild } from '@angular/core';
+import { Component, DestroyRef, ElementRef, PLATFORM_ID, afterNextRender, computed, inject, input, signal, viewChild } from '@angular/core';
 import { Router } from '@angular/router';
 import { forkJoin } from 'rxjs';
 import { Category, GiftSet, GiftSetAudience, GiftSetsNow, resolveAssetUrl, resolveLocalizedText, resolveProductName } from '@dekora/shared';
@@ -19,11 +19,13 @@ import { asPhotoGroups, defaultChoice, missingColours } from '../gift-addons/add
 const AUDIENCES: GiftSetAudience[] = ['her', 'mom', 'kid'];
 
 /**
- * "Готови комплети": one set at a time, shown large on deep burgundy, tabs by person, the two
- * photos joined by the Dekora emblem, the name in italic serif, what's in it, the full price
- * (always the sum of its products), one wide button. Small pairs below switch between sets.
- * The occasion coming up names the section and picks the first tab.
- * `page`: 'home' (full section) or 'shop' (the same, a little tighter, inside the grid).
+ * "Комплети за Ден на вљубените": only the sets for the occasion coming up (her for Valentine's,
+ * mum for Women's/Mother's Day, the kids for Children's Day), no tabs. Swipeable cards on a phone
+ * (the next one peeks, ‹ › and "1 / 4" do the same by tap), all side by side on a computer. Each
+ * card: the products as two tilted photos joined by "+", the name, the sum, one button that puts
+ * the whole set in the bag without leaving the page (a ribbon wraps the photos). The photos fan
+ * out when the section comes into view; small hearts rise behind it.
+ * `page`: 'home' or 'shop' (inside the grid).
  */
 @Component({
   selector: 'app-gift-sets',
@@ -45,35 +47,30 @@ export class GiftSets {
   private readonly isBrowser = isPlatformBrowser(inject(PLATFORM_ID));
   protected readonly shop = inject(ShopSettingsStore);
   private readonly translation = inject(TranslationService);
-  private readonly photo = viewChild<ElementRef<HTMLElement>>('photo');
+  private readonly host = inject(ElementRef<HTMLElement>);
+  private readonly rail = viewChild<ElementRef<HTMLElement>>('rail');
 
   protected readonly data = signal<GiftSetsNow | null>(null);
-  protected readonly who = signal<GiftSetAudience | null>(null);
-  protected readonly atId = signal<string | null>(null);
-  protected readonly busy = signal(false);
-  protected readonly added = signal<string | null>(null);
-  /** Bumps on every switch so the photos rise in again. */
-  protected readonly gen = signal(0);
+  /** The set being added, and the sets already in the bag from here. */
+  protected readonly busy = signal<string | null>(null);
+  protected readonly added = signal<Set<string>>(new Set());
+  /** The card in the middle of the phone rail (for "1 / 4"). */
+  protected readonly at = signal(0);
+  /** The section has come into view: the photos fan out. */
+  protected readonly inView = signal(false);
 
-  protected readonly audiences = computed(() => {
-    const sets = this.data()?.sets ?? [];
-    return AUDIENCES.filter((a) => sets.some((s) => s.audience === a));
-  });
-  /** The occasion coming up picks the first tab: Valentine's → her, Women's/Mother's Day → mum, Children's Day → kid. */
-  private readonly seasonWho = computed<GiftSetAudience | null>(() => {
+  /** The occasion coming up picks whose sets show: Valentine's → her, Women's/Mother's Day → mum, Children's Day → kid. */
+  private readonly seasonWho = computed<GiftSetAudience>(() => {
     const s = (this.data()?.season ?? '').toLowerCase();
-    if (!s) return null;
     if (/мајк|жена|mother|women|nën|gru/.test(s)) return 'mom';
     if (/деца|дете|child|kid|fëmij/.test(s)) return 'kid';
     return 'her';
   });
-  protected readonly activeWho = computed(() => {
-    const list = this.audiences();
-    const w = this.who() ?? this.seasonWho();
-    return w && list.includes(w) ? w : (list[0] ?? null);
+  protected readonly sets = computed(() => {
+    const all = this.data()?.sets ?? [];
+    const mine = all.filter((s) => s.audience === this.seasonWho());
+    return mine.length ? mine : all.filter((s) => s.audience === (AUDIENCES.find((a) => all.some((x) => x.audience === a)) ?? 'her'));
   });
-  protected readonly mine = computed(() => (this.data()?.sets ?? []).filter((s) => s.audience === this.activeWho()));
-  protected readonly current = computed(() => this.mine().find((s) => s.id === this.atId()) ?? this.mine()[0] ?? null);
 
   protected readonly title = computed(() => {
     const d = this.data();
@@ -81,46 +78,71 @@ export class GiftSets {
     if (d?.season && !other) return this.translation.translate('ui.sets.titleFor', { occ: this.occName(d.season) });
     return this.translation.translate('ui.sets.title');
   });
-
   /** The title split around the occasion, so the occasion can be set in italic. */
   protected readonly titleParts = computed<[string, string, string]>(() => {
     const d = this.data();
     if (!d?.season || (!!this.occasion() && this.occasion() !== d.season)) return [this.title(), '', ''];
     const occ = this.occName(d.season);
     const t = this.title();
-    const at = t.indexOf(occ);
-    return at < 0 ? [t, '', ''] : [t.slice(0, at), occ, t.slice(at + occ.length)];
+    const i = t.indexOf(occ);
+    return i < 0 ? [t, '', ''] : [t.slice(0, i), occ, t.slice(i + occ.length)];
+  });
+  protected readonly showCountdown = computed(() => {
+    const d = this.data();
+    return !!d?.season && (d.daysLeft ?? 99) <= 60 && (!this.occasion() || this.occasion() === d.season);
   });
 
   private readonly categories = signal<Category[]>([]);
+  /** Floating hearts behind the section: where and when each one rises. */
+  protected readonly hearts = [
+    { x: 6, d: 0, s: 14 },
+    { x: 22, d: 2.6, s: 10 },
+    { x: 41, d: 5.1, s: 16 },
+    { x: 63, d: 1.4, s: 11 },
+    { x: 79, d: 3.9, s: 15 },
+    { x: 92, d: 6.3, s: 9 },
+  ];
 
   constructor() {
     this.api.now().subscribe((d) => this.data.set(d));
     inject(CategoriesApi).getAll().subscribe({ next: (c) => this.categories.set(c), error: () => {} });
+    if (this.isBrowser) {
+      const io = new IntersectionObserver(
+        ([e]) => {
+          if (e.isIntersecting) {
+            this.inView.set(true);
+            io.disconnect();
+          }
+        },
+        { threshold: 0.2 },
+      );
+      afterNextRender(() => io.observe(this.host.nativeElement));
+      inject(DestroyRef).onDestroy(() => io.disconnect());
+    }
   }
 
-  protected pickWho(a: GiftSetAudience): void {
-    if (a === this.activeWho()) return;
-    this.who.set(a);
-    this.atId.set(null);
-    this.added.set(null);
-    this.gen.update((g) => g + 1);
+  // ---------- the phone rail ----------
+  protected onRail(): void {
+    const el = this.rail()?.nativeElement;
+    const card = el?.querySelector('.gs-card') as HTMLElement | null;
+    if (!el || !card) return;
+    this.at.set(Math.round(el.scrollLeft / (card.offsetWidth + 12)));
   }
-  protected pickSet(s: GiftSet): void {
-    if (s.id === this.current()?.id) return;
-    this.atId.set(s.id);
-    this.added.set(null);
-    this.gen.update((g) => g + 1);
+  protected go(dir: -1 | 1): void {
+    const el = this.rail()?.nativeElement;
+    const card = el?.querySelector('.gs-card') as HTMLElement | null;
+    if (!el || !card) return;
+    const i = Math.max(0, Math.min(this.sets().length - 1, this.at() + dir));
+    el.scrollTo({ left: i * (card.offsetWidth + 12), behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
   }
 
-  /** One tap: every product as its own bag line. Something with a colour to choose opens the
-   * first product with the others already in its set, so nothing is chosen for the customer. */
-  protected addSet(s: GiftSet): void {
+  /** One tap: every product as its own bag line, colours as in the photo. Never leaves the page. */
+  protected addSet(s: GiftSet, photo: HTMLElement): void {
     if (this.busy()) return;
-    this.busy.set(true);
+    this.busy.set(s.id);
     forkJoin(s.items.map((i) => this.productsApi.getById(i.productId))).subscribe({
       next: (details) => {
-        this.busy.set(false);
+        this.busy.set(null);
         const choices = details.map((d, k) => ({ d, c: defaultChoice(d, s.items[k].size) }));
         if (choices.some(({ d, c }) => d.customSizeEnabled || missingColours(d, c).length)) {
           this.openSet(s);
@@ -147,12 +169,11 @@ export class GiftSets {
           this.marketing.addToCart({ id: d.id, name: d.name, price: c.price }, 'set');
         }
         this.marketing.track('set_added', { set_id: s.id, value: s.total, items: s.items.length, page: this.page() });
-        const el = this.photo()?.nativeElement;
-        if (el && this.isBrowser) this.fly.fly(el, this.img(s.items[0]?.imageUrl));
-        this.added.set(s.id);
+        if (this.isBrowser) this.fly.fly(photo, this.img(s.items[0]?.imageUrl));
+        this.added.update((m) => new Set([...m, s.id]));
       },
       error: () => {
-        this.busy.set(false);
+        this.busy.set(null);
         this.openSet(s);
       },
     });
@@ -178,6 +199,10 @@ export class GiftSets {
   }
   protected itemName(i: { name: string; nameEn: string | null; nameSq: string | null }): string {
     return resolveProductName(this.locale(), i);
+  }
+  /** "Букет срце + Мече 40 см" under the name. */
+  protected whatsIn(s: GiftSet): string {
+    return s.items.map((i) => this.itemName(i)).join(' + ');
   }
   protected setDesc(s: GiftSet): string {
     return resolveLocalizedText(this.locale(), s.description, s.descriptionEn, s.descriptionSq);

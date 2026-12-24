@@ -342,7 +342,9 @@
       "starsOf5": "{{n}} out of 5 stars",
       "close": "Close",
       "policiesNotice": "Notice about our policies",
-      "days": "days"
+      "days": "days",
+      "prev": "Previous",
+      "next": "Next"
     },
     "footer": {
       "motto1": "Every gift",

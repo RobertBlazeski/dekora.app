@@ -342,7 +342,9 @@
       "starsOf5": "{{n}} nga 5 yje",
       "close": "Mbyll",
       "policiesNotice": "Njoftim për rregullat tona",
-      "days": "ditë"
+      "days": "ditë",
+      "prev": "Mëparshmi",
+      "next": "Tjetri"
     },
     "footer": {
       "motto1": "Çdo dhuratë",
