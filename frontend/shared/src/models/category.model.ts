@@ -14,6 +14,8 @@ export interface Category {
   showInMenu: boolean;
   /** The one category featured first in the menu, with its own design. */
   isFeatured: boolean;
+  /** Products in it; the shop leaves out categories with none. */
+  productCount?: number;
 }
 
 export interface UpdateCategoryMenuRequest {

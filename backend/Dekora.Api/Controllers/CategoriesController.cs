@@ -21,6 +21,9 @@ public class CategoriesController(DekoraDbContext db, ITextTranslator translator
     public async Task<ActionResult<IReadOnlyList<CategoryDto>>> GetAll()
     {
         var categories = await db.Categories.AsNoTracking().OrderBy(c => c.SortOrder).ToListAsync();
+        // How many products each has, so the shop can leave out empty ones (e.g. Балони before any balloon is added).
+        var lists = await db.Products.AsNoTracking().Select(p => p.Categories).ToListAsync();
+        var counts = lists.SelectMany(l => l).GroupBy(n => n).ToDictionary(g => g.Key, g => g.Count());
 
         var result = new List<CategoryDto>(categories.Count);
         foreach (var category in categories)
@@ -37,7 +40,7 @@ public class CategoriesController(DekoraDbContext db, ITextTranslator translator
                 .ThenByDescending(p => p.IsTrending)
                 .FirstOrDefaultAsync();
 
-            result.Add(ToDto(category, sample?.Images.OrderBy(i => i.SortOrder).Select(i => i.Url).FirstOrDefault()));
+            result.Add(ToDto(category, sample?.Images.OrderBy(i => i.SortOrder).Select(i => i.Url).FirstOrDefault()) with { ProductCount = counts.GetValueOrDefault(category.Name) });
         }
 
         return Ok(result);

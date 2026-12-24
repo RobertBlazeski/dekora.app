@@ -191,17 +191,32 @@ public static class GiftVersions
         : ProductTraits.HasRoses(p) ? "roses"
         : p.Categories.FirstOrDefault() ?? "other";
 
-    /// <summary>Keeps the given order but never puts two of the same kind side by side when
-    /// something else can go between (six teddies picked in a row become teddy, bouquet, teddy…).
-    /// Sold out goes last.</summary>
+    /// <summary>What a product looks like in a list: a teddy (also a teddy holding a rose heart),
+    /// a bouquet, a box, sweets or something else.</summary>
+    public static string LooksLike(Product p)
+    {
+        var c = p.Categories;
+        if (c.Contains("Мечиња") && !c.Contains("Букети") && !c.Contains("Кутии")) return "bear";
+        if (c.Contains("Букети")) return "bouquet";
+        if (c.Contains("Кутии")) return "box";
+        if (ProductTraits.HasSweets(p)) return "sweets";
+        return c.FirstOrDefault() ?? "other";
+    }
+
+    /// <summary>Keeps the given order but never puts two of the same kind side by side, and not
+    /// two places apart either when something else can go between (six teddies picked in a row
+    /// become teddy, bouquet, box, teddy…). Sold out goes last.</summary>
     public static List<Product> Mixed(IEnumerable<Product> ordered)
     {
         var left = ordered.OrderBy(p => p.SoldOut).ToList();
         var result = new List<Product>(left.Count);
         while (left.Count > 0)
         {
-            var last = result.Count > 0 ? KindOf(result[^1]) : null;
-            var next = left.FirstOrDefault(p => !p.SoldOut && KindOf(p) != last) ?? left[0];
+            var a = result.Count > 0 ? LooksLike(result[^1]) : null;
+            var b = result.Count > 1 ? LooksLike(result[^2]) : null;
+            var next = left.FirstOrDefault(p => !p.SoldOut && LooksLike(p) != a && LooksLike(p) != b)
+                ?? left.FirstOrDefault(p => !p.SoldOut && LooksLike(p) != a)
+                ?? left[0];
             result.Add(next);
             left.Remove(next);
         }
@@ -244,7 +259,7 @@ public static class GiftVersions
         var groups = new List<SwapGroup>();
         var similar = Pick(price * 0.7m, price * 1.35m, 8);
         if (similar.Count > 0) groups.Add(new("similar", similar.Select(p => (IReadOnlyList<Product>)[p]).ToList()));
-        var bigger = Pick(price * 1.35m + 1, price * 3m, 4);
+        var bigger = Pick(price * 1.35m + 1, price * 3.5m, 4);
         if (bigger.Count > 0) groups.Add(new("bigger", bigger.Select(p => (IReadOnlyList<Product>)[p]).ToList()));
 
         // A teddy and something sweet together, at about the price of what's being changed.

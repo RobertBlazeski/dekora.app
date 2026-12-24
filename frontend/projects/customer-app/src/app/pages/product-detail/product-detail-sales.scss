@@ -323,7 +323,9 @@ $line: rgba(43, 30, 33, 0.14);
 .sw-opt {
   display: flex;
   flex-direction: column;
+  align-items: stretch;
   gap: 6px;
+  min-width: 0;
   padding: 0 0 10px;
   border: 0;
   border-radius: 18px;
@@ -343,6 +345,8 @@ $line: rgba(43, 30, 33, 0.14);
 .sw-pics {
   position: relative;
   display: block;
+  flex: none;
+  width: 100%;
   aspect-ratio: 1;
   background: #efe1d8;
   img {

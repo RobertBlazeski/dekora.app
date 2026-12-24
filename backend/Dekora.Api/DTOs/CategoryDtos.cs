@@ -1,6 +1,6 @@
 namespace Dekora.Api.DTOs;
 
-public record CategoryDto(Guid Id, string Name, string? NameEn, string? NameSq, int SortOrder, bool IsProductType, string? SampleImageUrl, bool ShowInMenu = true, bool IsFeatured = false);
+public record CategoryDto(Guid Id, string Name, string? NameEn, string? NameSq, int SortOrder, bool IsProductType, string? SampleImageUrl, bool ShowInMenu = true, bool IsFeatured = false, int ProductCount = -1);
 
 public record CreateCategoryRequest(string Name, string? NameEn = null, string? NameSq = null, bool IsProductType = false);
 
