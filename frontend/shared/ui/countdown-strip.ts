@@ -1,11 +1,11 @@
-import { ChangeDetectionStrategy, Component, input } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, input } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { injectCountdown } from './countdown';
 import { splitLink } from './misc';
 
 /**
  * Burgundy top strip (Home): message + pill with live `Dd HH:MM:SS`.
- * No end date ⇒ the countdown restarts every 24h (rolling). Tappable when a link is set.
+ * No end date ⇒ no clock (a countdown that restarts would not be honest). Tappable when a link is set.
  */
 @Component({
   selector: 'dk-countdown-strip',
@@ -16,23 +16,23 @@ import { splitLink } from './misc';
       @if (isExternal(l)) {
         <a class="strip" [href]="l">
           <span class="msg">{{ message() }}</span>
-          @if (showCountdown()) {
-            <span class="pill">{{ cd().label }}</span>
+          @if (hasClock()) {
+            <span class="pill">{{ clock() }}</span>
           }
         </a>
       } @else {
         <a class="strip" [routerLink]="splitLink(l).path" [queryParams]="splitLink(l).query">
           <span class="msg">{{ message() }}</span>
-          @if (showCountdown()) {
-            <span class="pill">{{ cd().label }}</span>
+          @if (hasClock()) {
+            <span class="pill">{{ clock() }}</span>
           }
         </a>
       }
     } @else {
       <div class="strip">
         <span class="msg">{{ message() }}</span>
-        @if (showCountdown()) {
-          <span class="pill">{{ cd().label }}</span>
+        @if (hasClock()) {
+          <span class="pill">{{ clock() }}</span>
         }
       </div>
     }
@@ -57,6 +57,14 @@ export class CountdownStrip {
   readonly endsAt = input<string | null | undefined>(null);
   readonly cycleAnchor = input<string | null | undefined>(null);
   readonly showCountdown = input(true);
+  /** The word after the number of days ("дена", "days", "ditë"). */
+  readonly daysWord = input('d');
+  protected readonly hasClock = computed(() => this.showCountdown() && !!this.endsAt() && !this.cd().done);
+  /** "52 дена 14:54" while days are left, then "14:54:11". */
+  protected readonly clock = computed(() => {
+    const c = this.cd();
+    return c.days > 0 ? `${c.days} ${this.daysWord()} ${c.hours}:${c.minutes}` : `${c.hours}:${c.minutes}:${c.seconds}`;
+  });
   /** Internal route (string/array) or absolute URL. */
   readonly link = input<string | null | undefined>(null);
   protected readonly splitLink = splitLink;

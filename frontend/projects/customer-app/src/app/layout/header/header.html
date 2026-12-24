@@ -1,5 +1,5 @@
 @if (isHome() && promo(); as p) {
-  <dk-countdown-strip [message]="p.text" [endsAt]="p.endsAt" [link]="p.link" />
+  <dk-countdown-strip [message]="p.text" [endsAt]="p.endsAt" [link]="p.link" [daysWord]="'ui.common.days' | translate" />
 }
 <div class="sticky" [class.sticky--home]="isHome()">
   <header class="bar">

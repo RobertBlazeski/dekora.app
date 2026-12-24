@@ -338,7 +338,8 @@
       "freeUntil": "Free until {{date}}",
       "starsOf5": "{{n}} out of 5 stars",
       "close": "Close",
-      "policiesNotice": "Notice about our policies"
+      "policiesNotice": "Notice about our policies",
+      "days": "days"
     },
     "footer": {
       "motto1": "Every gift",

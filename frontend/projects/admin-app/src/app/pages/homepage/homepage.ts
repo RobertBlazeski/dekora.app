@@ -178,16 +178,106 @@ export class Homepage {
   }
   protected readonly productById = computed(() => new Map(this.products().map((p) => [p.id, p])));
 
-  /** Scrolls the editor to a section (from a tap on the preview) and makes it glow briefly. */
+  /** Opens a part of the page to edit (from the list or a tap on the preview). */
   protected goTo(s: Section): void {
     this.previewOpen.set(false);
-    this.focus.set(s);
-    const el = this.host.nativeElement.querySelector(`#sec-${s}`) as HTMLElement | null;
-    el?.scrollIntoView({ behavior: 'smooth', block: 'start' });
-    el?.classList.remove('flash');
-    void el?.offsetWidth;
-    el?.classList.add('flash');
+    this.openSection(s);
   }
+
+  // ---------- the list of parts, as customers see them ----------
+  protected readonly open = signal<Section | null>(null);
+  protected openSection(s: Section): void {
+    this.open.set(s);
+    this.focus.set(s);
+    queueMicrotask(() => window.scrollTo({ top: 0, behavior: 'smooth' }));
+  }
+  protected closeSection(): void {
+    this.open.set(null);
+    this.focus.set(null);
+    this.tileOpen.set(null);
+    this.addPickOpen.set(false);
+    queueMicrotask(() => window.scrollTo({ top: 0 }));
+  }
+  private static readonly NAMES: Record<Section, string> = {
+    strip: 'Line above the menu',
+    banner: 'Big photo at the top',
+    hero: 'Gift in the spotlight',
+    picks: 'Our picks',
+    tiles: 'Category photos',
+    campaign: 'Countdown to an occasion',
+    sale: 'Sale & promo code',
+    personal: 'Name on the ribbon: price',
+    menu: 'Menu',
+  };
+  protected sectionName(s: Section): string {
+    return Homepage.NAMES[s];
+  }
+  protected readonly hubGroups = computed(() => {
+    const s = this.settings();
+    const b = this.banner();
+    const st = this.strip();
+    const hero = this.heroProduct();
+    const picks = this.pickProducts();
+    const withPhoto = this.categories().filter((c) => c.sampleImageUrl);
+    const camp = this.campState();
+    const sale = this.saleState();
+    const hidden = this.menu().hidden.length;
+    type Row = { key: Section | 'sets'; name: string; what: string; status: string; tone: 'on' | 'off' | 'warn'; photos: string[]; link?: string };
+    const photos = (urls: (string | null | undefined)[]) => urls.map((u) => this.img(u)).filter((u): u is string => !!u).slice(0, 3);
+    const page: Row[] = [
+      {
+        key: 'strip', name: Homepage.NAMES.strip, what: 'The thin burgundy line on every page',
+        status: st ? (st.kind === 'sale' ? 'Shows the sale' : '“' + st.text.slice(0, 40) + (st.text.length > 40 ? '…' : '') + '”') : 'Hidden',
+        tone: st ? 'on' : 'off', photos: [],
+      },
+      { key: 'banner', name: Homepage.NAMES.banner, what: 'Photo, headline and button people see first', status: b.title.trim() ? '“' + b.title.replace(/\*/g, '').slice(0, 42) + '”' : 'Standard Dekora headline', tone: 'on', photos: [this.bannerImage()] },
+      { key: 'hero', name: Homepage.NAMES.hero, what: 'One gift shown large under the photo', status: hero ? (b.featuredId ? hero.name : 'Automatic · ' + hero.name) : 'Nothing chosen', tone: hero ? 'on' : 'warn', photos: photos([hero?.primaryImageUrl]) },
+      { key: 'picks', name: Homepage.NAMES.picks, what: 'The row of gifts you recommend', status: picks.length ? `${picks.length} gifts` : 'None yet: add some', tone: picks.length ? 'on' : 'warn', photos: photos(picks.map((p) => p.primaryImageUrl)) },
+      { key: 'sets', name: 'Ready-made sets', what: 'Gifts that go together, for her, mum, a child', status: 'Opens the sets page', tone: 'on', photos: [], link: '/sets' },
+      { key: 'tiles', name: Homepage.NAMES.tiles, what: '“Shop by type” and “Every occasion”', status: `${withPhoto.length} of ${this.categories().length} have a photo`, tone: withPhoto.length < this.categories().length ? 'warn' : 'on', photos: photos(withPhoto.map((c) => c.sampleImageUrl)) },
+      {
+        key: 'campaign', name: Homepage.NAMES.campaign, what: 'A coloured block counting down to a day',
+        status: camp === 'live' ? 'Live · ends in ' + this.left(b.cEnds) : camp === 'scheduled' ? 'Starts ' + this.shortDate(b.cStarts) : camp === 'ended' ? 'Ended: pick a new day' : camp === 'incomplete' ? 'Needs a title and an end date' : 'Hidden',
+        tone: camp === 'live' || camp === 'scheduled' ? 'on' : camp === 'off' ? 'off' : 'warn', photos: [],
+      },
+    ];
+    const offers: Row[] = [
+      {
+        key: 'sale', name: Homepage.NAMES.sale, what: 'Lower prices for a while, and a code for Instagram',
+        status: (sale === 'live' ? `Live · −${s?.salePercent}%` + (s?.saleEndsAt ? ' · ends in ' + this.left(s.saleEndsAt) : '') : sale === 'scheduled' ? 'Starts ' + this.shortDate(s?.saleStartsAt ?? null) : sale === 'ended' ? 'Ended' : 'No sale') + (s?.promoEnabled && s.promoCode ? ' · code ' + s.promoCode : ''),
+        tone: sale === 'live' || sale === 'scheduled' ? 'on' : 'off', photos: [],
+      },
+      { key: 'personal', name: Homepage.NAMES.personal, what: 'Lettering on the ribbon or balloon, the card', status: this.personalFree() ? 'Free until ' + this.shortDate(s?.personalisationFreeUntil ?? null) : `+${this.den(s?.personalisationPrice ?? 0)} ден`, tone: 'on', photos: [] },
+    ];
+    const menu: Row[] = [
+      { key: 'menu', name: Homepage.NAMES.menu, what: 'The categories in the menu, and their order', status: (this.menuFeatured() ? 'First: ' + this.menuFeatured()!.name : 'Nothing featured') + (hidden ? ` · ${hidden} hidden` : ''), tone: 'on', photos: [] },
+    ];
+    return [
+      { title: 'On the home page', sub: 'in the order customers see it', rows: page },
+      { title: 'Prices and offers', sub: '', rows: offers },
+      { title: 'Menu', sub: '', rows: menu },
+    ];
+  });
+  protected shortDate(iso: string | null | undefined): string {
+    if (!iso) return '';
+    const d = new Date(iso.length === 10 ? iso + 'T12:00:00' : iso);
+    return d.toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short' });
+  }
+  /** "dekora 10" → "DEKORA10": no spaces anywhere in a code. */
+  protected cleanCode(v: string | null): string {
+    return (v || '').toUpperCase().replace(/\s+/g, '');
+  }
+  /** The last day an ELS order still arrives by the occasion: the last weekday with home
+   * delivery (Fri if it falls on a weekend), minus 7 days for ELS's 3-7, never a Sunday. */
+  private lastOrderDay(occasion: Date): Date {
+    const d = new Date(occasion);
+    while (d.getDay() === 0 || d.getDay() === 6) d.setDate(d.getDate() - 1);
+    d.setDate(d.getDate() - 7);
+    if (d.getDay() === 0) d.setDate(d.getDate() - 1);
+    d.setHours(23, 59, 0, 0);
+    return d;
+  }
+  protected readonly lastOrderLabel = computed(() => this.shortDate(this.lastOrderDay(new Date(this.endPresets()[0].value + 'T12:00')).toISOString()));
 
   // ---------- links ----------
   protected readonly linkOptions = computed(() => [
@@ -254,9 +344,9 @@ export class Homepage {
     const vday = new Date(t.getFullYear() + (t.getMonth() > 1 || (t.getMonth() === 1 && t.getDate() > 14) ? 1 : 0), 1, 14);
     const iso = (d: Date) => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
     return [
-      { label: "Ends on Valentine's (14 Feb)", value: iso(vday) },
-      { label: 'Ends in 1 week', value: iso(new Date(t.getTime() + 7 * DAY)) },
-      { label: 'Ends in 2 weeks', value: iso(new Date(t.getTime() + 14 * DAY)) },
+      { label: "Ends on Valentine's (14 Feb)", short: "Valentine's", value: iso(vday) },
+      { label: 'Ends in 1 week', short: '1 week', value: iso(new Date(t.getTime() + 7 * DAY)) },
+      { label: 'Ends in 2 weeks', short: '2 weeks', value: iso(new Date(t.getTime() + 14 * DAY)) },
     ];
   });
 
@@ -301,8 +391,8 @@ export class Homepage {
   }
   protected promoEndPreset(kind: 'tonight' | 'vday'): void {
     const t = new Date(this.now());
-    const d = kind === 'tonight' ? new Date(t.getFullYear(), t.getMonth(), t.getDate(), 23, 59) : new Date(this.endPresets()[0].value + 'T23:59');
-    if (kind === 'vday') d.setDate(d.getDate() - 2); // order by the 12th for Valentine's delivery
+    // Valentine's: the last day an ELS parcel still arrives in time (Tetovo can order later).
+    const d = kind === 'tonight' ? new Date(t.getFullYear(), t.getMonth(), t.getDate(), 23, 59) : this.lastOrderDay(new Date(this.endPresets()[0].value + 'T12:00'));
     this.patchBanner({ promoEndsAt: d.toISOString() });
   }
 
@@ -348,11 +438,9 @@ export class Homepage {
       { label: 'New Year (31 Dec)', day: next(11, 31), eyebrow: 'Нова година · нарачајте рано', title: 'Подароци за *празничните* денови.', color: 'forest' },
     ];
   });
-  /** Sets dates so delivery still makes it: countdown to 2 days before (ELS needs time), never a Sunday. */
+  /** Sets dates so delivery still makes it: the countdown ends on the last day an ELS order arrives in time. */
   protected applyCampPreset(p: { day: Date; eyebrow: string; title: string; color: string }): void {
-    const last = new Date(p.day);
-    last.setDate(last.getDate() - 2);
-    if (last.getDay() === 0) last.setDate(last.getDate() - 2);
+    const last = this.lastOrderDay(p.day);
     const start = new Date(p.day);
     start.setDate(start.getDate() - 45);
     const b = this.banner();

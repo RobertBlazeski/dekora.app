@@ -338,7 +338,8 @@
       "freeUntil": "Falas deri më {{date}}",
       "starsOf5": "{{n}} nga 5 yje",
       "close": "Mbyll",
-      "policiesNotice": "Njoftim për rregullat tona"
+      "policiesNotice": "Njoftim për rregullat tona",
+      "days": "ditë"
     },
     "footer": {
       "motto1": "Çdo dhuratë",

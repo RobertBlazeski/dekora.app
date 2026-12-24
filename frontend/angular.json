@@ -46,7 +46,8 @@
             },
             "ssr": {
               "entry": "projects/customer-app/src/server.ts"
-            }
+            },
+            "deployUrl": "/"
           },
           "configurations": {
             "production": {
