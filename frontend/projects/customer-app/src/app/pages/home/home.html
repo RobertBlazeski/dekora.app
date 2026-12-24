@@ -204,7 +204,7 @@
   @if (occasions().length) {
     <section class="sec sec--pad" appRevealOnScroll>
       <h2 class="sec-title sec-title--in"><dk-em [text]="'ui.home.everyOccasion' | translate" /></h2>
-      <div class="arches no-scrollbar">
+      <div class="arches no-scrollbar" [style.--n]="occasions().length">
         @for (o of occasions(); track o.id; let i = $index) {
           @let kind = occKind(o);
           <a class="arch arch--{{ kind }}" [routerLink]="link('shop')" [queryParams]="catQuery(o)" [style.--d]="i * 90 + 'ms'">

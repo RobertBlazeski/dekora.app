@@ -989,10 +989,11 @@
     top: 160px;
   }
 
+  // All occasions in one even row (up to 8); never one left alone on a second row.
   .arches {
     display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
-    gap: 18px;
+    grid-template-columns: repeat(clamp(4, var(--n, 6), 8), minmax(0, 1fr));
+    gap: clamp(10px, 1.4vw, 18px);
     overflow: visible;
   }
   .arch {
@@ -1003,10 +1004,10 @@
     aspect-ratio: 4 / 5;
   }
   .arch-name {
-    font-size: 19px;
+    font-size: clamp(16px, 1.3vw, 19px);
   }
   .arch-line {
-    font-size: 14px;
+    font-size: 13px;
   }
 
   .val {
