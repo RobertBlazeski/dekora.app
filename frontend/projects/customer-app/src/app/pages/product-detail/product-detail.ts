@@ -27,7 +27,7 @@ import { environment } from '../../../environments/environment';
 import { BusinessRulesApi } from '../../core/api/business-rules.api';
 import { ShopSettingsStore } from '../../core/shop-settings.store';
 import { GiftAddons } from '../../components/gift-addons/gift-addons';
-import { AddonChoice, AddonQuickView, choiceSummary, defaultChoice, missingColours } from '../../components/gift-addons/addon-quick-view';
+import { AddonChoice, AddonQuickView, asPhotoGroups, choiceSummary, defaultChoice, missingColours } from '../../components/gift-addons/addon-quick-view';
 import { CoinProgress } from '../../components/coin-progress/coin-progress';
 import { SITE_URL, SeoService } from '../../core/seo.service';
 import { CategoriesApi } from '../../core/api/categories.api';
@@ -165,16 +165,20 @@ export class ProductDetail {
     if (key === 'none') return;
     const v = this.versions().find((x) => x.key === key);
     if (!v) return;
-    let ask: AddonSuggestion | null = null;
+    // One tap puts every product of the version in; colours left as in the photo. A product
+    // whose details are still loading joins as soon as they arrive.
     for (const a of v.items) {
       const d = this.addonDetails()[a.id];
-      if (!d) continue;
-      const c = defaultChoice(d, a.suggestedSize);
-      if (missingColours(d, c).length) ask ??= a;
-      else this.addonPicks.update((m) => ({ ...m, [a.id]: c }));
+      if (d) this.addonPicks.update((m) => ({ ...m, [a.id]: defaultChoice(d, a.suggestedSize) }));
+      else
+        this.productsApi.getById(a.id).subscribe({
+          next: (x) => {
+            this.addonDetails.update((m) => ({ ...m, [x.id]: x }));
+            this.addonPicks.update((m) => ({ ...m, [a.id]: defaultChoice(x, a.suggestedSize) }));
+          },
+          error: () => {},
+        });
     }
-    // A colour to choose: the quick view opens for it, the rest is already in.
-    if (ask) this.openAddonView(ask);
   }
 
   /** What's in the set now, with photos: "Вклучено во комплетот". */
@@ -229,6 +233,13 @@ export class ProductDetail {
     return o.reduce((n, x) => n + x.lowestPrice, 0);
   }
   /** "+120 ден", "−50 ден" or "иста цена", against what's being changed. */
+  /** "1,6 м", "40 см" for teddy rows; the named rows (similar, bigger…) from the dictionary. */
+  protected swLabel(key: string): string {
+    const m = /^cm(\d+)$/.exec(key);
+    if (!m) return this.t('ui.pd.sw.' + key);
+    const cm = +m[1];
+    return cm >= 100 ? `${String(cm / 100).replace('.', ',')} ${this.t('ui.pd.unitM')}` : `${cm} ${this.t('ui.pd.unitCm')}`;
+  }
   protected optionDelta(o: AddonSuggestion[]): string {
     const was = this.swapFor();
     if (!was) return '';
@@ -836,8 +847,21 @@ export class ProductDetail {
     this.customSizeQuantity.set(Number.isFinite(n) && n > 0 ? Math.max(this.customMin(), Math.min(this.customMax(), n)) : this.customMin());
     (e.target as HTMLInputElement).value = String(this.customSizeQuantity());
   }
+  /** Back to "as in the photo" (no colour stored). */
+  protected clearColor(g: ProductColorGroup): void {
+    this.selectedColorByGroup.update((cur) => {
+      const next = { ...cur };
+      delete next[g.name];
+      return next;
+    });
+  }
   protected selectColor(g: ProductColorGroup, colorName: string, soldOut: boolean): void {
     if (soldOut) return;
+    // Tapping the chosen colour again returns to "as in the photo".
+    if (this.groupSelection(g) === colorName && g.colors.filter((x) => !x.soldOut).length > 1) {
+      this.clearColor(g);
+      return;
+    }
     this.selectedColorByGroup.update((cur) => ({ ...cur, [g.name]: colorName }));
     if (this.colourMissing().has(g.name)) this.colourMissing.update((m) => new Set([...m].filter((x) => x !== g.name)));
     const i = this.images().findIndex((im) => im.colorTag === colorName);
@@ -872,7 +896,8 @@ export class ProductDetail {
     const p = this.product();
     if (!p || !this.canAdd() || this.flying()) return;
     // Every colour must be the customer's own choice: show which ones are missing instead.
-    const missing = this.unpickedGroups();
+    // Colours are optional: a group left alone is made as in the photo (no block here).
+    const missing: ProductColorGroup[] = [];
     if (missing.length) {
       this.colourMissing.set(new Set(missing.map((g) => g.name)));
       if (this.isBrowser) {
@@ -919,6 +944,7 @@ export class ProductDetail {
       quantity: 1,
       selectedSize: this.sizeMode() === 'custom' ? `Custom (${this.customSizeQuantity()} x ${p.customSizeUnitLabel ?? ''})` : this.selectedSizeName(),
       selectedColors,
+      asPhoto: asPhotoGroups(p, this.selectedColorByGroup()),
       // Until the API has lettering/card fields (redesign Phase 2), they travel in CustomText so
       // the owner sees them on the order exactly as typed.
       customText: buildPersonalNote(this.letteringType(), lettering, card, this.note()),
@@ -952,6 +978,7 @@ export class ProductDetail {
         quantity: 1,
         selectedSize: c.size,
         selectedColors: Object.entries(c.colors).map(([groupName, colorName]) => ({ groupName, colorName })),
+        asPhoto: asPhotoGroups(d, c.colors),
         customText: null,
         selectedExtras: [],
         extraCustomTexts: [],

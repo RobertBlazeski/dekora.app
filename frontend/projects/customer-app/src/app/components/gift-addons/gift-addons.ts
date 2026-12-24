@@ -11,7 +11,7 @@ import { MarketingTagsService } from '../../core/marketing-tags.service';
 import { TranslatePipe } from '../../i18n/translate.pipe';
 import { TranslationService } from '../../i18n/translation.service';
 import { formatDen } from '../../pages/home/home';
-import { AddonChoice, AddonQuickView, defaultChoice, missingColours } from './addon-quick-view';
+import { AddonChoice, AddonQuickView, asPhotoGroups, defaultChoice, missingColours } from './addon-quick-view';
 
 /**
  * Small things to add to the bag, picked by the server (AddonRanker).
@@ -232,6 +232,7 @@ export class GiftAddons {
       quantity: 1,
       selectedSize: c.size,
       selectedColors: Object.entries(c.colors).map(([groupName, colorName]) => ({ groupName, colorName })),
+      asPhoto: asPhotoGroups(d, c.colors),
       customText: null,
       selectedExtras: [],
       extraCustomTexts: [],

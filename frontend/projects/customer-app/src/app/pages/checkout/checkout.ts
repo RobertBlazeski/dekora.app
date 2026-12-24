@@ -246,6 +246,7 @@ export class Checkout {
     return [
       item.selectedSize,
       ...item.selectedColors.map((c) => `${colourName(this.translation.currentLocale(), { name: c.groupName })}: ${colourName(this.translation.currentLocale(), { name: c.colorName })}`),
+      ...(item.asPhoto ?? []).map((g) => `${colourName(this.translation.currentLocale(), { name: g })}: ${this.translation.translate('ui.pd.asPhoto')}`),
       ...item.selectedExtras.filter((x) => !named.has(x)),
       ...item.extraCustomTexts,
     ]

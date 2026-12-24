@@ -609,7 +609,8 @@
       "sw": {
         "similar": "Similar, at a similar price",
         "bigger": "Something bigger",
-        "pair": "Or two things together"
+        "pair": "Or two things together",
+        "smaller": "Something smaller"
       },
       "swNone": "Nothing similar goes with this gift right now.",
       "swRemove": "Remove it from the set",
@@ -617,7 +618,12 @@
       "colour": "Colour",
       "coloursN": "colours",
       "nReviews_one": "{{n}} review",
-      "outOf5_one": "{{r}} out of 5 · {{n}} review"
+      "outOf5_one": "{{r}} out of 5 · {{n}} review",
+      "asPhoto": "as in the photo",
+      "asPhotoChip": "As in the photo",
+      "swCurrent": "Now",
+      "unitM": "m",
+      "unitCm": "cm"
     },
     "bag": {
       "title": "Your *bag*",

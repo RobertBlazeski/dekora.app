@@ -609,7 +609,8 @@
       "sw": {
         "similar": "E ngjashme, me çmim të ngjashëm",
         "bigger": "Diçka më e madhe",
-        "pair": "Ose dy gjëra bashkë"
+        "pair": "Ose dy gjëra bashkë",
+        "smaller": "Diçka më e vogël"
       },
       "swNone": "Tani nuk ka diçka të ngjashme që shkon me këtë dhuratë.",
       "swRemove": "Hiqe nga kompleti",
@@ -617,7 +618,12 @@
       "colour": "Ngjyra",
       "coloursN": "ngjyra",
       "nReviews_one": "{{n}} vlerësim",
-      "outOf5_one": "{{r}} nga 5 · {{n}} vlerësim"
+      "outOf5_one": "{{r}} nga 5 · {{n}} vlerësim",
+      "asPhoto": "si në foto",
+      "asPhotoChip": "Si në foto",
+      "swCurrent": "Tani",
+      "unitM": "m",
+      "unitCm": "cm"
     },
     "bag": {
       "title": "Shporta *juaj*",

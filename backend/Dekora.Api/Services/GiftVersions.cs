@@ -264,6 +264,22 @@ public static class GiftVersions
 
         var kind = KindOf(item);
         var price = Price(item);
+
+        // A teddy: every teddy, by size (1,6 м, 1 м, 40 см, 30 см), so a bigger or smaller one is
+        // one tap away. The current one stays in its row (marked on the page); matching colours first.
+        var bearGroups = new List<SwapGroup>();
+        if (ProductTraits.IsBearProduct(item) && ProductTraits.BearCm(item) is not null)
+        {
+            var bears = all.Where(p => ProductTraits.IsBearProduct(p) && ProductTraits.BearCm(p) is not null
+                    && (p.Id == item.Id || (p.Id != main.Id && !inSet.Contains(p.Id) && !p.SoldOut && p.Images.Count > 0
+                        && !main.AddonExcludedIds.Contains(p.Id) && Price(p) > 0)))
+                .ToList();
+            int BearFit(Product p) => ProductTraits.IsBearProduct(main) ? Fit(p) : TeddyFit(family, ProductTraits.ColorFamily(p));
+            foreach (var size in bears.GroupBy(p => ProductTraits.BearCm(p)!.Value).OrderByDescending(g => g.Key))
+                bearGroups.Add(new($"cm{size.Key}", size
+                    .OrderByDescending(p => p.Id == item.Id).ThenByDescending(BearFit).ThenByDescending(quality).ThenBy(Price)
+                    .Take(8).Select(p => (IReadOnlyList<Product>)[p]).ToList()));
+        }
         // Teddies follow the colour list (pink gift: pink, beige, cream; never red).
         if (!ProductTraits.IsBearProduct(main))
         {
@@ -278,11 +294,16 @@ public static class GiftVersions
             .OrderByDescending(Fit).ThenBy(p => Math.Abs(Price(p) - price)).ThenByDescending(quality)
             .Take(take).ToList();
 
-        var groups = new List<SwapGroup>();
-        var similar = Pick(price * 0.7m, price * 1.35m, 8);
-        if (similar.Count > 0) groups.Add(new("similar", similar.Select(p => (IReadOnlyList<Product>)[p]).ToList()));
-        var bigger = Pick(price * 1.35m + 1, price * 3.5m, 4);
-        if (bigger.Count > 0) groups.Add(new("bigger", bigger.Select(p => (IReadOnlyList<Product>)[p]).ToList()));
+        var groups = new List<SwapGroup>(bearGroups);
+        if (bearGroups.Count == 0)
+        {
+            var similar = Pick(price * 0.7m, price * 1.35m, 8);
+            if (similar.Count > 0) groups.Add(new("similar", similar.Select(p => (IReadOnlyList<Product>)[p]).ToList()));
+            var bigger = Pick(price * 1.35m + 1, price * 3.5m, 4);
+            if (bigger.Count > 0) groups.Add(new("bigger", bigger.Select(p => (IReadOnlyList<Product>)[p]).ToList()));
+            var smaller = Pick(price * 0.25m, price * 0.7m - 1, 4);
+            if (smaller.Count > 0) groups.Add(new("smaller", smaller.Select(p => (IReadOnlyList<Product>)[p]).ToList()));
+        }
 
         // A teddy and something sweet together, at about the price of what's being changed.
         if (kind == "bear" && !ProductTraits.HasSweets(main))

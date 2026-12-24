@@ -13,6 +13,8 @@ export interface CartItem {
   quantity: number;
   selectedSize: string | null;
   selectedColors: SelectedColorChoice[];
+  /** Colour groups left alone: made as in the photo ("Рози: како на сликата"). */
+  asPhoto?: string[];
   customText: string | null;
   selectedExtras: string[];
   // "{ExtraName}: {what the customer typed}" — only for extras that have their own custom-text

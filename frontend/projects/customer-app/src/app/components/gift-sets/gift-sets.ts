@@ -14,7 +14,7 @@ import { ShopSettingsStore } from '../../core/shop-settings.store';
 import { TranslatePipe } from '../../i18n/translate.pipe';
 import { TranslationService } from '../../i18n/translation.service';
 import { formatDen } from '../../pages/home/home';
-import { defaultChoice, missingColours } from '../gift-addons/addon-quick-view';
+import { asPhotoGroups, defaultChoice, missingColours } from '../gift-addons/addon-quick-view';
 
 const AUDIENCES: GiftSetAudience[] = ['her', 'mom', 'kid'];
 
@@ -132,6 +132,7 @@ export class GiftSets {
             quantity: 1,
             selectedSize: c.size,
             selectedColors: Object.entries(c.colors).map(([groupName, colorName]) => ({ groupName, colorName })),
+            asPhoto: asPhotoGroups(d, c.colors),
             customText: null,
             selectedExtras: [],
             extraCustomTexts: [],

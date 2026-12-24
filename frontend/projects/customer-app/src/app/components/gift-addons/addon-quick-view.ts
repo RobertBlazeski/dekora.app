@@ -13,8 +13,8 @@ export interface AddonChoice {
 
 /**
  * What "+" adds without asking: the size that fits the gift (suggested by the server), else the
- * cheapest. A colour only when there's a single one in stock: otherwise the customer picks it
- * (see missingColours), so nobody gets an unnoticed first colour.
+ * cheapest. No colour is ever chosen for the customer: a group without a choice is made "as in
+ * the photo" (see asPhotoGroups), which the bag, the order and the owner all show in words.
  */
 export function defaultChoice(d: ProductDetail, suggestedSize?: string | null): AddonChoice {
   const fits = suggestedSize && d.sizes.some((s) => s.name === suggestedSize) ? suggestedSize : null;
@@ -27,9 +27,17 @@ export function defaultChoice(d: ProductDetail, suggestedSize?: string | null): 
   return { size, colors, price: choicePrice(d, size) };
 }
 
-/** Colour groups still without a choice (the quick view asks for them). */
-export function missingColours(d: ProductDetail, c: AddonChoice): string[] {
-  return d.colorGroups.filter((g) => !c.colors[g.name] && g.colors.some((x) => !x.soldOut)).map((g) => g.name);
+/**
+ * Colours are optional: nothing chosen means "as in the photo", so nothing ever has to be asked
+ * before adding. Kept as a function so every caller stays one-tap.
+ */
+export function missingColours(_d: ProductDetail, _c: AddonChoice): string[] {
+  return [];
+}
+
+/** Groups with a real choice the customer left alone: made as in the photo. */
+export function asPhotoGroups(d: { colorGroups: { name: string; colors: { name: string; soldOut: boolean }[] }[] }, colors: Record<string, string>): string[] {
+  return d.colorGroups.filter((g) => !colors[g.name] && g.colors.filter((x) => !x.soldOut).length > 1).map((g) => g.name);
 }
 
 export function choicePrice(d: ProductDetail, size: string | null): number {
@@ -116,8 +124,17 @@ export class AddonQuickView {
   protected den(n: number): string {
     return formatDen(n);
   }
-  protected pickColor(group: string, color: string): void {
-    this.colors.update((m) => ({ ...m, [group]: color }));
+  /** Tapping the chosen colour again goes back to "as in the photo". */
+  protected pickColor(group: string, color: string | null): void {
+    this.colors.update((m) => {
+      const next = { ...m };
+      if (color === null || next[group] === color) delete next[group];
+      else next[group] = color;
+      return next;
+    });
+  }
+  protected thumb(): string | null {
+    return resolveAssetUrl(environment.apiUrl, this.product().images[0]?.url ?? null, 160);
   }
   protected onPhotos(e: Event): void {
     const el = e.target as HTMLElement;

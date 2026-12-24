@@ -153,13 +153,29 @@
           @if (groupSelectionName(g); as picked) {
             <span class="label-sel">· {{ picked }}</span>
           } @else {
-            <span class="label-pick">· {{ 'ui.pd.pickColour' | translate }}</span>
+            <span class="label-sel">· {{ 'ui.pd.asPhoto' | translate }}</span>
           }
         </p>
         @if (miss) {
           <p class="pick-hint" role="alert">{{ 'ui.pd.pickColourHint' | translate: { group: cn(g) } }}</p>
         }
         <div class="swatches" [class.swatches--miss]="miss">
+          @if (g.colors.length > 1) {
+            <!-- Nothing chosen = made as in the photo; the default, never a real colour. -->
+            <button
+              type="button"
+              class="sw sw--photo"
+              [class.sw--on]="!groupSelection(g)"
+              [attr.aria-label]="'ui.pd.asPhotoChip' | translate"
+              [attr.aria-pressed]="!groupSelection(g)"
+              [title]="'ui.pd.asPhotoChip' | translate"
+              (click)="clearColor(g)"
+            >
+              @if (img(p.images[0]?.url); as u) {
+                <img [src]="u" alt="" />
+              }
+            </button>
+          }
           @for (c of g.colors; track c.id) {
             <button
               type="button"
@@ -647,10 +663,14 @@
       </div>
       @if (swapGroups(); as groups) {
         @for (g of groups; track g.key) {
-          <p class="sw-h">{{ 'ui.pd.sw.' + g.key | translate }}</p>
+          <p class="sw-h">{{ swLabel(g.key) }}</p>
           <div class="sw-grid no-scrollbar">
             @for (o of g.options; track $index) {
-              <button type="button" class="sw-opt" (click)="takeSwap(o)">
+              @let now = o.length === 1 && o[0].id === was.id;
+              <button type="button" class="sw-opt" [class.sw-opt--now]="now" [disabled]="now" [attr.aria-current]="now ? 'true' : null" (click)="takeSwap(o)">
+                @if (now) {
+                  <span class="sw-now-tag">{{ 'ui.pd.swCurrent' | translate }}</span>
+                }
                 <span class="sw-pics" [class.sw-pics--2]="o.length > 1">
                   @for (x of o; track x.id) {
                     @if (img(x.primaryImageUrl); as u) {
@@ -659,7 +679,7 @@
                   }
                 </span>
                 <span class="sw-name">{{ optionName(o) }}</span>
-                <span class="sw-price"><b>{{ den(optionPrice(o)) }} {{ 'ui.cur' | translate }}</b> <small>{{ optionDelta(o) }}</small></span>
+                <span class="sw-price"><b>{{ den(optionPrice(o)) }} {{ 'ui.cur' | translate }}</b> @if (!now) {<small>{{ optionDelta(o) }}</small>}</span>
               </button>
             }
           </div>

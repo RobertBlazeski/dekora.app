@@ -456,6 +456,11 @@ public class OrdersController(
                     selectedColorSnapshots.Add($"{choice.GroupName}: {choice.ColorName}");
                 }
             }
+            // Colours are optional: a group with a real choice the customer left alone is made as
+            // in the photo, and the order says so in words (bag, email, tracking, owner's page).
+            foreach (var group in product.ColorGroups.Where(g => g.Colors.Count(c => !c.SoldOut) > 1))
+                if (itemRequest.SelectedColors?.Any(c => c.GroupName == group.Name) != true)
+                    selectedColorSnapshots.Add($"{group.Name}: како на сликата");
 
             decimal unitPrice;
             string? sizeSnapshot = itemRequest.SelectedSize;
