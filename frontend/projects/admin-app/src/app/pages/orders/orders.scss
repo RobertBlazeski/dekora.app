@@ -646,3 +646,104 @@
 .lhead span:last-child {
   text-align: right;
 }
+
+// ---------- New order: a returning customer, the product picker ----------
+.known {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+  margin: 8px 0 4px;
+  padding: 10px 12px;
+  border-radius: 14px;
+  background: #f6e7e3;
+  font-size: 14px;
+}
+.picker {
+  border: 1px solid #e8dcd2;
+  border-radius: 16px;
+  padding: 10px;
+  background: #fffdf9;
+}
+.pk-cats {
+  display: flex;
+  gap: 6px;
+  overflow-x: auto;
+  margin: 10px 0 8px;
+  padding-bottom: 2px;
+  .ad-chip {
+    flex: none;
+  }
+}
+.pk-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(112px, 1fr));
+  gap: 8px;
+  max-height: 340px;
+  overflow-y: auto;
+  padding: 2px;
+}
+.pk {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  padding: 6px;
+  border: 1.5px solid #ece2da;
+  border-radius: 14px;
+  background: #fff;
+  font: inherit;
+  text-align: left;
+  color: #2b1e21;
+  cursor: pointer;
+  &:hover {
+    border-color: #c9a9a6;
+  }
+}
+.pk--on {
+  border-color: #8e1330;
+}
+.pk--out {
+  opacity: 0.55;
+}
+.pk-ph {
+  position: relative;
+  display: block;
+  aspect-ratio: 1;
+  border-radius: 10px;
+  overflow: hidden;
+  background: #ead7d3;
+  img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    display: block;
+  }
+}
+.pk-n {
+  position: absolute;
+  right: 5px;
+  top: 5px;
+  padding: 2px 7px;
+  border-radius: 999px;
+  background: #8e1330;
+  color: #fff;
+  font-size: 12px;
+  font-weight: 700;
+}
+.pk-name {
+  font-size: 13px;
+  line-height: 1.25;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+.pk-price {
+  font-size: 12px;
+  color: #6e5f61;
+}
+.pk-none {
+  grid-column: 1 / -1;
+  margin: 8px 0;
+}

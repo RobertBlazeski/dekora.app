@@ -243,22 +243,42 @@
     </div>
     <label class="ad-lab" for="e">Email <span class="ad-muted">· optional, only then we email them</span></label>
     <input id="e" class="ad-in" type="email" [ngModel]="form().email" (ngModelChange)="setField('email', $event)" />
+    @if (known(); as k) {
+      <div class="known cu-a">
+        <span>Ordered before: <b>{{ k.customerName }}</b>@if (k.deliveryCity) { · {{ k.deliveryCity }}} · #{{ k.orderNumber }}</span>
+        <button type="button" class="ad-b ad-b--outline ad-b--sm" (click)="fillFromKnown()">Fill in their details</button>
+      </div>
+    }
 
     <p class="ad-lab">Products</p>
-    <div class="psearch">
-      <input class="ad-in" placeholder="Search to add a product" [ngModel]="productSearch()" (ngModelChange)="productSearch.set($event)" aria-label="Search products" />
-      @if (productResults().length) {
-        <div class="presults">
-          @for (p of productResults(); track p.id) {
-            <button type="button" (click)="addLine(p)">
+    <!-- Picker: categories, then the products as photos; typing narrows it. Tap to add. -->
+    <div class="picker">
+      <input class="ad-in" placeholder="Type to narrow, or pick below" [ngModel]="productSearch()" (ngModelChange)="productSearch.set($event)" aria-label="Search products" />
+      <div class="pk-cats no-scrollbar">
+        <button type="button" class="ad-chip" [class.ad-chip--on]="!pickCat()" (click)="pickCat.set(null)">All</button>
+        @for (c of pickCats(); track c) {
+          <button type="button" class="ad-chip" [class.ad-chip--on]="pickCat() === c" (click)="pickCat.set(c)">{{ c }}</button>
+        }
+      </div>
+      <div class="pk-grid">
+        @for (p of productResults(); track p.id) {
+          @let n = linesOf(p.id);
+          <button type="button" class="pk" [class.pk--on]="n > 0" [class.pk--out]="p.soldOut" (click)="addLine(p)" [attr.aria-label]="'Add ' + p.name">
+            <span class="pk-ph">
               @if (img(p.primaryImageUrl); as src) {
-                <img [src]="src" alt="" />
+                <img [src]="src" alt="" loading="lazy" />
               }
-              {{ p.name }} <span class="ad-muted">from {{ den(p.lowestPrice) }} ден</span>
-            </button>
-          }
-        </div>
-      }
+              @if (n > 0) {
+                <span class="pk-n">✓{{ n > 1 ? ' ' + n : '' }}</span>
+              }
+            </span>
+            <span class="pk-name">{{ p.name }}</span>
+            <span class="pk-price">{{ p.soldOut ? 'Sold out' : 'from ' + den(p.lowestPrice) + ' ден' }}</span>
+          </button>
+        } @empty {
+          <p class="ad-muted pk-none">No product with that name.</p>
+        }
+      </div>
     </div>
     @for (l of lines(); track $index; let i = $index) {
       <div class="mline cu-a">

@@ -1,5 +1,5 @@
 import { DatePipe } from '@angular/common';
-import { Component, DestroyRef, computed, effect, inject, signal } from '@angular/core';
+import { Component, DestroyRef, computed, effect, inject, signal, untracked } from '@angular/core';
 import { DomSanitizer, SafeHtml } from '@angular/platform-browser';
 import { RouterLink } from '@angular/router';
 import {
@@ -305,29 +305,64 @@ export class Overview {
 
   protected readonly maxCat = computed(() => Math.max(1, ...this.byCategory().map((c) => c.revenue)));
 
+  /** The rest of the page waits for "За денес" (or 2 seconds), so the list to work from comes first. */
+  private readonly restReady = signal(false);
+  private static readonly CACHE = 'dekora.admin.today';
+
   constructor() {
+    // The last known list shows at once; the fresh one replaces it a moment later.
+    try {
+      const cached = sessionStorage.getItem(Overview.CACHE);
+      if (cached) this.t.set(JSON.parse(cached));
+    } catch {}
     this.loadToday();
     const poll = setInterval(() => this.loadToday(), 60_000);
-    inject(DestroyRef).onDestroy(() => clearInterval(poll));
+    const fallback = setTimeout(() => this.restReady.set(true), 2000);
+    inject(DestroyRef).onDestroy(() => {
+      clearInterval(poll);
+      clearTimeout(fallback);
+    });
     if (!this.isOwner()) return;
-    this.analytics.getOverview().subscribe({ next: (o) => this.overview.set(o), error: () => {} });
-    this.analytics.getQuality(28).subscribe({ next: (q) => this.quality.set(q), error: () => {} });
-    this.analytics.getSalesPerDay('30d').subscribe({ next: (d) => this.sales30.set(d), error: () => {} });
-    this.analytics.getDaily('30d').subscribe({ next: (d) => this.metrics.set(d), error: () => {} });
-    inject(OrdersApi).getAll().subscribe({ next: (o) => this.orders.set(o), error: () => {} });
-    inject(ProductsApi).getAll().subscribe({ next: (p) => this.products.set(p), error: () => {} });
-    inject(ReviewsApi).getStats().subscribe({ next: (s) => this.reviewsWaiting.set(s.waiting ?? 0), error: () => {} });
-    this.settingsApi.dmLeadCount(7).subscribe({ next: (n) => this.dmLeads.set(n), error: () => {} });
-    this.settingsApi.get().subscribe({ next: (s) => this.shop.set(s), error: () => {} });
+    const orders = inject(OrdersApi);
+    const products = inject(ProductsApi);
+    const reviews = inject(ReviewsApi);
+    let started = false;
     effect(() => {
+      if (!this.restReady() || started) return;
+      started = true;
+      untracked(() => {
+        this.analytics.getOverview().subscribe({ next: (o) => this.overview.set(o), error: () => {} });
+        this.analytics.getQuality(28).subscribe({ next: (q) => this.quality.set(q), error: () => {} });
+        this.analytics.getSalesPerDay('30d').subscribe({ next: (d) => this.sales30.set(d), error: () => {} });
+        this.analytics.getDaily('30d').subscribe({ next: (d) => this.metrics.set(d), error: () => {} });
+        orders.getAll().subscribe({ next: (o) => this.orders.set(o), error: () => {} });
+        products.getAll().subscribe({ next: (p) => this.products.set(p), error: () => {} });
+        reviews.getStats().subscribe({ next: (s) => this.reviewsWaiting.set(s.waiting ?? 0), error: () => {} });
+        this.settingsApi.dmLeadCount(7).subscribe({ next: (n) => this.dmLeads.set(n), error: () => {} });
+        this.settingsApi.get().subscribe({ next: (s) => this.shop.set(s), error: () => {} });
+      });
+    });
+    effect(() => {
+      if (!this.restReady()) return;
       const r = this.range();
-      this.analytics.getSalesByCategory(r).subscribe({ next: (c) => this.byCategory.set(c), error: () => {} });
-      this.analytics.getTopProducts(r, 5).subscribe({ next: (t) => this.top.set(t), error: () => {} });
+      untracked(() => {
+        this.analytics.getSalesByCategory(r).subscribe({ next: (c) => this.byCategory.set(c), error: () => {} });
+        this.analytics.getTopProducts(r, 5).subscribe({ next: (t) => this.top.set(t), error: () => {} });
+      });
     });
   }
 
   private loadToday(): void {
-    this.analytics.today().subscribe({ next: (d) => this.t.set(d), error: () => {} });
+    this.analytics.today().subscribe({
+      next: (d) => {
+        this.t.set(d);
+        this.restReady.set(true);
+        try {
+          sessionStorage.setItem(Overview.CACHE, JSON.stringify(d));
+        } catch {}
+      },
+      error: () => this.restReady.set(true),
+    });
   }
 
   /** Sale on/off straight from the Overview card. */

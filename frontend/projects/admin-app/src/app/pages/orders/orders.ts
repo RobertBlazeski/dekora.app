@@ -160,19 +160,85 @@ export class Orders {
   protected readonly cities = signal<DeliveryCity[]>([]);
   protected readonly dmLink = signal('');
   protected readonly dmResult = signal<string | null>(null);
+  /** The picker: a category (or everything), narrowed by what's typed. */
+  protected readonly pickCat = signal<string | null>(null);
+  protected readonly pickCats = computed(() => {
+    const n = new Map<string, number>();
+    for (const p of this.products()) for (const c of p.categories) n.set(c, (n.get(c) ?? 0) + 1);
+    // What it is first (bouquets, boxes, teddies…), then the occasions.
+    const types = ['Букети', 'Кутии', 'Мечиња', 'Слатки подароци', 'Балони'];
+    const rank = (c: string) => (types.includes(c) ? types.indexOf(c) : 99);
+    return [...n.entries()].sort((a, b) => rank(a[0]) - rank(b[0]) || b[1] - a[1]).map(([c]) => c);
+  });
   protected readonly productResults = computed(() => {
     const t = this.productSearch().trim().toLowerCase();
-    if (!t) return [];
+    const cat = this.pickCat();
     return this.products()
-      .filter((p) => [p.name, p.nameEn ?? '', p.nameSq ?? ''].some((n) => n.toLowerCase().includes(t)))
-      .slice(0, 8);
+      .filter((p) => !cat || p.categories.includes(cat))
+      .filter((p) => !t || [p.name, p.nameEn ?? '', p.nameSq ?? ''].some((n) => n.toLowerCase().includes(t)))
+      .sort((a, b) => +a.soldOut - +b.soldOut || a.name.localeCompare(b.name));
   });
+  protected linesOf(id: string): number {
+    return this.lines().filter((l) => l.productId === id).length;
+  }
+  /** Someone who ordered before, found by the phone (or exact name) typed in: one tap fills the rest. */
+  protected readonly known = computed(() => {
+    const f = this.form();
+    const digits = (x: string | undefined) => (x ?? '').replace(/\D/g, '').replace(/^389/, '0').replace(/^(?!0)/, '0');
+    const ph = f.phone.replace(/\D/g, '').length >= 6 ? digits(f.phone) : '';
+    const nm = f.customerName.trim().toLowerCase();
+    if (!ph && nm.length < 4) return null;
+    const hit = this.all().find((o) => (ph && digits(o.phone) === ph) || (nm.length >= 4 && o.customerName.trim().toLowerCase() === nm));
+    if (!hit) return null;
+    // Already filled from it: nothing to offer.
+    if (hit.customerName === f.customerName && (!hit.phone || hit.phone === f.phone) && f.deliveryCity) return null;
+    return hit;
+  });
+  protected fillFromKnown(): void {
+    const o = this.known();
+    if (o) this.fillFromOrder(o.id);
+  }
+  /** Name, phone, email, city and address as on that order (only the empty fields). */
+  private fillFromOrder(id: string): void {
+    this.api.getById(id).subscribe({
+      next: (o) =>
+        this.form.update((f) => ({
+          ...f,
+          customerName: f.customerName || o.customerName,
+          phone: f.phone || o.phone || '',
+          email: f.email || o.email || '',
+          deliveryCity: f.deliveryCity || (o.deliveryCity === 'Тетово' ? '' : o.deliveryCity || ''),
+          deliveryAddress: f.deliveryAddress || o.deliveryAddress || '',
+          delivery: o.deliveryCity === 'Тетово' && f.delivery === 'asap' ? 'tetovo' : f.delivery,
+        })),
+      error: () => {},
+    });
+  }
 
   constructor() {
     this.reload();
     const openId = this.route.snapshot.queryParamMap.get('open');
     if (openId) this.open(openId);
-    if (this.route.snapshot.queryParamMap.get('new')) this.openForm();
+    const qp = this.route.snapshot.queryParamMap;
+    if (qp.get('new')) {
+      this.openForm();
+      // "New order for them" from Customers: who it's for, then their last city and address.
+      const who = { name: qp.get('name') ?? '', phone: qp.get('phone') ?? '', email: qp.get('email') ?? '' };
+      if (who.name || who.phone || who.email) {
+        this.form.update((f) => ({ ...f, customerName: who.name, phone: who.phone, email: who.email }));
+        this.api.getAll().subscribe({
+          next: (list) => {
+            this.all.set(list);
+            const norm = (x: string | undefined) => (x ?? '').replace(/\D/g, '');
+            const last = list
+              .filter((o) => (who.phone && norm(o.phone) === norm(who.phone)) || o.customerName.trim().toLowerCase() === who.name.trim().toLowerCase())
+              .sort((a, b) => b.createdAt.localeCompare(a.createdAt))[0];
+            if (last) this.fillFromOrder(last.id);
+          },
+          error: () => {},
+        });
+      }
+    }
     this.citiesApi.getAll().subscribe({ next: (c) => this.cities.set(c), error: () => {} });
     // Refresh the list whenever a new order arrives (badge count changes).
     effect(() => {
@@ -375,6 +441,7 @@ export class Orders {
     this.form.set(emptyForm());
     this.lines.set([]);
     this.productSearch.set('');
+    this.pickCat.set(null);
     this.formError.set(null);
     this.dmLink.set('');
     this.dmResult.set(null);
@@ -389,7 +456,6 @@ export class Orders {
     this.form.update((f) => ({ ...f, [k]: v }));
   }
   protected addLine(p: ProductListItem, preset?: { size?: string | null; lettering?: string; card?: boolean }): void {
-    this.productSearch.set('');
     this.productsApi.getById(p.id).subscribe((d) => {
       const sizes = d.sizesEnabled ? d.sizes.map((s) => s.name) : [];
       const sizeDetails = Object.fromEntries(d.sizes.map((s) => [s.name, s.description ?? '']));

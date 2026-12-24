@@ -262,11 +262,12 @@ public static class GiftVersions
         };
         var pool = all.Where(p => p.Id != main.Id && p.Id != item.Id && !inSet.Contains(p.Id) && !p.SoldOut && p.Images.Count > 0
             && !main.AddonExcludedIds.Contains(p.Id) && Price(p) > 0).ToList();
-        // Never roses to roses, never a teddy to a teddy.
-        if (ProductTraits.HasRoses(main)) pool = pool.Where(p => !ProductTraits.HasRoses(p)).ToList();
-        if (ProductTraits.HasBear(main)) pool = pool.Where(p => !ProductTraits.HasBear(p)).ToList();
+        // Never roses to roses, never a teddy to a teddy… unless what's being changed already is
+        // one (a mini bouquet with a teddy next to a big teddy: the other mini bouquets are fine).
+        if (ProductTraits.HasRoses(main) && !ProductTraits.HasRoses(item)) pool = pool.Where(p => !ProductTraits.HasRoses(p)).ToList();
+        if (ProductTraits.HasBear(main) && !ProductTraits.HasBear(item)) pool = pool.Where(p => !ProductTraits.HasBear(p)).ToList();
         // …and never a bouquet to a bouquet ("Букет со Киндер" is sweets, but still a bouquet).
-        if (main.Categories.Contains("Букети")) pool = pool.Where(p => !p.Categories.Contains("Букети")).ToList();
+        if (main.Categories.Contains("Букети") && !item.Categories.Contains("Букети")) pool = pool.Where(p => !p.Categories.Contains("Букети")).ToList();
 
         var kind = KindOf(item);
         var price = Price(item);
@@ -293,12 +294,24 @@ public static class GiftVersions
             var baseFit = Fit;
             Fit = p => ProductTraits.IsBearProduct(p) ? TeddyFit(family, ProductTraits.ColorFamily(p)) : baseFit(p);
         }
-        pool = pool.Where(p => Fit(p) > 0).ToList();
-        var same = pool.Where(p => KindOf(p) == kind).ToList();
+        // What it is, for "the same kind": a teddy, flowers (any bouquet or box, with a teddy in it
+        // or not: "Букет во облик на срце" and "Мини букет со мече" stand in for each other),
+        // sweets, or else its first category.
+        static string Group(Product p) =>
+            ProductTraits.IsBearProduct(p) ? "bear"
+            : p.Categories.Contains("Букети") || p.Categories.Contains("Кутии") || ProductTraits.HasRoses(p) ? "flowers"
+            : ProductTraits.HasSweets(p) ? "sweets"
+            : p.Categories.FirstOrDefault() ?? "other";
+        var group = Group(item);
+        // The colour orders the choices; it never empties them (a pink teddy still gets offered
+        // the red heart bouquet, after the pink and cream ones).
+        var same = pool.Where(p => Group(p) == group).ToList();
         List<Product> Pick(decimal min, decimal max, int take) => same
             .Where(p => Price(p) >= min && Price(p) <= max)
-            .OrderByDescending(Fit).ThenBy(p => Math.Abs(Price(p) - price)).ThenByDescending(quality)
+            .OrderByDescending(p => Fit(p) > 0).ThenByDescending(p => KindOf(p) == kind).ThenByDescending(Fit)
+            .ThenBy(p => Math.Abs(Price(p) - price)).ThenByDescending(quality)
             .Take(take).ToList();
+        pool = pool.Where(p => Fit(p) > 0).ToList();
 
         var groups = new List<SwapGroup>(bearGroups);
         if (bearGroups.Count == 0)
@@ -318,7 +331,7 @@ public static class GiftVersions
             var pairs = new List<IReadOnlyList<Product>>();
             foreach (var sw in sweets)
             {
-                var bear = same.Where(b => Price(b) + Price(sw) >= price * 0.85m && Price(b) + Price(sw) <= price * 1.7m)
+                var bear = same.Where(b => Fit(b) > 0 && Price(b) + Price(sw) >= price * 0.85m && Price(b) + Price(sw) <= price * 1.7m)
                     .OrderByDescending(Fit).ThenBy(b => Math.Abs(Price(b) + Price(sw) - price * 1.2m)).ThenByDescending(quality)
                     .FirstOrDefault(b => pairs.All(x => x[0].Id != b.Id));
                 if (bear is not null) pairs.Add([bear, sw]);

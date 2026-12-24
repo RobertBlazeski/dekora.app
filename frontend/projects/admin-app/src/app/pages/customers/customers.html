@@ -58,7 +58,7 @@
                   <a class="ad-b ad-b--outline ad-b--sm" [href]="tel(c.phone)">Call</a>
                 }
                 <a class="ad-b ad-b--sm" [href]="'mailto:' + c.email">Email</a>
-                <a class="ad-b ad-b--primary ad-b--sm" routerLink="/orders" [queryParams]="{ new: 1 }">New order for them</a>
+                <a class="ad-b ad-b--primary ad-b--sm" routerLink="/orders" [queryParams]="{ new: 1, name: c.fullName, phone: c.phone, email: c.email }">New order for them</a>
               </div>
             </div>
 
