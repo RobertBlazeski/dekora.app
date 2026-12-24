@@ -31,7 +31,18 @@ public record ProductListItemDto(
     string? PrimaryImageUrl,
     int? TrendingOrder = null,
     string? Slug = null,
-    bool IsAddon = false);
+    bool IsAddon = false,
+    // More than one price (sizes or a chosen amount): only then the shop writes "од".
+    bool HasPriceRange = false,
+    // Products that are one thing in several colours (the 40 cm teddies) share a family and show
+    // as one card in the shop. Set by the owner, or worked out for teddies by size.
+    string? FamilyKey = null,
+    string? FamilyLabel = null,
+    string? FamilyLabelEn = null,
+    string? FamilyLabelSq = null,
+    string? ColorFamily = null,
+    // bear | bouquet | box | sweets | … (for mixing the shop order).
+    string? Kind = null);
 
 public record ProductDetailDto(
     Guid Id,

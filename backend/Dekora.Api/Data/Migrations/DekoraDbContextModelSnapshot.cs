@@ -589,6 +589,9 @@ namespace Dekora.Api.Data.Migrations
                     b.Property<string>("NameSq")
                         .HasColumnType("text");
 
+                    b.Property<string>("Occasion")
+                        .HasColumnType("text");
+
                     b.PrimitiveCollection<List<Guid>>("ProductIds")
                         .IsRequired()
                         .HasColumnType("uuid[]");
@@ -1468,6 +1471,9 @@ namespace Dekora.Api.Data.Migrations
 
                     b.Property<decimal?>("FreeDeliveryOver")
                         .HasColumnType("numeric");
+
+                    b.Property<bool>("GiftSetsSeeded")
+                        .HasColumnType("boolean");
 
                     b.Property<string>("GoogleAnalyticsId")
                         .HasColumnType("text");

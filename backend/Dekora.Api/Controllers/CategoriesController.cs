@@ -136,6 +136,18 @@ public class CategoriesController(DekoraDbContext db, ITextTranslator translator
     // page's category grid) instead of only being able to set it from deep inside a single
     // product's edit form. At most one product showcases a given category at a time, so whoever
     // currently holds it gets cleared first — otherwise GetAll's picker would have to guess again.
+    // The owner's first products in this category (max 5, in order); the shop shows them first.
+    [HttpPut("{id:guid}/pins")]
+    [Authorize(Roles = Roles.Admin)]
+    public async Task<ActionResult<CategoryDto>> SetPins(Guid id, CategoryPinsRequest r)
+    {
+        var c = await db.Categories.FirstOrDefaultAsync(x => x.Id == id);
+        if (c is null) return NotFound();
+        c.PinnedProductIds = r.ProductIds.Distinct().Take(5).ToList();
+        await db.SaveChangesAsync();
+        return Ok(ToDto(c, null));
+    }
+
     [HttpPut("{id:guid}/showcase")]
     [Authorize(Roles = Roles.Admin)]
     public async Task<ActionResult<CategoryDto>> SetShowcase(Guid id, SetCategoryShowcaseRequest request)
@@ -183,5 +195,5 @@ public class CategoriesController(DekoraDbContext db, ITextTranslator translator
     }
 
     private static CategoryDto ToDto(Category c, string? sampleImageUrl) =>
-        new(c.Id, c.Name, c.NameEn, c.NameSq, c.SortOrder, c.IsProductType, sampleImageUrl, c.ShowInMenu, c.IsFeatured);
+        new(c.Id, c.Name, c.NameEn, c.NameSq, c.SortOrder, c.IsProductType, sampleImageUrl, c.ShowInMenu, c.IsFeatured, -1, c.PinnedProductIds);
 }

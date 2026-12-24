@@ -86,18 +86,26 @@ public static class GiftVersions
 {
     public sealed record Version(string Key, IReadOnlyList<Product> Items);
 
-    // Which teddy colour suits a gift's colour, per size (40 cm, 1 m, 1.6 m). There is no red
-    // 1 m teddy, so cream stands in.
-    private static readonly Dictionary<string, (string S40, string S100, string S160)> BearFor = new()
+    // Which teddy colours suit a gift's colour, best first. Nothing outside the list is offered:
+    // a pink gift gets a pink teddy, else beige, else cream/white, never red.
+    private static readonly Dictionary<string, string[]> TeddyColours = new()
     {
-        ["red"] = ("red", "cream", "red"),
-        ["pink"] = ("cream", "pink", "cream"),
-        ["gold"] = ("brown", "brown", "cream"),
-        ["beige"] = ("beige", "beige", "cream"),
-        ["cream"] = ("cream", "cream", "cream"),
-        ["brown"] = ("brown", "brown", "cream"),
-        ["blue"] = ("blue", "cream", "cream"),
+        ["red"] = ["red", "cream", "beige"],
+        ["pink"] = ["pink", "beige", "cream"],
+        ["gold"] = ["brown", "beige", "cream"],
+        ["beige"] = ["beige", "cream", "brown"],
+        ["cream"] = ["cream", "beige", "pink"],
+        ["brown"] = ["brown", "beige", "cream"],
+        ["blue"] = ["blue", "cream", "beige"],
     };
+
+    /// <summary>How well a teddy's colour suits the gift: 3 best, 2, 1, 0 = doesn't suit.</summary>
+    public static int TeddyFit(string giftFamily, string? teddyFamily)
+    {
+        var l = TeddyColours.GetValueOrDefault(giftFamily, TeddyColours["red"]);
+        var i = Array.IndexOf(l, teddyFamily ?? "cream");
+        return i < 0 ? 0 : 3 - i;
+    }
 
     public static IReadOnlyList<Version> For(Product main, decimal mainPrice, IReadOnlyList<Product> all, ActiveSale? sale, decimal? freeDeliveryOver,
         Func<Product, double>? quality = null)
@@ -125,10 +133,13 @@ public static class GiftVersions
             return f is null || f == family || f is "cream" or "beige" || family is "cream" or "beige" || (family == "gold" && f is "brown" or "red");
         }
 
-        Product? Teddy(int cm, string colour) =>
-            Best(pool.Where(p => ProductTraits.BearCm(p) is { } s && Math.Abs(s - cm) <= cm * 0.15 && ProductTraits.ColorFamily(p) == colour))
-            ?? Best(pool.Where(p => ProductTraits.BearCm(p) is { } s && Math.Abs(s - cm) <= cm * 0.15 && ProductTraits.ColorFamily(p) == "cream"))
-            ?? Best(pool.Where(p => ProductTraits.BearCm(p) is { } s && Math.Abs(s - cm) <= cm * 0.15));
+        // The teddy of about this size whose colour suits the gift best (see TeddyColours).
+        Product? Teddy(int cm) => pool
+            .Where(p => ProductTraits.IsBearProduct(p) && ProductTraits.BearCm(p) is { } s && Math.Abs(s - cm) <= cm * 0.15
+                && TeddyFit(family, ProductTraits.ColorFamily(p)) > 0)
+            .OrderByDescending(p => TeddyFit(family, ProductTraits.ColorFamily(p)))
+            .ThenByDescending(quality).ThenByDescending(p => p.Images.Count)
+            .FirstOrDefault();
 
         var result = new List<Version>();
         if (ProductTraits.IsBearProduct(main))
@@ -170,13 +181,12 @@ public static class GiftVersions
         }
 
         // Roses (or another gift): a suiting 40 cm teddy, then the 1 m one.
-        var map = BearFor.GetValueOrDefault(family, BearFor["red"]);
-        var small = Teddy(40, map.S40);
+        var small = Teddy(40);
         if (small is not null) result.Add(new("small", [small]));
         if (mainPrice >= 700)
         {
-            var big = Teddy(100, map.S100);
-            var huge = Teddy(160, map.S160);
+            var big = Teddy(100);
+            var huge = Teddy(160);
             if (huge is not null && freeDeliveryOver is > 0 && big is not null
                 && mainPrice + Price(big) < freeDeliveryOver && mainPrice + Price(huge) >= freeDeliveryOver && Price(huge) <= mainPrice * 2.5m)
                 big = huge;
@@ -236,16 +246,16 @@ public static class GiftVersions
         quality ??= _ => 0;
         decimal Price(Product p) => ProductPricing.Summarize(p, sale).LowestPrice;
         var family = ProductTraits.ColorFamily(main) ?? "red";
-        int Fit(Product p)
+        Func<Product, int> Fit = p =>
         {
             var f = ProductTraits.ColorFamily(p);
             if (f == family) return 3;
             if (f is null or "cream" or "beige" || family is "cream" or "beige") return 2;
-            if (family == "gold" && f is "brown" or "red" || family == "red" && f == "pink" || family == "pink" && f == "red") return 1;
+            if (family == "gold" && f is "brown" or "red" || family == "red" && f == "pink") return 1;
             return 0;
-        }
+        };
         var pool = all.Where(p => p.Id != main.Id && p.Id != item.Id && !inSet.Contains(p.Id) && !p.SoldOut && p.Images.Count > 0
-            && !main.AddonExcludedIds.Contains(p.Id) && Price(p) > 0 && Fit(p) > 0).ToList();
+            && !main.AddonExcludedIds.Contains(p.Id) && Price(p) > 0).ToList();
         // Never roses to roses, never a teddy to a teddy.
         if (ProductTraits.HasRoses(main)) pool = pool.Where(p => !ProductTraits.HasRoses(p)).ToList();
         if (ProductTraits.HasBear(main)) pool = pool.Where(p => !ProductTraits.HasBear(p)).ToList();
@@ -254,6 +264,14 @@ public static class GiftVersions
 
         var kind = KindOf(item);
         var price = Price(item);
+        // Teddies follow the colour list (pink gift: pink, beige, cream; never red).
+        if (!ProductTraits.IsBearProduct(main))
+        {
+            pool = pool.Where(p => !ProductTraits.IsBearProduct(p) || TeddyFit(family, ProductTraits.ColorFamily(p)) > 0).ToList();
+            var baseFit = Fit;
+            Fit = p => ProductTraits.IsBearProduct(p) ? TeddyFit(family, ProductTraits.ColorFamily(p)) : baseFit(p);
+        }
+        pool = pool.Where(p => Fit(p) > 0).ToList();
         var same = pool.Where(p => KindOf(p) == kind).ToList();
         List<Product> Pick(decimal min, decimal max, int take) => same
             .Where(p => Price(p) >= min && Price(p) <= max)

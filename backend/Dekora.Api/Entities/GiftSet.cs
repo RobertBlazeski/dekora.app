@@ -18,6 +18,9 @@ public class GiftSet
     public List<Guid> ProductIds { get; set; } = new();
     // Optional size name per product ("" = the product's default size).
     public List<string> ProductSizes { get; set; } = new();
+    // The occasion category it's made for ("Ден на вљубените"). Shown only while that occasion
+    // is coming up; null = all year.
+    public string? Occasion { get; set; }
     public bool Active { get; set; } = true;
     public int SortOrder { get; set; }
     public DateTimeOffset CreatedAt { get; set; } = DateTimeOffset.UtcNow;

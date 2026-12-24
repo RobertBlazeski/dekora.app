@@ -68,6 +68,9 @@ public class ShopSettings
     // "Сите подароци": the owner's first products for the whole shop (max 5). Null = never set.
     public List<Guid>? PinnedProductIds { get; set; }
 
+    // The starting gift sets were added once (so deleting them all doesn't bring them back).
+    public bool GiftSetsSeeded { get; set; }
+
     // Seasons the home page follows (hero button, first occasion chip), prepared ahead by the
     // owner: [{ from, to, button, buttonEn, buttonSq, link, chip }]. JSON, see SeasonDto.
     public string SeasonsJson { get; set; } = "[]";

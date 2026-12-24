@@ -143,5 +143,40 @@ public static class DbSeeder
                 });
             await db.SaveChangesAsync();
         }
+    
+        // The starting ready-made sets ("Готови комплети"), once. Products are found by their
+        // address; a set whose products aren't all there is skipped. The owner edits them in admin.
+        var settingsRow = await db.ShopSettings.FirstOrDefaultAsync();
+        if (settingsRow is not null && !settingsRow.GiftSetsSeeded)
+        {
+            var starting = new (string Audience, string Name, string NameEn, string NameSq, string Desc, string DescEn, string DescSq, string[] Slugs)[]
+            {
+                ("her", "Само твоја", "Only yours", "Vetëm e jotja", "Букет срце и црвено мече", "A heart bouquet and a red teddy", "Buqetë zemër dhe arush i kuq", ["buket-srce", "meche-crveno-40cm"]),
+                ("her", "Нежно", "Tender", "E butë", "Нежен букет и крем мече", "A tender bouquet and a cream teddy", "Buqetë e butë dhe arush krem", ["buket-srce-od-satenski-rozi", "meche-40cm"]),
+                ("her", "Огромна прегратка", "A huge hug", "Një përqafim i madh", "Мече од 1,6 м и мини букет", "A 1.6 m teddy and a mini bouquet", "Arush 1,6 m dhe mini buqetë", ["ogromno-crveno-meche-1-6m", "mini-buket-vo-kutija"]),
+                ("her", "Голема љубов", "Big love", "Dashuri e madhe", "Розе мече од 1 метар и нежен букет", "A pink 1 m teddy and a tender bouquet", "Arush rozë 1 m dhe buqetë e butë", ["golemo-roze-meche-1m", "buket-srce-od-satenski-rozi"]),
+                ("mom", "Златна мајка", "Golden mum", "Nëna e artë", "Букет со круна и кафено мече", "A crown bouquet and a brown teddy", "Buqetë me kurorë dhe arush kafe", ["kralski-buket-so-kruna", "kafeno-meche-40cm"]),
+                ("mom", "Мало внимание", "A little something", "Një vëmendje e vogël", "Мини рози во кутија и бело мече", "Mini roses in a box and a white teddy", "Mini trëndafila në kuti dhe arush i bardhë", ["pink-elegance", "belo-meche-30cm"]),
+                ("mom", "Кралица", "Queen", "Mbretëresha", "Букет со шминка и розе мече од 1 метар", "A make-up bouquet and a pink 1 m teddy", "Buqetë me grim dhe arush rozë 1 m", ["buket-so-shminka", "golemo-roze-meche-1m"]),
+                ("kid", "Мала принцеза", "Little princess", "Princesha e vogël", "Букет со Hello Kitty и розе мече", "A Hello Kitty bouquet and a pink teddy", "Buqetë Hello Kitty dhe arush rozë", ["buket-so-hello-kitty", "roze-meche-40cm"]),
+                ("kid", "Слатка изненада", "Sweet surprise", "Surprizë e ëmbël", "Букет со Kinder и мече во кутија", "A Kinder bouquet and a teddy in a box", "Buqetë Kinder dhe arush në kuti", ["buket-so-kinder", "mini-buket-so-meche"]),
+                ("kid", "Мојот херој", "My hero", "Heroi im", "Крем мече од 1 метар и плаво мече", "A cream 1 m teddy and a blue teddy", "Arush krem 1 m dhe arush blu", ["golemo-meche-1m-2", "plavo-meche-40cm"]),
+            };
+            var bySlug = await db.Products.Where(x => x.Slug != null).ToDictionaryAsync(x => x.Slug!, x => x.Id);
+            var order = 0;
+            foreach (var t in starting)
+            {
+                if (!t.Slugs.All(bySlug.ContainsKey)) continue;
+                db.GiftSets.Add(new GiftSet
+                {
+                    Audience = t.Audience, Name = t.Name, NameEn = t.NameEn, NameSq = t.NameSq,
+                    Description = t.Desc, DescriptionEn = t.DescEn, DescriptionSq = t.DescSq,
+                    ProductIds = t.Slugs.Select(x => bySlug[x]).ToList(), ProductSizes = t.Slugs.Select(_ => "").ToList(),
+                    SortOrder = order++,
+                });
+            }
+            settingsRow.GiftSetsSeeded = true;
+            await db.SaveChangesAsync();
+        }
     }
 }

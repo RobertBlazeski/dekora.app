@@ -266,6 +266,22 @@ public class ProductsController(DekoraDbContext db, IWebHostEnvironment env, ILo
             p.IsAddon, HasOptions(p), 0, null)).ToList())).ToList());
     }
 
+    // The other members of this product's family (the same teddy in other colours, and the other
+    // teddy sizes), for the product page's "Колку големо?" and colour switch.
+    [HttpGet("{id:guid}/family")]
+    public async Task<ActionResult<IReadOnlyList<ProductListItemDto>>> GetFamily(Guid id)
+    {
+        var all = await db.Products.AsNoTracking().Include(p => p.Sizes).Include(p => p.Images).AsSplitQuery().ToListAsync();
+        var me = all.FirstOrDefault(p => p.Id == id);
+        var key = me is null ? null : Family.KeyOf(me);
+        if (key is null) return Ok(Array.Empty<ProductListItemDto>());
+        var group = Family.GroupOf(key);
+        var sale = await CustomerSaleAsync();
+        return Ok(all.Where(p => Family.KeyOf(p) is { } k && Family.GroupOf(k) == group)
+            .OrderBy(p => ProductPricing.Summarize(p, sale).LowestPrice).ThenBy(p => p.SoldOut)
+            .Select(p => ToListItemDto(p, sale)).ToList());
+    }
+
     // "Смени" on something in the product page's set: similar things, bigger ones, a teddy with sweets.
     [HttpGet("{id:guid}/swap")]
     public async Task<ActionResult<IReadOnlyList<SwapGroupDto>>> GetSwap(Guid id, [FromQuery] Guid item, [FromQuery] string? inSet = null)
@@ -685,7 +701,10 @@ public class ProductsController(DekoraDbContext db, IWebHostEnvironment env, ILo
         return new ProductListItemDto(
             p.Id, p.Name, p.NameEn, p.NameSq, p.BasePrice, pricing.LowestPrice, pricing.IsDiscounted, pricing.DiscountPercent,
             p.Categories, p.SoldOut, p.IsTrending, p.IsFeatured, p.Images.OrderBy(i => i.SortOrder).Select(i => i.Url).FirstOrDefault(),
-            p.TrendingOrder, p.Slug, p.IsAddon);
+            p.TrendingOrder, p.Slug, p.IsAddon,
+            (p.SizesEnabled && p.Sizes.Count > 1) || p.CustomSizeEnabled,
+            Family.KeyOf(p), Family.LabelOf(p, "mk"), Family.LabelOf(p, "en"), Family.LabelOf(p, "sq"),
+            ProductTraits.ColorFamily(p), GiftVersions.LooksLike(p));
     }
 
     private static ProductDetailDto ToDetailDto(Product p, ActiveSale? sale) => new(
