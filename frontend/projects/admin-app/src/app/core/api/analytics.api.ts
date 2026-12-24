@@ -1,7 +1,7 @@
 import { HttpClient } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
 import { Observable } from 'rxjs';
-import { AnalyticsOverview, CategorySales, ChannelSplit, DailyMetric, DailySales, OrderQuality, TopProduct } from '@dekora/shared';
+import { AnalyticsOverview, CategorySales, ChannelSplit, DailyMetric, DailySales, DashboardToday, OrderQuality, TopProduct } from '@dekora/shared';
 import { environment } from '../../../environments/environment';
 
 @Injectable({ providedIn: 'root' })
@@ -14,6 +14,10 @@ export class AnalyticsApi {
 
   getQuality(days = 28): Observable<OrderQuality> {
     return this.http.get<OrderQuality>(`${environment.apiUrl}/analytics/quality`, { params: { days } });
+  }
+
+  today(): Observable<DashboardToday> {
+    return this.http.get<DashboardToday>(`${environment.apiUrl}/dashboard/today`);
   }
 
   getOverview(): Observable<AnalyticsOverview> {

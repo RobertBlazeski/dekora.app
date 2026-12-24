@@ -1,17 +1,25 @@
-@if (notifications.toastQueue().length > 0) {
+@let q = onOverview() ? [] : notifications.toastQueue();
+@if (q.length === 1) {
   <div class="toast-stack" aria-live="polite">
-    @for (order of notifications.toastQueue().slice(0, 3); track order.id; let i = $index) {
-      <div class="ot ad-in-anim" [style.animation-delay]="i * 80 + 'ms'" role="button" tabindex="0" (click)="open(order.id)" (keydown.enter)="open(order.id)">
-        <span class="dot ad-pulse"></span>
-        <span class="body">
-          <b>New order {{ order.orderNumber }}</b> · {{ order.customerName }} · {{ order.total }} ден
-          <small>Tap to open</small>
-        </span>
-        <button type="button" class="x" (click)="dismiss($event, order.id)" aria-label="Dismiss">×</button>
-      </div>
-    }
-    @if (notifications.toastQueue().length > 3) {
-      <p class="more">+{{ notifications.toastQueue().length - 3 }} more new orders</p>
-    }
+    <div class="ot ad-in-anim" role="button" tabindex="0" (click)="open(q[0].id)" (keydown.enter)="open(q[0].id)">
+      <span class="dot ad-pulse"></span>
+      <span class="body">
+        <b>New order {{ q[0].orderNumber }}</b> · {{ q[0].customerName }} · {{ q[0].total }} ден
+        <small>Tap to open</small>
+      </span>
+      <button type="button" class="x" (click)="dismiss($event, q[0].id)" aria-label="Dismiss">×</button>
+    </div>
+  </div>
+} @else if (q.length > 1) {
+  <!-- Several at once: one line, not a wall of cards over the page. -->
+  <div class="toast-stack" aria-live="polite">
+    <div class="ot ad-in-anim" role="button" tabindex="0" (click)="openAll()" (keydown.enter)="openAll()">
+      <span class="dot ad-pulse"></span>
+      <span class="body">
+        <b>{{ q.length }} new orders</b> · {{ names(q) }}
+        <small>Tap to see them</small>
+      </span>
+      <button type="button" class="x" (click)="dismissAll($event)" aria-label="Dismiss">×</button>
+    </div>
   </div>
 }

@@ -1,11 +1,14 @@
 import { DatePipe } from '@angular/common';
-import { Component, computed, effect, inject, signal } from '@angular/core';
+import { Component, DestroyRef, computed, effect, inject, signal } from '@angular/core';
+import { DomSanitizer, SafeHtml } from '@angular/platform-browser';
 import { RouterLink } from '@angular/router';
 import {
   AnalyticsOverview,
   CategorySales,
   DailyMetric,
   DailySales,
+  DashboardToday,
+  TodayOrder,
   OrderQuality,
   OrderSummary,
   ProductListItem,
@@ -24,6 +27,19 @@ import { OrderNotifications } from '../../core/orders/order-notifications.servic
 
 type Metric = 'sales' | 'orders' | 'visitors';
 type Range = '7d' | '30d';
+
+const ic = (d: string) => `<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">${d}</svg>`;
+const ICONS = {
+  phone: ic('<path d="M5 4h3.5l1.8 4.4-2.3 1.4a11 11 0 0 0 6.2 6.2l1.4-2.3L20 15.5V19a1.5 1.5 0 0 1-1.6 1.5A16.5 16.5 0 0 1 3.5 5.6 1.5 1.5 0 0 1 5 4z"/>'),
+  pin: ic('<path d="M12 21s-6.5-5.6-6.5-11a6.5 6.5 0 0 1 13 0c0 5.4-6.5 11-6.5 11z"/><circle cx="12" cy="10" r="2.4"/>'),
+  box: ic('<path d="M4 8l8-4 8 4v8l-8 4-8-4z"/><path d="M4 8l8 4 8-4M12 12v8"/>'),
+  ribbon: ic('<path d="M12 9c-2.5-4-7-4-6 0 .6 2.4 4 2.2 6 0zM12 9c2.5-4 7-4 6 0-.6 2.4-4 2.2-6 0z"/><path d="M10.5 10.5L8 20l2.5-1.5L12 21l1.5-2.5L16 20l-2.5-9.5"/>'),
+  balloon: ic('<ellipse cx="12" cy="9" rx="5.5" ry="6.5"/><path d="M12 15.5l-1 1.5h2l-1-1.5M12 17c0 2-2 2.5-1 4.5"/>'),
+  home: ic('<path d="M4 11l8-6.5 8 6.5V20H4z"/><path d="M10 20v-5h4v5"/>'),
+  truck: ic('<path d="M3 6.5h11V16H3zM14 9.5h4l3 3.5V16h-7"/><circle cx="7" cy="17.5" r="1.8"/><circle cx="17" cy="17.5" r="1.8"/>'),
+  star: ic('<path d="M12 4l2.4 5 5.4.7-4 3.7 1 5.4L12 16.3 7.2 18.8l1-5.4-4-3.7 5.4-.7z"/>'),
+  tag: ic('<path d="M3.5 12.5l8-8H20v8.5l-8 8z"/><circle cx="15.5" cy="8.5" r="1.4"/>'),
+};
 
 const fmt = (n: number) => Math.round(n).toLocaleString('en-US');
 /** Short number for bar labels: 950, 1.2k, 12k. */
@@ -73,7 +89,103 @@ export class Overview {
     const h = new Date().getHours();
     return h < 12 ? 'Good morning' : h < 18 ? 'Good afternoon' : 'Good evening';
   });
-  protected readonly today = new Date().toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long' });
+  protected readonly todayLabel = new Date().toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long' });
+
+  // ---------- Today (one call: what to do, and the money) ----------
+  protected readonly t = signal<DashboardToday | null>(null);
+  private readonly sanitizer = inject(DomSanitizer);
+  /** Fixed icons of our own, safe to put in the page as they are. */
+  private readonly icons = Object.fromEntries(Object.entries(ICONS).map(([k, v]) => [k, this.sanitizer.bypassSecurityTrustHtml(v)])) as Record<keyof typeof ICONS, SafeHtml>;
+  protected readonly isOwner = computed(() => this.auth.access() === 'everything');
+  protected readonly isOwnerOrProducts = computed(() => this.auth.access() !== 'orders');
+
+  protected readonly todo = computed(() => {
+    const d = this.t();
+    if (!d) return [];
+    const rows: { key: string; n: number; title: string; sub: string; to: string; q: Record<string, string> | null; icon: SafeHtml; hot?: boolean; warn?: boolean }[] = [
+      { key: 'call', n: d.toCall, title: 'Call to confirm', sub: 'New orders · call before wrapping', to: '/orders', q: { tab: 'new' }, icon: this.icons.phone, hot: true },
+      { key: 'arrange', n: d.tetovoToArrange, title: 'Tetovo pickups to arrange', sub: 'Call to agree a time and place', to: '/orders', q: { tab: 'new', filter: 'tetovo' }, icon: this.icons.pin, hot: true },
+      { key: 'send', n: d.sendToday, title: 'Hand to ELS today', sub: d.wrapping > d.sendToday ? `${d.wrapping} being wrapped in all` : 'Ready and due today', to: '/orders', q: { tab: 'wrapping' }, icon: this.icons.box, hot: true },
+      { key: 'wrap', n: d.toWrap, title: 'Ready to wrap', sub: 'Confirmed by phone, not started yet', to: '/orders', q: { tab: 'new' }, icon: this.icons.ribbon },
+      { key: 'decor', n: d.decorNew, title: 'Decoration requests', sub: 'Call them back with a price', to: '/decorations', q: null, icon: this.icons.balloon, hot: true },
+      {
+        key: 'pickup', n: d.readyForPickup, title: 'Waiting for pickup in Tetovo',
+        sub: d.readyForPickupLong ? `${d.readyForPickupLong} waiting more than 3 days · call them` : 'Ready, they come for it',
+        to: '/orders', q: { tab: 'sent', filter: 'tetovo' }, icon: this.icons.home, warn: d.readyForPickupLong > 0,
+      },
+      {
+        key: 'way', n: d.onTheWay, title: 'On the way with ELS',
+        sub: d.onTheWayLong ? `${d.onTheWayLong} for more than 7 days · check with ELS` : 'Handed over, not delivered yet',
+        to: '/orders', q: { tab: 'sent' }, icon: this.icons.truck, warn: d.onTheWayLong > 0,
+      },
+      { key: 'reviews', n: d.reviewsWaiting, title: 'Reviews to approve', sub: 'Customers wait to see them on the shop', to: '/reviews', q: null, icon: this.icons.star },
+      { key: 'sold', n: d.soldOut, title: 'Products sold out', sub: 'Back in stock? Switch them on again', to: '/products', q: null, icon: this.icons.tag },
+    ];
+    // Staff without access to reviews and products don't get rows they can't open.
+    const a = this.auth.access();
+    return rows.filter((r) => r.n > 0 && (a === 'everything' || !['reviews'].includes(r.key)) && (a !== 'orders' || r.key !== 'sold'));
+  });
+  /** Nothing that needs a hand (on the way with ELS alone is no work). */
+  protected readonly doneAll = computed(() => !!this.t() && this.todo().every((r) => r.key === 'way' && !r.warn));
+  protected readonly summary = computed(() => {
+    const d = this.t();
+    if (!d) return '';
+    const parts: string[] = [];
+    const calls = d.toCall + d.tetovoToArrange;
+    if (calls) parts.push(`${calls} ${calls === 1 ? 'call' : 'calls'} to make`);
+    if (d.sendToday) parts.push(`${d.sendToday} ${d.sendToday === 1 ? 'parcel' : 'parcels'} for ELS`);
+    if (d.toWrap) parts.push(`${d.toWrap} to wrap`);
+    if (d.decorNew) parts.push(`${d.decorNew} decoration ${d.decorNew === 1 ? 'request' : 'requests'}`);
+    return parts.length ? 'Today: ' + parts.join(', ') + '.' : 'A few things to look at below.';
+  });
+  protected readonly weekDeltaT = computed(() => {
+    const m = this.t()?.money;
+    if (!m || !m.lastWeek) return null;
+    return Math.round(((m.week - m.lastWeek) / m.lastWeek) * 100);
+  });
+  protected sparkH(v: number, all: number[]): number {
+    const max = Math.max(1, ...all);
+    return v ? Math.max(6, (v / max) * 100) : 3;
+  }
+  protected sparkDay(i: number): string {
+    const d = new Date();
+    d.setDate(d.getDate() - (6 - i));
+    return i === 6 ? 'Today' : d.toLocaleDateString('en-GB', { weekday: 'narrow' });
+  }
+  protected taskLabel(o: TodayOrder): string {
+    switch (o.task) {
+      case 'call':
+        return 'Call to confirm';
+      case 'arrange':
+        return 'Call · Tetovo pickup';
+      case 'wrap':
+        return 'Wrap';
+      case 'send':
+        return o.sendBy && o.sendBy > this.t()!.date ? 'Hand to ELS by ' + this.dayName(o.sendBy) : 'Hand to ELS today';
+      case 'ready':
+        return 'Wrapping · ready for pickup?';
+      default:
+        return '';
+    }
+  }
+  protected dayName(iso: string | null): string {
+    if (!iso) return '';
+    const d = new Date(iso + 'T12:00:00');
+    return d.toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short' });
+  }
+  protected ago(iso: string): string {
+    const m = Math.round((Date.now() - Date.parse(iso)) / 60000);
+    if (m < 2) return 'just now';
+    if (m < 60) return m + ' min ago';
+    const h = Math.round(m / 60);
+    if (h < 24) return h + ' h ago';
+    const days = Math.round(h / 24);
+    return days === 1 ? 'yesterday' : days + ' days ago';
+  }
+  protected scrollToShop(e: Event): void {
+    e.preventDefault();
+    document.getElementById('shop')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  }
 
   // ---------- KPIs ----------
   protected readonly thisWeek = computed(() => this.sumDays(this.sales30(), 0, 7));
@@ -93,29 +205,11 @@ export class Overview {
 
   protected readonly kpis = computed(() => {
     const o = this.overview();
-    const d = this.weekDelta();
     return [
-      { label: 'Sales today', value: o ? fmt(o.salesToday) + ' ден' : '—', sub: 'without delivery fees', accent: true },
-      { label: 'This week', value: fmt(this.thisWeek()) + ' ден', sub: d === null ? 'last 7 days' : `${d >= 0 ? '▲' : '▼'} ${Math.abs(d)}% vs last week`, accent: false },
-      { label: 'Orders to ship', value: String(this.toShip()), sub: 'new + in the making', accent: this.toShip() > 0 },
-      { label: 'Visitors today', value: o ? fmt(o.visitorsToday) : '—', sub: 'people on the shop', accent: false },
       { label: 'Visitors who order', value: this.conversion() + '%', sub: 'last 7 days', accent: false },
-      { label: 'Average order', value: o ? fmt(o.averageOrderValue) + ' ден' : '—', sub: 'all time', accent: false },
+      { label: 'Average order', value: o ? fmt(o.averageOrderValue) + ' ден' : '—', sub: 'all time, products only', accent: false },
       { label: 'Customers', value: o ? fmt(o.totalCustomers) : '—', sub: 'with an account', accent: false },
       { label: 'Instagram DM taps', value: this.dmLeads() === null ? '—' : fmt(this.dmLeads()!), sub: 'last 7 days, from product pages', accent: false },
-    ];
-  });
-
-  // ---------- Needs attention ----------
-  protected readonly attention = computed(() => {
-    const os = this.orders();
-    return [
-      { text: "New orders you haven't opened", n: this.notifications.unviewedCount(), to: '/orders', q: { tab: 'new' } as Record<string, string> | null, pulse: true },
-      { text: 'Orders that need a confirmation call', n: os.filter((o) => o.status === 'PendingConfirmation').length, to: '/orders', q: { tab: 'new' }, pulse: false },
-      { text: 'Orders to hand to ELS Kargo', n: os.filter((o) => o.status === 'Preparing' && !o.isTetovo).length, to: '/orders', q: { tab: 'wrapping' }, pulse: false },
-      { text: 'Tetovo pickups to arrange (call them)', n: os.filter((o) => o.isTetovo && ['PendingConfirmation', 'Confirmed', 'Preparing'].includes(o.status)).length, to: '/orders', q: { filter: 'tetovo' }, pulse: false },
-      { text: 'Products sold out', n: this.products().filter((p) => p.soldOut).length, to: '/products', q: null, pulse: false },
-      { text: 'Reviews waiting for approval', n: this.reviewsWaiting(), to: '/reviews', q: null, pulse: this.reviewsWaiting() > 0 },
     ];
   });
 
@@ -212,6 +306,10 @@ export class Overview {
   protected readonly maxCat = computed(() => Math.max(1, ...this.byCategory().map((c) => c.revenue)));
 
   constructor() {
+    this.loadToday();
+    const poll = setInterval(() => this.loadToday(), 60_000);
+    inject(DestroyRef).onDestroy(() => clearInterval(poll));
+    if (!this.isOwner()) return;
     this.analytics.getOverview().subscribe({ next: (o) => this.overview.set(o), error: () => {} });
     this.analytics.getQuality(28).subscribe({ next: (q) => this.quality.set(q), error: () => {} });
     this.analytics.getSalesPerDay('30d').subscribe({ next: (d) => this.sales30.set(d), error: () => {} });
@@ -226,6 +324,10 @@ export class Overview {
       this.analytics.getSalesByCategory(r).subscribe({ next: (c) => this.byCategory.set(c), error: () => {} });
       this.analytics.getTopProducts(r, 5).subscribe({ next: (t) => this.top.set(t), error: () => {} });
     });
+  }
+
+  private loadToday(): void {
+    this.analytics.today().subscribe({ next: (d) => this.t.set(d), error: () => {} });
   }
 
   /** Sale on/off straight from the Overview card. */

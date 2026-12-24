@@ -1,16 +1,128 @@
 <div class="ad-page">
-  <div class="ad-head">
-    <div>
-      <p class="ad-kicker">{{ today }}</p>
-      <h1 class="ad-h1">{{ greeting() }}, <i>{{ firstName() }}</i></h1>
-    </div>
-    <div class="ad-actions">
-      <a class="ad-b ad-b--primary ad-btn" routerLink="/orders" [queryParams]="{ new: 1 }">+ New order</a>
-      <a class="ad-b ad-b--outline ad-btn" routerLink="/products" [queryParams]="{ new: 1 }">+ Add product</a>
-      <a class="ad-b ad-btn" routerLink="/homepage">Edit sale &amp; banner</a>
-    </div>
+  <div class="hello">
+    <p class="ad-kicker">{{ todayLabel }}</p>
+    <h1 class="ad-h1">{{ greeting() }}, <i>{{ firstName() }}</i></h1>
+    @if (t(); as d) {
+      <p class="hello-sub">
+        @if (doneAll()) {
+          Nothing is waiting for you. Enjoy the day.
+        } @else {
+          {{ summary() }}
+        }
+      </p>
+      @if (d.unviewed > 0) {
+        <a class="new-pill" routerLink="/orders" [queryParams]="{ tab: 'new' }">
+          <span class="ad-pulse"></span> {{ d.unviewed }} new {{ d.unviewed === 1 ? 'order' : 'orders' }} you haven't opened <span aria-hidden="true">→</span>
+        </a>
+      }
+    }
   </div>
 
+  <!-- Money at a glance (owner only) -->
+  @if (t()?.money; as m) {
+    <a class="ad-card money ad-in-anim" routerLink="/overview" fragment="shop" (click)="scrollToShop($event)">
+      <div class="money-l">
+        <small>Sales today</small>
+        <b>{{ fmt(m.today) }} <span>ден</span></b>
+        <p>{{ m.ordersToday }} {{ m.ordersToday === 1 ? 'order' : 'orders' }} · yesterday {{ fmt(m.yesterday) }}</p>
+      </div>
+      <div class="money-r" aria-hidden="true">
+        <div class="spark">
+          @for (v of m.last7; track $index; let i = $index) {
+            <span class="spark-col" [class.spark-col--today]="i === 6">
+              <i [style.height.%]="sparkH(v, m.last7)"></i>
+              <em>{{ sparkDay(i) }}</em>
+            </span>
+          }
+        </div>
+      </div>
+      <p class="money-week">
+        <span>This week <b>{{ fmt(m.week) }} ден</b></span>
+        @if (weekDeltaT(); as wd) {
+          <em class="delta" [class.delta--down]="wd < 0" [class.delta--flat]="wd === 0">{{ wd > 0 ? '▲' : wd < 0 ? '▼' : '=' }} {{ wd < 0 ? -wd : wd }}% vs last week</em>
+        }
+        <span class="money-vis">{{ fmt(m.visitorsToday) }} visitors today</span>
+      </p>
+    </a>
+  }
+
+  <div class="today-grid">
+  <!-- What to do today -->
+  <section class="ad-card todo ad-in-anim" aria-labelledby="todo-h">
+    <div class="todo-h">
+      <p class="ad-h2" id="todo-h">To do <i>today</i></p>
+      <a class="todo-all" routerLink="/orders">All orders →</a>
+    </div>
+    @if (!t()) {
+      @for (k of [1, 2, 3]; track k) {
+        <div class="todo-skel"></div>
+      }
+    } @else if (doneAll()) {
+      <div class="todo-done">
+        <svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="#8E1330" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9.5" /><path d="M7.5 12.5l3 3 6-6.5" /></svg>
+        <div><b>All caught up</b><span>New orders will show up here.</span></div>
+      </div>
+    } @else {
+      @for (r of todo(); track r.key) {
+        <a class="task" [class.task--hot]="r.hot" [class.task--warn]="r.warn" [routerLink]="r.to" [queryParams]="r.q">
+          <span class="task-ic" aria-hidden="true" [innerHTML]="r.icon"></span>
+          <span class="task-t">
+            <b>{{ r.title }}</b>
+            <small>{{ r.sub }}</small>
+          </span>
+          <span class="task-n">{{ r.n }}</span>
+        </a>
+      }
+    }
+  </section>
+
+  <!-- The orders to handle first -->
+  @if (t()?.next?.length) {
+    <section class="ad-card next ad-in-anim" aria-labelledby="next-h">
+      <p class="ad-h2" id="next-h">Up <i>next</i></p>
+      @for (o of t()!.next; track o.id) {
+        <div class="nx">
+          <a class="nx-main" routerLink="/orders" [queryParams]="{ open: o.id }">
+            <span class="nx-chip" [attr.data-k]="o.task">{{ taskLabel(o) }}</span>
+            <span class="nx-name">{{ o.customerName }} @if (!o.isViewed) {<i class="nx-new">new</i>}</span>
+            <span class="nx-what">{{ o.firstItemName || 'Order ' + o.orderNumber }}{{ o.itemCount > 1 ? ' + ' + (o.itemCount - 1) + ' more' : '' }}</span>
+            <span class="nx-meta"><b>{{ fmt(o.total) }} ден</b> · {{ o.isTetovo ? 'Tetovo pickup' : o.deliveryMethod === 'ElsPreferredDate' || o.deliveryMethod === 'ElsOfficePickup' ? 'for ' + dayName(o.preferredDate) : 'ELS · as soon as possible' }} · {{ ago(o.createdAt) }}</span>
+          </a>
+          @if (o.task === 'call' || o.task === 'arrange') {
+            <a class="nx-call" [href]="'tel:' + o.phone" [attr.aria-label]="'Call ' + o.customerName">
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 4h3.5l1.8 4.4-2.3 1.4a11 11 0 0 0 6.2 6.2l1.4-2.3L20 15.5V19a1.5 1.5 0 0 1-1.6 1.5A16.5 16.5 0 0 1 3.5 5.6 1.5 1.5 0 0 1 5 4z" /></svg>
+              Call
+            </a>
+          }
+        </div>
+      }
+    </section>
+  }
+
+  </div>
+
+  <!-- Quick actions -->
+  <div class="quick">
+    <a class="qa" routerLink="/orders" [queryParams]="{ new: 1 }">
+      <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14" /></svg>
+      <span>New order<small>from a DM or a call</small></span>
+    </a>
+    @if (isOwnerOrProducts()) {
+      <a class="qa" routerLink="/products" [queryParams]="{ new: 1 }">
+        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" aria-hidden="true"><path d="M4 8l8-4 8 4v8l-8 4-8-4z" /><path d="M4 8l8 4 8-4M12 12v8" /></svg>
+        <span>Add a product<small>photos, sizes, price</small></span>
+      </a>
+    }
+    @if (isOwner()) {
+      <a class="qa" routerLink="/homepage">
+        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" aria-hidden="true"><rect x="3.5" y="4" width="17" height="16" rx="3" /><path d="M3.5 9h17M8 13h8M8 16h5" /></svg>
+        <span>Edit the shop<small>sale, banner, picks</small></span>
+      </a>
+    }
+  </div>
+
+  @if (isOwner()) {
+  <h2 class="shop-h" id="shop">How the shop is <i>doing</i></h2>
   <div class="kpis">
     @for (k of kpis(); track k.label; let i = $index) {
       <div class="ad-card kpi ad-in-anim" [style.animation-delay]="i * 60 + 'ms'">
@@ -22,21 +134,13 @@
   </div>
 
   <div class="row">
+    @if (shop(); as s) {
     <section class="ad-card panel ad-in-anim">
-      <p class="ad-h2">Needs <i>attention</i></p>
-      @for (a of attention(); track a.text) {
-        <a class="ad-row att" [routerLink]="a.to" [queryParams]="a.q">
-          <span class="att-dot" [class.ad-pulse]="a.pulse && a.n > 0" [class.att-dot--on]="a.n > 0"></span>
-          <span class="att-t">{{ a.text }}</span>
-          <span class="att-n">{{ a.n }}</span>
-          <span class="att-arrow" aria-hidden="true">→</span>
-        </a>
-      }
-      @if (shop(); as s) {
+        <p class="ad-h2">Shop <i>sale</i></p>
         <div class="sale-card">
           <div class="sale-top">
             <span>
-              <small>Shop sale · {{ saleState() === 'live' ? 'live now' : saleState() === 'scheduled' ? 'starts ' + (s.saleStartsAt | date: 'd MMM') : saleState() === 'ended' ? 'ended' : 'off' }}</small>
+              <small>{{ saleState() === 'live' ? 'Live now' : saleState() === 'scheduled' ? 'Starts ' + (s.saleStartsAt | date: 'd MMM') : saleState() === 'ended' ? 'Ended' : 'Off' }}</small>
               <b>{{ s.saleName || 'No sale set up yet' }}</b>
             </span>
             @if (s.saleName) {
@@ -52,8 +156,8 @@
           }
           <a routerLink="/homepage" class="sale-link">{{ s.saleName ? 'Change dates or discount →' : 'Set up a sale →' }}</a>
         </div>
-      }
     </section>
+    }
 
     <section class="ad-card panel chart-card ad-in-anim">
       <div class="chart-head">
@@ -171,6 +275,8 @@
         </div>
       }
     </section>
+  }
+
   }
 
   <p class="tg">Telegram alerts: ask the Dekora bot for <b>/today</b>, <b>/week</b> or <b>/month</b> any time.</p>

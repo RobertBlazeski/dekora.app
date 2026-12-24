@@ -67,3 +67,56 @@ export interface OrderQuality {
   current: OrderQualityPeriod;
   previous: OrderQualityPeriod;
 }
+
+/** The owner's first screen (GET /dashboard/today). Skopje days; cancelled orders are no money. */
+export type TodayTask = 'call' | 'arrange' | 'wrap' | 'send' | 'ready' | 'pickup' | 'ontheway';
+export interface TodayOrder {
+  id: string;
+  orderNumber: string;
+  customerName: string;
+  phone: string;
+  firstItemName: string | null;
+  itemCount: number;
+  total: number;
+  status: string;
+  isTetovo: boolean;
+  deliveryMethod: string;
+  preferredDate: string | null;
+  /** The day the ELS parcel should be handed over (null for Tetovo). */
+  sendBy: string | null;
+  createdAt: string;
+  statusUpdatedAt: string;
+  isViewed: boolean;
+  task: TodayTask;
+}
+export interface TodayMoney {
+  today: number;
+  ordersToday: number;
+  yesterday: number;
+  week: number;
+  lastWeek: number;
+  ordersWeek: number;
+  visitorsToday: number;
+  visitorsWeek: number;
+  /** Sales of the last 7 days, oldest first, today last. */
+  last7: number[];
+}
+export interface DashboardToday {
+  date: string;
+  unviewed: number;
+  toCall: number;
+  tetovoToArrange: number;
+  toWrap: number;
+  wrapping: number;
+  sendToday: number;
+  onTheWay: number;
+  onTheWayLong: number;
+  readyForPickup: number;
+  readyForPickupLong: number;
+  decorNew: number;
+  soldOut: number;
+  reviewsWaiting: number;
+  next: TodayOrder[];
+  /** Only for the owner. */
+  money: TodayMoney | null;
+}

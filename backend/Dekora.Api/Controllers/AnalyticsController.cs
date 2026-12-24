@@ -75,8 +75,8 @@ public class AnalyticsController(DekoraDbContext db) : ControllerBase
         var sinceDate = DateTimeOffset.UtcNow.UtcDateTime.Date.AddDays(-(days - 1));
         var since = new DateTimeOffset(sinceDate, TimeSpan.Zero);
 
-        var orders = await db.Orders.AsNoTracking().Where(o => o.CreatedAt >= since).ToListAsync();
-        // Subtotal, not Total — the delivery fee isn't the owner's money (paid straight to the
+        var orders = await db.Orders.AsNoTracking().Where(o => o.CreatedAt >= since && o.Status != OrderStatus.Cancelled).ToListAsync();
+        // Cancelled orders are no money. Subtotal, not Total — the delivery fee isn't the owner's money (paid straight to the
         // courier, or waived for pickup), so summing Total here would report revenue that's
         // never actually collected.
         var grouped = orders
@@ -184,15 +184,15 @@ public class AnalyticsController(DekoraDbContext db) : ControllerBase
     [Authorize(Roles = Roles.Admin)]
     public async Task<ActionResult<AnalyticsOverviewDto>> GetOverview()
     {
-        var totalOrders = await db.Orders.CountAsync();
-        // Subtotal, not Total — see the same note in GetSalesPerDay above.
-        var totalRevenue = await db.Orders.SumAsync(o => (decimal?)o.Subtotal) ?? 0;
-        var totalCustomers = await db.Users.CountAsync();
+        // Cancelled orders are no money. Subtotal, not Total — see the same note in GetSalesPerDay above.
+        var totalOrders = await db.Orders.CountAsync(o => o.Status != OrderStatus.Cancelled);
+        var totalRevenue = await db.Orders.Where(o => o.Status != OrderStatus.Cancelled).SumAsync(o => (decimal?)o.Subtotal) ?? 0;
+        var totalCustomers = await db.Users.CountAsync(u => !db.UserRoles.Any(ur => ur.UserId == u.Id && db.Roles.Any(r => r.Id == ur.RoleId && r.Name == Roles.Admin)));
         var pendingOrders = await db.Orders.CountAsync(o => o.Status == OrderStatus.PendingConfirmation);
         var averageOrderValue = totalOrders == 0 ? 0 : totalRevenue / totalOrders;
 
         var todayStart = new DateTimeOffset(DateTimeOffset.UtcNow.UtcDateTime.Date, TimeSpan.Zero);
-        var salesToday = await db.Orders.Where(o => o.CreatedAt >= todayStart).SumAsync(o => (decimal?)o.Subtotal) ?? 0;
+        var salesToday = await db.Orders.Where(o => o.CreatedAt >= todayStart && o.Status != OrderStatus.Cancelled).SumAsync(o => (decimal?)o.Subtotal) ?? 0;
 
         var today = DateOnly.FromDateTime(DateTime.UtcNow);
         var visitorsToday = await db.DailyMetrics

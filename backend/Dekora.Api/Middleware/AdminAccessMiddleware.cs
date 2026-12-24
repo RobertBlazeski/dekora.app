@@ -10,7 +10,7 @@ namespace Dekora.Api.Middleware;
 // Read from the database on every admin request so a change applies immediately.
 public class AdminAccessMiddleware(RequestDelegate next)
 {
-    private static readonly string[] OrdersWrite = ["/api/orders", "/api/auth/"];
+    private static readonly string[] OrdersWrite = ["/api/orders", "/api/decor-requests", "/api/auth/"];
     private static readonly string[] ProductsWrite = ["/api/products", "/api/categories", "/api/uploads", "/api/saved-colors", "/api/translate"];
     // Owner-only data, even for reading.
     private static readonly string[] OwnerReads =

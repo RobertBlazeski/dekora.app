@@ -62,6 +62,10 @@ export class OrderNotifications {
     });
   }
 
+  dismissAllToasts(): void {
+    this.toastQueue.set([]);
+  }
+
   dismissToast(orderId: string): void {
     this.toastQueue.update((queue) => queue.filter((o) => o.id !== orderId));
   }
