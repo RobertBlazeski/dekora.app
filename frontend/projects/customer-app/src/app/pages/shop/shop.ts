@@ -1,8 +1,9 @@
 import { Component, computed, effect, inject, signal } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
+import { HttpClient } from '@angular/common/http';
 import { ActivatedRoute, Router } from '@angular/router';
 import { Category, ProductListItem, resolveAssetUrl, resolveProductName } from '@dekora/shared';
-import { EmText, ProductCard } from '@dekora/ui';
+import { BottomSheet, EmText, ProductCard } from '@dekora/ui';
 import { environment } from '../../../environments/environment';
 import { CategoriesApi } from '../../core/api/categories.api';
 import { ProductsApi } from '../../core/api/products.api';
@@ -12,14 +13,97 @@ import { TranslatePipe } from '../../i18n/translate.pipe';
 import { SeoService } from '../../core/seo.service';
 import { TranslationService } from '../../i18n/translation.service';
 import { formatDen } from '../home/home';
+import { GiftSets } from '../../components/gift-sets/gift-sets';
 
-type SortKey = 'popular' | 'priceAsc' | 'priceDesc';
-const PAGE = 12;
+type SortKey = 'rec' | 'asc' | 'desc' | 'new';
+type PriceKey = '' | 'u600' | '600-1000' | '1000-2500' | '2500+';
+const PAGE = 16;
+/** The colour dots of a family card. */
+const HEX: Record<string, string> = {
+  red: '#B3212F', pink: '#F2A7B8', gold: '#C9A24A', beige: '#D9C3A5', cream: '#F3EBDD', brown: '#8A5A3B', blue: '#8DB6E0',
+};
+export const PRICE_BANDS: { key: Exclude<PriceKey, ''>; min: number; max: number }[] = [
+  { key: 'u600', min: 0, max: 599.99 },
+  { key: '600-1000', min: 600, max: 999.99 },
+  { key: '1000-2500', min: 1000, max: 2500 },
+  { key: '2500+', min: 2500.01, max: Infinity },
+];
 
-/** Shop (prototype Shop.dc.html): eyebrow + big title, search, underline tabs, 2-col grid, show more. */
+/** A shop card: one product, or a family (the same teddy in several colours) as one. */
+export interface ShopCard {
+  p: ProductListItem;
+  name: string;
+  price: number;
+  range: boolean;
+  swatches: string[];
+  members: number;
+}
+
+/**
+ * The recommended order: the owner's picks first, then 1.000–2.500 ден, above 2.500, 600–999,
+ * below 600; dearer first inside each; never more than two of the same kind in a row; sold out last.
+ */
+export function recommended(list: ProductListItem[], pins: string[]): ProductListItem[] {
+  const pinned = pins.map((id) => list.find((p) => p.id === id)).filter((p): p is ProductListItem => !!p && !p.soldOut);
+  const pinIds = new Set(pinned.map((p) => p.id));
+  const band = (n: number) => (n >= 1000 && n <= 2500 ? 0 : n > 2500 ? 1 : n >= 600 ? 2 : 3);
+  const rest = list
+    .filter((p) => !pinIds.has(p.id) && !p.soldOut)
+    .sort((a, b) => band(a.lowestPrice) - band(b.lowestPrice) || b.lowestPrice - a.lowestPrice);
+  // At most two of a kind in a row: take the next one that breaks a run of two.
+  const mixed: ProductListItem[] = [];
+  const kind = (p: ProductListItem) => p.kind ?? p.categories[0] ?? '';
+  while (rest.length) {
+    const n = mixed.length;
+    const run = n >= 2 && kind(mixed[n - 1]) === kind(mixed[n - 2]) ? kind(mixed[n - 1]) : null;
+    const i = run === null ? 0 : Math.max(0, rest.findIndex((p) => kind(p) !== run));
+    mixed.push(rest.splice(i, 1)[0]);
+  }
+  return [...pinned, ...mixed, ...list.filter((p) => p.soldOut)];
+}
+
+/** Families become one card, where the first member stood. */
+export function toCards(list: ProductListItem[], locale: string, collapse: boolean): ShopCard[] {
+  const cards: ShopCard[] = [];
+  const byFamily = new Map<string, ShopCard>();
+  const label = (p: ProductListItem) =>
+    (locale === 'en' ? p.familyLabelEn : locale === 'sq' ? p.familyLabelSq : p.familyLabel) ?? p.familyLabel ?? resolveProductName(locale, p);
+  for (const p of list) {
+    const key = collapse ? p.familyKey : null;
+    const fam = key ? byFamily.get(key) : undefined;
+    if (fam) {
+      fam.members++;
+      if (!p.soldOut) {
+        const hex = HEX[p.colorFamily ?? ''];
+        if (hex && !fam.swatches.includes(hex)) fam.swatches.push(hex);
+        if (p.lowestPrice !== fam.price) fam.range = true;
+        fam.price = Math.min(fam.price, p.lowestPrice);
+      }
+      continue;
+    }
+    const card: ShopCard = {
+      p,
+      name: resolveProductName(locale, p),
+      price: p.lowestPrice,
+      range: !!p.hasPriceRange,
+      swatches: HEX[p.colorFamily ?? ''] ? [HEX[p.colorFamily!]] : [],
+      members: 1,
+    };
+    if (key) {
+      byFamily.set(key, card);
+      card.name = label(p);
+    }
+    cards.push(card);
+  }
+  for (const c of cards) if (c.members < 2) { c.swatches = []; c.name = resolveProductName(locale, c.p); }
+  return cards;
+}
+
+/** Shop: photo chips by type, occasion and "price and order" sheets, the recommended order,
+ * teddies as families, the ready-made sets after the first eight. Every filter is in the link. */
 @Component({
   selector: 'app-shop',
-  imports: [TranslatePipe, ProductCard, EmText],
+  imports: [TranslatePipe, ProductCard, EmText, BottomSheet, GiftSets],
   templateUrl: './shop.html',
   styleUrl: './shop.scss',
 })
@@ -27,49 +111,100 @@ export class Shop {
   private readonly productsApi = inject(ProductsApi);
   private readonly route = inject(ActivatedRoute);
   private readonly router = inject(Router);
+  private readonly http = inject(HttpClient);
   protected readonly translation = inject(TranslationService);
   protected readonly wishlist = inject(WishlistService);
   protected readonly dmUrl = INSTAGRAM_DM_URL;
+  protected readonly bands = PRICE_BANDS;
 
   private readonly query = toSignal(this.route.queryParamMap, { initialValue: this.route.snapshot.queryParamMap });
-  protected readonly category = computed(() => this.query().get('category') ?? '');
+  protected readonly categories = signal<Category[]>([]);
+  protected readonly types = computed(() => this.categories().filter((c) => c.isProductType));
+  protected readonly occasions = computed(() => this.categories().filter((c) => !c.isProductType));
+
+  // Old links used ?category= for types too ("?category=Букети"): still work.
+  protected readonly type = computed(() => {
+    const t = this.query().get('type') ?? '';
+    const c = this.query().get('category') ?? '';
+    return t || (this.types().some((x) => x.name === c) ? c : '');
+  });
+  protected readonly occasion = computed(() => {
+    const c = this.query().get('category') ?? '';
+    return this.types().some((x) => x.name === c) ? '' : c;
+  });
+  protected readonly price = computed(() => (this.query().get('price') ?? '') as PriceKey);
+  protected readonly sort = computed(() => (this.query().get('sort') ?? 'rec') as SortKey);
   protected readonly q = computed(() => this.query().get('q') ?? '');
 
-  protected readonly categories = signal<Category[]>([]);
-  protected readonly tabs = computed(() => {
-    const c = this.categories();
-    return [...c.filter((x) => x.isProductType), ...c.filter((x) => !x.isProductType)];
-  });
-  protected readonly current = computed(() => this.categories().find((c) => c.name === this.category()) ?? null);
+  protected readonly typeCat = computed(() => this.types().find((c) => c.name === this.type()) ?? null);
+  protected readonly occCat = computed(() => this.occasions().find((c) => c.name === this.occasion()) ?? null);
 
-  protected readonly products = signal<ProductListItem[]>([]);
+  /** The whole catalogue (small): filtered here, so chips and counts are instant. */
+  private readonly all = signal<ProductListItem[]>([]);
+  private readonly found = signal<ProductListItem[] | null>(null);
   protected readonly loading = signal(true);
-  protected readonly sort = signal<SortKey>('popular');
   protected readonly shown = signal(PAGE);
-  /** Bumps on every filter change so the cards replay their staggered rise. */
   protected readonly gen = signal(0);
+  protected readonly sheet = signal<'occasion' | 'order' | null>(null);
+  /** The occasion coming up (from the gifting calendar), offered first. */
+  protected readonly season = signal<{ category: string; daysLeft: number } | null>(null);
 
-  protected readonly sorted = computed(() => {
-    const list = [...this.products()];
+  private readonly filtered = computed(() => {
+    const base = this.q() ? (this.found() ?? []) : this.all();
+    const t = this.type();
+    const o = this.occasion();
+    const band = this.bands.find((b) => b.key === this.price());
+    return base.filter(
+      (p) =>
+        (!t || p.categories.includes(t)) &&
+        (!o || p.categories.includes(o)) &&
+        (!band || (p.lowestPrice >= band.min && p.lowestPrice <= band.max)),
+    );
+  });
+
+  protected readonly ordered = computed(() => {
+    const list = this.filtered();
+    // A search keeps the best matches first.
+    if (this.q()) return list;
     switch (this.sort()) {
-      case 'priceAsc':
-        return list.sort((a, b) => a.lowestPrice - b.lowestPrice);
-      case 'priceDesc':
-        return list.sort((a, b) => b.lowestPrice - a.lowestPrice);
-      default:
-        // Popular: in stock first, then featured/trending, keeping the server's order otherwise.
-        return list
-          .map((p, i) => ({ p, i, s: (p.soldOut ? 100 : 0) - (p.isFeatured ? 2 : 0) - (p.isTrending ? 1 : 0) }))
-          .sort((a, b) => a.s - b.s || a.i - b.i)
-          .map((x) => x.p);
+      case 'asc':
+        return [...list].sort((a, b) => +a.soldOut - +b.soldOut || a.lowestPrice - b.lowestPrice);
+      case 'desc':
+        return [...list].sort((a, b) => +a.soldOut - +b.soldOut || b.lowestPrice - a.lowestPrice);
+      case 'new':
+        return [...list].sort((a, b) => +a.soldOut - +b.soldOut);
+      default: {
+        const pins = (this.typeCat() ?? this.occCat())?.pinnedProductIds ??
+          this.all().filter((p) => p.isTrending).sort((a, b) => (a.trendingOrder ?? 999) - (b.trendingOrder ?? 999)).map((p) => p.id).slice(0, 5);
+        return recommended(list, pins);
+      }
     }
   });
-  protected readonly visible = computed(() => this.sorted().slice(0, this.shown()));
+  protected readonly cards = computed(() => toCards(this.ordered(), this.translation.currentLocale(), !this.q()));
+  protected readonly visible = computed(() => this.cards().slice(0, this.shown()));
+  /** The first card large (the owner's first pick) in the recommended order. */
+  protected readonly featureFirst = computed(() => this.sort() === 'rec' && !this.q() && !this.price() && this.cards().length >= 5);
+  protected readonly showSets = computed(() => !this.q() && !this.price() && this.cards().length > 8);
+  protected readonly filtersOn = computed(() => !!(this.occasion() || this.price() || this.sort() !== 'rec'));
+
+  /** A photo for each type chip: the owner's tile photo, else the first in that type. */
+  protected readonly typeChips = computed(() =>
+    this.types()
+      .map((c) => {
+        const first = recommended(this.all().filter((p) => p.categories.includes(c.name)), c.pinnedProductIds ?? [])[0];
+        return { c, image: this.img(c.sampleImageUrl ?? first?.primaryImageUrl ?? null) };
+      })
+      .filter((x) => this.all().length === 0 || this.all().some((p) => p.categories.includes(x.c.name))),
+  );
+  protected readonly allImage = computed(() => this.img(this.all().find((p) => p.isFeatured)?.primaryImageUrl ?? this.all()[0]?.primaryImageUrl ?? null));
 
   protected readonly title = computed(() => {
-    const c = this.current();
-    if (c) return resolveProductName(this.translation.currentLocale(), c);
+    const loc = this.translation.currentLocale();
     if (this.q()) return this.translation.translate('ui.shop.resultsFor', { term: this.q() });
+    const t = this.typeCat();
+    const o = this.occCat();
+    if (t && o) return `${resolveProductName(loc, t)} · ${resolveProductName(loc, o)}`;
+    if (t || o) return resolveProductName(loc, (t ?? o)!);
     return this.translation.translate('ui.shop.allTitle');
   });
 
@@ -77,36 +212,53 @@ export class Shop {
   private readonly seo = inject(SeoService);
 
   constructor() {
-    // Each category is its own page for Google ("Букети | Dekora"); search results aren't indexed.
+    // Each type and occasion is its own page for Google ("Букети | Dekora"); prices, orders,
+    // combinations and searches aren't indexed.
     effect(() => {
-      const c = this.current();
-      const name = c ? resolveProductName(this.translation.currentLocale(), c) : null;
+      const c = this.typeCat() ?? this.occCat();
+      const loc = this.translation.currentLocale();
+      const name = c ? resolveProductName(loc, c) : null;
       const t = (k: string, p?: Record<string, string>) => this.translation.translate(k, p);
+      const param = this.typeCat() ? 'type' : 'category';
       this.seo.set({
         title: name ?? t('ui.seo.shopTitle'),
         description: name ? t('ui.seo.categoryDesc', { cat: name }) : t('ui.seo.shopDesc'),
         path: 'shop',
-        query: c ? `?category=${encodeURIComponent(c.name)}` : '',
-        noindex: !!this.q(),
+        query: c ? `?${param}=${encodeURIComponent(c.name)}` : '',
+        noindex: !!this.q() || !!this.price() || this.sort() !== 'rec' || !!(this.typeCat() && this.occCat()),
         jsonLd: this.seo.breadcrumbLd([
           { name: 'Dekora', path: '' },
           { name: t('ui.seo.shopTitle'), path: 'shop' },
-          ...(c && name ? [{ name, path: `shop?category=${encodeURIComponent(c.name)}` }] : []),
+          ...(c && name ? [{ name, path: `shop?${param}=${encodeURIComponent(c.name)}` }] : []),
         ]),
       });
     });
     inject(CategoriesApi)
       .getAll()
       .subscribe({ next: (c) => this.categories.set([...c].sort((a, b) => a.sortOrder - b.sortOrder)), error: () => {} });
-
+    this.http.get<{ category: string; daysLeft: number }[]>(`${environment.apiUrl}/season`).subscribe({
+      next: (s) => this.season.set(s[0] ?? null),
+      error: () => {},
+    });
+    this.productsApi.getAll().subscribe({
+      next: (p) => {
+        this.all.set(p);
+        this.loading.set(false);
+        this.gen.update((g) => g + 1);
+      },
+      error: () => this.loading.set(false),
+    });
     effect(() => {
-      const category = this.category();
       const search = this.q();
-      this.loading.set(true);
       this.shown.set(PAGE);
-      this.productsApi.getAll({ search: search || undefined, category: category || undefined }).subscribe({
+      if (!search) {
+        this.found.set(null);
+        return;
+      }
+      this.loading.set(true);
+      this.productsApi.getAll({ search }).subscribe({
         next: (p) => {
-          this.products.set(p);
+          this.found.set(p);
           this.loading.set(false);
           this.gen.update((g) => g + 1);
         },
@@ -115,37 +267,44 @@ export class Shop {
     });
   }
 
-  protected pick(c: Category | null): void {
-    this.router.navigate([], {
-      relativeTo: this.route,
-      queryParams: { category: c?.name ?? null, q: null },
-      queryParamsHandling: 'merge',
-      replaceUrl: true,
-    });
+  private go(params: Record<string, string | null>): void {
+    this.shown.set(PAGE);
+    this.gen.update((g) => g + 1);
+    this.router.navigate([], { relativeTo: this.route, queryParams: params, queryParamsHandling: 'merge', replaceUrl: true });
+  }
+  protected pickType(c: Category | null): void {
+    // ?category= now only holds an occasion; an old type in it moves to ?type=.
+    this.go({ type: c?.name ?? null, category: this.occasion() || null, q: null });
+  }
+  protected pickOccasion(name: string | null): void {
+    this.go({ category: name, type: this.type() || null });
+    this.sheet.set(null);
+  }
+  protected pickPrice(k: PriceKey): void {
+    this.go({ price: k === this.price() ? null : k || null });
+  }
+  protected pickSort(k: SortKey): void {
+    this.go({ sort: k === 'rec' ? null : k });
+  }
+  protected clearAll(): void {
+    this.go({ category: null, price: null, sort: null, q: null });
+  }
+  protected countFor(name: string): number {
+    return this.all().filter((p) => p.categories.includes(name) && (!this.type() || p.categories.includes(this.type()))).length;
   }
 
   protected onSearch(e: Event): void {
     const value = (e.target as HTMLInputElement).value;
     clearTimeout(this.searchTimer);
-    this.searchTimer = setTimeout(() => {
-      this.router.navigate([], {
-        relativeTo: this.route,
-        queryParams: { q: value.trim() || null },
-        queryParamsHandling: 'merge',
-        replaceUrl: true,
-      });
-    }, 300);
+    this.searchTimer = setTimeout(() => this.go({ q: value.trim() || null }), 300);
   }
 
-  protected onSort(e: Event): void {
-    this.sort.set((e.target as HTMLSelectElement).value as SortKey);
+  protected occName(name: string): string {
+    const c = this.occasions().find((o) => o.name === name);
+    return c ? this.catName(c) : name;
   }
-
   protected catName(c: Category): string {
     return resolveProductName(this.translation.currentLocale(), c);
-  }
-  protected name(p: ProductListItem): string {
-    return resolveProductName(this.translation.currentLocale(), p);
   }
   protected img(url: string | null): string | null {
     return resolveAssetUrl(environment.apiUrl, url);
@@ -153,21 +312,28 @@ export class Shop {
   protected link(p: ProductListItem): (string | number)[] {
     return ['/', this.translation.currentLocale(), 'product', p.slug || p.id];
   }
-  protected price(p: ProductListItem): string {
-    return this.translation.translate('ui.common.fromPrice', { price: formatDen(p.lowestPrice) });
+  protected priceText(c: ShopCard): string {
+    return this.translation.translate(c.range ? 'ui.common.fromPrice' : 'ui.common.price', { price: formatDen(c.price) });
   }
-  protected oldPrice(p: ProductListItem): string | null {
-    return p.isDiscounted && p.basePrice > p.lowestPrice
+  protected oldPrice(c: ShopCard): string | null {
+    const p = c.p;
+    return c.members === 1 && p.isDiscounted && p.basePrice > p.lowestPrice
       ? this.translation.translate('ui.common.price', { price: formatDen(p.basePrice) })
       : null;
   }
-  protected tag(p: ProductListItem): string | null {
-    if (p.isDiscounted && p.discountPercent) return `−${p.discountPercent}%`;
+  protected tag(c: ShopCard): string | null {
+    const p = c.p;
+    if (c.members === 1 && p.isDiscounted && p.discountPercent) return `−${p.discountPercent}%`;
     if (p.isFeatured) return this.translation.translate('ui.common.bestseller');
-    if (p.isTrending) return this.translation.translate('ui.shop.trending');
     return null;
   }
+  protected note(c: ShopCard): string | null {
+    return c.swatches.length > 1 ? this.translation.translate('ui.shop.colours', { n: c.swatches.length }) : null;
+  }
+  protected bandLabel(k: string): string {
+    return this.translation.translate('ui.shop.band.' + k);
+  }
   protected delay(i: number): string {
-    return (i % PAGE) * 45 + 'ms';
+    return (i % PAGE) * 40 + 'ms';
   }
 }

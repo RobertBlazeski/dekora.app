@@ -31,6 +31,16 @@ import { SaveHeart } from './save-heart';
         }
       </div>
       <p class="name">{{ name() }}</p>
+      @if (swatches().length > 1) {
+        <p class="sw" [attr.aria-label]="note()">
+          @for (c of swatches().slice(0, 6); track $index) {
+            <span class="dot" [style.background]="c"></span>
+          }
+          @if (note()) {
+            <span class="sw-n">{{ note() }}</span>
+          }
+        </p>
+      }
       <p class="price">
         @if (oldPrice()) {
           <span class="now">{{ price() }}</span> <s class="was">{{ oldPrice() }}</s>
@@ -72,6 +82,9 @@ import { SaveHeart } from './save-heart';
       .photo { border-radius: 24px; }
     }
     .was { color: #9C8E90; margin-left: 4px; }
+    .sw { display: flex; align-items: center; gap: 4px; margin: 4px 0 2px; }
+    .dot { width: 14px; height: 14px; border-radius: 50%; box-shadow: inset 0 0 0 1px rgba(43,30,33,.18); }
+    .sw-n { margin-left: 4px; font-size: 12px; color: #6E5F61; }
   `,
 })
 export class ProductCard {
@@ -92,4 +105,7 @@ export class ProductCard {
   readonly saveLabel = input('Save');
   readonly savedLabel = input('Saved');
   readonly savedChange = output<boolean>();
+  /** A family of colours (the 40 cm teddies): small dots under the name, and "6 бои". */
+  readonly swatches = input<string[]>([]);
+  readonly note = input<string | null>(null);
 }

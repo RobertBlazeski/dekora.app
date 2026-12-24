@@ -16,6 +16,8 @@ export interface Category {
   isFeatured: boolean;
   /** Products in it; the shop leaves out categories with none. */
   productCount?: number;
+  /** The owner's first products in this category, in order. */
+  pinnedProductIds?: string[] | null;
 }
 
 export interface UpdateCategoryMenuRequest {

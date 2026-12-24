@@ -685,6 +685,32 @@ export class ProductDetail {
     });
   }
 
+  private addFromSet(ids: string[]): void {
+    let asked = false;
+    for (const id of ids) {
+      this.productsApi.getById(id).subscribe({
+        next: (d) => {
+          this.addonDetails.update((m) => ({ ...m, [d.id]: d }));
+          const a: AddonSuggestion = {
+            id: d.id, name: d.name, nameEn: d.nameEn, nameSq: d.nameSq, slug: d.slug ?? null, basePrice: d.basePrice,
+            lowestPrice: d.sizes.length ? Math.min(...d.sizes.map((z) => z.discountedPrice ?? z.price)) : (d.discountedPrice ?? d.basePrice),
+            isDiscounted: false, primaryImageUrl: d.images[0]?.url ?? null, isAddon: !!d.isAddon,
+            hasOptions: d.sizes.length > 1 || d.colorGroups.length > 0, orderedTogether: 0,
+          } as AddonSuggestion;
+          this.swapExtra.update((l) => [...l.filter((x) => x.id !== a.id), a]);
+          const c = defaultChoice(d);
+          if (missingColours(d, c).length || d.customSizeEnabled) {
+            if (!asked) {
+              asked = true;
+              setTimeout(() => this.openAddonView(a), 600);
+            }
+          } else this.addonPicks.update((m) => ({ ...m, [d.id]: c }));
+        },
+        error: () => {},
+      });
+    }
+  }
+
   /** `?size=…&c.Group=…&text=…&card=1&qty=…` pre-selects options (DM deep links). */
   private applyDeepLink(p: ProductDetailModel): void {
     const q = this.route.snapshot.queryParamMap;
@@ -700,6 +726,9 @@ export class ProductDetail {
     this.selectedColorByGroup.set(sel);
     const text = q.get('text');
     if (text) this.lettering.set(text.slice(0, this.letterMax()));
+    // A ready-made set ("Смени нешто"): the other products come in already, ready to swap.
+    const withIds = (q.get('with') ?? '').split(',').filter((x) => /^[0-9a-f-]{36}$/i.test(x) && x !== p.id).slice(0, 4);
+    if (withIds.length) this.addFromSet(withIds);
     if (q.get('card') === '1') this.cardOpen.set(true);
   }
 

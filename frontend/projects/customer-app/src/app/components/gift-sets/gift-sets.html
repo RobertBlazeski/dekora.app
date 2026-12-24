@@ -1,0 +1,87 @@
+@if (current(); as s) {
+  <section class="gs" [class.gs--shop]="page() === 'shop'" aria-labelledby="gs-t">
+    <div class="gs-in">
+      <div class="gs-head">
+        @if (data()?.season && (data()?.daysLeft ?? 99) <= 60) {
+          <p class="gs-eye">{{ (data()!.daysLeft === 0 ? 'ui.sets.today' : 'ui.sets.daysLeft') | translate: { n: data()!.daysLeft! } }}</p>
+        }
+        <h2 class="gs-title" id="gs-t">{{ title() }}</h2>
+      </div>
+
+      @if (audiences().length > 1) {
+        <div class="gs-who" role="tablist" [attr.aria-label]="'ui.sets.forWho' | translate">
+          @for (a of audiences(); track a) {
+            <button type="button" role="tab" class="gs-tab" [class.gs-tab--on]="a === activeWho()" [attr.aria-selected]="a === activeWho()" (click)="pickWho(a)">
+              {{ 'ui.sets.who.' + a | translate }}
+            </button>
+          }
+        </div>
+      }
+
+      @for (g of [gen()]; track g) {
+        <div class="gs-main">
+          <button type="button" class="gs-pair" (click)="openSet(s)" [attr.aria-label]="setName(s)">
+            <span class="gs-ph1" #photo>
+              @if (img(s.items[0]?.imageUrl); as u) {
+                <img [src]="u" alt="" />
+              }
+            </span>
+            @if (s.items[1]; as second) {
+              <span class="gs-ph2">
+                @if (img(second.imageUrl); as u) {
+                  <img [src]="u" alt="" loading="lazy" />
+                }
+              </span>
+            }
+            <img class="gs-seal" src="brand/dekora_emblem.svg" alt="" width="62" height="62" />
+          </button>
+
+          <div class="gs-text">
+            <h3 class="gs-name">{{ setName(s) }}</h3>
+            @if (setDesc(s)) {
+              <p class="gs-what">{{ setDesc(s) }}</p>
+            }
+            <ul class="gs-items" role="list">
+              @for (i of s.items; track i.productId) {
+                <li><span>{{ itemName(i) }}</span><b>{{ den(i.price) }} ден</b></li>
+              }
+            </ul>
+            <p class="gs-pay">
+              <b>{{ den(s.total) }} ден</b>
+              @if (free(s)) {
+                <span class="gs-free">{{ 'ui.sets.freeDelivery' | translate }}</span>
+              }
+            </p>
+            @if (added() === s.id) {
+              <div class="gs-done" role="status">
+                <span>✓ {{ 'ui.sets.added' | translate }}</span>
+                <button type="button" class="gs-btn" (click)="goBag()">{{ 'ui.sets.toBag' | translate }}</button>
+              </div>
+            } @else {
+              <button type="button" class="gs-btn" [disabled]="busy()" (click)="addSet(s)">{{ (busy() ? 'ui.sets.adding' : 'ui.sets.add') | translate }}</button>
+            }
+            <button type="button" class="gs-swap" (click)="openSet(s)">{{ 'ui.sets.change' | translate }}</button>
+          </div>
+        </div>
+      }
+
+      @if (mine().length > 1) {
+        <div class="gs-more no-scrollbar" role="list">
+          @for (m of mine(); track m.id) {
+            <button type="button" role="listitem" class="gs-mini" [class.gs-mini--on]="m.id === s.id" [attr.aria-pressed]="m.id === s.id" (click)="pickSet(m)">
+              <span class="gs-m2">
+                @for (i of m.items.slice(0, 2); track i.productId) {
+                  @if (img(i.imageUrl); as u) {
+                    <img [src]="u" alt="" loading="lazy" />
+                  }
+                }
+              </span>
+              <b>{{ setName(m) }}</b>
+              <span>{{ den(m.total) }} ден</span>
+            </button>
+          }
+        </div>
+      }
+    </div>
+  </section>
+}

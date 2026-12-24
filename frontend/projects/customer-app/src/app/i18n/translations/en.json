@@ -428,7 +428,34 @@
       "custom2": "Message us",
       "custom3": "and we'll make it.",
       "customBody": "Tell us your idea: colours, flowers, lettering, the occasion. We’ll make it by hand, just for you.",
-      "customBtn": "Message us on Instagram"
+      "customBtn": "Message us on Instagram",
+      "occasion": "Occasion",
+      "inDays": "in {{n}} days",
+      "priceOrder": "Price and order",
+      "clear": "Clear",
+      "sort": {
+        "rec": "Recommended",
+        "asc": "Lowest price first",
+        "desc": "Highest price first",
+        "new": "Newest"
+      },
+      "sortRecSub": "Our picks first, then the gifts chosen most",
+      "ourPick": "Our *pick*",
+      "seen": "You've seen {{a}} of {{b}}",
+      "occasionTitle": "For which *occasion*?",
+      "anyOccasion": "Any occasion",
+      "nGifts": "{{n}} gifts",
+      "priceOrderTitle": "Price and *order*",
+      "priceLabel": "Price",
+      "orderLabel": "Order",
+      "showN": "Show {{n}}",
+      "colours": "{{n}} colours",
+      "band": {
+        "u600": "Up to 600 den",
+        "600-1000": "600 – 1,000 den",
+        "1000-2500": "1,000 – 2,500 den",
+        "2500+": "Over 2,500 den"
+      }
     },
     "pd": {
       "photo": "Photo {{n}}",
@@ -1025,6 +1052,24 @@
       "from": "from {{p}} ден",
       "setTitle": "Make it a *set*",
       "setSub": "Gifts that go with this one. The ones you pick go into the bag together."
+    },
+    "sets": {
+      "title": "Ready-made sets",
+      "titleFor": "Sets for {{occ}}",
+      "today": "Today",
+      "daysLeft": "{{n}} days to go",
+      "forWho": "For whom",
+      "who": {
+        "her": "For her",
+        "mom": "For mum",
+        "kid": "For a child"
+      },
+      "freeDelivery": "Free delivery",
+      "added": "The set is in your bag",
+      "toBag": "View bag",
+      "adding": "Adding…",
+      "add": "Add the set",
+      "change": "Change something"
     }
   }
 }

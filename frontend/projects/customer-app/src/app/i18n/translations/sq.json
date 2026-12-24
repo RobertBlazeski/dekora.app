@@ -428,7 +428,34 @@
       "custom2": "Na shkruani",
       "custom3": "dhe do ta bëjmë.",
       "customBody": "Na tregoni idenë: ngjyrat, lulet, mbishkrimin, rastin. Do ta punojmë me dorë, vetëm për ju.",
-      "customBtn": "Na shkruani në Instagram"
+      "customBtn": "Na shkruani në Instagram",
+      "occasion": "Rasti",
+      "inDays": "pas {{n}} ditësh",
+      "priceOrder": "Çmimi dhe renditja",
+      "clear": "Pastro",
+      "sort": {
+        "rec": "Të rekomanduara",
+        "asc": "Më të lirat së pari",
+        "desc": "Më të shtrenjtat së pari",
+        "new": "Më të rejat"
+      },
+      "sortRecSub": "Zgjedhjet tona së pari, pastaj dhuratat më të zgjedhura",
+      "ourPick": "Zgjedhja *jonë*",
+      "seen": "Keni parë {{a}} nga {{b}}",
+      "occasionTitle": "Për cilin *rast*?",
+      "anyOccasion": "Çdo rast",
+      "nGifts": "{{n}} dhurata",
+      "priceOrderTitle": "Çmimi dhe *renditja*",
+      "priceLabel": "Çmimi",
+      "orderLabel": "Renditja",
+      "showN": "Shfaq {{n}}",
+      "colours": "{{n}} ngjyra",
+      "band": {
+        "u600": "Deri 600 den",
+        "600-1000": "600 – 1.000 den",
+        "1000-2500": "1.000 – 2.500 den",
+        "2500+": "Mbi 2.500 den"
+      }
     },
     "pd": {
       "photo": "Foto {{n}}",
@@ -1025,6 +1052,24 @@
       "from": "nga {{p}} ден",
       "setTitle": "Bëjeni *komplet*",
       "setSub": "Dhurata që shkojnë me këtë. Të zgjedhurat shkojnë bashkë në shportë."
+    },
+    "sets": {
+      "title": "Komplete të gatshme",
+      "titleFor": "Komplete për {{occ}}",
+      "today": "Sot",
+      "daysLeft": "Edhe {{n}} ditë",
+      "forWho": "Për kë",
+      "who": {
+        "her": "Për të",
+        "mom": "Për mamin",
+        "kid": "Për fëmijën"
+      },
+      "freeDelivery": "Dërgesë falas",
+      "added": "Kompleti është në shportë",
+      "toBag": "Shiko shportën",
+      "adding": "Po shtohet…",
+      "add": "Shto kompletin",
+      "change": "Ndrysho diçka"
     }
   }
 }

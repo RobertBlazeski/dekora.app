@@ -1,0 +1,306 @@
+// "Готови комплети": deep burgundy, one set large. Photos stay as they are; the second sits
+// over the quiet lower right corner of the first, the emblem joins them.
+$deep: #5e0b20;
+$cream: #fff6f0;
+$soft: #f1d9d3;
+$gold: #e3be84;
+
+:host {
+  display: block;
+}
+.gs {
+  // Full width, whatever the page's column is.
+  margin: 48px calc(50% - 50vw) 0;
+  padding: 40px max(20px, calc(50vw - 580px)) 34px;
+  background:
+    radial-gradient(90% 60% at 85% 0%, rgba(142, 19, 48, 0.55) 0%, rgba(142, 19, 48, 0) 70%),
+    $deep;
+  color: $cream;
+}
+.gs--shop {
+  grid-column: 1 / -1;
+  margin-top: 12px;
+  margin-bottom: 12px;
+}
+.gs-in {
+  max-width: 1160px;
+  margin: 0 auto;
+}
+.gs-eye {
+  margin: 0 0 6px;
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: $gold;
+}
+.gs-title {
+  margin: 0 0 16px;
+  font-family: var(--font-display);
+  font-weight: 400;
+  font-size: 32px;
+  line-height: 1.1;
+}
+.gs-who {
+  display: flex;
+  gap: 24px;
+  margin: 0 0 22px;
+  border-bottom: 1px solid rgba(255, 246, 240, 0.22);
+  overflow-x: auto;
+}
+.gs-tab {
+  flex: none;
+  min-height: 46px;
+  margin-bottom: -1px;
+  padding: 0;
+  border: 0;
+  border-bottom: 2px solid transparent;
+  background: none;
+  font: inherit;
+  font-size: 16px;
+  color: $cream;
+  opacity: 0.72;
+  cursor: pointer;
+  &.gs-tab--on {
+    opacity: 1;
+    font-weight: 600;
+    border-color: $gold;
+  }
+}
+
+.gs-pair {
+  position: relative;
+  display: block;
+  width: 100%;
+  max-width: 480px;
+  aspect-ratio: 350 / 420;
+  padding: 0;
+  border: 0;
+  background: none;
+  cursor: pointer;
+}
+.gs-ph1,
+.gs-ph2 {
+  position: absolute;
+  overflow: hidden;
+  background: rgba(255, 246, 240, 0.08);
+  animation: gsCome 0.55s cubic-bezier(0.2, 0.8, 0.2, 1) backwards;
+  img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    display: block;
+  }
+}
+.gs-ph1 {
+  left: 0;
+  top: 0;
+  width: 76%;
+  height: 82%;
+  border-radius: 22px;
+}
+.gs-ph2 {
+  right: 0;
+  bottom: 0;
+  width: 50%;
+  height: 52%;
+  border-radius: 18px;
+  box-shadow: 0 0 0 6px $deep;
+  animation-delay: 0.09s;
+}
+.gs-seal {
+  position: absolute;
+  left: calc(76% - 31px);
+  top: calc(48% - 31px);
+  width: 62px;
+  height: 62px;
+  padding: 6px;
+  border-radius: 50%;
+  background: $cream;
+  box-shadow: 0 0 0 4px $deep;
+  animation: gsStamp 0.45s 0.3s cubic-bezier(0.3, 1.5, 0.5, 1) backwards;
+}
+@keyframes gsCome {
+  from {
+    opacity: 0;
+    transform: translateY(18px);
+  }
+}
+@keyframes gsStamp {
+  from {
+    opacity: 0;
+    transform: scale(1.7);
+  }
+}
+
+.gs-name {
+  margin: 24px 0 6px;
+  font-family: var(--font-display);
+  font-style: italic;
+  font-weight: 400;
+  font-size: 40px;
+  line-height: 1.05;
+  overflow-wrap: break-word;
+}
+.gs-what {
+  margin: 0;
+  font-size: 17px;
+  color: $soft;
+}
+.gs-items {
+  margin: 14px 0 0;
+  padding: 0;
+  list-style: none;
+  font-size: 14px;
+  color: $soft;
+  li {
+    display: flex;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 6px 0;
+    border-top: 1px solid rgba(255, 246, 240, 0.14);
+  }
+  b {
+    font-weight: 500;
+    white-space: nowrap;
+  }
+}
+.gs-pay {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin: 14px 0 14px;
+  b {
+    font-family: var(--font-display);
+    font-weight: 400;
+    font-size: 30px;
+  }
+}
+.gs-free {
+  padding: 4px 10px;
+  border-radius: 99px;
+  background: rgba(227, 190, 132, 0.18);
+  color: $gold;
+  font-size: 13px;
+  font-weight: 600;
+}
+.gs-btn {
+  width: 100%;
+  min-height: 56px;
+  border: 0;
+  border-radius: 14px;
+  background: $cream;
+  color: #8e1330;
+  font: inherit;
+  font-size: 17px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: transform 0.15s ease;
+  &:active {
+    transform: scale(0.98);
+  }
+  &:disabled {
+    opacity: 0.7;
+  }
+}
+.gs-done {
+  display: grid;
+  gap: 10px;
+  > span {
+    font-weight: 600;
+    color: $gold;
+  }
+}
+.gs-swap {
+  min-height: 48px;
+  margin-top: 4px;
+  padding: 0;
+  border: 0;
+  background: none;
+  font: inherit;
+  font-weight: 600;
+  color: $cream;
+  text-decoration: underline;
+  text-underline-offset: 5px;
+  cursor: pointer;
+}
+
+.gs-more {
+  display: flex;
+  gap: 12px;
+  overflow-x: auto;
+  margin: 22px -20px 0;
+  padding: 4px 20px;
+}
+.gs-mini {
+  flex: 0 0 132px;
+  padding: 0;
+  border: 0;
+  background: none;
+  font: inherit;
+  font-size: 14px;
+  line-height: 1.35;
+  color: $cream;
+  text-align: left;
+  opacity: 0.78;
+  cursor: pointer;
+  &.gs-mini--on {
+    opacity: 1;
+    .gs-m2 {
+      box-shadow:
+        0 0 0 2px $deep,
+        0 0 0 4px $gold;
+    }
+  }
+  b {
+    display: block;
+    font-weight: 600;
+  }
+}
+.gs-m2 {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 2px;
+  margin-bottom: 8px;
+  border-radius: 14px;
+  overflow: hidden;
+  img {
+    width: 100%;
+    aspect-ratio: 3 / 4.3;
+    object-fit: cover;
+    display: block;
+  }
+}
+
+@media (min-width: 760px) {
+  .gs {
+    padding: 56px max(40px, calc(50vw - 580px)) 48px;
+  }
+  .gs-title {
+    font-size: 46px;
+  }
+  .gs-main {
+    display: grid;
+    grid-template-columns: minmax(0, 480px) minmax(0, 1fr);
+    gap: 70px;
+    align-items: center;
+  }
+  .gs-name {
+    margin-top: 0;
+    font-size: 60px;
+  }
+  .gs-btn {
+    max-width: 340px;
+  }
+  .gs-items {
+    max-width: 420px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .gs-ph1,
+  .gs-ph2,
+  .gs-seal {
+    animation: none;
+  }
+}

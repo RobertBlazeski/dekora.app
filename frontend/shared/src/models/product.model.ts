@@ -84,6 +84,16 @@ export interface ProductListItem {
   slug?: string | null;
   /** A small gift offered in "Complete the gift" (teddy, chocolates, a card...). */
   isAddon?: boolean;
+  /** More than one price: only then the shop writes "од". */
+  hasPriceRange?: boolean;
+  /** One thing in several colours (the 40 cm teddies) is one card in the shop. */
+  familyKey?: string | null;
+  familyLabel?: string | null;
+  familyLabelEn?: string | null;
+  familyLabelSq?: string | null;
+  colorFamily?: string | null;
+  /** bear | bouquet | box | sweets | … */
+  kind?: string | null;
 }
 
 /** One card in the "Complete the gift" row (GET /products/addons). */

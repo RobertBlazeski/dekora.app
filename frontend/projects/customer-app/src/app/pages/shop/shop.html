@@ -1,8 +1,9 @@
 <div class="shop">
   <div class="intro">
-    <p class="eyebrow">{{ 'ui.shop.eyebrow' | translate: { n: products().length } }}</p>
-    <h1 class="title">{{ title() }}</h1>
-    <p class="blurb">{{ (current() ? 'ui.shop.blurbCategory' : 'ui.shop.blurbAll') | translate }}</p>
+    <div class="intro-t">
+      <p class="eyebrow">{{ 'ui.shop.eyebrow' | translate: { n: cards().length } }}</p>
+      <h1 class="title">{{ title() }}</h1>
+    </div>
     <label for="q" class="sr-only">{{ 'ui.search.label' | translate }}</label>
     <div class="search">
       <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#6E5F61" stroke-width="1.6" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="6.5" /><path d="M16 16l4 4" /></svg>
@@ -10,58 +11,107 @@
     </div>
   </div>
 
-  <div class="tabs no-scrollbar" role="tablist" [attr.aria-label]="'ui.header.categories' | translate">
-    <button type="button" role="tab" class="tab" [class.tab--on]="!category()" [attr.aria-selected]="!category()" (click)="pick(null)">{{ 'ui.shop.all' | translate }}</button>
-    @for (c of tabs(); track c.id) {
-      <button type="button" role="tab" class="tab" [class.tab--on]="category() === c.name" [attr.aria-selected]="category() === c.name" (click)="pick(c)">{{ catName(c) }}</button>
+  <!-- Types, with a photo each -->
+  <div class="chips no-scrollbar" role="tablist" [attr.aria-label]="'ui.header.categories' | translate">
+    <button type="button" role="tab" class="chip" [class.chip--on]="!type()" [attr.aria-selected]="!type()" (click)="pickType(null)">
+      <span class="chip-ph">
+        @if (allImage(); as u) {
+          <img [src]="u" alt="" />
+        }
+      </span>
+      <span class="chip-t">{{ 'ui.shop.all' | translate }}</span>
+    </button>
+    @for (x of typeChips(); track x.c.id) {
+      <button type="button" role="tab" class="chip" [class.chip--on]="type() === x.c.name" [attr.aria-selected]="type() === x.c.name" (click)="pickType(x.c)">
+        <span class="chip-ph">
+          @if (x.image) {
+            <img [src]="x.image" alt="" loading="lazy" />
+          }
+        </span>
+        <span class="chip-t">{{ catName(x.c) }}</span>
+      </button>
     }
   </div>
 
-  <div class="bar">
-    <span>{{ 'ui.shop.results' | translate: { n: products().length } }}</span>
-    <label class="sort">
-      <span class="sr-only">{{ 'ui.shop.sortLabel' | translate }}</span>
-      <select (change)="onSort($event)" [value]="sort()">
-        <option value="popular">{{ 'ui.shop.sortPopular' | translate }}</option>
-        <option value="priceAsc">{{ 'ui.shop.sortPriceAsc' | translate }}</option>
-        <option value="priceDesc">{{ 'ui.shop.sortPriceDesc' | translate }}</option>
-      </select>
+  <!-- Occasion and price/order -->
+  <div class="tools">
+    <button type="button" class="tool" [class.tool--on]="!!occasion()" (click)="sheet.set('occasion')">
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.6-7 10-7 10z" /></svg>
+      {{ occCat() ? catName(occCat()!) : ('ui.shop.occasion' | translate) }}
       <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M6 9l6 6 6-6" /></svg>
-    </label>
+    </button>
+    @if (season(); as s) {
+      @if (occasion() !== s.category) {
+        <button type="button" class="tool tool--season" (click)="pickOccasion(s.category)">
+          {{ occName(s.category) }}
+          <small>{{ 'ui.shop.inDays' | translate: { n: s.daysLeft } }}</small>
+        </button>
+      }
+    }
+    <span class="tools-gap"></span>
+    <button type="button" class="tool" [class.tool--on]="!!price() || sort() !== 'rec'" (click)="sheet.set('order')">
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" aria-hidden="true"><path d="M4 7h16M7 12h10M10 17h4" /></svg>
+      {{ 'ui.shop.priceOrder' | translate }}
+    </button>
   </div>
 
-  @if (loading() && !products().length) {
+  @if (filtersOn()) {
+    <div class="active no-scrollbar">
+      @if (occCat(); as o) {
+        <button type="button" class="pill" (click)="pickOccasion(null)">{{ catName(o) }} <span aria-hidden="true">×</span></button>
+      }
+      @if (price()) {
+        <button type="button" class="pill" (click)="pickPrice('')">{{ bandLabel(price()) }} <span aria-hidden="true">×</span></button>
+      }
+      @if (sort() !== 'rec') {
+        <button type="button" class="pill" (click)="pickSort('rec')">{{ 'ui.shop.sort.' + sort() | translate }} <span aria-hidden="true">×</span></button>
+      }
+      <button type="button" class="pill pill--clear" (click)="clearAll()">{{ 'ui.shop.clear' | translate }}</button>
+    </div>
+  }
+
+  @if (loading() && !cards().length) {
     <div class="grid">
-      @for (i of [1, 2, 3, 4, 5, 6]; track i) {
+      @for (i of [1, 2, 3, 4, 5, 6, 7, 8]; track i) {
         <div class="ghost"><div class="ghost-ph"></div><div class="ghost-l"></div><div class="ghost-l ghost-l--s"></div></div>
       }
     </div>
-  } @else if (!products().length) {
+  } @else if (!cards().length) {
     <div class="empty cu-a">
       <p class="empty-title"><dk-em [text]="'ui.shop.emptyTitle' | translate" /></p>
       <p class="empty-hint">{{ 'ui.shop.emptyHint' | translate }}</p>
-      <button type="button" class="dk-btn dk-btn--outline" (click)="pick(null)">{{ 'ui.shop.showAll' | translate }}</button>
+      <button type="button" class="dk-btn dk-btn--outline" (click)="clearAll(); pickType(null)">{{ 'ui.shop.showAll' | translate }}</button>
     </div>
   } @else {
+    @if (featureFirst()) {
+      <h2 class="grid-h"><dk-em [text]="'ui.shop.ourPick' | translate" /></h2>
+    }
     @for (g of [gen()]; track g) {
-      <div class="grid">
-        @for (p of visible(); track p.id; let i = $index) {
+      <div class="grid" [class.grid--feature]="featureFirst()">
+        @for (c of visible(); track c.p.id; let i = $index) {
+          @if (i === 8 && showSets()) {
+            <app-gift-sets page="shop" class="sets-row" />
+          }
           <dk-product-card
             class="sh-card"
+            [class.sh-card--big]="featureFirst() && i === 0"
             [style.animation-delay]="delay(i)"
-            [name]="name(p)"
-            [link]="link(p)"
-            [price]="price(p)"
-            [oldPrice]="oldPrice(p)"
-            [imageUrl]="img(p.primaryImageUrl)"
-            [tag]="tag(p)"
-            [tagTone]="p.isDiscounted ? 'sale' : 'plain'"
-            [soldOut]="p.soldOut"
+            [name]="c.name"
+            [link]="link(c.p)"
+            [price]="priceText(c)"
+            [oldPrice]="oldPrice(c)"
+            [imageUrl]="img(c.p.primaryImageUrl)"
+            [sizes]="featureFirst() && i === 0 ? '(max-width: 760px) 100vw, 50vw' : '(max-width: 760px) 50vw, 25vw'"
+            [tag]="tag(c)"
+            [tagTone]="c.p.isDiscounted && c.members === 1 ? 'sale' : 'plain'"
+            [soldOut]="c.p.soldOut"
             [soldOutLabel]="'ui.common.soldOut' | translate"
-            [saved]="wishlist.has(p.id)"
+            [swatches]="c.swatches"
+            [note]="note(c)"
+            [saved]="wishlist.has(c.p.id)"
             [saveLabel]="'ui.common.save' | translate"
             [savedLabel]="'ui.common.saved' | translate"
-            (savedChange)="wishlist.toggle(p.id)"
+            (savedChange)="wishlist.toggle(c.p.id)"
           />
         }
       </div>
@@ -69,8 +119,10 @@
   }
 
   <div class="more">
-    @if (sorted().length > shown()) {
-      <button type="button" class="dk-btn dk-btn--outline dk-btn--block more-btn" (click)="shown.set(shown() + 12)">{{ 'ui.shop.showMore' | translate }}</button>
+    @if (cards().length > shown()) {
+      <p class="more-n">{{ 'ui.shop.seen' | translate: { a: shown(), b: cards().length } }}</p>
+      <span class="more-bar"><i [style.width.%]="(shown() / cards().length) * 100"></i></span>
+      <button type="button" class="dk-btn dk-btn--outline dk-btn--block more-btn" (click)="shown.set(shown() + 16)">{{ 'ui.shop.showMore' | translate }}</button>
     }
     <section class="custom" aria-labelledby="custom-h">
       <svg class="custom-bow" width="56" height="30" viewBox="0 0 40 22" fill="none" aria-hidden="true"><path d="M20 12 C12 2 2 2 4 10 C6 16 16 14 20 12 C24 14 34 16 36 10 C38 2 28 2 20 12 Z" fill="currentColor" /><circle cx="20" cy="12" r="3.4" fill="#6B0E24" /><path d="M18 14 L13 21 M22 14 L27 21" stroke="currentColor" stroke-width="3" stroke-linecap="round" /></svg>
@@ -83,3 +135,57 @@
     </section>
   </div>
 </div>
+
+<!-- Occasion -->
+<dk-bottom-sheet [open]="sheet() === 'occasion'" [label]="'ui.shop.occasion' | translate" (closed)="sheet.set(null)">
+  <div class="sh-head">
+    <p class="sh-title"><dk-em [text]="'ui.shop.occasionTitle' | translate" /></p>
+    <button type="button" class="sh-x" (click)="sheet.set(null)" [attr.aria-label]="'ui.common.close' | translate">×</button>
+  </div>
+  <div class="occ-grid">
+    <button type="button" class="occ" [class.occ--on]="!occasion()" (click)="pickOccasion(null)">
+      <b>{{ 'ui.shop.anyOccasion' | translate }}</b>
+    </button>
+    @for (o of occasions(); track o.id) {
+      @let n = countFor(o.name);
+      @if (n > 0) {
+        <button type="button" class="occ" [class.occ--on]="occasion() === o.name" (click)="pickOccasion(o.name)">
+          <b>{{ catName(o) }}</b>
+          <small>{{ 'ui.shop.nGifts' | translate: { n: n } }}</small>
+          @if (season()?.category === o.name) {
+            <span class="occ-soon">{{ 'ui.shop.inDays' | translate: { n: season()!.daysLeft } }}</span>
+          }
+        </button>
+      }
+    }
+  </div>
+</dk-bottom-sheet>
+
+<!-- Price and order -->
+<dk-bottom-sheet [open]="sheet() === 'order'" [label]="'ui.shop.priceOrder' | translate" (closed)="sheet.set(null)">
+  <div class="sh-head">
+    <p class="sh-title"><dk-em [text]="'ui.shop.priceOrderTitle' | translate" /></p>
+    <button type="button" class="sh-x" (click)="sheet.set(null)" [attr.aria-label]="'ui.common.close' | translate">×</button>
+  </div>
+  <p class="sh-label">{{ 'ui.shop.priceLabel' | translate }}</p>
+  <div class="bands">
+    @for (b of bands; track b.key) {
+      <button type="button" class="band" [class.band--on]="price() === b.key" [attr.aria-pressed]="price() === b.key" (click)="pickPrice(b.key)">{{ bandLabel(b.key) }}</button>
+    }
+  </div>
+  <p class="sh-label">{{ 'ui.shop.orderLabel' | translate }}</p>
+  <div class="sorts" role="radiogroup">
+    @for (k of ['rec', 'asc', 'desc', 'new']; track k) {
+      <button type="button" role="radio" class="sortb" [class.sortb--on]="sort() === k" [attr.aria-checked]="sort() === k" (click)="pickSort($any(k))">
+        <span class="radio" aria-hidden="true"></span>
+        <span>
+          <b>{{ 'ui.shop.sort.' + k | translate }}</b>
+          @if (k === 'rec') {
+            <small>{{ 'ui.shop.sortRecSub' | translate }}</small>
+          }
+        </span>
+      </button>
+    }
+  </div>
+  <button type="button" class="dk-btn dk-btn--block dk-btn--lg sh-done" (click)="sheet.set(null)">{{ 'ui.shop.showN' | translate: { n: cards().length } }}</button>
+</dk-bottom-sheet>

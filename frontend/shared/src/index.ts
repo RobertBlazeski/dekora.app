@@ -1,5 +1,6 @@
 export * from './models/enums';
 export * from './models/product.model';
+export * from './models/gift-set.model';
 export * from './models/order.model';
 export * from './models/customer.model';
 export * from './models/review.model';

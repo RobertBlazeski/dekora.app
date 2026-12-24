@@ -26,6 +26,7 @@ import { AuthService } from '../../core/auth/auth.service';
 import { INSTAGRAM_DM_URL, INSTAGRAM_HANDLE, INSTAGRAM_URL } from '../../core/brand';
 import { RevealOnScrollDirective } from '../../core/reveal/reveal-on-scroll.directive';
 import { WishlistService } from '../../core/wishlist/wishlist.service';
+import { GiftSets } from '../../components/gift-sets/gift-sets';
 import { DecorHome } from '../../components/decor-home/decor-home';
 import { TranslatePipe } from '../../i18n/translate.pipe';
 import { TranslationService } from '../../i18n/translation.service';
@@ -49,7 +50,7 @@ const TINTS = ['#D9C3B8', '#E6D6CC', '#CFB5AA', '#EADDD3', '#D3BCB1', '#E2CFC6',
 /** Home (prototype Home.dc.html) — all sections, in the prototype's order. */
 @Component({
   selector: 'app-home',
-  imports: [TranslatePipe, RouterLink, RevealOnScrollDirective, Marquee, ProductCard, Coin, RibbonPreview, BalloonPreview, EmText, DecorHome],
+  imports: [TranslatePipe, RouterLink, RevealOnScrollDirective, Marquee, ProductCard, Coin, RibbonPreview, BalloonPreview, EmText, DecorHome, GiftSets],
   templateUrl: './home.html',
   styleUrl: './home.scss',
 })
