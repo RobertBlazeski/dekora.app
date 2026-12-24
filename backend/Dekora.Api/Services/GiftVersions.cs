@@ -54,15 +54,22 @@ public static class ProductTraits
     private static bool Has(string name, params string[] stems) =>
         name.Split([' ', ',', '-', '&'], StringSplitOptions.RemoveEmptyEntries).Any(w => stems.Any(w.StartsWith));
 
-    /// <summary>How many roses a size has: "25 рози" or a bare "25" on a rose product, else null.</summary>
+    /// <summary>How many roses a size has: the owner's number, else "25 рози" in the size's name or
+    /// description, or a bare "25" on a rose product. "3 букети" or "5 пралини" is not a rose count.</summary>
     public static int? RoseCountOf(ProductSize s, Product p)
     {
         if (s.RoseCount is > 0) return s.RoseCount;
-        if (string.IsNullOrWhiteSpace(s.Description) || !HasRoses(p)) return null;
-        var m = Regex.Match(s.Description.Trim(), @"^(\d{1,4})\s*(рози|ружи|роза|ruzi|rozi|roses)?(?:\s*$|\s*[,.]|\s+\p{L})", Opt);
-        if (!m.Success) return null;
-        // "5 рози, 9 рафаело" is 5 roses; a bare number counts only when nothing else is said.
-        return int.TryParse(m.Groups[1].Value, out var n) && n > 0 ? n : null;
+        if (!HasRoses(p)) return null;
+        foreach (var text in new[] { s.Name, s.Description })
+        {
+            if (string.IsNullOrWhiteSpace(text)) continue;
+            // A number followed by a rose word, or a number on its own (or before a comma:
+            // "5, со Raffaello" is still 5 roses). Any other word after the number means it counts
+            // something else.
+            var m = Regex.Match(text.Trim(), @"^(\d{1,4})\s*(?:(?:рози|ружи|роза|ружа|ruzi|rozi|roses?|trëndafila?)\b.*|[,.].*)?$", Opt);
+            if (m.Success && int.TryParse(m.Groups[1].Value, out var n) && n > 0) return n;
+        }
+        return null;
     }
 }
 

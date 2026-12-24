@@ -21,6 +21,8 @@ interface SizeRow {
   sale: number | null;
   /** The shop-wide sale skips this size. */
   noShopSale: boolean;
+  /** Roses in this size (empty when it isn't a rose gift). */
+  roses: number | null;
 }
 interface Colour {
   name: string;
@@ -178,7 +180,7 @@ export class ProductEditor {
   // ---------- step 3 ----------
   protected readonly sizesEnabled = signal(false);
   protected readonly price = signal<number | null>(null);
-  protected readonly sizes = signal<SizeRow[]>([{ name: 'Мал', description: '', price: null, sale: null, noShopSale: false }]);
+  protected readonly sizes = signal<SizeRow[]>([{ name: 'Мал', description: '', price: null, sale: null, noShopSale: false, roses: null }]);
   protected readonly calcEnabled = signal(false);
   protected readonly calcUnitPrice = signal<number | null>(null);
   protected readonly calcUnitLabel = signal('рози');
@@ -383,7 +385,7 @@ export class ProductEditor {
     this.showcase = asCopy ? [] : p.showcaseCategories;
     this.sizesEnabled.set(p.sizesEnabled);
     this.price.set(p.basePrice);
-    if (p.sizes.length) this.sizes.set(p.sizes.map((s) => ({ name: s.name, description: s.description ?? '', price: s.price, sale: s.ownDiscountedPrice ?? s.discountedPrice, noShopSale: !!s.noShopSale })));
+    if (p.sizes.length) this.sizes.set(p.sizes.map((s) => ({ name: s.name, description: s.description ?? '', price: s.price, sale: s.ownDiscountedPrice ?? s.discountedPrice, noShopSale: !!s.noShopSale, roses: s.roseCount ?? null })));
     this.calcEnabled.set(p.customSizeEnabled);
     this.calcUnitPrice.set(p.customSizeUnitPrice);
     this.calcUnitLabel.set(p.customSizeUnitLabel ?? 'рози');
@@ -574,7 +576,7 @@ export class ProductEditor {
 
   // ---------- step 3 ----------
   protected addSize(): void {
-    this.sizes.update((s) => [...s, { name: '', description: '', price: null, sale: null, noShopSale: false }]);
+    this.sizes.update((s) => [...s, { name: '', description: '', price: null, sale: null, noShopSale: false, roses: null }]);
   }
   protected updateSize(i: number, patch: Partial<SizeRow>): void {
     this.sizes.update((s) => s.map((x, j) => (j === i ? { ...x, ...patch } : x)));
@@ -764,7 +766,7 @@ export class ProductEditor {
     const sizes = this.sizesEnabled()
       ? this.sizes()
           .filter((s) => s.name.trim() && (s.price ?? 0) > 0)
-          .map((s) => ({ name: s.name.trim(), description: s.description.trim() || null, price: s.price!, discountedPrice: s.sale ?? this.saleFor(s.price), noShopSale: s.noShopSale }))
+          .map((s) => ({ name: s.name.trim(), description: s.description.trim() || null, price: s.price!, discountedPrice: s.sale ?? this.saleFor(s.price), noShopSale: s.noShopSale, roseCount: s.roses && s.roses > 0 ? Math.round(s.roses) : null }))
       : [];
     return {
       name: this.name().trim(),

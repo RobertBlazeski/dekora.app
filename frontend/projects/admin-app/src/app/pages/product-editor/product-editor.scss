@@ -383,7 +383,7 @@
 .size-head,
 .size-row {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) 128px 128px 96px 40px;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) 92px 128px 128px 96px 40px;
   gap: 8px;
   align-items: center;
 }
@@ -1036,10 +1036,10 @@
   }
   // On a phone each size is a small card: name and × / what it is / price and sale / shop sale.
   .size-row {
-    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) 40px;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) 92px;
     grid-template-areas:
       'name name x'
-      'desc desc desc'
+      'desc desc roses'
       'price sale sale'
       'shop shop shop'
       'final final final';
@@ -1054,7 +1054,8 @@
   .sr-price { grid-area: price; }
   .sr-sale { grid-area: sale; }
   .sr-shop { grid-area: shop; }
-  .sr-x { grid-area: x; }
+  .sr-x { grid-area: x; justify-self: end; }
+  .sr-roses { grid-area: roses; }
   .sr-final { grid-area: final; }
   .fee-step {
     grid-template-columns: auto 70px minmax(0, 1fr) 40px;

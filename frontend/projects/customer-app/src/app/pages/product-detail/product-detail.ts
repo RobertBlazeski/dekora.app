@@ -218,10 +218,16 @@ export class ProductDetail {
   protected readonly arrival = computed(() => {
     this.shop.settings();
     const w = this.shop.arrivalWindow();
-    const loc = this.locale() === 'sq' ? 'sq-AL' : this.locale() === 'en' ? 'en-GB' : 'mk-MK';
-    const sameMonth = w.from.getMonth() === w.to.getMonth();
-    const a = sameMonth ? String(w.from.getDate()) : w.from.toLocaleDateString(loc, { day: 'numeric', month: 'long' });
-    const b = w.to.toLocaleDateString(loc, { day: 'numeric', month: 'long' });
+    // Written out here: phones without Macedonian/Albanian date names would show English.
+    const M: Record<string, string[]> = {
+      mk: ['јан', 'фев', 'мар', 'апр', 'мај', 'јун', 'јул', 'авг', 'сеп', 'окт', 'ное', 'дек'],
+      en: ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'],
+      sq: ['jan', 'shk', 'mar', 'pri', 'maj', 'qer', 'kor', 'gus', 'sht', 'tet', 'nën', 'dhj'],
+    };
+    const m = M[this.locale()] ?? M['mk'];
+    const day = (d: Date) => `${d.getDate()} ${m[d.getMonth()]}`;
+    const a = w.from.getMonth() === w.to.getMonth() ? String(w.from.getDate()) : day(w.from);
+    const b = day(w.to);
     return { a, b };
   });
   /** Free delivery reached / close / the coins line, for what's being added now. */

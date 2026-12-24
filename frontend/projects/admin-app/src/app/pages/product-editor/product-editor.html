@@ -156,12 +156,13 @@
                 </div>
                 @if (sizesEnabled()) {
                   <div class="sizes cu-a">
-                    <div class="size-head ad-hide-s"><span>Size</span><span>Shown as</span><span>Price</span><span>Own sale price</span><span>Shop sale</span><span></span></div>
+                    <div class="size-head ad-hide-s"><span>Size</span><span>Shown as</span><span>Roses</span><span>Price</span><span>Own sale price</span><span>Shop sale</span><span></span></div>
                     @for (s of sizes(); track $index; let i = $index) {
                       @let fin = finalPrice(s.price, s.sale ?? saleFor(s.price), s.noShopSale);
                       <div class="size-row">
                         <input class="ad-in sr-name" placeholder="Среден" [ngModel]="s.name" (ngModelChange)="updateSize(i, { name: $event })" aria-label="Size name" />
                         <input class="ad-in sr-desc" placeholder="25 рози" [ngModel]="s.description" (ngModelChange)="updateSize(i, { description: $event })" aria-label="Size description" />
+                        <label class="unit-in sr-roses" title="How many roses this size has. The shop then asks &quot;How many roses?&quot; and shows the price per rose (only for gifts that are roses alone)."><input class="ad-in" type="number" min="0" inputmode="numeric" placeholder="—" [ngModel]="s.roses" (ngModelChange)="updateSize(i, { roses: $event || null })" aria-label="Roses in this size" /><span>рози</span></label>
                         <label class="unit-in sr-price"><input class="ad-in" type="number" min="0" inputmode="numeric" placeholder="Price" [ngModel]="s.price" (ngModelChange)="updateSize(i, { price: $event })" aria-label="Price" /><span>ден</span></label>
                         <label class="unit-in sr-sale"><input class="ad-in" type="number" min="0" inputmode="numeric" placeholder="Sale price" [ngModel]="s.sale" (ngModelChange)="updateSize(i, { sale: $event || null })" aria-label="Own sale price (optional)" /><span>ден</span></label>
                         <button type="button" class="sr-shop" [class.off]="s.noShopSale" [attr.aria-pressed]="!s.noShopSale" (click)="updateSize(i, { noShopSale: !s.noShopSale })" [title]="s.noShopSale ? 'This size stays at full price in shop sales' : 'This size joins shop sales'">
@@ -174,7 +175,7 @@
                       </div>
                     }
                     <button type="button" class="ad-b ad-b--dashed" (click)="addSize()">+ Add size</button>
-                    <p class="hint">Each price is the full price for that size. <b>Sale price</b>: put just one size on sale (e.g. lots of Small in stock): type its new price, leave the others empty. <b>In sales / Full price</b>: whether that size joins the shop-wide sale (e.g. keep the 101-rose bouquet at full price).</p>
+                    <p class="hint">Each price is the full price for that size. <b>Sale price</b>: put just one size on sale (e.g. lots of Small in stock): type its new price, leave the others empty. <b>Roses</b>: how many roses that size has (filled in from &quot;25 рози&quot; when it says so); the shop then shows the price per rose. Leave empty for boxes with sweets or teddies. <b>In sales / Full price</b>: whether that size joins the shop-wide sale (e.g. keep the 101-rose bouquet at full price).</p>
                   </div>
                 }
                 <div class="switch-row">

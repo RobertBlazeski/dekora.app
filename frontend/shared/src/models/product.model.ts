@@ -173,6 +173,8 @@ export interface UpsertProductSizeRequest {
   price: number;
   discountedPrice: number | null;
   noShopSale?: boolean;
+  /** How many roses this size has; the shop shows "Колку рози?" and the price per rose. */
+  roseCount?: number | null;
 }
 
 export interface UpsertProductColorRequest {
