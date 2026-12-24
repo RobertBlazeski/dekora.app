@@ -58,41 +58,29 @@
   position: relative;
   display: inline-flex;
 }
-// White snow would vanish on ivory: a soft blue-grey shade under it makes it read as snow.
+// Cartoon snow caps (brand/snowcap.svg, same size as the wordmark): white with a cool blue
+// underside and a thin blue-grey edge, so they show on the ivory header.
 .snowcap {
   position: absolute;
-  inset: 0;
+  left: 0;
+  top: 0;
+  width: 100%;
+  height: 100%;
   pointer-events: none;
-  filter: drop-shadow(0 0.6px 0.3px rgba(70, 92, 125, 0.42));
-  // Only the tops of the letters (ascenders and the x-height): no snow inside the e or the a.
-  -webkit-mask: linear-gradient(180deg, #000 0 47%, transparent 54%);
-  mask: linear-gradient(180deg, #000 0 47%, transparent 54%);
-  span {
-    position: absolute;
-    inset: 0;
-    background: linear-gradient(180deg, #ffffff 0%, #eef4fa 100%);
-    // Shape: the wordmark moved up, minus the wordmark moved down a touch (the cap overlaps the
-    // top of each letter a little so it sits on it, not floating above).
-    -webkit-mask: var(--m) 0 -3.2px / 100% 100% no-repeat, var(--m) 0 0.9px / 100% 100% no-repeat;
-    -webkit-mask-composite: source-out;
-    mask: var(--m) 0 -3.2px / 100% 100% no-repeat, var(--m) 0 0.9px / 100% 100% no-repeat;
-    mask-composite: subtract;
-    animation: snowSettle 2.4s ease-out both;
-  }
+  animation: snowSettle 1.4s cubic-bezier(0.2, 0.8, 0.2, 1) 0.3s both;
 }
-// The snow settles once, slowly, when the page opens.
 @keyframes snowSettle {
   from {
-    -webkit-mask-position: 0 0, 0 0.9px;
-    mask-position: 0 0, 0 0.9px;
     opacity: 0;
+    transform: translateY(-3px);
   }
 }
 @media (prefers-reduced-motion: reduce) {
-  .snowcap span {
+  .snowcap {
     animation: none;
   }
 }
+
 .bag-icon {
   display: inline-flex;
 }

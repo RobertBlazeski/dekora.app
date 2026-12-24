@@ -14,8 +14,8 @@
       <span class="logo-in">
         <img src="brand/dekora_wordmark.png" alt="dekora" height="30" />
         @if (winter) {
-          <!-- Snow resting on the letters: the wordmark's own shape, a few pixels higher, minus itself. -->
-          <span class="snowcap" aria-hidden="true"><span style="--m: url(/brand/dekora_wordmark.png)"></span></span>
+          <!-- Puffy snow caps on the tops of the letters (drawn from the wordmark's outline). -->
+          <img class="snowcap" src="brand/snowcap.svg" alt="" aria-hidden="true" />
         }
         <dk-season-fx place="logo" />
       </span>
