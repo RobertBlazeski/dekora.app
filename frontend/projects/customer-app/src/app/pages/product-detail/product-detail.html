@@ -63,6 +63,33 @@
         <p class="soldout-note">{{ 'ui.pd.soldOutNote' | translate }}</p>
       }
 
+      <!-- A teddy family: other sizes and colours, each its own product -->
+      @if (familySizes().length > 1) {
+        <p class="label">{{ 'ui.pd.howBig' | translate }}</p>
+        <div class="fam-sizes no-scrollbar">
+          @for (s of familySizes(); track s.key) {
+            @let on = s.key === familyColours()[0]?.familyKey;
+            <a class="fam-size" [class.fam-size--on]="on" [attr.aria-current]="on ? 'true' : null" [routerLink]="familyLink(s.target)" replaceUrl>
+              <b>{{ s.label }}</b>
+              <span>{{ den(s.price) }} ден</span>
+            </a>
+          }
+        </div>
+      }
+      @if (familyColours().length > 1) {
+        <p class="label">{{ 'ui.pd.colour' | translate }} <span class="label-sel">· {{ familyColours().length }} {{ 'ui.pd.coloursN' | translate }}</span></p>
+        <div class="fam-cols no-scrollbar">
+          @for (f of familyColours(); track f.id) {
+            @let on = f.id === p.id;
+            <a class="fam-col" [class.fam-col--on]="on" [class.fam-col--out]="f.soldOut" [attr.aria-current]="on ? 'true' : null" [routerLink]="familyLink(f)" replaceUrl [attr.aria-label]="f.name">
+              @if (img(f.primaryImageUrl); as u) {
+                <img [src]="u" alt="" loading="lazy" />
+              }
+            </a>
+          }
+        </div>
+      }
+
       <!-- Size -->
       @if (p.sizesEnabled && p.sizes.length) {
         @let withCustom = p.customSizeEnabled;

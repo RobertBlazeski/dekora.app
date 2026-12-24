@@ -609,7 +609,10 @@
         "pair": "Ose dy gjëra bashkë"
       },
       "swNone": "Tani nuk ka diçka të ngjashme që shkon me këtë dhuratë.",
-      "swRemove": "Hiqe nga kompleti"
+      "swRemove": "Hiqe nga kompleti",
+      "howBig": "Sa i madh?",
+      "colour": "Ngjyra",
+      "coloursN": "ngjyra"
     },
     "bag": {
       "title": "Shporta *juaj*",

@@ -259,6 +259,34 @@ export class ProductDetail {
     this.unpick(a.id);
   }
 
+  // ---------- families: the same teddy in other colours, and the other sizes ----------
+  protected readonly family = signal<ProductListItem[]>([]);
+  private readonly myFamilyKey = computed(() => this.family().find((f) => f.id === this.product()?.id)?.familyKey ?? null);
+  /** "Колку големо?": one chip per size (30 см, 40 см, 1 м…), each opening a teddy in that size. */
+  protected readonly familySizes = computed(() => {
+    const keys = new Map<string, { key: string; label: string; price: number; target: ProductListItem }>();
+    const mine = this.product();
+    const myColour = this.family().find((f) => f.id === mine?.id)?.colorFamily;
+    for (const f of this.family()) {
+      if (!f.familyKey || f.soldOut) continue;
+      const label = (this.locale() === 'en' ? f.familyLabelEn : this.locale() === 'sq' ? f.familyLabelSq : f.familyLabel) ?? f.familyLabel ?? '';
+      const short = label.match(/(\d[\d.,]*\s*(см|м|cm|m))$/)?.[1] ?? label;
+      const have = keys.get(f.familyKey);
+      // Within a size, go to the same colour as this one when there is one.
+      if (!have) keys.set(f.familyKey, { key: f.familyKey, label: short, price: f.lowestPrice, target: f });
+      else {
+        have.price = Math.min(have.price, f.lowestPrice);
+        if (f.colorFamily && f.colorFamily === myColour) have.target = f;
+      }
+    }
+    return [...keys.values()].sort((a, b) => a.price - b.price);
+  });
+  /** The colours of this teddy's size. */
+  protected readonly familyColours = computed(() => this.family().filter((f) => f.familyKey && f.familyKey === this.myFamilyKey()));
+  protected familyLink(f: ProductListItem): (string | number)[] {
+    return this.link('product', f.slug || f.id);
+  }
+
   // ---------- sizes: price per rose ----------
   /** "Со 25 рози секоја роза излегува најевтино: 63 ден", when every size states its roses (9+). */
   /** Only roses in it: no teddy, no sweets, nothing else that a price per rose would hide.
@@ -642,6 +670,7 @@ export class ProductDetail {
             },
             error: () => {},
           });
+        this.productsApi.getFamily(p.id).subscribe({ next: (f) => this.family.set(f), error: () => this.family.set([]) });
         this.productsApi.getAlsoOrdered(p.id, 4).subscribe({ next: (a) => this.alsoOrdered.set(a), error: () => {} });
         this.productsApi.getVersions(p.id).subscribe({
           next: (v) => {

@@ -609,7 +609,10 @@
         "pair": "Or two things together"
       },
       "swNone": "Nothing similar goes with this gift right now.",
-      "swRemove": "Remove it from the set"
+      "swRemove": "Remove it from the set",
+      "howBig": "How big?",
+      "colour": "Colour",
+      "coloursN": "colours"
     },
     "bag": {
       "title": "Your *bag*",

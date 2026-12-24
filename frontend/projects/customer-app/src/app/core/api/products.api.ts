@@ -52,6 +52,11 @@ export class ProductsApi {
     return this.http.get<GiftVersion[]>(`${environment.apiUrl}/products/${productId}/versions`, { params: price ? { price } : {} });
   }
 
+  /** The same teddy in other colours and the other teddy sizes. */
+  getFamily(productId: string): Observable<ProductListItem[]> {
+    return this.http.get<ProductListItem[]>(`${environment.apiUrl}/products/${productId}/family`);
+  }
+
   getSwap(productId: string, itemId: string, inSet: string[]): Observable<SwapGroup[]> {
     return this.http.get<SwapGroup[]>(`${environment.apiUrl}/products/${productId}/swap`, { params: { item: itemId, inSet: inSet.join(',') } });
   }
