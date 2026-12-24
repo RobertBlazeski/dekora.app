@@ -628,7 +628,12 @@
       "asPhotoChip": "Si në foto",
       "swCurrent": "Tani",
       "unitM": "m",
-      "unitCm": "cm"
+      "unitCm": "cm",
+      "nOfBears": "{{a}} nga {{b}} arusha",
+      "nOfPhotos": "{{a}} nga {{b}} foto",
+      "zoomOpen": "Hape foton në ekran të plotë",
+      "zoomClose": "Mbyll",
+      "zoomHint": "Hapni dy gishta për ta zmadhuar"
     },
     "bag": {
       "title": "Shporta *juaj*",
@@ -649,7 +654,9 @@
       "feeLine": "{{fee}} den",
       "tetovoFree": "Tetovë: pa pagesë dërgese",
       "freeOver": "falas mbi {{over}} den",
-      "feeFree": "Falas"
+      "feeFree": "Falas",
+      "removed": "„{{name}}“ u hoq nga shporta.",
+      "undo": "Ktheje"
     },
     "co": {
       "title": "Përfundoni porosinë",
@@ -1100,6 +1107,9 @@
       "trust": "Paguani me para në dorë kur ta merrni",
       "more": "Të gjitha kompletet"
     },
-    "cur": "den"
+    "cur": "den",
+    "call": {
+      "easier": "Më lehtë me telefon?"
+    }
   }
 }

@@ -191,3 +191,6 @@
   .hm-marq,.marq,.dt-tick,.dk-coin-spin,.hm-sway,.hm-bob,.bob,.ok-box,.rv-cta,.ac-live,.ad-pulse,.ck-ghost{animation:none!important}
   .rv-coin,.rv-spark,.hrt-fx,.pb-conf{display:none!important}
 }
+@media (prefers-reduced-motion: reduce){
+  .dk-sheet{transition:none!important}
+}

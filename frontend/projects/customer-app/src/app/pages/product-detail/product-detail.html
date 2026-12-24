@@ -4,10 +4,30 @@
     <div class="gallery">
       <div class="photo-wrap">
         <div class="photo">
-          @for (k of [photoIndex()]; track k) {
-            @if (photoUrl(); as src) {
-              <img class="photo-img cu-a" [src]="src" [attr.srcset]="photoSrcset()" sizes="(min-width: 900px) 50vw, 100vw" [alt]="name()" fetchpriority="high" />
+          <!-- Swipe for the next photo; for a teddy, the next teddy of the same size. The arrows do the same. -->
+          <div class="ph-track" #track (scroll)="onTrack()" [attr.aria-label]="photoLabel() || null">
+            @for (s of slides(); track s.key; let i = $index) {
+              <div class="ph-slide">
+                @if (near(i) || i === 0) {
+                  @if (slideImg(s.url); as src) {
+                    <button type="button" class="ph-open" (click)="openZoom(s.url)" [attr.aria-label]="'ui.pd.zoomOpen' | translate">
+                      <img class="photo-img" [src]="src" [attr.srcset]="s.pid === p.id && s.photo === photoIndex() ? photoSrcset() : null" sizes="(min-width: 900px) 50vw, 100vw" [alt]="s.pid === p.id ? name() : ''" [attr.fetchpriority]="i === slideAt() ? 'high' : null" draggable="false" />
+                    </button>
+                  }
+                }
+              </div>
             }
+          </div>
+          @if (slides().length > 1) {
+            <button type="button" class="ph-arr ph-arr--prev" [disabled]="slideAt() === 0" (click)="slideBy(-1)" [attr.aria-label]="'ui.common.prev' | translate">
+              <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7" /></svg>
+            </button>
+            <button type="button" class="ph-arr ph-arr--next" [disabled]="slideAt() >= slides().length - 1" (click)="slideBy(1)" [attr.aria-label]="'ui.common.next' | translate">
+              <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 5l7 7-7 7" /></svg>
+            </button>
+          }
+          @if (photoLabel(); as lbl) {
+            <span class="ph-count" aria-live="polite">{{ lbl }}</span>
           }
           @if (isDiscounted()) {
             <span class="dk-tag dk-tag--sale photo-tag">−{{ discountPercent() }}%</span>
@@ -30,6 +50,18 @@
         }
       </div>
     </div>
+    @if (zoomUrl(); as zu) {
+      <div class="zoom" role="dialog" aria-modal="true" [attr.aria-label]="name()" (window:keydown.escape)="closeZoom()">
+        <div class="zoom-stage" (pointerdown)="zDown($event)" (pointermove)="zMove($event)" (pointerup)="zUp($event)" (pointercancel)="zUp($event)">
+          <img [src]="zu" [alt]="name()" draggable="false" [style.transform]="'translate(' + zoom().x + 'px,' + zoom().y + 'px) scale(' + zoom().s + ')'" />
+        </div>
+        <p class="zoom-hint">{{ 'ui.pd.zoomHint' | translate }}</p>
+        <button type="button" class="zoom-close" (click)="closeZoom()">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" /></svg>
+          {{ 'ui.pd.zoomClose' | translate }}
+        </button>
+      </div>
+    }
 
     <!-- Details -->
     <div class="details">
@@ -454,6 +486,7 @@
         </li>
       </ul>
       <p class="dl-line"><b>ELS Kargo</b> · {{ 'ui.pd.dlDays' | translate }} · {{ 'ui.bag.feeLine' | translate: { fee: den(shop.deliveryFee()) } }}@if (shop.freeDeliveryOver(); as over) {, {{ 'ui.bag.freeOver' | translate: { over: den(over) } }}} · <b>{{ 'ui.pd.dlTetovo' | translate }}</b> {{ 'ui.pd.dlTetovoSub' | translate }}</p>
+      <app-call-line />
       @if (!p.soldOut) {
         @switch (nudge().kind) {
           @case ('free') {

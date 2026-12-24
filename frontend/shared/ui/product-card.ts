@@ -81,7 +81,7 @@ import { SaveHeart } from './save-heart';
       .price { font-size: 15px; }
       .photo { border-radius: 24px; }
     }
-    .was { color: #9C8E90; margin-left: 4px; }
+    .was { color: #776a6c; margin-left: 4px; }
     .sw { display: flex; align-items: center; gap: 4px; margin: 4px 0 2px; }
     .dot { width: 14px; height: 14px; border-radius: 50%; box-shadow: inset 0 0 0 1px rgba(43,30,33,.18); }
     .sw-n { margin-left: 4px; font-size: 12px; color: #6E5F61; }

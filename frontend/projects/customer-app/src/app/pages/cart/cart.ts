@@ -1,6 +1,7 @@
 import { isPlatformBrowser } from '@angular/common';
 import { Component, DestroyRef, ElementRef, PLATFORM_ID, computed, effect, inject, signal, viewChild } from '@angular/core';
 import { CoinProgress } from '../../components/coin-progress/coin-progress';
+import { CallLine } from '../../components/call-line/call-line';
 import { CoinGoalService } from '../../core/coin-goal.service';
 import { GiftAddons } from '../../components/gift-addons/gift-addons';
 import { RouterLink } from '@angular/router';
@@ -20,7 +21,7 @@ import { formatDen } from '../home/home';
 /** Bag (prototype Cart.dc.html). */
 @Component({
   selector: 'app-cart',
-  imports: [TranslatePipe, RouterLink, EmText, QtyStepper, FreeDelivery, CoinProgress, GiftAddons],
+  imports: [TranslatePipe, RouterLink, EmText, QtyStepper, FreeDelivery, CoinProgress, CallLine, GiftAddons],
   templateUrl: './cart.html',
   styleUrl: './cart.scss',
 })
@@ -52,6 +53,7 @@ export class Cart {
       const root = document.documentElement;
       root.classList.add('has-bar');
       inject(DestroyRef).onDestroy(() => {
+        clearTimeout(this.undoTimer);
         io.disconnect();
         root.classList.remove('has-bar');
       });
@@ -85,8 +87,28 @@ export class Cart {
       .join(' · ');
   }
 
+  /** The line just removed: "Отстрането · Врати" for 6 seconds. */
+  protected readonly undo = signal<{ item: CartItem; index: number } | null>(null);
+  private undoTimer: ReturnType<typeof setTimeout> | undefined;
+
+  protected restore(): void {
+    const u = this.undo();
+    if (!u) return;
+    this.cart.restoreItem(u.item, u.index);
+    this.closeUndo();
+  }
+
+  protected closeUndo(): void {
+    clearTimeout(this.undoTimer);
+    this.undo.set(null);
+  }
+
   protected remove(item: CartItem): void {
+    const index = this.cart.cartItems().findIndex((i) => i.id === item.id);
     this.leaving.update((s) => new Set(s).add(item.id));
+    clearTimeout(this.undoTimer);
+    this.undo.set({ item, index });
+    this.undoTimer = setTimeout(() => this.undo.set(null), 6000);
     setTimeout(() => {
       this.cart.removeItem(item.id);
       this.leaving.update((s) => {

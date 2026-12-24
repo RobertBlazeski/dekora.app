@@ -307,3 +307,49 @@
     transform: scale(1.04);
   }
 }
+
+// "Отстрането · Врати" — a removed line can come back for 6 seconds (no swipe to delete).
+.undo {
+  position: fixed;
+  left: 14px;
+  right: 14px;
+  bottom: calc(18px + env(safe-area-inset-bottom));
+  z-index: 85; // above the cookie notice: the undo only lasts 6 seconds
+  max-width: 520px;
+  margin: 0 auto;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 8px 8px 8px 18px;
+  border-radius: 18px;
+  background: #2a1218;
+  color: #fff;
+  box-shadow: 0 10px 30px rgba(42, 18, 24, 0.28);
+}
+:host-context(.has-bar) .undo {
+  bottom: calc(96px + env(safe-area-inset-bottom));
+}
+.undo-txt {
+  flex: 1;
+  min-width: 0;
+  font-size: 15px;
+  line-height: 1.35;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+}
+.undo-btn {
+  flex: none;
+  min-height: 44px;
+  padding: 0 18px;
+  border: 0;
+  border-radius: 14px;
+  background: #fff;
+  color: var(--dk-burgundy, #8e1330);
+  font: inherit;
+  font-size: 15px;
+  font-weight: 700;
+  cursor: pointer;
+}

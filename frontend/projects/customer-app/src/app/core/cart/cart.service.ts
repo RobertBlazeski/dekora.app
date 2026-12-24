@@ -33,6 +33,12 @@ export class CartService {
     this.persist();
   }
 
+  /** "Врати": the removed line comes back where it was. */
+  restoreItem(item: CartItem, index: number): void {
+    this.items.update((items) => (items.some((i) => i.id === item.id) ? items : [...items.slice(0, index), item, ...items.slice(index)]));
+    this.persist();
+  }
+
   updateQuantity(id: string, quantity: number): void {
     if (quantity < 1) return;
     this.items.update((items) => items.map((i) => (i.id === id ? { ...i, quantity } : i)));

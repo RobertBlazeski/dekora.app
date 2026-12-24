@@ -60,7 +60,7 @@ h1 { margin: 0; font-family: var(--font-display); font-weight: 400; font-size: c
 }
 .ask-sub, .first > p { margin: 6px 0 4px; color: var(--color-muted); font-size: 14.5px; line-height: 1.5; }
 .two { display: grid; gap: 0 12px; @media (min-width: 560px) { grid-template-columns: 1fr 1fr; } }
-.cu-lab small { color: var(--color-faint); }
+.cu-lab small { color: #776a6c; }
 .seg {
   display: grid; grid-template-columns: repeat(4, 1fr); gap: 4px; padding: 4px; border-radius: 14px; background: var(--color-paper-2);
   button {

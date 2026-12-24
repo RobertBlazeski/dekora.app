@@ -628,7 +628,12 @@
       "asPhotoChip": "As in the photo",
       "swCurrent": "Now",
       "unitM": "m",
-      "unitCm": "cm"
+      "unitCm": "cm",
+      "nOfBears": "{{a}} of {{b}} teddies",
+      "nOfPhotos": "{{a}} of {{b}} photos",
+      "zoomOpen": "Open the photo full screen",
+      "zoomClose": "Close",
+      "zoomHint": "Spread two fingers to zoom in"
     },
     "bag": {
       "title": "Your *bag*",
@@ -649,7 +654,9 @@
       "feeLine": "{{fee}} MKD",
       "tetovoFree": "Tetovo: no delivery fee",
       "freeOver": "free over {{over}} MKD",
-      "feeFree": "Free"
+      "feeFree": "Free",
+      "removed": "“{{name}}” was removed from your bag.",
+      "undo": "Undo"
     },
     "co": {
       "title": "Checkout",
@@ -1100,6 +1107,9 @@
       "trust": "Pay in cash when it arrives",
       "more": "All sets"
     },
-    "cur": "MKD"
+    "cur": "MKD",
+    "call": {
+      "easier": "Easier by phone?"
+    }
   }
 }

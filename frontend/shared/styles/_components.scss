@@ -476,7 +476,7 @@
     box-shadow: var(--shadow-focus);
   }
   &::placeholder {
-    color: var(--color-faint);
+    color: #776a6c;
   }
   &.is-invalid {
     border-color: var(--color-burgundy);
@@ -607,6 +607,18 @@ textarea.ad-in {
     background: var(--color-line-strong);
     margin: 0 auto 12px;
   }
+  // Pulled down by a finger: follows it, then springs back or slides away.
+  transition: transform 0.26s cubic-bezier(0.16, 1, 0.3, 1);
+  &.sh-drag {
+    transition: none;
+  }
+  &.sh-dropped {
+    animation: none;
+    transition: transform 0.22s ease-in;
+  }
+}
+.dk-scrim.scrim-close {
+  pointer-events: none;
 }
 
 // ---------- Sticky customer header ----------

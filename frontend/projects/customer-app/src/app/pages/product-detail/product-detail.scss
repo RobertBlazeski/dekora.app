@@ -28,6 +28,129 @@
   object-fit: cover;
   display: block;
 }
+.ph-track {
+  display: flex;
+  width: 100%;
+  height: 100%;
+  overflow-x: auto;
+  overflow-y: hidden;
+  scroll-snap-type: x mandatory;
+  overscroll-behavior-x: contain;
+  scrollbar-width: none;
+  &::-webkit-scrollbar {
+    display: none;
+  }
+}
+.ph-slide {
+  flex: 0 0 100%;
+  height: 100%;
+  scroll-snap-align: center;
+  scroll-snap-stop: always;
+}
+.ph-open {
+  display: block;
+  width: 100%;
+  height: 100%;
+  padding: 0;
+  border: 0;
+  background: none;
+  cursor: zoom-in;
+}
+.ph-arr {
+  position: absolute;
+  top: 50%;
+  width: 52px;
+  height: 52px;
+  margin-top: -26px;
+  display: grid;
+  place-items: center;
+  border: 0;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.92);
+  color: var(--dk-burgundy, #8e1330);
+  box-shadow: 0 4px 14px rgba(60, 20, 30, 0.18);
+  cursor: pointer;
+  transition: opacity 0.2s, transform 0.2s;
+  &:active {
+    transform: scale(0.94);
+  }
+  &:disabled {
+    opacity: 0;
+    pointer-events: none;
+  }
+}
+.ph-arr--prev {
+  left: 10px;
+}
+.ph-arr--next {
+  right: 10px;
+}
+.ph-count {
+  position: absolute;
+  left: 50%;
+  bottom: 12px;
+  transform: translateX(-50%);
+  padding: 7px 14px;
+  border-radius: 999px;
+  background: rgba(40, 14, 20, 0.66);
+  color: #fff;
+  font-size: 14px;
+  font-weight: 600;
+  white-space: nowrap;
+  pointer-events: none;
+}
+.zoom {
+  position: fixed;
+  inset: 0;
+  z-index: 1000;
+  background: #140a0d;
+  display: flex;
+  flex-direction: column;
+  animation: zoomIn 0.2s ease-out;
+}
+@keyframes zoomIn {
+  from {
+    opacity: 0;
+  }
+}
+.zoom-stage {
+  flex: 1;
+  min-height: 0;
+  display: grid;
+  place-items: center;
+  overflow: hidden;
+  touch-action: none;
+  img {
+    max-width: 100%;
+    max-height: 100%;
+    object-fit: contain;
+    user-select: none;
+    transform-origin: center;
+  }
+}
+.zoom-hint {
+  margin: 0;
+  padding: 6px 16px 0;
+  text-align: center;
+  color: rgba(255, 255, 255, 0.75);
+  font-size: 14px;
+}
+.zoom-close {
+  margin: 12px auto calc(16px + env(safe-area-inset-bottom));
+  min-height: 52px;
+  padding: 0 28px;
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  border: 0;
+  border-radius: 999px;
+  background: #fff;
+  color: #2a1218;
+  font: inherit;
+  font-size: 17px;
+  font-weight: 700;
+  cursor: pointer;
+}
 .photo-tag {
   position: absolute;
   left: 14px;
@@ -71,7 +194,7 @@
   position: absolute;
   left: 5px;
   bottom: 5px;
-  font-size: 12px;
+  font-size: 13px;
   background: rgba(255, 253, 249, 0.88);
   padding: 2px 5px;
   border-radius: 6px;
@@ -88,7 +211,7 @@
 }
 .cat {
   margin: 0;
-  font-size: 13px;
+  font-size: 14px;
   color: #6e5f61;
 }
 .name {
@@ -107,7 +230,7 @@
   align-items: center;
   gap: 6px;
   font-family: inherit;
-  font-size: 13px;
+  font-size: 14px;
   color: #6e5f61;
   cursor: pointer;
   .dk-stars {
@@ -127,11 +250,11 @@
 }
 .was {
   font-size: 15px;
-  color: #9c8e90;
+  color: #776a6c;
 }
 .earn {
   margin: 4px 0 0;
-  font-size: 13px;
+  font-size: 14px;
   color: #8e1330;
   display: flex;
   align-items: center;
@@ -167,7 +290,7 @@
 }
 .small-label {
   display: block;
-  font-size: 13px;
+  font-size: 14px;
   color: #6e5f61;
   margin-bottom: 6px;
 }
@@ -206,14 +329,14 @@
 }
 .size-desc {
   display: block;
-  font-size: 12px;
+  font-size: 13px;
   line-height: 1.3;
   opacity: 0.75;
 }
 .size-price {
   display: block;
   margin-top: 2px;
-  font-size: 13px;
+  font-size: 14px;
   font-weight: 600;
   s {
     font-weight: 400;
@@ -228,12 +351,12 @@
   margin-top: -4px;
 }
 .hm-calc small {
-  font-size: 12px;
+  font-size: 13px;
 }
 .hm-range {
   flex-basis: 100%;
   margin: -6px 0 0;
-  font-size: 12px;
+  font-size: 13px;
   color: #6e5f61;
 }
 .label-pick {
@@ -245,7 +368,7 @@
 }
 .pick-hint {
   margin: -4px 0 10px;
-  font-size: 13px;
+  font-size: 14px;
   color: #8e1330;
 }
 .swatches--miss {
@@ -392,7 +515,7 @@
 }
 .personal-sub {
   margin: 4px 0 14px;
-  font-size: 13px;
+  font-size: 14px;
   line-height: 1.5;
   color: #6e5f61;
 }
@@ -406,10 +529,10 @@
   margin: 14px 0 4px;
 }
 .card-label {
-  font-size: 12px;
+  font-size: 13px;
   letter-spacing: 0.14em;
   text-transform: uppercase;
-  color: #9c8e90;
+  color: #776a6c;
 }
 
 // ---------- Extras ----------
@@ -459,7 +582,7 @@
   text-align: left;
 }
 .extra-price {
-  font-size: 13px;
+  font-size: 14px;
   color: #6e5f61;
 }
 
@@ -506,7 +629,7 @@
   justify-content: center;
   gap: 2px;
   font-family: inherit;
-  font-size: 12px;
+  font-size: 13px;
   color: #8e1330;
   cursor: pointer;
   transition: transform 0.15s, background 0.2s;
@@ -574,7 +697,7 @@
 }
 .rv-sum {
   margin: 2px 0 0;
-  font-size: 13px;
+  font-size: 14px;
   color: #6e5f61;
 }
 .motivate {
@@ -618,7 +741,7 @@
   font-size: 14px;
 }
 .pill {
-  font-size: 12px;
+  font-size: 13px;
   padding: 4px 9px;
   border-radius: 999px;
   background: #f3e3de;
@@ -641,12 +764,12 @@
 }
 .mine-tags {
   margin: 8px 0 0;
-  font-size: 13px;
+  font-size: 14px;
   color: #8e1330;
 }
 .mine-coins {
   margin: 10px 0 0;
-  font-size: 13px;
+  font-size: 14px;
   color: #6e5f61;
   display: flex;
   align-items: center;
@@ -815,7 +938,7 @@
 }
 .added-sum {
   margin: 3px 0 0;
-  font-size: 13px;
+  font-size: 14px;
   color: #6e5f61;
 }
 .added-let {
@@ -841,7 +964,7 @@
 }
 .bag-note {
   margin: 0 0 14px;
-  font-size: 13px;
+  font-size: 14px;
   color: #8e1330;
 }
 .sheet-links {
@@ -888,7 +1011,7 @@
 }
 .dm-why {
   margin: 10px 0 14px;
-  font-size: 13px;
+  font-size: 14px;
   line-height: 1.5;
   color: #6e5f61;
 }
@@ -962,7 +1085,7 @@
   padding: 0 12px;
   border-radius: 999px;
   font-family: inherit;
-  font-size: 13px;
+  font-size: 14px;
   cursor: pointer;
   transition: all 0.2s;
   background: #fffdf9;
@@ -980,7 +1103,7 @@
 }
 .rv-fine {
   margin: 10px 0 0;
-  font-size: 13px;
+  font-size: 14px;
   color: #6e5f61;
   text-align: center;
 }
@@ -1060,7 +1183,7 @@
 }
 .thanks-fine {
   margin: 10px 0 0;
-  font-size: 13px;
+  font-size: 14px;
   color: #6e5f61;
 }
 .see-mine {
@@ -1173,7 +1296,7 @@
   font-size: 14px;
   color: #8e1330;
   s {
-    color: #9c8e90;
+    color: #776a6c;
   }
   b {
     font-weight: 600;
@@ -1197,13 +1320,13 @@
 }
 .set-sum {
   flex: none;
-  font-size: 13px;
+  font-size: 14px;
   font-weight: 600;
   color: #8e1330;
 }
 .set-sub {
   margin: 2px 0 0;
-  font-size: 13px;
+  font-size: 14px;
   color: #6e5f61;
 }
 .set-row {
@@ -1320,13 +1443,13 @@
   -webkit-line-clamp: 2;
   -webkit-box-orient: vertical;
   overflow: hidden;
-  font-size: 13px;
+  font-size: 14px;
   line-height: 1.3;
 }
 .set-meta {
   display: block;
   margin-top: 2px;
-  font-size: 12px;
+  font-size: 13px;
   color: #6e5f61;
   b {
     font-size: 14px;
@@ -1403,7 +1526,7 @@
   }
   .gcard-t small {
     s {
-      color: #9c8e90;
+      color: #776a6c;
       margin-right: 4px;
     }
     em {
@@ -1478,7 +1601,7 @@
   small {
     display: block;
     margin-top: 3px;
-    font-size: 13px;
+    font-size: 14px;
     line-height: 1.4;
     color: #6e5f61;
   }
@@ -1492,9 +1615,9 @@
   padding: 6px 12px;
   border-radius: 999px;
   background: #fffaf5;
-  font-size: 13px;
+  font-size: 14px;
   s {
-    color: #9c8e90;
+    color: #776a6c;
   }
   b {
     font-weight: 600;
@@ -1541,8 +1664,8 @@
   justify-content: space-between;
   align-items: center;
   margin-top: 6px;
-  font-size: 11px;
-  color: #9c8e90;
+  font-size: 12px;
+  color: #776a6c;
 }
 .gcard-sign {
   font-family: var(--font-display);
@@ -1555,7 +1678,7 @@
   display: flex;
   align-items: center;
   gap: 6px;
-  font-size: 12px;
+  font-size: 13px;
   color: #6e5f61;
 }
 .gcard--written .gcard-hint {
@@ -1624,7 +1747,7 @@
   padding: 3px 9px 3px 4px;
   border-radius: 999px;
   background: rgba(255, 253, 249, 0.18);
-  font-size: 13px;
+  font-size: 14px;
 }
 
 // Swap sheet: the one already in the set, marked in its row.
@@ -1646,6 +1769,14 @@
   border-radius: 999px;
   background: #8e1330;
   color: #fffdf9;
-  font-size: 12px;
+  font-size: 13px;
   font-weight: 600;
+}
+@media (prefers-reduced-motion: reduce) {
+  .zoom {
+    animation: none;
+  }
+  .ph-track {
+    scroll-behavior: auto;
+  }
 }

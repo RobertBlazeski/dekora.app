@@ -1,5 +1,6 @@
+import { of } from 'rxjs';
 import { MarketingTagsService } from '../../core/marketing-tags.service';
-import { DOCUMENT, NgTemplateOutlet, isPlatformBrowser } from '@angular/common';
+import { DOCUMENT, Location, NgTemplateOutlet, isPlatformBrowser } from '@angular/common';
 import { RecentlyViewedService } from '../../core/recently-viewed.service';
 import { Component, DestroyRef, ElementRef, PLATFORM_ID, computed, effect, inject, signal, untracked, viewChild } from '@angular/core';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
@@ -29,6 +30,7 @@ import { ShopSettingsStore } from '../../core/shop-settings.store';
 import { GiftAddons } from '../../components/gift-addons/gift-addons';
 import { AddonChoice, AddonQuickView, asPhotoGroups, choiceSummary, defaultChoice, missingColours } from '../../components/gift-addons/addon-quick-view';
 import { CoinProgress } from '../../components/coin-progress/coin-progress';
+import { CallLine } from '../../components/call-line/call-line';
 import { SITE_URL, SeoService } from '../../core/seo.service';
 import { CategoriesApi } from '../../core/api/categories.api';
 import { ProductsApi } from '../../core/api/products.api';
@@ -57,7 +59,7 @@ const STAR_WORDS = ['', 'ui.pd.star1', 'ui.pd.star2', 'ui.pd.star3', 'ui.pd.star
 /** Product page (prototype Main.dc.html). */
 @Component({
   selector: 'app-product-detail',
-  imports: [TranslatePipe, RouterLink, NgTemplateOutlet, Coin, EmText, Marquee, ProductCard, SaveHeart, BottomSheet, RibbonPreview, BalloonPreview, FreeDelivery, CoinProgress, GiftAddons, AddonQuickView],
+  imports: [TranslatePipe, RouterLink, NgTemplateOutlet, Coin, EmText, Marquee, ProductCard, SaveHeart, BottomSheet, RibbonPreview, BalloonPreview, FreeDelivery, CoinProgress, CallLine, GiftAddons, AddonQuickView],
   templateUrl: './product-detail.html',
   styleUrls: ['./product-detail.scss', './product-detail-sales.scss'],
 })
@@ -428,6 +430,137 @@ export class ProductDetail {
     return first ? resolveProductName(this.locale(), first) : p.categories[0] ?? '';
   });
   protected readonly images = computed(() => this.product()?.images ?? []);
+
+  // ---------- the photo: swipe, arrows, "2 од 6 мечиња" ----------
+  private readonly location = inject(Location);
+  private readonly track = viewChild<ElementRef<HTMLElement>>('track');
+  /** The other teddies of this size, in a fixed order (by colour), this one included. */
+  protected readonly bearRow = computed(() => {
+    const p = this.product();
+    const row = this.familyColours().filter((f) => !f.soldOut || f.id === p?.id);
+    if (!p || row.length < 2 || !row.some((f) => f.id === p.id)) return [] as ProductListItem[];
+    const order = ['red', 'pink', 'cream', 'beige', 'brown', 'gold', 'blue'];
+    const rank = (f: ProductListItem) => (order.indexOf(f.colorFamily ?? '') + 1 || 99);
+    return [...row].sort((a, b) => rank(a) - rank(b) || a.name.localeCompare(b.name));
+  });
+  /** This product's own photos; for a teddy, the other teddies of its size around them. */
+  protected readonly slides = computed(() => {
+    const p = this.product();
+    if (!p) return [] as { key: string; pid: string; url: string | null; photo: number }[];
+    const own = this.images().map((im, i) => ({ key: 'o' + im.id, pid: p.id, url: im.url as string | null, photo: i }));
+    const row = this.bearRow();
+    if (!row.length) return own;
+    return row.flatMap((f) => (f.id === p.id ? own : [{ key: 'f' + f.id, pid: f.id, url: f.primaryImageUrl, photo: 0 }]));
+  });
+  protected readonly slideAt = signal(0);
+  /** The slide showing now, as the product and photo say. */
+  private readonly currentSlide = computed(() => {
+    const p = this.product();
+    return Math.max(0, this.slides().findIndex((x) => x.pid === p?.id && x.photo === this.photoIndex()));
+  });
+  /** "2 од 6 мечиња", or "2 од 4 слики" for a product with several photos of its own. */
+  protected readonly photoLabel = computed(() => {
+    const row = this.bearRow();
+    const s = this.slides()[this.slideAt()];
+    if (row.length && s) return this.t('ui.pd.nOfBears', { a: row.findIndex((f) => f.id === s.pid) + 1, b: row.length });
+    if (this.images().length > 1) return this.t('ui.pd.nOfPhotos', { a: this.photoIndex() + 1, b: this.images().length });
+    return '';
+  });
+  private readonly preloaded: Record<string, ProductDetailModel> = {};
+  private trackTimer: ReturnType<typeof setTimeout> | undefined;
+  protected near(i: number): boolean {
+    return Math.abs(i - this.slideAt()) <= 1;
+  }
+  protected slideImg(url: string | null): string | null {
+    return resolveAssetUrl(environment.apiUrl, url, 1080);
+  }
+  protected onTrack(): void {
+    clearTimeout(this.trackTimer);
+    this.trackTimer = setTimeout(() => this.settle(), 110);
+  }
+  /** The swipe has come to rest: that photo, or that teddy. */
+  private settle(): void {
+    const el = this.track()?.nativeElement;
+    const p = this.product();
+    if (!el || !p) return;
+    const i = Math.round(el.scrollLeft / Math.max(1, el.clientWidth));
+    this.slideAt.set(i);
+    const s = this.slides()[i];
+    if (!s) return;
+    if (s.pid === p.id) this.photoIndex.set(s.photo);
+    else this.switchTo(s.pid);
+    this.preloadAround(i);
+  }
+  protected slideBy(dir: -1 | 1): void {
+    const el = this.track()?.nativeElement;
+    if (!el) return;
+    const i = Math.max(0, Math.min(this.slides().length - 1, this.slideAt() + dir));
+    el.scrollTo({ left: i * el.clientWidth, behavior: this.reducedMotion() ? 'auto' : 'smooth' });
+  }
+  private reducedMotion(): boolean {
+    return !!this.doc.defaultView?.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  }
+  /** Only the two neighbours are fetched ahead. */
+  private preloadAround(i: number): void {
+    for (const j of [i - 1, i + 1]) {
+      const s = this.slides()[j];
+      if (s && s.pid !== this.product()?.id && !this.preloaded[s.pid])
+        this.productsApi.getById(s.pid).subscribe({ next: (d) => (this.preloaded[s.pid] = d), error: () => {} });
+    }
+  }
+  private switchTo(pid: string): void {
+    const go = (d: ProductDetailModel) => {
+      if (this.slides()[this.slideAt()]?.pid !== pid) return;
+      this.load(d.id, d);
+      // The address follows, without a new step in the history: Back leaves the product.
+      this.location.replaceState(this.router.serializeUrl(this.router.createUrlTree(this.link('product', d.slug || d.id))));
+      this.marketing.track('bear_swiped', { item_id: d.id, page: 'product' });
+    };
+    const cached = this.preloaded[pid];
+    if (cached) go(cached);
+    else this.productsApi.getById(pid).subscribe({ next: (d) => ((this.preloaded[pid] = d), go(d)), error: () => {} });
+  }
+
+  // ---------- full-screen photo: two fingers zoom, a big "Затвори" ----------
+  protected readonly zoomUrl = signal<string | null>(null);
+  protected readonly zoom = signal({ s: 1, x: 0, y: 0 });
+  private pointers = new Map<number, { x: number; y: number }>();
+  private pinch: { d: number; s: number } | null = null;
+  protected openZoom(url: string | null): void {
+    const u = resolveAssetUrl(environment.apiUrl, url, 1600);
+    if (!u) return;
+    this.zoom.set({ s: 1, x: 0, y: 0 });
+    this.zoomUrl.set(u);
+  }
+  protected closeZoom(): void {
+    this.zoomUrl.set(null);
+    this.pointers.clear();
+    this.pinch = null;
+  }
+  protected zDown(e: PointerEvent): void {
+    (e.target as HTMLElement).setPointerCapture?.(e.pointerId);
+    this.pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+    if (this.pointers.size === 2) {
+      const [a, b] = [...this.pointers.values()];
+      this.pinch = { d: Math.hypot(a.x - b.x, a.y - b.y), s: this.zoom().s };
+    }
+  }
+  protected zMove(e: PointerEvent): void {
+    const prev = this.pointers.get(e.pointerId);
+    if (!prev) return;
+    this.pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+    if (this.pointers.size === 2 && this.pinch) {
+      const [a, b] = [...this.pointers.values()];
+      const s = Math.max(1, Math.min(4, (this.pinch.s * Math.hypot(a.x - b.x, a.y - b.y)) / Math.max(1, this.pinch.d)));
+      this.zoom.update((z) => (s === 1 ? { s: 1, x: 0, y: 0 } : { ...z, s }));
+    } else if (this.pointers.size === 1 && this.zoom().s > 1) {
+      this.zoom.update((z) => ({ ...z, x: z.x + (e.clientX - prev.x), y: z.y + (e.clientY - prev.y) }));
+    }
+  }
+  protected zUp(e: PointerEvent): void {
+    this.pointers.delete(e.pointerId);
+    if (this.pointers.size < 2) this.pinch = null;
+  }
   protected readonly photoUrl = computed(() => resolveAssetUrl(environment.apiUrl, this.images()[this.photoIndex()]?.url ?? null, 1080));
   /** The main photo in every size, so a phone takes the 640/1080 copy and a big screen the 1600 one. */
   protected readonly photoSrcset = computed(() => assetSrcset(environment.apiUrl, this.images()[this.photoIndex()]?.url ?? null, [640, 1080, 1600]));
@@ -557,6 +690,20 @@ export class ProductDetail {
   });
 
   constructor() {
+    // The photo track follows the photo chosen elsewhere (thumbs, a colour) and a teddy switch.
+    effect(() => {
+      const i = this.currentSlide();
+      this.slides();
+      untracked(() => {
+        setTimeout(() => {
+          const el = this.track()?.nativeElement;
+          if (!el) return;
+          this.slideAt.set(i);
+          if (Math.round(el.scrollLeft / Math.max(1, el.clientWidth)) !== i) el.scrollTo({ left: i * el.clientWidth, behavior: 'auto' });
+          this.preloadAround(i);
+        });
+      });
+    });
     // The versions ("Голем гест"…) are worked out for the size chosen, not the smallest one: a
     // bigger bouquet may already reach free delivery with the 1 m teddy.
     let versionsKey = '';
@@ -670,8 +817,12 @@ export class ProductDetail {
     });
   }
 
-  private load(id: string): void {
-    this.product.set(null);
+  /**
+   * `soft`: switching to the next teddy by swiping the photo. The page stays where it is, the
+   * gift already added stays, nothing flashes: only this teddy's name, price and options change.
+   */
+  private load(id: string, soft?: ProductDetailModel): void {
+    if (!soft) this.product.set(null);
     this.photoIndex.set(0);
     this.sizeMode.set('none');
     this.selectedSizeName.set(null);
@@ -686,14 +837,16 @@ export class ProductDetail {
     this.mine.set(null);
     this.bagSheet.set(false);
     this.addonPeek.set(false);
-    this.pageAddons.set([]);
-    this.versions.set([]);
-    this.swapExtra.set([]);
-    this.addonPicks.set({});
+    if (!soft) {
+      this.pageAddons.set([]);
+      this.versions.set([]);
+      this.swapExtra.set([]);
+      this.addonPicks.set({});
+    }
     this.addonViewId.set(null);
 
     this.reviews.set([]);
-    this.productsApi.getById(id).subscribe({
+    (soft ? of(soft) : this.productsApi.getById(id)).subscribe({
       next: (p) => {
         this.product.set(p);
         if (this.isBrowser) this.marketing.viewItem({ id: p.id, name: p.name, price: p.discountedPrice ?? p.basePrice });
@@ -731,8 +884,8 @@ export class ProductDetail {
         }
         this.selectedColorByGroup.set(sel);
         this.colourMissing.set(new Set());
-        this.applyDeepLink(p);
-        if (this.isBrowser) this.doc.defaultView?.scrollTo({ top: 0 });
+        if (!soft) this.applyDeepLink(p);
+        if (this.isBrowser && !soft) this.doc.defaultView?.scrollTo({ top: 0 });
         // From Account › "Gifts waiting for your words": open the review sheet with that rating.
         const preset = Number(this.route.snapshot.queryParamMap.get('review'));
         if (this.isBrowser && preset >= 1 && preset <= 5) {

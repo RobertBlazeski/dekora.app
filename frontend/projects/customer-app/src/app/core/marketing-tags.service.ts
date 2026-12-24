@@ -79,7 +79,7 @@ export class MarketingTagsService {
    * A step in choosing (size, version, add-on, set), sent to both tools with the page it came
    * from. Names: select_size, version_selected, addon_added, addon_swapped, set_added.
    */
-  track(name: 'select_size' | 'version_selected' | 'addon_added' | 'addon_swapped' | 'set_added', params: Record<string, string | number>): void {
+  track(name: 'select_size' | 'version_selected' | 'addon_added' | 'addon_swapped' | 'set_added' | 'bear_swiped', params: Record<string, string | number>): void {
     const w = this.win();
     w?.gtag?.('event', name, { currency: 'MKD', ...params });
     w?.fbq?.('trackCustom', name, params);
