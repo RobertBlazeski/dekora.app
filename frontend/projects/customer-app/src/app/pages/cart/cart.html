@@ -52,10 +52,10 @@
       <aside class="summary">
         <div class="sum-row"><span>{{ 'ui.bag.products' | translate }}</span><span>{{ den(cart.subtotal()) }} ден</span></div>
         <div class="sum-row"><span>{{ 'ui.bag.delivery' | translate }}</span><span class="muted">{{ 'ui.bag.setAtCheckout' | translate }}</span></div>
-        <dk-free-delivery [over]="shop.freeDeliveryOver()" [total]="cart.subtotal()" [leftTemplate]="'ui.fd.left' | translate" [doneText]="'ui.fd.done' | translate" />
-        <app-coin-progress />
+        <dk-free-delivery [near]="1000" [over]="shop.freeDeliveryOver()" [total]="cart.subtotal()" [leftTemplate]="'ui.fd.left' | translate" [doneText]="'ui.fd.done' | translate" />
         <p class="sum-cash">{{ 'ui.cg.cashOnly' | translate }}</p>
         <a class="dk-btn dk-btn--block dk-btn--split dk-btn--lg go" [routerLink]="link('checkout')">{{ 'ui.bag.goCheckout' | translate }} <span aria-hidden="true">→</span></a>
+        <app-coin-progress />
         <a class="keep" [routerLink]="link('shop')">{{ 'ui.pd.keepShopping' | translate }}</a>
       </aside>
     </div>

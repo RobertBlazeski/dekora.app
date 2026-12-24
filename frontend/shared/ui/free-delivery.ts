@@ -5,7 +5,7 @@ import { ChangeDetectionStrategy, Component, computed, input } from '@angular/co
   selector: 'dk-free-delivery',
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
-    @if (over() !== null && over()! > 0) {
+    @if (over() !== null && over()! > 0 && (near() === null || left() <= near()!)) {
       <div class="fd" [class.fd--done]="left() <= 0">
         <p class="fd-t">
           @if (left() > 0) {
@@ -33,6 +33,8 @@ export class FreeDelivery {
   /** Threshold in ден (null = no free delivery). */
   readonly over = input<number | null>(null);
   readonly total = input(0);
+  /** Only shown once this close (ден) or reached: free delivery is not promised far from the limit. */
+  readonly near = input<number | null>(null);
   /** "Add {{n}} ден more for free delivery" with n already filled. */
   readonly leftTemplate = input('');
   readonly doneText = input('');

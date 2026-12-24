@@ -605,7 +605,7 @@
     @if (!addonPeek()) {
       <div class="bag-line"><span>{{ 'ui.pd.bagItems' | translate: { n: cartSvc.itemCount() } }}</span><b>{{ den(cartSvc.subtotal()) }} ден</b></div>
     <app-coin-progress [compact]="true" />
-    <dk-free-delivery [over]="shop.freeDeliveryOver()" [total]="cartSvc.subtotal()" [leftTemplate]="'ui.fd.left' | translate" [doneText]="'ui.fd.done' | translate" />
+    <dk-free-delivery [near]="1000" [over]="shop.freeDeliveryOver()" [total]="cartSvc.subtotal()" [leftTemplate]="'ui.fd.left' | translate" [doneText]="'ui.fd.done' | translate" />
     <p class="bag-note">{{ 'ui.pd.bagNote' | translate }}</p>
     <button type="button" class="dk-btn dk-btn--block dk-btn--split dk-btn--lg" (click)="goCheckout()">{{ 'ui.pd.checkout' | translate }} <span aria-hidden="true">→</span></button>
     <div class="sheet-links">
