@@ -212,6 +212,7 @@ $gold: #e3be84;
   }
 }
 .gs-swap {
+  display: block;
   min-height: 48px;
   margin-top: 4px;
   padding: 0;
@@ -227,6 +228,7 @@ $gold: #e3be84;
 
 .gs-more {
   display: flex;
+  align-items: flex-start;
   gap: 12px;
   overflow-x: auto;
   margin: 22px -20px 0;
@@ -234,6 +236,7 @@ $gold: #e3be84;
 }
 .gs-mini {
   flex: 0 0 132px;
+  display: block;
   padding: 0;
   border: 0;
   background: none;

@@ -35,6 +35,7 @@
 
   <!-- Occasion and price/order -->
   <div class="tools">
+    <div class="tools-l no-scrollbar">
     <button type="button" class="tool" [class.tool--on]="!!occasion()" (click)="sheet.set('occasion')">
       <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.6-7 10-7 10z" /></svg>
       {{ occCat() ? catName(occCat()!) : ('ui.shop.occasion' | translate) }}
@@ -48,10 +49,11 @@
         </button>
       }
     }
-    <span class="tools-gap"></span>
-    <button type="button" class="tool" [class.tool--on]="!!price() || sort() !== 'rec'" (click)="sheet.set('order')">
+    </div>
+    <button type="button" class="tool tool--order" [class.tool--on]="!!price() || sort() !== 'rec'" (click)="sheet.set('order')" [attr.aria-label]="'ui.shop.priceOrder' | translate">
       <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" aria-hidden="true"><path d="M4 7h16M7 12h10M10 17h4" /></svg>
-      {{ 'ui.shop.priceOrder' | translate }}
+      <span class="tool-long">{{ 'ui.shop.priceOrder' | translate }}</span>
+      <span class="tool-short">{{ 'ui.shop.priceShort' | translate }}</span>
     </button>
   </div>
 
@@ -89,7 +91,7 @@
     @for (g of [gen()]; track g) {
       <div class="grid" [class.grid--feature]="featureFirst()">
         @for (c of visible(); track c.p.id; let i = $index) {
-          @if (i === 8 && showSets()) {
+          @if (i === (featureFirst() ? 9 : 8) && showSets()) {
             <app-gift-sets page="shop" class="sets-row" />
           }
           <dk-product-card

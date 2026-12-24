@@ -291,11 +291,27 @@
   backdrop-filter: blur(8px);
   border-top: 1px solid #e6d8cd;
   border-bottom: 1px solid #e6d8cd;
-  overflow-x: auto;
-  scrollbar-width: none;
 }
-.tools-gap {
+.tools-l {
   flex: 1;
+  min-width: 0;
+  display: flex;
+  gap: 8px;
+  overflow-x: auto;
+}
+.tool--order {
+  margin-left: auto;
+}
+.tool-long {
+  display: none;
+}
+@media (min-width: 760px) {
+  .tool-long {
+    display: inline;
+  }
+  .tool-short {
+    display: none;
+  }
 }
 .tool {
   flex: none;

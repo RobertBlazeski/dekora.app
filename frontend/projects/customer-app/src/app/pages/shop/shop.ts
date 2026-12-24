@@ -44,7 +44,15 @@ export interface ShopCard {
  * below 600; dearer first inside each; never more than two of the same kind in a row; sold out last.
  */
 export function recommended(list: ProductListItem[], pins: string[]): ProductListItem[] {
-  const pinned = pins.map((id) => list.find((p) => p.id === id)).filter((p): p is ProductListItem => !!p && !p.soldOut);
+  const kindOf = (p: ProductListItem) => p.kind ?? p.categories[0] ?? '';
+  // The picks keep their order, but never two of a kind side by side (six teddies picked in a row).
+  const picks = pins.map((id) => list.find((p) => p.id === id)).filter((p): p is ProductListItem => !!p && !p.soldOut);
+  const pinned: ProductListItem[] = [];
+  while (picks.length) {
+    const last = pinned.length ? kindOf(pinned[pinned.length - 1]) : null;
+    const i = Math.max(0, picks.findIndex((p) => kindOf(p) !== last));
+    pinned.push(picks.splice(i, 1)[0]);
+  }
   const pinIds = new Set(pinned.map((p) => p.id));
   const band = (n: number) => (n >= 1000 && n <= 2500 ? 0 : n > 2500 ? 1 : n >= 600 ? 2 : 3);
   const rest = list
