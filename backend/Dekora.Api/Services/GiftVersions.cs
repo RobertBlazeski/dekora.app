@@ -105,6 +105,8 @@ public static class GiftVersions
         quality ??= _ => 0;
         decimal Price(Product p) => ProductPricing.Summarize(p, sale).LowestPrice;
         var pool = all.Where(p => p.Id != main.Id && !p.SoldOut && p.Images.Count > 0 && !main.AddonExcludedIds.Contains(p.Id) && Price(p) > 0).ToList();
+        // A bouquet never gets another bouquet ("Букет со Киндер" counts as sweets, but it's a bouquet).
+        if (main.Categories.Contains("Букети")) pool = pool.Where(p => !p.Categories.Contains("Букети")).ToList();
         Product? Best(IEnumerable<Product> c) => c.OrderByDescending(quality).ThenByDescending(p => p.Images.Count).FirstOrDefault();
 
         // The owner's own choice wins.
