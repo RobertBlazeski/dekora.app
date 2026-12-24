@@ -4,7 +4,9 @@ public record ProductImageDto(Guid Id, string Url, string? ColorTag);
 public record ProductSizeDto(Guid Id, string Name, string? Description, decimal Price, decimal? DiscountedPrice,
     string? NameEn = null, string? NameSq = null, string? DescriptionEn = null, string? DescriptionSq = null, bool NoShopSale = false,
     // Owner views only: the size's own sale price (DiscountedPrice there is the same; kept for clarity).
-    decimal? OwnDiscountedPrice = null);
+    decimal? OwnDiscountedPrice = null,
+    // Roses in this size: the owner's number, else read from "25 рози" (ProductTraits).
+    int? RoseCount = null);
 public record CustomSizeStepDto(int UpTo, decimal Fee);
 public record ProductColorDto(Guid Id, string Name, string HexValue, bool SoldOut, string? NameEn = null, string? NameSq = null);
 public record ProductColorGroupDto(Guid Id, string Name, int SortOrder, IReadOnlyList<ProductColorDto> Colors, string? NameEn = null, string? NameSq = null);
@@ -68,9 +70,19 @@ public record ProductDetailDto(
     string? CustomSizeUnitLabelSq = null,
     int? CustomSizeMin = null,
     int? CustomSizeMax = null,
-    IReadOnlyList<CustomSizeStepDto>? CustomSizeSteps = null);
+    IReadOnlyList<CustomSizeStepDto>? CustomSizeSteps = null,
+    // Gift traits as set by the owner (null = worked out) and as worked out now.
+    ProductTraitsDto? Traits = null,
+    string? FamilyKey = null,
+    string? FamilyLabel = null,
+    string? FamilyLabelEn = null,
+    string? FamilyLabelSq = null);
 
-public record UpsertProductSizeRequest(string Name, string? Description, decimal Price, decimal? DiscountedPrice, bool NoShopSale = false);
+/// <summary>What the gift is made of: the owner's setting (null = automatic) and the automatic value.</summary>
+public record ProductTraitsDto(string? ColorFamily, bool? HasRoses, bool? HasBear, bool? HasSweets,
+    string? AutoColorFamily, bool AutoHasRoses, bool AutoHasBear, bool AutoHasSweets);
+
+public record UpsertProductSizeRequest(string Name, string? Description, decimal Price, decimal? DiscountedPrice, bool NoShopSale = false, int? RoseCount = null);
 public record UpsertProductColorRequest(string Name, string HexValue, bool SoldOut);
 public record UpsertProductColorGroupRequest(string Name, int SortOrder, List<UpsertProductColorRequest> Colors);
 public record UpsertProductExtraRequest(string Name, string? NameEn, string? NameSq, decimal Price, bool CustomTextEnabled);
@@ -107,7 +119,18 @@ public record UpsertProductRequest(
     List<Guid>? AddonExcludedIds = null,
     int? CustomSizeMin = null,
     int? CustomSizeMax = null,
-    List<CustomSizeStepDto>? CustomSizeSteps = null);
+    List<CustomSizeStepDto>? CustomSizeSteps = null,
+    string? ColorFamily = null,
+    bool? HasRoses = null,
+    bool? HasBear = null,
+    bool? HasSweets = null,
+    string? FamilyKey = null,
+    string? FamilyLabel = null,
+    string? FamilyLabelEn = null,
+    string? FamilyLabelSq = null);
+
+/// <summary>One version on the product page: "small" (Со додаток) or "big" (Голем гест).</summary>
+public record GiftVersionDto(string Key, IReadOnlyList<AddonSuggestionDto> Items);
 
 public record SetSoldOutRequest(bool SoldOut);
 public record SetTrendingRequest(bool IsTrending, int? TrendingOrder);

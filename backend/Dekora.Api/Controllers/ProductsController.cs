@@ -243,6 +243,29 @@ public class ProductsController(DekoraDbContext db, IWebHostEnvironment env, ILo
             left is > 0 && p.Price >= left)).ToList());
     }
 
+    // "Направете го посебен": the gift alone, with a small matched gift, and a big gesture. Worked
+    // out on the server (GiftVersions) so the page, the bag and the dashboard share one set of rules.
+    [HttpGet("{id:guid}/versions")]
+    public async Task<ActionResult<IReadOnlyList<GiftVersionDto>>> GetVersions(Guid id, [FromQuery] decimal? price = null)
+    {
+        var products = await db.Products.AsNoTracking()
+            .Include(p => p.Sizes).Include(p => p.Images).Include(p => p.ColorGroups).ThenInclude(g => g.Colors)
+            .AsSplitQuery().ToListAsync();
+        var main = products.FirstOrDefault(p => p.Id == id);
+        if (main is null) return NotFound();
+        var sale = await CustomerSaleAsync();
+        var settings = await shopSettings.GetAsync();
+        var ratings = await db.Reviews.AsNoTracking().Where(r => r.Status == Enums.ReviewStatus.Approved)
+            .GroupBy(r => r.ProductId).Select(g => new { g.Key, Avg = g.Average(r => (double)r.Rating), Count = g.Count() })
+            .ToDictionaryAsync(x => x.Key, x => (x.Avg, x.Count));
+        var mainPrice = price is > 0 ? price.Value : ProductPricing.Summarize(main, sale).LowestPrice;
+        var versions = GiftVersions.For(main, mainPrice, products, sale, settings.FreeDeliveryOver, p => AddonRanker.Quality(p, ratings));
+        return Ok(versions.Select(v => new GiftVersionDto(v.Key, v.Items.Select(p => new AddonSuggestionDto(
+            p.Id, p.Name, p.NameEn, p.NameSq, p.Slug, p.BasePrice, ProductPricing.Summarize(p, sale).LowestPrice,
+            ProductPricing.Summarize(p, sale).IsDiscounted, p.Images.OrderBy(i => i.SortOrder).Select(i => i.Url).FirstOrDefault(),
+            p.IsAddon, HasOptions(p), 0, null)).ToList())).ToList());
+    }
+
     private static bool HasOptions(Product p) =>
         (p.SizesEnabled && p.Sizes.Count > 1) || p.CustomSizeEnabled
         || p.ColorGroups.Any(g => g.Colors.Count(c => !c.SoldOut) > 1);
@@ -603,7 +626,16 @@ public class ProductsController(DekoraDbContext db, IWebHostEnvironment env, ILo
                 ? s.DiscountedPrice
                 : null,
             NoShopSale = s.NoShopSale,
+            RoseCount = s.RoseCount is > 0 and < 10000 ? s.RoseCount : null,
         }).ToList();
+        product.ColorFamily = request.ColorFamily is { Length: > 0 } cf && new[] { "red", "pink", "gold", "beige", "cream", "brown", "blue" }.Contains(cf) ? cf : null;
+        product.HasRoses = request.HasRoses;
+        product.HasBear = request.HasBear;
+        product.HasSweets = request.HasSweets;
+        product.FamilyKey = string.IsNullOrWhiteSpace(request.FamilyKey) ? null : Slugs.From(request.FamilyKey.Trim());
+        product.FamilyLabel = product.FamilyKey is null || string.IsNullOrWhiteSpace(request.FamilyLabel) ? null : request.FamilyLabel.Trim();
+        product.FamilyLabelEn = product.FamilyLabel is null ? null : request.FamilyLabelEn?.Trim();
+        product.FamilyLabelSq = product.FamilyLabel is null ? null : request.FamilyLabelSq?.Trim();
         product.ColorGroups = request.ColorGroups.Select(g => new ProductColorGroup
         {
             Name = g.Name,
@@ -641,7 +673,7 @@ public class ProductsController(DekoraDbContext db, IWebHostEnvironment env, ILo
         // regardless of entry order.
         p.Sizes
             .Select(s => new ProductSizeDto(s.Id, s.Name, s.Description, s.Price, ActiveSale.EffectiveDiscount(s.Price, s.DiscountedPrice, p, s.NoShopSale ? null : sale),
-                s.NameEn, s.NameSq, s.DescriptionEn, s.DescriptionSq, s.NoShopSale, s.DiscountedPrice))
+                s.NameEn, s.NameSq, s.DescriptionEn, s.DescriptionSq, s.NoShopSale, s.DiscountedPrice, ProductTraits.RoseCountOf(s, p)))
             .OrderBy(s => s.DiscountedPrice ?? s.Price)
             .ToList(),
         p.ColorGroups
@@ -662,5 +694,11 @@ public class ProductsController(DekoraDbContext db, IWebHostEnvironment env, ILo
         p.CustomSizeUnitLabelSq,
         p.CustomSizeMin,
         p.CustomSizeMax,
-        p.CustomSizeStepUpTo.Zip(p.CustomSizeStepFee, (u, f) => new CustomSizeStepDto(u, f)).ToList());
+        p.CustomSizeStepUpTo.Zip(p.CustomSizeStepFee, (u, f) => new CustomSizeStepDto(u, f)).ToList(),
+        new ProductTraitsDto(p.ColorFamily, p.HasRoses, p.HasBear, p.HasSweets,
+            ProductTraits.ColorFamily(new Product { Name = p.Name, Categories = p.Categories, Description = p.Description }),
+            ProductTraits.HasRoses(new Product { Name = p.Name, Categories = p.Categories, Description = p.Description }),
+            ProductTraits.HasBear(new Product { Name = p.Name, Categories = p.Categories }),
+            ProductTraits.HasSweets(new Product { Name = p.Name, Categories = p.Categories })),
+        p.FamilyKey, p.FamilyLabel, p.FamilyLabelEn, p.FamilyLabelSq);
 }

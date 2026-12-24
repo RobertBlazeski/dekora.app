@@ -1,0 +1,158 @@
+using System.Text.RegularExpressions;
+using Dekora.Api.Entities;
+
+namespace Dekora.Api.Services;
+
+// What a gift is made of, worked out from its name, categories and description unless the owner
+// set it in the editor: colour family (red, pink, gold, beige, blue), roses, a teddy, sweets, and a
+// teddy's size. Used by GiftVersions and the bag suggestion so pairings always suit each other.
+public static class ProductTraits
+{
+    private const RegexOptions Opt = RegexOptions.IgnoreCase | RegexOptions.CultureInvariant;
+    private static readonly Regex Roses = new(@"(?<!\p{L})(рози|роза|ружи|ружа|розички)(?!\p{L})", Opt);
+    private static readonly Regex Bear = new(@"(?<!\p{L})(мече|мечето|мечиња|мечка|плишан\w*)(?!\p{L})", Opt);
+    private static readonly Regex Sweets = new(@"ferrero|raffaello|kinder|bueno|nutella|milka|toblerone|фереро|рафаело|киндер|чоколад|бонбон", Opt);
+    private static readonly Regex Size = new(@"(\d+(?:[.,]\d+)?)\s*(цм|см|cm|м|m)(?!\p{L})", Opt);
+
+    public static bool IsBearProduct(Product p) =>
+        p.Categories.Contains("Мечиња") && !p.Categories.Contains("Букети") && !p.Categories.Contains("Кутии")
+        && !Roses.IsMatch(p.Name);
+
+    public static bool HasBear(Product p) => p.HasBear ?? (IsBearProduct(p) || Bear.IsMatch(p.Name));
+    public static bool HasRoses(Product p) => p.HasRoses ?? (Roses.IsMatch(p.Name) || Roses.IsMatch(p.Description) || (p.Categories.Contains("Букети") && !IsBearProduct(p)));
+    public static bool HasSweets(Product p) => p.HasSweets ?? (Sweets.IsMatch(p.Name) || p.Categories.Contains("Слатки подароци"));
+
+    /// <summary>A teddy's height in cm from its name ("1.6м" → 160, "40цм" → 40), else null.</summary>
+    public static int? BearCm(Product p)
+    {
+        if (!IsBearProduct(p)) return null;
+        var m = Size.Match(p.Name);
+        if (!m.Success) return null;
+        var n = double.Parse(m.Groups[1].Value.Replace(',', '.'), System.Globalization.CultureInfo.InvariantCulture);
+        var unit = m.Groups[2].Value.ToLowerInvariant();
+        return (int)Math.Round(unit is "м" or "m" ? n * 100 : n);
+    }
+
+    /// <summary>Colour family of a gift: red, pink, gold, beige, blue, brown, cream, or null.</summary>
+    public static string? ColorFamily(Product p)
+    {
+        if (!string.IsNullOrWhiteSpace(p.ColorFamily)) return p.ColorFamily.Trim().ToLowerInvariant();
+        var n = p.Name.ToLowerInvariant();
+        if (Has(n, "розе", "розов", "розев", "pink", "фуксија")) return "pink";
+        if (Has(n, "кафен")) return "brown";
+        if (Has(n, "крем", "бел", "слонова")) return "cream";
+        if (Has(n, "беж")) return "beige";
+        if (Has(n, "плав", "син", "небесн")) return "blue";
+        if (Has(n, "злат", "кралск")) return "gold";
+        if (Has(n, "црвен", "бордо", "срце", "валентајн")) return "red";
+        if (IsBearProduct(p)) return "cream";
+        return HasRoses(p) ? "red" : null;
+    }
+
+    private static bool Has(string name, params string[] stems) =>
+        name.Split([' ', ',', '-', '&'], StringSplitOptions.RemoveEmptyEntries).Any(w => stems.Any(w.StartsWith));
+
+    /// <summary>How many roses a size has: "25 рози" or a bare "25" on a rose product, else null.</summary>
+    public static int? RoseCountOf(ProductSize s, Product p)
+    {
+        if (s.RoseCount is > 0) return s.RoseCount;
+        if (string.IsNullOrWhiteSpace(s.Description) || !HasRoses(p)) return null;
+        var m = Regex.Match(s.Description.Trim(), @"^(\d{1,4})\s*(рози|ружи|роза|ruzi|rozi|roses)?(?:\s*$|\s*[,.]|\s+\p{L})", Opt);
+        if (!m.Success) return null;
+        // "5 рози, 9 рафаело" is 5 roses; a bare number counts only when nothing else is said.
+        return int.TryParse(m.Groups[1].Value, out var n) && n > 0 ? n : null;
+    }
+}
+
+// The three versions on the product page, "Направете го посебен": Само ова (the gift alone),
+// Со додаток (one well-matched small gift), Голем гест (a bigger one). Rules (owner's brief):
+//  • colours suit each other; never roses added to roses; never a teddy added to a teddy;
+//  • nothing sold out or without a photo; no good match means fewer versions, or none;
+//  • a teddy gets sweets, then a bouquet in its colour;
+//  • a gift with roses and a teddy gets something without either (sweets, cosmetics);
+//  • a gift with roses gets a 40 cm teddy in a suiting colour, then the 1 m one (the 1.6 m one
+//    only when it reaches free delivery and costs at most 2.5× the gift); under 700 ден, one version;
+//  • the owner's own add-ons for this product (AddonProductIds) go first.
+public static class GiftVersions
+{
+    public sealed record Version(string Key, IReadOnlyList<Product> Items);
+
+    // Which teddy colour suits a gift's colour, per size (40 cm, 1 m, 1.6 m). There is no red
+    // 1 m teddy, so cream stands in.
+    private static readonly Dictionary<string, (string S40, string S100, string S160)> BearFor = new()
+    {
+        ["red"] = ("red", "cream", "red"),
+        ["pink"] = ("cream", "pink", "cream"),
+        ["gold"] = ("brown", "brown", "cream"),
+        ["beige"] = ("beige", "beige", "cream"),
+        ["cream"] = ("cream", "cream", "cream"),
+        ["brown"] = ("brown", "brown", "cream"),
+        ["blue"] = ("blue", "cream", "cream"),
+    };
+
+    public static IReadOnlyList<Version> For(Product main, decimal mainPrice, IReadOnlyList<Product> all, ActiveSale? sale, decimal? freeDeliveryOver,
+        Func<Product, double>? quality = null)
+    {
+        quality ??= _ => 0;
+        decimal Price(Product p) => ProductPricing.Summarize(p, sale).LowestPrice;
+        var pool = all.Where(p => p.Id != main.Id && !p.SoldOut && p.Images.Count > 0 && !main.AddonExcludedIds.Contains(p.Id) && Price(p) > 0).ToList();
+        Product? Best(IEnumerable<Product> c) => c.OrderByDescending(quality).ThenByDescending(p => p.Images.Count).FirstOrDefault();
+
+        // The owner's own choice wins.
+        var pins = main.AddonProductIds.Select(id => pool.FirstOrDefault(p => p.Id == id)).Where(p => p is not null).Cast<Product>().ToList();
+        if (pins.Count > 0)
+        {
+            var v = new List<Version> { new("small", [pins[0]]) };
+            if (pins.Count > 1 && mainPrice >= 700) v.Add(new("big", [pins[1]]));
+            return v;
+        }
+
+        var family = ProductTraits.ColorFamily(main) ?? "red";
+        bool Suits(Product p)
+        {
+            var f = ProductTraits.ColorFamily(p);
+            return f is null || f == family || f is "cream" or "beige" || family is "cream" or "beige" || (family == "gold" && f is "brown" or "red");
+        }
+
+        Product? Teddy(int cm, string colour) =>
+            Best(pool.Where(p => ProductTraits.BearCm(p) is { } s && Math.Abs(s - cm) <= cm * 0.15 && ProductTraits.ColorFamily(p) == colour))
+            ?? Best(pool.Where(p => ProductTraits.BearCm(p) is { } s && Math.Abs(s - cm) <= cm * 0.15 && ProductTraits.ColorFamily(p) == "cream"))
+            ?? Best(pool.Where(p => ProductTraits.BearCm(p) is { } s && Math.Abs(s - cm) <= cm * 0.15));
+
+        var result = new List<Version>();
+        if (ProductTraits.IsBearProduct(main))
+        {
+            // A teddy: sweets without a teddy, then a bouquet in its colour.
+            var sweets = Best(pool.Where(p => ProductTraits.HasSweets(p) && !ProductTraits.HasBear(p) && Price(p) <= Math.Max(mainPrice * 2, 1200)));
+            var bouquet = Best(pool.Where(p => ProductTraits.HasRoses(p) && !ProductTraits.HasBear(p) && !ProductTraits.HasSweets(p) && Suits(p) && Price(p) <= Math.Max(mainPrice * 2.5m, 1500)));
+            if (sweets is not null) result.Add(new("small", [sweets]));
+            if (bouquet is not null && mainPrice >= 700 || bouquet is not null && sweets is null) result.Add(new("big", [bouquet!]));
+            return result;
+        }
+
+        if (ProductTraits.HasBear(main) || ProductTraits.HasRoses(main) && ProductTraits.HasSweets(main))
+        {
+            // Already roses and a teddy (or roses and sweets): something with neither roses nor a teddy.
+            var other = Best(pool.Where(p => !ProductTraits.HasRoses(p) && !ProductTraits.HasBear(p) && !ProductTraits.IsBearProduct(p)
+                && (ProductTraits.HasBear(main) || !ProductTraits.HasSweets(p)) && Price(p) <= mainPrice));
+            if (other is null && !ProductTraits.HasBear(main)) other = Teddy(40, BearFor.GetValueOrDefault(family, BearFor["red"]).S40);
+            if (other is not null) result.Add(new("small", [other]));
+            return result;
+        }
+
+        // Roses (or another gift): a suiting 40 cm teddy, then the 1 m one.
+        var map = BearFor.GetValueOrDefault(family, BearFor["red"]);
+        var small = Teddy(40, map.S40);
+        if (small is not null) result.Add(new("small", [small]));
+        if (mainPrice >= 700)
+        {
+            var big = Teddy(100, map.S100);
+            var huge = Teddy(160, map.S160);
+            if (huge is not null && freeDeliveryOver is > 0 && big is not null
+                && mainPrice + Price(big) < freeDeliveryOver && mainPrice + Price(huge) >= freeDeliveryOver && Price(huge) <= mainPrice * 2.5m)
+                big = huge;
+            if (big is not null) result.Add(new("big", [big]));
+        }
+        return result;
+    }
+}

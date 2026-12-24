@@ -272,12 +272,15 @@ public static class AddonRanker
     /// ordered", the stars customers gave it, and a full set of photos. Before there are sales,
     /// the owner's picks decide which of six similar teddies goes first.
     /// </summary>
-    private static double Appeal(Product c, Input input)
+    private static double Appeal(Product c, Input input) => Quality(c, input.Ratings);
+
+    /// <summary>The same "how good is it" score, for anyone choosing between similar gifts (GiftVersions).</summary>
+    public static double Quality(Product c, IReadOnlyDictionary<Guid, (double Avg, int Count)>? ratings)
     {
         double s = 0;
         if (c.IsTrending) s += 14;
         if (c.IsFeatured) s += 10;
-        if (input.Ratings is not null && input.Ratings.TryGetValue(c.Id, out var r) && r.Count > 0)
+        if (ratings is not null && ratings.TryGetValue(c.Id, out var r) && r.Count > 0)
             s += (r.Avg - 4) * 6 + Math.Min(r.Count, 10) * 1.2;
         if (c.Images.Count >= 3) s += 3;
         return s;
