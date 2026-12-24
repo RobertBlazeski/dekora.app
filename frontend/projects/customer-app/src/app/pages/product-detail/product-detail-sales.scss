@@ -465,6 +465,38 @@ $line: rgba(43, 30, 33, 0.14);
   }
 }
 
+@media (min-width: 900px) {
+  .stage-card {
+    padding: 22px 18px 14px;
+  }
+  .sp--main {
+    width: 168px;
+    height: 168px;
+  }
+  .sp--add {
+    width: 136px;
+    height: 136px;
+  }
+  .sp--ghost {
+    width: 124px;
+    height: 124px;
+  }
+  .stage-pics--n .sp--main {
+    width: 140px;
+    height: 140px;
+  }
+  .stage-pics--n .sp--add {
+    width: 104px;
+    height: 104px;
+  }
+  .seg-t {
+    font-size: 14px;
+  }
+  .seg-p {
+    font-size: 13px;
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   .sp--add,
   .sw-grid--load span {

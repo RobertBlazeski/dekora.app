@@ -183,6 +183,12 @@ export class ProductDetail {
     for (const a of [...this.versions().flatMap((v) => v.items), ...this.swapExtra(), ...this.pageAddons()]) if (a.id in picks && !seen.has(a.id)) seen.set(a.id, a);
     return [...seen.values()];
   });
+  /** "Додај уште нешто": everything else, not what the stage already shows. */
+  protected readonly moreAddons = computed(() => {
+    const onStage = new Set(this.versions().flatMap((v) => v.items.map((i) => i.id)));
+    const l = this.pageAddons().filter((a) => !onStage.has(a.id));
+    return l.length >= 2 ? l : this.pageAddons();
+  });
   /** What kind of thing an add-on is, for "Со мече" / "Со слатко" / "Со букет". */
   protected kindOf(a: { name: string } | undefined): 'bear' | 'sweets' | 'bouquet' | 'gift' {
     const n = (a?.name ?? '').toLowerCase();

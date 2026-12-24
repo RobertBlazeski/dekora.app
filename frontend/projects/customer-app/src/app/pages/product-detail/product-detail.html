@@ -346,7 +346,7 @@
       }
 
       <!-- Make it a set: the owner's add-ons, picked here go into the bag with this gift -->
-      @if (pageAddons().length) {
+      @if (moreAddons().length) {
         <div class="set-head" id="more-addons">
           <p class="set-title"><dk-em [text]="(versionCards().length > 1 ? 'ui.pd.addMore' : 'ui.ga.setTitle') | translate" /></p>
           @if (picksCount()) {
@@ -355,7 +355,7 @@
         </div>
         <p class="set-sub">{{ 'ui.ga.setSub' | translate }}</p>
         <div class="set-row no-scrollbar">
-          @for (a of pageAddons(); track a.id) {
+          @for (a of moreAddons(); track a.id) {
             @let on = isPicked(a.id);
             <div class="set-card" [class.set-card--on]="on">
               <button type="button" class="set-ph" (click)="openAddonView(a)" [attr.aria-label]="'ui.ga.view' | translate: { name: addonName(a) }">
@@ -422,12 +422,6 @@
               <span>{{ 'ui.pd.nNear' | translate: { p: den(n.left) } }}</span>
               <span class="nudge-bar"><i [style.width.%]="n.pct"></i></span>
             </div>
-          }
-          @case ('coins') {
-            @let n = $any(nudge());
-            @if (n.earn > 0) {
-              <p class="nudge nudge--coins"><dk-coin [size]="16" /> {{ 'ui.pd.nCoins' | translate: { n: n.earn, m: n.payNext } }}</p>
-            }
           }
         }
       }
