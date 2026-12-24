@@ -1,0 +1,148 @@
+<div class="ad-page gsa">
+  <header class="gsa-head">
+    <div>
+      <h1 class="ad-h1">Ready-made <i>sets</i></h1>
+      <p class="ad-muted">Shown on the home page and in the shop as "Готови комплети". The price is always the sum of the products as they are priced now. A set with a sold-out product hides itself.</p>
+    </div>
+    <button type="button" class="ad-b ad-b--primary" (click)="openNew()">+ New set</button>
+  </header>
+
+  @if (!loaded()) {
+    <p class="ad-muted">Loading…</p>
+  } @else if (!sets().length) {
+    <div class="ad-card gsa-empty">
+      <p>No sets yet. A set is two to four products that go well together: a bouquet and a teddy, a box and sweets.</p>
+      <button type="button" class="ad-b ad-b--primary" (click)="openNew()">+ Make the first set</button>
+    </div>
+  } @else {
+    <div class="gsa-list">
+      @for (s of sets(); track s.id; let i = $index) {
+        <article class="ad-card gsa-card ad-in-anim" [class.gsa-card--off]="!s.active" [style.animation-delay]="i * 40 + 'ms'">
+          <div class="gsa-pair">
+            @for (it of s.items.slice(0, 2); track it.productId; let k = $index) {
+              <span class="gsa-ph gsa-ph--{{ k }}">
+                @if (img(it.imageUrl); as u) {
+                  <img [src]="u" alt="" loading="lazy" />
+                }
+              </span>
+            }
+          </div>
+          <div class="gsa-body">
+            <h2>{{ s.name }}</h2>
+            <p class="gsa-tags">
+              <span class="ad-pill">{{ audLabel(s.audience) }}</span>
+              <span class="ad-pill" [class.ad-pill--new]="!!s.occasion">{{ s.occasion ?? 'All year' }}</span>
+              @if (s.items.some((x) => x.soldOut)) {
+                <span class="ad-pill ad-pill--off">Something is sold out: hidden</span>
+              }
+            </p>
+            <p class="gsa-items">{{ s.items.map((x) => x.name).join(' + ') }}</p>
+            <p class="gsa-total">{{ den(s.total) }} ден</p>
+          </div>
+          <div class="gsa-acts">
+            <button type="button" class="ad-switch" [class.on]="s.active" role="switch" [attr.aria-checked]="s.active" [attr.aria-label]="'Show ' + s.name" (click)="toggle(s)"></button>
+            <div class="gsa-order">
+              <button type="button" class="ad-b ad-b--sm" [disabled]="i === 0" (click)="move(i, -1)" aria-label="Move up">▲</button>
+              <button type="button" class="ad-b ad-b--sm" [disabled]="i === sets().length - 1" (click)="move(i, 1)" aria-label="Move down">▼</button>
+            </div>
+            <button type="button" class="ad-b ad-b--sm" (click)="openEdit(s)">Edit</button>
+            <button type="button" class="ad-b ad-b--sm ad-b--danger" (click)="remove(s)">Delete</button>
+          </div>
+        </article>
+      }
+    </div>
+  }
+</div>
+
+@if (form(); as f) {
+  <div class="ad-scrim" (click)="form.set(null)"></div>
+  <div class="ad-modal gsa-modal" role="dialog" aria-modal="true" aria-labelledby="gsa-t">
+    <div class="gsa-mhead">
+      <h2 id="gsa-t">{{ f.id ? 'Edit set' : 'New set' }}</h2>
+      <button type="button" class="ad-x" (click)="form.set(null)" aria-label="Close">×</button>
+    </div>
+
+    <label class="ad-lab" for="gs-name">Name <small>large, in italic: "Само твоја"</small></label>
+    <input id="gs-name" class="ad-in" maxlength="120" [ngModel]="f.name" (ngModelChange)="patch({ name: $event })" placeholder="Само твоја" />
+
+    <label class="ad-lab" for="gs-desc">What's in it <small>one short line</small></label>
+    <input id="gs-desc" class="ad-in" maxlength="160" [ngModel]="f.description" (ngModelChange)="patch({ description: $event })" placeholder="Букет срце и црвено мече" />
+
+    <p class="ad-lab">For whom</p>
+    <div class="ad-chips">
+      @for (a of audiences; track a.key) {
+        <button type="button" class="ad-chip" [class.ad-chip--on]="f.audience === a.key" (click)="patch({ audience: a.key })">{{ a.label }}</button>
+      }
+    </div>
+
+    <label class="ad-lab" for="gs-occ">When <small>an occasion set shows only while that occasion is coming up</small></label>
+    <select id="gs-occ" class="ad-in" [ngModel]="f.occasion" (ngModelChange)="patch({ occasion: $event })">
+      <option value="">All year</option>
+      @for (o of occasions(); track o.id) {
+        <option [value]="o.name">{{ o.name }}</option>
+      }
+    </select>
+
+    <p class="ad-lab">Products <small>2 to 4, the first is the big photo</small></p>
+    <div class="gsa-rows">
+      @for (r of f.rows; track r.id; let i = $index) {
+        @let p = product(r.id);
+        <div class="gsa-row">
+          <span class="gsa-rph">
+            @if (img(p?.primaryImageUrl); as u) {
+              <img [src]="u" alt="" />
+            }
+          </span>
+          <span class="gsa-rname">
+            {{ p?.name ?? 'Product' }}
+            @if (sizesOf(r.id).length > 1) {
+              <select class="ad-in gsa-size" [ngModel]="r.size" (ngModelChange)="setSize(i, $event)" aria-label="Size">
+                <option value="">Smallest</option>
+                @for (s of sizesOf(r.id); track s.name) {
+                  <option [value]="s.name">{{ s.name }} · {{ den(s.price) }} ден</option>
+                }
+              </select>
+            }
+          </span>
+          <b>{{ den(rowPrice(r)) }}</b>
+          <span class="gsa-rbtns">
+            <button type="button" class="ad-b ad-b--sm" [disabled]="i === 0" (click)="moveRow(i, -1)" aria-label="Up">▲</button>
+            <button type="button" class="ad-b ad-b--sm" (click)="removeRow(i)" aria-label="Remove">×</button>
+          </span>
+        </div>
+      }
+    </div>
+
+    @if (f.rows.length < 4) {
+      <input class="ad-in gsa-search" type="search" placeholder="Find a product to add…" [ngModel]="search()" (ngModelChange)="search.set($event)" />
+      <div class="gsa-results">
+        @for (p of results(); track p.id) {
+          <button type="button" class="gsa-res" (click)="addProduct(p)">
+            <span class="gsa-rph">
+              @if (img(p.primaryImageUrl); as u) {
+                <img [src]="u" alt="" loading="lazy" />
+              }
+            </span>
+            <span>{{ p.name }}</span>
+            <b>{{ den(p.lowestPrice) }}</b>
+          </button>
+        }
+      </div>
+    }
+
+    <div class="gsa-foot">
+      <label class="gsa-on">
+        <button type="button" class="ad-switch" [class.on]="f.active" role="switch" [attr.aria-checked]="f.active" (click)="patch({ active: !f.active })"></button>
+        Show in the shop
+      </label>
+      <span class="gsa-sum">Customers pay <b>{{ den(formTotal()) }} ден</b></span>
+    </div>
+    @if (error(); as e) {
+      <p class="gsa-err" role="alert">{{ e }}</p>
+    }
+    <div class="ad-actions">
+      <button type="button" class="ad-b" (click)="form.set(null)">Cancel</button>
+      <button type="button" class="ad-b ad-b--primary" [disabled]="saving()" (click)="save()">{{ saving() ? 'Saving…' : 'Save set' }}</button>
+    </div>
+  </div>
+}

@@ -1,3 +1,4 @@
+import { RouterLink } from '@angular/router';
 import { DatePipe, NgTemplateOutlet } from '@angular/common';
 import { Component, DestroyRef, ElementRef, computed, effect, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
@@ -67,7 +68,7 @@ const DAY = 86_400_000;
  */
 @Component({
   selector: 'app-homepage',
-  imports: [FormsModule, DatePipe, NgTemplateOutlet, ImageCropper, EmText],
+  imports: [FormsModule, DatePipe, NgTemplateOutlet, ImageCropper, EmText, RouterLink],
   templateUrl: './homepage.html',
   styleUrl: './homepage.scss',
 })

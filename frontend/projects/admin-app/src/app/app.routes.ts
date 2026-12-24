@@ -22,6 +22,7 @@ export const routes: Routes = [
       { path: 'products', canActivate: [accessGuard('products')], loadComponent: () => import('./pages/products/products').then((m) => m.Products) },
       { path: 'products/new', canActivate: [accessGuard('products')], canDeactivate: [unsavedChanges], loadComponent: () => import('./pages/product-editor/product-editor').then((m) => m.ProductEditor) },
       { path: 'products/:id', canActivate: [accessGuard('products')], canDeactivate: [unsavedChanges], loadComponent: () => import('./pages/product-editor/product-editor').then((m) => m.ProductEditor) },
+      { path: 'sets', canActivate: [accessGuard('everything')], loadComponent: () => import('./pages/gift-sets/gift-sets').then((m) => m.GiftSetsPage) },
       { path: 'homepage', canActivate: [accessGuard('everything')], loadComponent: () => import('./pages/homepage/homepage').then((m) => m.Homepage) },
       { path: 'customers', canActivate: [accessGuard('everything')], loadComponent: () => import('./pages/customers/customers').then((m) => m.Customers) },
       { path: 'reviews', canActivate: [accessGuard('everything')], loadComponent: () => import('./pages/reviews/reviews').then((m) => m.Reviews) },

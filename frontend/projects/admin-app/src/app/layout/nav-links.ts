@@ -21,7 +21,7 @@ export const NAV_LINKS: NavLink[] = [
   { path: '/orders', label: 'Orders', short: 'Orders', icon: 'orders', need: 'orders' },
   { path: '/decorations', label: 'Decorations', short: 'Decor', icon: 'decor', need: 'orders' },
   { path: '/products', label: 'Products', short: 'Products', icon: 'products', need: 'products' },
-  { path: '/homepage', label: 'Storefront', short: 'Shop', icon: 'shop' },
+  { path: '/homepage', label: 'Storefront', short: 'Shop', icon: 'shop', also: ['/sets'] },
   { path: '/customers', label: 'Customers & reviews', short: 'People', icon: 'people', also: ['/reviews'] },
   { path: '/settings', label: 'Settings', short: 'Settings', icon: 'settings', also: ['/notifications', '/faq'] },
 ];
