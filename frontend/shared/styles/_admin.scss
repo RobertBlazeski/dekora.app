@@ -252,6 +252,12 @@
   cursor: pointer;
   background: #e3d6cc;
   transition: background 0.25s;
+  // A 30px switch with a 44px tap area around it.
+  &::before {
+    content: '';
+    position: absolute;
+    inset: -7px -4px;
+  }
   &::after {
     content: '';
     position: absolute;

@@ -149,11 +149,38 @@
   overflow: hidden;
   text-overflow: ellipsis;
 }
-.sw-x {
-  width: 32px;
-  height: 32px;
+.coin-h {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.sw-yes,
+.sw-no {
+  height: 40px;
+  padding: 0 12px;
+  border-radius: 12px;
+  font: inherit;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+}
+.sw-yes {
   border: 0;
-  border-radius: 8px;
+  background: #8e1330;
+  color: #fffdf9;
+}
+.sw-no {
+  border: 1px solid #e4d7cd;
+  background: #fffdf9;
+  color: #4e4042;
+}
+.sw-x {
+  width: 40px;
+  height: 40px;
+  display: grid;
+  place-items: center;
+  border: 0;
+  border-radius: 12px;
   background: transparent;
   font-size: 18px;
   color: #6e5f61;

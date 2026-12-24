@@ -76,7 +76,8 @@
 
   input {
     position: absolute;
-    inset: 0;
+    // The tap area reaches 44px tall around the 24px switch.
+    inset: -10px -4px;
     opacity: 0;
     cursor: pointer;
     margin: 0;

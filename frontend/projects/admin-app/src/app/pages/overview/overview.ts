@@ -41,7 +41,7 @@ const ICONS = {
   tag: ic('<path d="M3.5 12.5l8-8H20v8.5l-8 8z"/><circle cx="15.5" cy="8.5" r="1.4"/>'),
 };
 
-const fmt = (n: number) => Math.round(n).toLocaleString('en-US');
+const fmt = (n: number) => Math.round(n).toLocaleString('de-DE');
 /** Short number for bar labels: 950, 1.2k, 12k. */
 const short = (n: number) => (n >= 10_000 ? Math.round(n / 1000) + 'k' : n >= 1000 ? (Math.round(n / 100) / 10).toString() + 'k' : String(Math.round(n)));
 /** The day in the shop's local time (toISOString would give yesterday just after midnight). */

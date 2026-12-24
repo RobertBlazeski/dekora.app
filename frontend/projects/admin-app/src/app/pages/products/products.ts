@@ -87,7 +87,7 @@ export class Products {
     return resolveAssetUrl(environment.apiUrl, u);
   }
   protected den(n: number): string {
-    return Math.round(n).toLocaleString('en-US');
+    return Math.round(n).toLocaleString('de-DE');
   }
   protected catLabel(p: ProductListItem): string {
     return p.categories.slice(0, 2).join(' · ');

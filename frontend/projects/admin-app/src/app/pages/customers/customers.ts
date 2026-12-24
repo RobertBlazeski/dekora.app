@@ -53,7 +53,7 @@ export class Customers {
     return (name.trim()[0] ?? '?').toUpperCase();
   }
   protected den(n: number): string {
-    return Math.round(n).toLocaleString('en-US');
+    return Math.round(n).toLocaleString('de-DE');
   }
   protected tel(p: string): string {
     return 'tel:' + p.replace(/[^\d+]/g, '');

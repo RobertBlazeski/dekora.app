@@ -3,12 +3,13 @@ import { RouterOutlet } from '@angular/router';
 import { Sidebar } from './layout/sidebar/sidebar';
 import { Topbar } from './layout/topbar/topbar';
 import { OrderToastStack } from './components/order-toast-stack/order-toast-stack';
+import { SaveError } from './components/save-error/save-error';
 import { AuthService } from './core/auth/auth.service';
 import { UnsavedChangesService } from './core/unsaved-changes/unsaved-changes.service';
 
 @Component({
   selector: 'app-root',
-  imports: [RouterOutlet, Sidebar, Topbar, OrderToastStack],
+  imports: [RouterOutlet, Sidebar, Topbar, OrderToastStack, SaveError],
   templateUrl: './app.html',
   styleUrl: './app.scss',
 })

@@ -26,7 +26,7 @@
     <!-- List -->
     <div class="list ad-card">
       <div class="lhead ad-hide-s">
-        <span></span><span>Customer</span><span>Delivery</span><span>To collect</span><span>Status</span>
+        <span></span><span>Customer</span><span>Delivery</span><span>To collect</span><span>Status · placed</span>
       </div>
       @for (o of list(); track o.id; let i = $index) {
         <button type="button" class="ad-row lrow ad-in-anim" [class.lrow--on]="selected()?.id === o.id" [style.animation-delay]="(i % 12) * 40 + 'ms'" (click)="open(o.id)">
@@ -38,7 +38,11 @@
           </span>
           <span class="del ad-hide-s">{{ when(o) }}<small>{{ o.isTetovo ? 'Tetovo · arrange by phone' : o.deliveryCity }}</small></span>
           <span class="amt ad-hide-s">{{ den(o.total) }} ден<small>{{ source(o) }}</small></span>
-          <span class="st"><span class="ad-pill" [class]="'ad-pill ad-pill--' + statusCls(o.status)">{{ statusLabel(o.status, o.isTetovo) }}</span></span>
+          <span class="st">
+            <span class="ad-pill" [class]="'ad-pill ad-pill--' + statusCls(o.status)">{{ statusLabel(o.status, o.isTetovo) }}</span>
+            <b class="s-only s-amt">{{ den(o.total) }} ден</b>
+            <small class="age" [class.age--late]="late(o)" [attr.title]="o.createdAt | date: 'd MMM yyyy, HH:mm'">{{ ago(o) }}</small>
+          </span>
         </button>
       } @empty {
         <p class="none">No orders here.</p>

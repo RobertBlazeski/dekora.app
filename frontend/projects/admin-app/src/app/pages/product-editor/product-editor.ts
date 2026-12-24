@@ -420,7 +420,7 @@ export class ProductEditor {
     return resolveAssetUrl(environment.apiUrl, u);
   }
   protected den(n: number | null | undefined): string {
-    return Math.round(n ?? 0).toLocaleString('en-US');
+    return Math.round(n ?? 0).toLocaleString('de-DE');
   }
   private flash(msg: string): void {
     this.toast.set(msg);

@@ -210,7 +210,10 @@ export class Settings {
       this.newName.set('');
     });
   }
+  /** The colour whose "Remove" is being confirmed (products using it keep their own copy). */
+  protected readonly confirmColor = signal<string | null>(null);
   protected removeColor(c: SavedColor): void {
+    this.confirmColor.set(null);
     this.colorsApi.delete(c.id).subscribe(() => this.colors.update((l) => l.filter((x) => x.id !== c.id)));
   }
 }

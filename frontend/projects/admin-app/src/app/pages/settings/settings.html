@@ -58,7 +58,7 @@
             </section>
 
             <section class="ad-card pad ad-in-anim">
-              <p class="ad-h2">Dekora <i>coins</i></p>
+              <p class="ad-h2 coin-h"><img src="brand/dekora-coin.svg" alt="" width="22" height="22" />Dekora <i>coins</i></p>
               <div class="ad-field-row">
                 <div>
                   <label class="ad-lab" for="c100">Coins per 100 ден spent</label>
@@ -194,7 +194,14 @@
                 <div class="swatch">
                   <span class="sw" [style.background]="c.hexValue"></span>
                   <span class="sw-name">{{ c.name }}</span>
-                  <button type="button" class="sw-x" (click)="removeColor(c)" [attr.aria-label]="'Remove ' + c.name">×</button>
+                  @if (confirmColor() === c.id) {
+                    <button type="button" class="sw-yes" (click)="removeColor(c)">Remove</button>
+                    <button type="button" class="sw-no" (click)="confirmColor.set(null)">Keep</button>
+                  } @else {
+                    <button type="button" class="sw-x" (click)="confirmColor.set(c.id)" [attr.aria-label]="'Remove ' + c.name">
+                      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" /></svg>
+                    </button>
+                  }
                 </div>
               } @empty {
                 <p class="ad-muted">No saved colours yet.</p>

@@ -155,7 +155,7 @@ export class Homepage {
     return resolveAssetUrl(environment.apiUrl, url ?? null);
   }
   protected den(n: number): string {
-    return Math.round(n).toLocaleString('en-US').replace(/,/g, ' ');
+    return Math.round(n).toLocaleString('de-DE');
   }
   protected patchBanner(p: Partial<Banner>): void {
     this.banner.update((b) => ({ ...b, ...p }));

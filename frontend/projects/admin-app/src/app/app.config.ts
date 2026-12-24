@@ -4,12 +4,13 @@ import { provideHttpClient, withFetch, withInterceptors } from '@angular/common/
 
 import { routes } from './app.routes';
 import { authInterceptor } from './core/auth/auth.interceptor';
+import { saveErrorsInterceptor } from './core/errors/save-errors';
 
 export const appConfig: ApplicationConfig = {
   providers: [
     provideBrowserGlobalErrorListeners(),
     // A cancelled back swipe ("leave without saving?" → Keep editing) leaves the history as it was.
     provideRouter(routes, withRouterConfig({ canceledNavigationResolution: 'computed' })),
-    provideHttpClient(withFetch(), withInterceptors([authInterceptor])),
+    provideHttpClient(withFetch(), withInterceptors([authInterceptor, saveErrorsInterceptor])),
   ],
 };

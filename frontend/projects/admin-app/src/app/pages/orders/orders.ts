@@ -19,10 +19,11 @@ import { OrdersApi } from '../../core/api/orders.api';
 import { ProductsApi } from '../../core/api/products.api';
 import { OrderNotifications } from '../../core/orders/order-notifications.service';
 
-type Tab = 'all' | 'new' | 'wrapping' | 'sent' | 'delivered' | 'cancelled';
+type Tab = 'today' | 'all' | 'new' | 'wrapping' | 'sent' | 'delivered' | 'cancelled';
 type Filter = 'asap' | 'date' | 'office' | 'tetovo';
 
 const TAB_STATUSES: Record<Tab, OrderStatus[]> = {
+  today: ['PendingConfirmation', 'Confirmed', 'Preparing', 'Shipped', 'Delivered'],
   all: ['PendingConfirmation', 'Confirmed', 'Preparing', 'Shipped', 'Delivered'],
   new: ['PendingConfirmation', 'Confirmed'],
   wrapping: ['Preparing'],
@@ -83,6 +84,7 @@ export class Orders {
   private readonly router = inject(Router);
 
   protected readonly tabs: { key: Tab; label: string }[] = [
+    { key: 'today', label: 'Today' },
     { key: 'all', label: 'All' },
     { key: 'new', label: 'New' },
     { key: 'wrapping', label: 'In the making' },
@@ -104,14 +106,14 @@ export class Orders {
 
   protected readonly counts = computed(() => {
     const c = {} as Record<Tab, number>;
-    for (const t of this.tabs) c[t.key] = this.all().filter((o) => TAB_STATUSES[t.key].includes(o.status)).length;
+    for (const t of this.tabs) c[t.key] = this.all().filter((o) => this.inTab(o, t.key)).length;
     return c;
   });
   protected readonly list = computed(() => {
     const q = this.search().trim().toLowerCase();
     const f = this.filter();
     return this.all().filter((o) => {
-      if (!TAB_STATUSES[this.tab()].includes(o.status)) return false;
+      if (!this.inTab(o, this.tab())) return false;
       if (f === 'tetovo' && !o.isTetovo) return false;
       if (f === 'asap' && (o.isTetovo || o.deliveryMethod !== 'ElsAsap')) return false;
       if (f === 'date' && o.deliveryMethod !== 'ElsPreferredDate') return false;
@@ -187,8 +189,36 @@ export class Orders {
   protected img(u: string | null): string | null {
     return resolveAssetUrl(environment.apiUrl, u);
   }
+  /** "Today" = placed since midnight (the owner's day), cancelled ones left out. */
+  private inTab(o: OrderSummary, t: Tab): boolean {
+    if (!TAB_STATUSES[t].includes(o.status)) return false;
+    if (t !== 'today') return true;
+    const start = new Date();
+    start.setHours(0, 0, 0, 0);
+    return new Date(o.createdAt) >= start;
+  }
+  /** How long ago it was placed: "12 min", "3 h", "yesterday", "4 days", then the date. */
+  protected ago(o: { createdAt: string }): string {
+    const t = new Date(o.createdAt);
+    const min = Math.max(0, Math.round((Date.now() - t.getTime()) / 60000));
+    if (min < 1) return 'just now';
+    if (min < 60) return `${min} min ago`;
+    const h = Math.floor(min / 60);
+    const today = new Date();
+    today.setHours(0, 0, 0, 0);
+    if (t >= today) return `${h} h ago`;
+    const days = Math.round((today.getTime() - new Date(t).setHours(0, 0, 0, 0)) / 86400000);
+    if (days === 1) return 'yesterday';
+    if (days < 7) return `${days} days ago`;
+    return t.toLocaleDateString('en-GB', { day: 'numeric', month: 'short' });
+  }
+  /** Waiting for a call for more than a day, or untouched in the making for more than two. */
+  protected late(o: OrderSummary): boolean {
+    const hours = (Date.now() - new Date(o.createdAt).getTime()) / 3600000;
+    return (o.status === 'PendingConfirmation' && hours > 24) || (o.status === 'Confirmed' && hours > 48);
+  }
   protected den(n: number): string {
-    return Math.round(n).toLocaleString('en-US');
+    return Math.round(n).toLocaleString('de-DE');
   }
   protected statusLabel(s: OrderStatus, tetovo?: boolean): string {
     switch (s) {
