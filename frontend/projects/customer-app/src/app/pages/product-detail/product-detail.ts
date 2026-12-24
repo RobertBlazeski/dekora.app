@@ -113,6 +113,16 @@ export class ProductDetail {
   protected readonly flying = signal(false);
   protected readonly flyVector = signal({ x: 171, y: -494, left: 159, top: 640 });
   protected readonly bagSheet = signal(false);
+  /** The bag lines there before the last "add": the sheet shows the new ones as photos, the rest as a list. */
+  private readonly bagBefore = signal<Set<string>>(new Set());
+  protected readonly justAdded = computed(() => this.cart.cartItems().filter((i) => !this.bagBefore().has(i.id)));
+  protected readonly alreadyIn = computed(() => this.cart.cartItems().filter((i) => this.bagBefore().has(i.id)));
+  protected joinNames(list: { productName: string }[]): string {
+    return list.map((i) => i.productName).join(' + ');
+  }
+  protected sumOf(list: { unitPrice: number; quantity: number }[]): number {
+    return list.reduce((s, i) => s + i.unitPrice * i.quantity, 0);
+  }
   protected readonly lastAdded = signal<{ name: string; summary: string; lettering: string; price: number; image: string | null; extras: { name: string; price: number }[] } | null>(null);
 
   // ---------- little surprises on the page (add-ons picked before adding) ----------
@@ -148,7 +158,7 @@ export class ProductDetail {
     const base = this.unitPrice();
     const own = this.img(p.images[0]?.url ?? null);
     return [
-      { key: 'none' as const, title: 'ui.pd.vJust', sub: this.t('ui.pd.vJustSub'), price: base, photos: [own], items: [] as AddonSuggestion[] },
+      { key: 'none' as const, title: 'ui.pd.vJust', sub: this.name(), price: base, photos: [own], items: [] as AddonSuggestion[] },
       ...vs.map((v) => ({
         key: v.key,
         title: v.key === 'big' ? 'ui.pd.vBig' : 'ui.pd.vWith.' + this.kindOf(v.items[0]),
@@ -1098,6 +1108,7 @@ export class ProductDetail {
   }
 
   private commitToBag(p: ProductDetailModel): void {
+    this.bagBefore.set(new Set(this.cart.cartItems().map((i) => i.id)));
     const selectedColors: SelectedColorChoice[] = Object.entries(this.selectedColorByGroup()).map(([groupName, colorName]) => ({ groupName, colorName }));
     const imageUrl = this.images()[this.photoIndex()]?.url ?? p.images[0]?.url ?? null;
     const lettering = this.letteringType() !== 'none' ? this.lettering().trim() : '';

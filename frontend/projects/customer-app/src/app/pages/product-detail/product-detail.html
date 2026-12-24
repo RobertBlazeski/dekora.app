@@ -26,6 +26,10 @@
               <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 5l7 7-7 7" /></svg>
             </button>
           }
+          <!-- Full screen, said with an icon too (a tap on the photo does the same). -->
+          <button type="button" class="ph-zoom" (click)="openZoom(slides()[slideAt()]?.url ?? null)" [attr.aria-label]="'ui.pd.zoomOpen' | translate">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 4h6v6M10 20H4v-6M20 4l-7 7M4 20l7-7" /></svg>
+          </button>
           @if (photoLabel(); as lbl) {
             <span class="ph-count" aria-live="polite">{{ lbl }}</span>
           }
@@ -184,30 +188,13 @@
           {{ cn(g) }}
           @if (groupSelectionName(g); as picked) {
             <span class="label-sel">· {{ picked }}</span>
-          } @else {
-            <span class="label-sel">· {{ 'ui.pd.asPhoto' | translate }}</span>
           }
         </p>
         @if (miss) {
           <p class="pick-hint" role="alert">{{ 'ui.pd.pickColourHint' | translate: { group: cn(g) } }}</p>
         }
         <div class="swatches" [class.swatches--miss]="miss">
-          @if (g.colors.length > 1) {
-            <!-- Nothing chosen = made as in the photo; the default, never a real colour. -->
-            <button
-              type="button"
-              class="sw sw--photo"
-              [class.sw--on]="!groupSelection(g)"
-              [attr.aria-label]="'ui.pd.asPhotoChip' | translate"
-              [attr.aria-pressed]="!groupSelection(g)"
-              [title]="'ui.pd.asPhotoChip' | translate"
-              (click)="clearColor(g)"
-            >
-              @if (img(p.images[0]?.url); as u) {
-                <img [src]="u" alt="" />
-              }
-            </button>
-          }
+          <!-- Nothing chosen = made as in the photo, said nowhere: it just goes in the bag. -->
           @for (c of g.colors; track c.id) {
             <button
               type="button"
@@ -239,44 +226,35 @@
             <p class="set-title" id="stage-t"><dk-em [text]="'ui.pd.vTitle' | translate" /></p>
             <span class="stage-total" aria-live="polite">{{ den(stageTotal()) }} {{ 'ui.cur' | translate }}</span>
           </div>
-          <div class="stage-card">
-            <div class="stage-pics" [class.stage-pics--n]="picked.length > 1">
-              <span class="sp sp--main">
-                @if (img(p.images[0]?.url); as u) {
-                  <img [src]="u" alt="" />
-                }
-              </span>
-              @for (a of picked; track a.id; let k = $index) {
-                <span class="sp-plus" aria-hidden="true">+</span>
-                <span class="sp sp--add" [style.--k]="k">
-                  @if (img(a.primaryImageUrl); as u) {
-                    <img [src]="u" alt="" />
-                  }
-                </span>
-              } @empty {
-                @if (ghost(); as g) {
-                  <span class="sp-plus sp-plus--ghost" aria-hidden="true">+</span>
-                  <button type="button" class="sp sp--ghost" (click)="chooseVersion('small')" [attr.aria-label]="'ui.ga.add' | translate">
-                    @if (img(g.primaryImageUrl); as u) {
-                      <img [src]="u" alt="" />
+          <!-- The choices as little set cards, like the sets on the home page: tap one to choose it. -->
+          @if (versionCards().length > 1) {
+            <div class="vc-rail no-scrollbar" role="radiogroup" [attr.aria-label]="'ui.pd.vTitle' | translate">
+              @for (v of versionCards(); track v.key; let k = $index) {
+                @let on = versionState() === v.key;
+                <button type="button" role="radio" class="vc" [class.vc--on]="on" [attr.aria-checked]="on" [style.--k]="k" (click)="chooseVersion(v.key)">
+                  <span class="vc-duo" [class.vc-duo--solo]="v.photos.length === 1">
+                    @for (ph of v.photos.slice(0, 3); track $index; let j = $index) {
+                      <span [class]="'vc-pic vc-pic--' + j + (v.photos.length > 2 ? ' vc-pic--of3' : '')">
+                        @if (ph) {
+                          <img [src]="ph" alt="" loading="lazy" />
+                        }
+                      </span>
                     }
-                  </button>
-                }
+                    @if (v.photos.length > 1) {
+                      <span class="vc-plus" aria-hidden="true">+</span>
+                    }
+                    @if (on) {
+                      <span class="vc-tick" aria-hidden="true"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5" /></svg></span>
+                    }
+                  </span>
+                  <span class="vc-t">{{ v.title | translate }}</span>
+                  <span class="vc-s">{{ v.sub }}</span>
+                  <b class="vc-p">{{ den(v.price) }} {{ 'ui.cur' | translate }}</b>
+                </button>
               }
             </div>
-
-            @if (versionCards().length > 1) {
-              <div class="seg" role="radiogroup" [attr.aria-label]="'ui.pd.vTitle' | translate">
-                @for (v of versionCards(); track v.key) {
-                  @let on = versionState() === v.key;
-                  <button type="button" role="radio" class="seg-b" [class.seg-b--on]="on" [attr.aria-checked]="on" (click)="chooseVersion(v.key)">
-                    <span class="seg-t">{{ v.title | translate }}</span>
-                    <span class="seg-p">{{ den(v.price) }} {{ 'ui.cur' | translate }}</span>
-                  </button>
-                }
-              </div>
-            }
-
+          }
+          <div class="stage-card stage-card--list">
             @if (picked.length) {
               <ul class="stage-list" role="list">
                 @for (a of picked; track a.id) {
@@ -296,8 +274,6 @@
                   </li>
                 }
               </ul>
-            } @else {
-              <p class="stage-hint">{{ 'ui.pd.vJustHint' | translate }}</p>
             }
           </div>
         </section>
@@ -467,26 +443,29 @@
       <label for="note" class="label label--block">{{ (p.customTextEnabled ? 'ui.pd.describe' : 'ui.pd.anythingElse') | translate }}</label>
       <textarea id="note" class="note" rows="2" [value]="note()" (input)="onNote($event)" [placeholder]="(p.customTextEnabled ? 'ui.pd.describePh' : 'ui.pd.anythingElsePh') | translate"></textarea>
 
-      <!-- Three facts: when it arrives, how it's paid, that we call first -->
-      <ul class="facts" role="list">
-        <li>
-          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#8E1330" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3.5" y="5" width="17" height="15" rx="2.5" /><path d="M3.5 10h17M8 3v4M16 3v4" /></svg>
-          <b>{{ 'ui.pd.fArrive' | translate: { a: arrival().a, b: arrival().b } }}</b>
-          <span>{{ 'ui.pd.fArriveSub' | translate }}</span>
-        </li>
-        <li>
-          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#8E1330" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="7" width="18" height="10" rx="2" /><circle cx="12" cy="12" r="1.8" /></svg>
-          <b>{{ 'ui.pd.fCash' | translate }}</b>
-          <span>{{ 'ui.pd.fCashSub' | translate }}</span>
-        </li>
-        <li>
-          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#8E1330" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 4h3l1.5 4-2 1.5a10 10 0 0 0 5 5l1.5-2 4 1.5v3a2 2 0 0 1-2 2A15 15 0 0 1 4 6a2 2 0 0 1 2-2" /></svg>
-          <b>{{ 'ui.pd.fCall' | translate }}</b>
-          <span>{{ 'ui.pd.fCallSub' | translate }}</span>
-        </li>
-      </ul>
-      <p class="dl-line"><b>ELS Kargo</b> · {{ 'ui.pd.dlDays' | translate }} · {{ 'ui.bag.feeLine' | translate: { fee: den(shop.deliveryFee()) } }}@if (shop.freeDeliveryOver(); as over) {, {{ 'ui.bag.freeOver' | translate: { over: den(over) } }}} · <b>{{ 'ui.pd.dlTetovo' | translate }}</b> {{ 'ui.pd.dlTetovoSub' | translate }}</p>
-      <app-call-line />
+      <!-- Delivery and payment: three short rows and a way to call, nothing more. -->
+      <div class="dv">
+        <div class="dv-row">
+          <span class="dv-ico"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3.5" y="5" width="17" height="15" rx="2.5" /><path d="M3.5 10h17M8 3v4M16 3v4" /></svg></span>
+          <p>
+            <b>{{ 'ui.pd.dv.arrive' | translate: { a: arrival().a, b: arrival().b } }}</b>
+            @if (shop.freeDeliveryOver(); as over) {
+              <span>{{ 'ui.pd.dv.arriveSub' | translate: { fee: den(shop.deliveryFee()), over: den(over) } }}</span>
+            } @else {
+              <span>{{ 'ui.pd.dv.arriveSubFee' | translate: { fee: den(shop.deliveryFee()) } }}</span>
+            }
+          </p>
+        </div>
+        <div class="dv-row">
+          <span class="dv-ico"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="7" width="18" height="10" rx="2" /><circle cx="12" cy="12" r="1.8" /></svg></span>
+          <p><b>{{ 'ui.pd.dv.cash' | translate }}</b><span>{{ 'ui.pd.dv.cashSub' | translate }}</span></p>
+        </div>
+        <div class="dv-row">
+          <span class="dv-ico"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 21s-6.5-5.6-6.5-11a6.5 6.5 0 0 1 13 0c0 5.4-6.5 11-6.5 11z" /><circle cx="12" cy="10" r="2.3" /></svg></span>
+          <p><b>{{ 'ui.pd.dv.tetovo' | translate }}</b><span>{{ 'ui.pd.dv.tetovoSub' | translate }}</span></p>
+        </div>
+        <app-call-line variant="row" />
+      </div>
       @if (!p.soldOut) {
         @switch (nudge().kind) {
           @case ('free') {
@@ -626,32 +605,57 @@
       <button type="button" class="x" (click)="bagSheet.set(false)" [attr.aria-label]="'ui.common.close' | translate">×</button>
     </div>
     <div class="sh-line sheet-line"></div>
-    @if (!addonPeek() && lastAdded(); as la) {
-      <div class="sh-item added">
-        <div class="added-ph" [style.background-image]="la.image ? 'url(' + la.image + ')' : null"><span class="ab-v"></span><span class="ab-h"></span></div>
-        <div class="added-body">
-          <p class="added-name">{{ la.name }}</p>
-          @if (la.summary) {
-            <p class="added-sum">{{ la.summary }}</p>
+    @if (!addonPeek() && justAdded().length) {
+      @let ja = justAdded();
+      <!-- What just went in, as photos side by side: the gift and whatever was added with it. -->
+      <div class="na sh-item" [class.na--many]="ja.length > 1">
+        <div class="na-pics">
+          @for (it of ja.slice(0, 3); track it.id; let i = $index) {
+            @if (i > 0) {
+              <span class="na-plus" aria-hidden="true">+</span>
+            }
+            <div class="na-pic" [style.--i]="i" [style.background-image]="img(it.imageUrl) ? 'url(' + img(it.imageUrl) + ')' : null">
+              @if (i === 0) {
+                <span class="ab-v"></span><span class="ab-h"></span>
+              }
+            </div>
           }
-          @if (la.lettering) {
-            <p class="added-let">“{{ la.lettering }}”</p>
+          @if (ja.length > 3) {
+            <span class="na-more">+{{ ja.length - 3 }}</span>
           }
         </div>
-        <span class="added-price">{{ den(la.price) }} {{ 'ui.cur' | translate }}</span>
-      </div>
-    }
-    @if (!addonPeek() && lastAdded()?.extras?.length) {
-      <ul class="added-extras sh-item">
-        @for (x of lastAdded()!.extras; track $index) {
-          <li><span>+ {{ x.name }}</span><b>{{ den(x.price) }} {{ 'ui.cur' | translate }}</b></li>
+        <p class="na-names">{{ joinNames(ja) }}</p>
+        @if (lastAdded()?.summary; as sum) {
+          <p class="na-sum">{{ sum }}</p>
         }
-      </ul>
+        @if (lastAdded()?.lettering; as lt) {
+          <p class="added-let">“{{ lt }}”</p>
+        }
+        <p class="na-price">{{ den(sumOf(ja)) }} {{ 'ui.cur' | translate }}</p>
+      </div>
     }
     @if (bagSheet() && product(); as pp) {
       <app-gift-addons [for]="[pp.id]" [price]="lastAdded()?.price ?? null" (peeking)="addonPeek.set($event)" />
     }
     @if (!addonPeek()) {
+      @if (alreadyIn().length) {
+        <!-- The rest of the bag, so it's clear what's already there. -->
+        <div class="inbag">
+          <p class="inbag-head">{{ 'ui.pd.sheetAlready' | translate }}</p>
+          <ul>
+            @for (it of alreadyIn().slice(0, 3); track it.id) {
+              <li>
+                <span class="inbag-ph" [style.background-image]="img(it.imageUrl) ? 'url(' + img(it.imageUrl) + ')' : null"></span>
+                <span class="inbag-name">{{ it.productName }}@if (it.quantity > 1) { <small>× {{ it.quantity }}</small>}</span>
+                <b>{{ den(it.unitPrice * it.quantity) }} {{ 'ui.cur' | translate }}</b>
+              </li>
+            }
+          </ul>
+          @if (alreadyIn().length > 3) {
+            <button type="button" class="inbag-more" (click)="goBag()">{{ 'ui.pd.sheetMore' | translate: { n: alreadyIn().length - 3 } }}</button>
+          }
+        </div>
+      }
       <div class="bag-line"><span>{{ 'ui.pd.bagItems' | translate: { n: cartSvc.itemCount() } }}</span><b>{{ den(cartSvc.subtotal()) }} {{ 'ui.cur' | translate }}</b></div>
     <app-coin-progress [compact]="true" />
     <dk-free-delivery [near]="1000" [over]="shop.freeDeliveryOver()" [total]="cartSvc.subtotal()" [leftTemplate]="'ui.fd.left' | translate" [doneText]="'ui.fd.done' | translate" />

@@ -633,7 +633,18 @@
       "nOfPhotos": "{{a}} of {{b}} photos",
       "zoomOpen": "Open the photo full screen",
       "zoomClose": "Close",
-      "zoomHint": "Spread two fingers to zoom in"
+      "zoomHint": "Spread two fingers to zoom in",
+      "dv": {
+        "arrive": "Arrives {{a}}–{{b}}",
+        "arriveSub": "ELS Kargo · {{fee}} MKD, free over {{over}} MKD",
+        "arriveSubFee": "ELS Kargo · {{fee}} MKD",
+        "cash": "Pay in cash",
+        "cashSub": "when you receive it · we call first to confirm",
+        "tetovo": "Tetovo: no delivery fee",
+        "tetovoSub": "we'll call you to arrange a pickup time and place"
+      },
+      "sheetAlready": "Already in your bag",
+      "sheetMore": "+ {{n}} more in your bag"
     },
     "bag": {
       "title": "Your *bag*",
@@ -1105,11 +1116,24 @@
       "lede": "Chosen to go together. One order, one delivery.",
       "together": "All together",
       "trust": "Pay in cash when it arrives",
-      "more": "All sets"
+      "more": "All sets",
+      "swapWhat": "What would you like to change?",
+      "swapBack": "Back",
+      "customize": "Customise it (colours, lettering) on the gift page",
+      "changed": "Changed",
+      "reset": "Put it back as it was",
+      "swapKind": {
+        "bouquet": "Change bouquet",
+        "bear": "Change teddy",
+        "box": "Change box",
+        "sweets": "Change sweets",
+        "gift": "Change"
+      }
     },
     "cur": "MKD",
     "call": {
-      "easier": "Easier by phone?"
+      "easier": "Easier by phone?",
+      "btn": "Call us"
     }
   }
 }

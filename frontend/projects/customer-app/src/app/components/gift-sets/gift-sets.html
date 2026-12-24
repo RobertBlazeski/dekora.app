@@ -34,7 +34,7 @@
       @for (s of sets(); track s.id; let k = $index) {
         @let done = added().has(s.id);
         <article class="gs-card" [class.gs-card--done]="done" [style.--k]="k">
-          <button type="button" class="gs-duo" #duo (click)="openSet(s)" [attr.aria-label]="setName(s) + ': ' + whatsIn(s)">
+          <button type="button" class="gs-duo" #duo (click)="openChange(s)" [attr.aria-label]="setName(s) + ': ' + whatsIn(s)">
             @for (i of s.items.slice(0, 3); track i.productId; let j = $index) {
               <span [class]="'gs-pic gs-pic--' + j + (s.items.length > 2 ? ' gs-pic--of3' : '')">
                 @if (img(i.imageUrl); as u) {
@@ -60,11 +60,11 @@
           </button>
 
           <div class="gs-body">
-            <h3 class="gs-name">{{ setName(s) }}</h3>
+            <h3 class="gs-name">{{ setName(s) }}@if (edited(s)) {<span class="gs-edited">{{ 'ui.sets.changed' | translate }}</span>}</h3>
             <p class="gs-what">{{ whatsIn(s) }}</p>
             <div class="gs-foot">
               <b class="gs-price">{{ den(s.total) }} {{ 'ui.cur' | translate }}</b>
-              <button type="button" class="gs-change" (click)="openSet(s)">{{ 'ui.sets.change' | translate }}</button>
+              <button type="button" class="gs-change" (click)="openChange(s)">{{ 'ui.sets.change' | translate }}</button>
             </div>
             @if (done) {
               <button type="button" class="gs-btn gs-btn--done" (click)="goBag()">
@@ -83,4 +83,72 @@
 
     <p class="gs-trust">{{ 'ui.sets.trust' | translate }}</p>
   </section>
+
+  <!-- "Смени нешто": first which one (Смени букет / Смени мече), then what instead -->
+  <dk-bottom-sheet [open]="!!swapSet()" [label]="'ui.sets.swapWhat' | translate" (closed)="closeChange()">
+    @if (swapSet(); as ss) {
+      @if (swapAt() === null) {
+        <div class="sx-head">
+          <p class="sx-title">{{ 'ui.sets.swapWhat' | translate }}</p>
+          <button type="button" class="sx-x" (click)="closeChange()" [attr.aria-label]="'ui.common.close' | translate">×</button>
+        </div>
+        <p class="sx-sub">{{ setName(ss) }} · {{ den(ss.total) }} {{ 'ui.cur' | translate }}</p>
+        <ul class="sx-items">
+          @for (it of ss.items; track it.productId + $index; let k = $index) {
+            <li>
+              <span class="sx-ph">
+                @if (img(it.imageUrl); as u) {
+                  <img [src]="u" alt="" />
+                }
+              </span>
+              <span class="sx-name">{{ itemName(it) }}<small>{{ den(it.price) }} {{ 'ui.cur' | translate }}</small></span>
+              <button type="button" class="sx-go" (click)="pickItem(k)">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 8h13l-3-3M20 16H7l3 3" /></svg>
+                {{ 'ui.sets.swapKind.' + kindOf(it) | translate }}
+              </button>
+            </li>
+          }
+        </ul>
+        @if (edited(ss)) {
+          <button type="button" class="sx-link" (click)="resetSet(ss); closeChange()">{{ 'ui.sets.reset' | translate }}</button>
+        }
+        <button type="button" class="sx-link" (click)="closeChange(); openSet(ss)">{{ 'ui.sets.customize' | translate }}</button>
+      } @else {
+        @let was = ss.items[swapAt()!];
+        <div class="sx-head">
+          <button type="button" class="sx-back" (click)="swapAt.set(null)" [attr.aria-label]="'ui.sets.swapBack' | translate">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7" /></svg>
+          </button>
+          <p class="sx-title">{{ 'ui.sets.swapKind.' + kindOf(was) | translate }}</p>
+          <button type="button" class="sx-x" (click)="closeChange()" [attr.aria-label]="'ui.common.close' | translate">×</button>
+        </div>
+        <p class="sx-sub">{{ 'ui.pd.swNow' | translate }} <b>{{ itemName(was) }}</b> · {{ den(was.price) }} {{ 'ui.cur' | translate }}</p>
+        @if (swapGroups(); as groups) {
+          @for (g of groups; track g.key) {
+            <p class="sx-h">{{ swLabel(g.key) }}</p>
+            <div class="sx-grid no-scrollbar">
+              @for (o of g.options; track $index) {
+                @let now = o.length === 1 && o[0].id === was.productId;
+                <button type="button" class="sx-opt" [class.sx-opt--now]="now" [disabled]="now" (click)="takeOption(o)">
+                  <span class="sx-pics" [class.sx-pics--2]="o.length > 1">
+                    @for (x of o; track x.id) {
+                      @if (img(x.primaryImageUrl); as u) {
+                        <img [src]="u" alt="" loading="lazy" />
+                      }
+                    }
+                  </span>
+                  <span class="sx-oname">{{ optionName(o) }}</span>
+                  <span class="sx-oprice"><b>{{ den(optionPrice(o)) }} {{ 'ui.cur' | translate }}</b>@if (now) { <small>{{ 'ui.pd.swCurrent' | translate }}</small> } @else { <small>{{ optionDelta(o) }}</small> }</span>
+                </button>
+              }
+            </div>
+          } @empty {
+            <p class="sx-sub">{{ 'ui.pd.swNone' | translate }}</p>
+          }
+        } @else {
+          <div class="sx-grid sx-grid--load" aria-hidden="true"><span></span><span></span><span></span></div>
+        }
+      }
+    }
+  </dk-bottom-sheet>
 }

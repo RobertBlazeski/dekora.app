@@ -58,27 +58,11 @@
     @if (grp.colors.length > 1) {
       @let miss = tried() && missing().includes(grp.name);
       <p class="qv-label" [class.qv-label--miss]="miss">
-        {{ cn(grp) }}:
-        @if (colors()[grp.name]) {
+        {{ cn(grp) }}@if (colors()[grp.name]) {:
           <b>{{ cn(grp.colors.find((x) => x.name === colors()[grp.name])) }}</b>
-        } @else {
-          <b>{{ 'ui.pd.asPhoto' | translate }}</b>
         }
       </p>
       <div class="qv-swatches" [class.qv-swatches--miss]="miss">
-        <button
-          type="button"
-          class="qv-sw qv-sw--photo"
-          [class.qv-sw--on]="!colors()[grp.name]"
-          [attr.aria-label]="'ui.pd.asPhotoChip' | translate"
-          [attr.aria-pressed]="!colors()[grp.name]"
-          [title]="'ui.pd.asPhotoChip' | translate"
-          (click)="pickColor(grp.name, null)"
-        >
-          @if (thumb(); as t) {
-            <img [src]="t" alt="" />
-          }
-        </button>
         @for (c of grp.colors; track c.id) {
           <button
             type="button"

@@ -2,7 +2,8 @@ import { isPlatformBrowser } from '@angular/common';
 import { Component, DestroyRef, ElementRef, PLATFORM_ID, afterNextRender, computed, inject, input, signal, viewChild } from '@angular/core';
 import { Router } from '@angular/router';
 import { forkJoin } from 'rxjs';
-import { Category, GiftSet, GiftSetAudience, GiftSetsNow, resolveAssetUrl, resolveLocalizedText, resolveProductName } from '@dekora/shared';
+import { AddonSuggestion, Category, GiftSet, GiftSetAudience, GiftSetItem, GiftSetsNow, SwapGroup, resolveAssetUrl, resolveLocalizedText, resolveProductName } from '@dekora/shared';
+import { BottomSheet } from '@dekora/ui';
 import { environment } from '../../../environments/environment';
 import { CategoriesApi } from '../../core/api/categories.api';
 import { GiftSetsApi } from '../../core/api/gift-sets.api';
@@ -29,7 +30,7 @@ const AUDIENCES: GiftSetAudience[] = ['her', 'mom', 'kid'];
  */
 @Component({
   selector: 'app-gift-sets',
-  imports: [TranslatePipe],
+  imports: [TranslatePipe, BottomSheet],
   templateUrl: './gift-sets.html',
   styleUrl: './gift-sets.scss',
 })
@@ -66,11 +67,113 @@ export class GiftSets {
     if (/деца|дете|child|kid|fëmij/.test(s)) return 'kid';
     return 'her';
   });
-  protected readonly sets = computed(() => {
+  private readonly baseSets = computed(() => {
     const all = this.data()?.sets ?? [];
     const mine = all.filter((s) => s.audience === this.seasonWho());
     return mine.length ? mine : all.filter((s) => s.audience === (AUDIENCES.find((a) => all.some((x) => x.audience === a)) ?? 'her'));
   });
+  /** What the customer swapped in a set ("Смени мече"), kept on the card until it goes in the bag. */
+  protected readonly edits = signal<Record<string, GiftSetItem[]>>({});
+  protected readonly sets = computed(() =>
+    this.baseSets().map((s) => {
+      const e = this.edits()[s.id];
+      return e ? { ...s, items: e, total: e.reduce((n, i) => n + i.price, 0) } : s;
+    }),
+  );
+  protected edited(s: GiftSet): boolean {
+    return !!this.edits()[s.id];
+  }
+  protected resetSet(s: GiftSet): void {
+    this.edits.update((m) => {
+      const n = { ...m };
+      delete n[s.id];
+      return n;
+    });
+    this.added.update((m) => new Set([...m].filter((x) => x !== s.id)));
+  }
+
+  // ---------- "Смени нешто": which one, then what instead ----------
+  protected readonly swapSet = signal<GiftSet | null>(null);
+  protected readonly swapAt = signal<number | null>(null);
+  protected readonly swapGroups = signal<SwapGroup[] | null>(null);
+  protected openChange(s: GiftSet): void {
+    this.swapSet.set(s);
+    this.swapAt.set(null);
+    this.swapGroups.set(null);
+  }
+  protected closeChange(): void {
+    this.swapSet.set(null);
+    this.swapAt.set(null);
+  }
+  protected pickItem(k: number): void {
+    const s = this.swapSet();
+    if (!s) return;
+    this.swapAt.set(k);
+    this.swapGroups.set(null);
+    const item = s.items[k];
+    const main = s.items.find((_, j) => j !== k) ?? item;
+    const inSet = s.items.filter((x) => x !== main).map((x) => x.productId);
+    this.productsApi.getSwap(main.productId, item.productId, inSet).subscribe({
+      next: (g) => {
+        // What it is now first (a 40 см teddy: the other 40 см ones), then the rest as they came.
+        const has = (x: SwapGroup) => x.options.some((o) => o.some((a) => a.id === item.productId));
+        if (this.swapAt() === k) this.swapGroups.set([...g.filter(has), ...g.filter((x) => !has(x))]);
+      },
+      error: () => this.swapGroups.set([]),
+    });
+  }
+  protected takeOption(o: AddonSuggestion[]): void {
+    const s = this.swapSet();
+    const k = this.swapAt();
+    if (!s || k === null) return;
+    const repl: GiftSetItem[] = o.map((a) => ({
+      productId: a.id,
+      name: a.name,
+      nameEn: a.nameEn,
+      nameSq: a.nameSq,
+      slug: a.slug,
+      imageUrl: a.primaryImageUrl,
+      size: a.suggestedSize ?? null,
+      price: a.lowestPrice,
+      needsChoice: a.hasOptions,
+      soldOut: false,
+    }));
+    const items = [...s.items.slice(0, k), ...repl, ...s.items.slice(k + 1)];
+    this.edits.update((m) => ({ ...m, [s.id]: items }));
+    this.added.update((m) => new Set([...m].filter((x) => x !== s.id)));
+    this.marketing.track('addon_swapped', { item_id: o[0]?.id ?? '', page: 'set' });
+    this.closeChange();
+  }
+  /** "Смени мече", "Смени букет"… from what the product is. */
+  protected kindOf(i: { name: string }): 'bear' | 'bouquet' | 'box' | 'sweets' | 'gift' {
+    const n = i.name.toLowerCase();
+    if (/букет/.test(n)) return 'bouquet';
+    if (/кутија|кутии|купола|срце со/.test(n)) return 'box';
+    if (/мече|мечка|плишан/.test(n)) return 'bear';
+    if (/рози|ружи|роза/.test(n)) return 'bouquet';
+    if (/ferrero|raffaello|kinder|bueno|чоколад|слатк/.test(n)) return 'sweets';
+    return 'gift';
+  }
+  protected optionName(o: AddonSuggestion[]): string {
+    return o.map((x) => this.itemName(x)).join(' + ');
+  }
+  protected optionPrice(o: AddonSuggestion[]): number {
+    return o.reduce((n, x) => n + x.lowestPrice, 0);
+  }
+  protected optionDelta(o: AddonSuggestion[]): string {
+    const s = this.swapSet();
+    const k = this.swapAt();
+    if (!s || k === null) return '';
+    const d = this.optionPrice(o) - s.items[k].price;
+    if (Math.abs(d) < 1) return this.translation.translate('ui.pd.swSame');
+    return (d > 0 ? '+' : '−') + this.den(Math.abs(d)) + ' ' + this.translation.translate('ui.cur');
+  }
+  protected swLabel(key: string): string {
+    const m = /^cm(\d+)$/.exec(key);
+    if (!m) return this.translation.translate('ui.pd.sw.' + key);
+    const cm = +m[1];
+    return cm >= 100 ? `${String(cm / 100).replace('.', ',')} ${this.translation.translate('ui.pd.unitM')}` : `${cm} ${this.translation.translate('ui.pd.unitCm')}`;
+  }
 
   protected readonly title = computed(() => {
     const d = this.data();

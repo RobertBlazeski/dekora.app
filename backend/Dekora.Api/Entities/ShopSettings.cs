@@ -70,6 +70,8 @@ public class ShopSettings
 
     // The starting gift sets were added once (so deleting them all doesn't bring them back).
     public bool GiftSetsSeeded { get; set; }
+    // The smaller Valentine's set (a rose box and a small teddy, about 1.200 ден), added once.
+    public bool SmallSetSeeded { get; set; }
 
     // Seasons the home page follows (hero button, first occasion chip), prepared ahead by the
     // owner: [{ from, to, button, buttonEn, buttonSq, link, chip }]. JSON, see SeasonDto.

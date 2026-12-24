@@ -87,6 +87,14 @@ export function recommended(list: ProductListItem[], pins: string[]): ProductLis
   return [...pinned, ...mixed, ...list.filter((p) => p.soldOut)];
 }
 
+/** The kind most of a list is (teddies on Мечиња, bouquets on Букети), when it's most of it. */
+export function mainKind(list: ProductListItem[]): string | null {
+  const n = new Map<string, number>();
+  for (const p of list) if (p.kind) n.set(p.kind, (n.get(p.kind) ?? 0) + 1);
+  const top = [...n.entries()].sort((a, b) => b[1] - a[1])[0];
+  return top && top[1] >= list.length * 0.4 && top[1] < list.length ? top[0] : null;
+}
+
 function topPicks(all: ProductListItem[]): string[] {
   return all.filter((p) => p.isTrending).sort((a, b) => (a.trendingOrder ?? 999) - (b.trendingOrder ?? 999)).map((p) => p.id).slice(0, 5);
 }
@@ -228,7 +236,19 @@ export class Shop {
       default: {
         const cat = this.occCat() ?? this.typeCat();
         const own = cat?.pinnedProductIds;
-        return recommended(list, own?.length ? own : cat ? madeFor(list, cat.name, this.occasions().map((o) => o.name)) : topPicks(this.all()));
+        const pins = own?.length ? own : cat ? madeFor(list, cat.name, this.occasions().map((o) => o.name)) : topPicks(this.all());
+        // A product type (Мечиња): the things that are that first (the teddies), then the ones
+        // that only have it in them (a bouquet with a teddy, a box with one).
+        if (this.typeCat() && !this.occCat()) {
+          const main = mainKind(list);
+          if (main) {
+            const mine = list.filter((p) => p.kind === main);
+            const rest = list.filter((p) => p.kind !== main);
+            const ord = [...recommended(mine, pins), ...recommended(rest, pins)];
+            return [...ord.filter((p) => !p.soldOut), ...ord.filter((p) => p.soldOut)];
+          }
+        }
+        return recommended(list, pins);
       }
     }
   });

@@ -1538,6 +1538,9 @@ namespace Dekora.Api.Data.Migrations
                     b.Property<int>("SignupBonusCoins")
                         .HasColumnType("integer");
 
+                    b.Property<bool>("SmallSetSeeded")
+                        .HasColumnType("boolean");
+
                     b.Property<string>("UsualDeliveryText")
                         .IsRequired()
                         .HasColumnType("text");

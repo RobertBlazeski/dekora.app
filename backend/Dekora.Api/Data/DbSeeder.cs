@@ -178,5 +178,29 @@ public static class DbSeeder
             settingsRow.GiftSetsSeeded = true;
             await db.SaveChangesAsync();
         }
+
+        // A smaller set for her next to the big ones: a heart box with roses and a small teddy.
+        // Once; the owner can change or remove it in admin like any other set.
+        if (settingsRow is not null && settingsRow.GiftSetsSeeded && !settingsRow.SmallSetSeeded)
+        {
+            string[] slugs = ["srce-so-raffaello", "belo-meche-30cm"];
+            var ids = await db.Products.Where(x => x.Slug != null && slugs.Contains(x.Slug)).ToDictionaryAsync(x => x.Slug!, x => x.Id);
+            if (slugs.All(ids.ContainsKey))
+            {
+                var first = await db.GiftSets.MinAsync(s => (int?)s.SortOrder) ?? 0;
+                db.GiftSets.Add(new GiftSet
+                {
+                    Audience = "her", Name = "Мала љубов", NameEn = "A little love", NameSq = "Pak dashuri",
+                    Description = "Срце со рози и Raffaello и мало бело мече",
+                    DescriptionEn = "A heart of roses with Raffaello and a small white teddy",
+                    DescriptionSq = "Zemër me trëndafila dhe Raffaello dhe një arush i vogël i bardhë",
+                    ProductIds = slugs.Select(x => ids[x]).ToList(), ProductSizes = slugs.Select(_ => "").ToList(),
+                    // Second in the row: the smaller choice is seen without scrolling far.
+                    SortOrder = first,
+                });
+            }
+            settingsRow.SmallSetSeeded = true;
+            await db.SaveChangesAsync();
+        }
     }
 }

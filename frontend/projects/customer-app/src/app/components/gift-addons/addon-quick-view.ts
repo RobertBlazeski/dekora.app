@@ -133,9 +133,6 @@ export class AddonQuickView {
       return next;
     });
   }
-  protected thumb(): string | null {
-    return resolveAssetUrl(environment.apiUrl, this.product().images[0]?.url ?? null, 160);
-  }
   protected onPhotos(e: Event): void {
     const el = e.target as HTMLElement;
     this.photo.set(Math.round(el.scrollLeft / Math.max(1, el.clientWidth)));

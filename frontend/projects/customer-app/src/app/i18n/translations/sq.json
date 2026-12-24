@@ -633,7 +633,18 @@
       "nOfPhotos": "{{a}} nga {{b}} foto",
       "zoomOpen": "Hape foton në ekran të plotë",
       "zoomClose": "Mbyll",
-      "zoomHint": "Hapni dy gishta për ta zmadhuar"
+      "zoomHint": "Hapni dy gishta për ta zmadhuar",
+      "dv": {
+        "arrive": "Arrin {{a}}–{{b}}",
+        "arriveSub": "ELS Kargo · {{fee}} den, falas mbi {{over}} den",
+        "arriveSubFee": "ELS Kargo · {{fee}} den",
+        "cash": "Paguani me para në dorë",
+        "cashSub": "kur ta merrni · së pari ju telefonojmë për konfirmim",
+        "tetovo": "Tetovë: pa pagesë dërgese",
+        "tetovoSub": "do t'ju telefonojmë për kohën dhe vendin e marrjes"
+      },
+      "sheetAlready": "Tashmë në shportë",
+      "sheetMore": "+ edhe {{n}} në shportë"
     },
     "bag": {
       "title": "Shporta *juaj*",
@@ -1105,11 +1116,24 @@
       "lede": "Të zgjedhura që shkojnë bashkë. Një porosi, një dërgesë.",
       "together": "Gjithsej",
       "trust": "Paguani me para në dorë kur ta merrni",
-      "more": "Të gjitha kompletet"
+      "more": "Të gjitha kompletet",
+      "swapWhat": "Çfarë dëshironi të ndryshoni?",
+      "swapBack": "Prapa",
+      "customize": "Përshtateni (ngjyra, mbishkrim) në faqen e dhuratës",
+      "changed": "Ndryshuar",
+      "reset": "Ktheje si ishte",
+      "swapKind": {
+        "bouquet": "Ndrysho buqetën",
+        "bear": "Ndrysho arushin",
+        "box": "Ndrysho kutinë",
+        "sweets": "Ndrysho ëmbëlsirën",
+        "gift": "Ndrysho"
+      }
     },
     "cur": "den",
     "call": {
-      "easier": "Më lehtë me telefon?"
+      "easier": "Më lehtë me telefon?",
+      "btn": "Telefononi"
     }
   }
 }
