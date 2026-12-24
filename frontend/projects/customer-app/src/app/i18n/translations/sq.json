@@ -613,7 +613,9 @@
       "swRemove": "Hiqe nga kompleti",
       "howBig": "Sa i madh?",
       "colour": "Ngjyra",
-      "coloursN": "ngjyra"
+      "coloursN": "ngjyra",
+      "nReviews_one": "{{n}} vlerësim",
+      "outOf5_one": "{{r}} nga 5 · {{n}} vlerësim"
     },
     "bag": {
       "title": "Shporta *juaj*",

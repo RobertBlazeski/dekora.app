@@ -89,6 +89,10 @@ public static class AddonRanker
             if (!c.IsAddon && input.Mode != Mode.Bag && !input.Mains.Any(m => m.IsAddon)) continue;
             // The owner said "don't offer this with that product".
             if (input.Mains.Any(m => m.AddonExcludedIds.Contains(c.Id))) continue;
+            // A teddy is already there (alone or in a box): a second teddy is no "something to go with it" (unless the
+            // owner pinned it to that product herself).
+            if (ProductTraits.IsBearProduct(c) && input.Mains.Any(ProductTraits.HasBear)
+                && !input.Mains.Any(m => m.AddonProductIds.Contains(c.Id))) continue;
             var options = Options(c, input.Sale);
             if (options.Count == 0) continue;
 

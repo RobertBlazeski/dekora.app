@@ -199,7 +199,7 @@
     </div>
     <p class="personal-foot">{{ 'ui.home.personalFoot' | translate }}</p>
     @if (shop.personalFree()) {
-      <p class="price-note"><s>{{ shop.personal().price }} {{ 'ui.cur' | translate }}</s> <b>{{ 'ui.home.freeNow' | translate: { date: shop.freeUntilLong() } }}</b></p>
+      <p class="price-note"><s>{{ shop.personal().price }} {{ 'ui.cur' | translate }}</s>&nbsp;<b>{{ 'ui.home.freeNow' | translate: { date: shop.freeUntilLong() } }}</b></p>
     }
   </section>
 

@@ -61,10 +61,16 @@
         }</p>
         <dk-free-delivery [near]="1000" [over]="shop.freeDeliveryOver()" [total]="cart.subtotal()" [leftTemplate]="'ui.fd.left' | translate" [doneText]="'ui.fd.done' | translate" />
         <p class="sum-cash">{{ 'ui.cg.cashOnly' | translate }}</p>
-        <a class="dk-btn dk-btn--block dk-btn--split dk-btn--lg go" [routerLink]="link('checkout')">{{ 'ui.bag.goCheckout' | translate }} <span aria-hidden="true">→</span></a>
+        <a #go class="dk-btn dk-btn--block dk-btn--split dk-btn--lg go" [routerLink]="link('checkout')">{{ 'ui.bag.goCheckout' | translate }} <span aria-hidden="true">→</span></a>
         <app-coin-progress />
         <a class="keep" [routerLink]="link('shop')">{{ 'ui.pd.keepShopping' | translate }}</a>
       </aside>
+    </div>
+
+    <!-- Phone: the way to checkout stays in reach while scrolling; hides once the real button shows. -->
+    <div class="go-bar" [class.go-bar--off]="goVisible()" [attr.aria-hidden]="goVisible()">
+      <span class="go-bar-sum"><small>{{ 'ui.bag.products' | translate }}</small><b>{{ den(cart.subtotal()) }} {{ 'ui.cur' | translate }}</b></span>
+      <a class="dk-btn dk-btn--lg go-bar-btn" [routerLink]="link('checkout')" [attr.tabindex]="goVisible() ? -1 : null">{{ 'ui.bag.goCheckout' | translate }} <span aria-hidden="true">→</span></a>
     </div>
   }
 </div>

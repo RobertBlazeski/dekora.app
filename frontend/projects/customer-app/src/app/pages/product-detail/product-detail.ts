@@ -1,7 +1,7 @@
 import { MarketingTagsService } from '../../core/marketing-tags.service';
 import { DOCUMENT, NgTemplateOutlet, isPlatformBrowser } from '@angular/common';
 import { RecentlyViewedService } from '../../core/recently-viewed.service';
-import { Component, ElementRef, PLATFORM_ID, computed, effect, inject, signal, viewChild } from '@angular/core';
+import { Component, DestroyRef, ElementRef, PLATFORM_ID, computed, effect, inject, signal, viewChild } from '@angular/core';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import {
   AddonSuggestion,
@@ -546,6 +546,11 @@ export class ProductDetail {
   });
 
   constructor() {
+    // The fixed action bar sits at the bottom on phones: lift the cookie notice above it.
+    if (this.isBrowser) {
+      this.doc.documentElement.classList.add('has-bar');
+      inject(DestroyRef).onDestroy(() => this.doc.documentElement.classList.remove('has-bar'));
+    }
     inject(BusinessRulesApi).get().subscribe({ next: (r) => this.coinRate.set(r.pointsEarnRate), error: () => {} });
     inject(CategoriesApi).getAll().subscribe({ next: (c) => this.categories.set(c), error: () => {} });
     this.productsApi.getTrending(12).subscribe({ next: (p) => this.trending.set(p), error: () => {} });

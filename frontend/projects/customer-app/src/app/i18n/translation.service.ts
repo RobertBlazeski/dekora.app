@@ -32,8 +32,12 @@ export class TranslationService {
   }
 
   translate(key: string, params?: Record<string, string | number>): string {
+    // Singular: "1 оценка", not "1 оценки". A key may have a "<key>_one" twin used when n/count is 1.
+    const one = params && (Number(params['n']) === 1 || Number(params['count']) === 1);
     const value =
-      this.lookup(DICTIONARIES[this.locale()], key) ?? this.lookup(DICTIONARIES[DEFAULT_LOCALE], key);
+      (one ? this.lookup(DICTIONARIES[this.locale()], key + '_one') : undefined) ??
+      this.lookup(DICTIONARIES[this.locale()], key) ??
+      this.lookup(DICTIONARIES[DEFAULT_LOCALE], key);
 
     if (typeof value !== 'string') return key;
     if (!params) return value;

@@ -1,4 +1,5 @@
-import { Component, computed, inject, signal } from '@angular/core';
+import { isPlatformBrowser } from '@angular/common';
+import { Component, DestroyRef, ElementRef, PLATFORM_ID, computed, effect, inject, signal, viewChild } from '@angular/core';
 import { CoinProgress } from '../../components/coin-progress/coin-progress';
 import { CoinGoalService } from '../../core/coin-goal.service';
 import { GiftAddons } from '../../components/gift-addons/gift-addons';
@@ -35,7 +36,26 @@ export class Cart {
 
   protected readonly stock = inject(CartStockService);
   protected readonly g = inject(CoinGoalService);
+  /** Whether the summary's checkout button is on screen (then the phone bar steps aside). */
+  protected readonly goVisible = signal(false);
+  private readonly goBtn = viewChild<ElementRef<HTMLElement>>('go');
+
   constructor() {
+    const isBrowser = isPlatformBrowser(inject(PLATFORM_ID));
+    if (isBrowser && typeof IntersectionObserver !== 'undefined') {
+      const io = new IntersectionObserver(([e]) => this.goVisible.set(e.isIntersecting));
+      effect(() => {
+        io.disconnect();
+        const el = this.goBtn()?.nativeElement;
+        if (el) io.observe(el);
+      });
+      const root = document.documentElement;
+      root.classList.add('has-bar');
+      inject(DestroyRef).onDestroy(() => {
+        io.disconnect();
+        root.classList.remove('has-bar');
+      });
+    }
     this.stock.refresh();
     inject(BusinessRulesApi).get().subscribe({ next: (r) => this.coinRate.set(r.pointsEarnRate), error: () => {} });
   }

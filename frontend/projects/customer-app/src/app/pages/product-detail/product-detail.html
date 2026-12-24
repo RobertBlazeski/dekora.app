@@ -304,7 +304,7 @@
                 <b>{{ 'ui.pd.cardOnlyTitle' | translate }}</b>
                 <small>
                   @if (personalFree()) {
-                    <s>{{ cardPrice() }} {{ 'ui.cur' | translate }}</s> <em>{{ 'ui.home.freeNow' | translate: { date: shop.freeUntilShort() } }}</em>
+                    <s>{{ cardPrice() }} {{ 'ui.cur' | translate }}</s>&nbsp;<em>{{ 'ui.home.freeNow' | translate: { date: shop.freeUntilShort() } }}</em>
                   } @else {
                     <em>+{{ cardPrice() }} {{ 'ui.cur' | translate }}</em>
                   }
@@ -320,7 +320,7 @@
               @if (cardOnly()) {
                 <p class="gcard-price">
                   @if (personalFree()) {
-                    <s>{{ cardPrice() }} {{ 'ui.cur' | translate }}</s> <b>{{ 'ui.home.freeNow' | translate: { date: shop.freeUntilLong() } }}</b>
+                    <s>{{ cardPrice() }} {{ 'ui.cur' | translate }}</s>&nbsp;<b>{{ 'ui.home.freeNow' | translate: { date: shop.freeUntilLong() } }}</b>
                   } @else {
                     <b>+{{ cardPrice() }} {{ 'ui.cur' | translate }}</b>
                   }
@@ -437,7 +437,7 @@
           <span>{{ 'ui.pd.fCallSub' | translate }}</span>
         </li>
       </ul>
-      <p class="dl-line"><b>ELS Kargo</b> · {{ 'ui.pd.dlDays' | translate }} · <b>{{ 'ui.pd.dlTetovo' | translate }}</b> {{ 'ui.pd.dlTetovoSub' | translate }}</p>
+      <p class="dl-line"><b>ELS Kargo</b> · {{ 'ui.pd.dlDays' | translate }} · {{ 'ui.bag.feeLine' | translate: { fee: den(shop.deliveryFee()) } }}@if (shop.freeDeliveryOver(); as over) {, {{ 'ui.bag.freeOver' | translate: { over: den(over) } }}} · <b>{{ 'ui.pd.dlTetovo' | translate }}</b> {{ 'ui.pd.dlTetovoSub' | translate }}</p>
       @if (!p.soldOut) {
         @switch (nudge().kind) {
           @case ('free') {

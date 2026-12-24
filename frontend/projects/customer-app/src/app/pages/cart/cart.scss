@@ -179,7 +179,60 @@
   text-underline-offset: 4px;
 }
 
+// ---------- Phone checkout bar ----------
+.go-bar {
+  position: fixed;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 20;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 14px calc(14px + env(safe-area-inset-bottom, 0px));
+  background: #fffdf9;
+  border-top: 1px solid #e8dcd2;
+  box-shadow: 0 -10px 24px rgba(43, 30, 33, 0.08);
+  transition: transform 0.3s cubic-bezier(0.2, 0.8, 0.2, 1), opacity 0.3s;
+}
+.go-bar--off {
+  transform: translateY(110%);
+  opacity: 0;
+  pointer-events: none;
+}
+.go-bar-sum {
+  display: flex;
+  flex-direction: column;
+  line-height: 1.25;
+  small {
+    font-size: 12px;
+    color: #6e5f61;
+  }
+  b {
+    font-size: 17px;
+    color: #2b1e21;
+  }
+}
+.go-bar-btn {
+  flex: 1;
+  justify-content: center;
+}
+.bag:has(.go-bar) {
+  padding-bottom: 110px;
+}
+@media (prefers-reduced-motion: reduce) {
+  .go-bar {
+    transition: opacity 0.15s;
+  }
+}
+
 @media (min-width: 900px) {
+  .go-bar {
+    display: none;
+  }
+  .bag:has(.go-bar) {
+    padding-bottom: 40px;
+  }
   .bag {
     padding: 48px 40px 40px;
   }

@@ -613,7 +613,9 @@
       "swRemove": "Remove it from the set",
       "howBig": "How big?",
       "colour": "Colour",
-      "coloursN": "colours"
+      "coloursN": "colours",
+      "nReviews_one": "{{n}} review",
+      "outOf5_one": "{{r}} out of 5 · {{n}} review"
     },
     "bag": {
       "title": "Your *bag*",
