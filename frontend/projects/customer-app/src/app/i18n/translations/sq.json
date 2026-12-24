@@ -564,7 +564,24 @@
       "fCallSub": "për të konfirmuar gjithçka",
       "nFree": "Dërgesë falas për këtë porosi",
       "nNear": "Edhe {{p}} den për dërgesë falas",
-      "nCoins": "Fitoni {{n}} monedha Dekora. Me {{m}} paguani dërgesën e radhës."
+      "nCoins": "Fitoni {{n}} monedha Dekora. Me {{m}} paguani dërgesën e radhës.",
+      "vJustHint": "Vetëm dhurata, si në foto. Zgjidhni diçka për ta shoqëruar.",
+      "vWith": {
+        "bear": "Me arush",
+        "sweets": "Me ëmbëlsira",
+        "bouquet": "Me buqetë",
+        "gift": "Me dhuratë"
+      },
+      "swTitle": "Ndrysho*ni*",
+      "swNow": "Tani:",
+      "swSame": "i njëjti çmim",
+      "sw": {
+        "similar": "E ngjashme, me çmim të ngjashëm",
+        "bigger": "Diçka më e madhe",
+        "pair": "Ose dy gjëra bashkë"
+      },
+      "swNone": "Tani nuk ka diçka të ngjashme që shkon me këtë dhuratë.",
+      "swRemove": "Hiqe nga kompleti"
     },
     "bag": {
       "title": "Shporta *juaj*",

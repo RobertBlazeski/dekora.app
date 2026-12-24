@@ -7,6 +7,7 @@ import {
   AddonSuggestion,
   Category,
   GiftVersion,
+  SwapGroup,
   ProductColorGroup,
   ProductDetail as ProductDetailModel,
   ProductExtra,
@@ -147,7 +148,7 @@ export class ProductDetail {
       { key: 'none' as const, title: 'ui.pd.vJust', sub: this.t('ui.pd.vJustSub'), price: base, photos: [own], items: [] as AddonSuggestion[] },
       ...vs.map((v) => ({
         key: v.key,
-        title: v.key === 'small' ? 'ui.pd.vSmall' : 'ui.pd.vBig',
+        title: v.key === 'big' ? 'ui.pd.vBig' : 'ui.pd.vWith.' + this.kindOf(v.items[0]),
         sub: v.items.map((i) => '+ ' + this.addonName(i)).join(', '),
         price: base + v.items.reduce((n, i) => n + (this.addonPicks()[i.id]?.price ?? i.lowestPrice), 0),
         photos: [own, ...v.items.map((i) => this.img(i.primaryImageUrl))],
@@ -179,14 +180,75 @@ export class ProductDetail {
   protected readonly pickedItems = computed(() => {
     const picks = this.addonPicks();
     const seen = new Map<string, AddonSuggestion>();
-    for (const a of [...this.versions().flatMap((v) => v.items), ...this.pageAddons()]) if (a.id in picks && !seen.has(a.id)) seen.set(a.id, a);
+    for (const a of [...this.versions().flatMap((v) => v.items), ...this.swapExtra(), ...this.pageAddons()]) if (a.id in picks && !seen.has(a.id)) seen.set(a.id, a);
     return [...seen.values()];
   });
-  /** "Смени": take it out and show everything else that goes with it. */
-  protected swapPick(a: AddonSuggestion): void {
-    this.unpick(a.id);
-    if (typeof document !== 'undefined') document.getElementById('more-addons')?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+  /** What kind of thing an add-on is, for "Со мече" / "Со слатко" / "Со букет". */
+  protected kindOf(a: { name: string } | undefined): 'bear' | 'sweets' | 'bouquet' | 'gift' {
+    const n = (a?.name ?? '').toLowerCase();
+    if (/мече|мечка|плишан/.test(n)) return 'bear';
+    if (/ferrero|raffaello|kinder|bueno|фереро|рафаело|киндер|чоколад|бонбон|слатк/.test(n)) return 'sweets';
+    if (/букет|рози|ружи|роза/.test(n)) return 'bouquet';
+    return 'gift';
   }
+  /** The suggested first add-on, shown faintly in the stage while nothing is added. */
+  protected readonly ghost = computed(() => this.versions().find((v) => v.key === 'small')?.items[0] ?? null);
+  protected readonly stageTotal = computed(() => this.unitPrice() + this.picksTotal());
+
+  // ---------- "Смени": a sheet with similar things, bigger ones, a teddy with sweets ----------
+  protected readonly swapFor = signal<AddonSuggestion | null>(null);
+  protected readonly swapGroups = signal<SwapGroup[] | null>(null);
+  protected swapPick(a: AddonSuggestion): void {
+    const p = this.product();
+    if (!p) return;
+    this.swapFor.set(a);
+    this.swapGroups.set(null);
+    const inSet = Object.keys(this.addonPicks());
+    this.productsApi.getSwap(p.id, a.id, inSet).subscribe({
+      next: (g) => {
+        if (this.swapFor()?.id !== a.id) return;
+        this.swapGroups.set(g);
+        for (const x of g.flatMap((y) => y.options.flat()))
+          if (!this.addonDetails()[x.id])
+            this.productsApi.getById(x.id).subscribe({ next: (d) => this.addonDetails.update((m) => ({ ...m, [d.id]: d })), error: () => {} });
+      },
+      error: () => this.swapGroups.set([]),
+    });
+  }
+  protected optionName(o: AddonSuggestion[]): string {
+    return o.map((x) => this.addonName(x)).join(' + ');
+  }
+  protected optionPrice(o: AddonSuggestion[]): number {
+    return o.reduce((n, x) => n + x.lowestPrice, 0);
+  }
+  /** "+120 ден", "−50 ден" or "иста цена", against what's being changed. */
+  protected optionDelta(o: AddonSuggestion[]): string {
+    const was = this.swapFor();
+    if (!was) return '';
+    const d = this.optionPrice(o) - this.pickPrice(was);
+    if (Math.abs(d) < 1) return this.t('ui.pd.swSame');
+    return (d > 0 ? '+' : '−') + this.den(Math.abs(d)) + ' ден';
+  }
+  protected takeSwap(o: AddonSuggestion[]): void {
+    const was = this.swapFor();
+    const p = this.product();
+    if (!was || !p) return;
+    this.unpick(was.id);
+    let ask: AddonSuggestion | null = null;
+    for (const a of o) {
+      const d = this.addonDetails()[a.id];
+      if (!d || d.customSizeEnabled) continue;
+      const c = defaultChoice(d, a.suggestedSize);
+      if (missingColours(d, c).length) ask ??= a;
+      else this.addonPicks.update((m) => ({ ...m, [a.id]: c }));
+    }
+    // Keep the swapped things findable for the stage list even when they weren't suggested before.
+    this.swapExtra.update((l) => [...l.filter((x) => !o.some((y) => y.id === x.id)), ...o]);
+    this.marketing.track('addon_swapped', { item_id: p.id, from: was.id, to: o.map((x) => x.id).join(','), page: 'product' });
+    this.swapFor.set(null);
+    if (ask) setTimeout(() => this.openAddonView(ask!), 320);
+  }
+  private readonly swapExtra = signal<AddonSuggestion[]>([]);
   protected removePick(a: AddonSuggestion): void {
     this.unpick(a.id);
   }
@@ -553,6 +615,7 @@ export class ProductDetail {
     this.addonPeek.set(false);
     this.pageAddons.set([]);
     this.versions.set([]);
+    this.swapExtra.set([]);
     this.addonPicks.set({});
     this.addonViewId.set(null);
 

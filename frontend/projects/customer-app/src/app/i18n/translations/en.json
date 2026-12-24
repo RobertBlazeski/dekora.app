@@ -564,7 +564,24 @@
       "fCallSub": "to confirm everything",
       "nFree": "Free delivery for this order",
       "nNear": "{{p}} den more for free delivery",
-      "nCoins": "Earns {{n}} Dekora coins. With {{m}} you pay for your next delivery."
+      "nCoins": "Earns {{n}} Dekora coins. With {{m}} you pay for your next delivery.",
+      "vJustHint": "Just the gift, as in the photo. Pick something to go with it.",
+      "vWith": {
+        "bear": "With a teddy",
+        "sweets": "With sweets",
+        "bouquet": "With a bouquet",
+        "gift": "With a gift"
+      },
+      "swTitle": "Swap *it*",
+      "swNow": "Now:",
+      "swSame": "same price",
+      "sw": {
+        "similar": "Similar, at a similar price",
+        "bigger": "Something bigger",
+        "pair": "Or two things together"
+      },
+      "swNone": "Nothing similar goes with this gift right now.",
+      "swRemove": "Remove it from the set"
     },
     "bag": {
       "title": "Your *bag*",

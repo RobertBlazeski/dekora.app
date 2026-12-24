@@ -1,7 +1,7 @@
 import { HttpClient, HttpParams } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
 import { Observable } from 'rxjs';
-import { AddonSuggestion, ProductCategory, ProductDetail, ProductListItem, GiftVersion } from '@dekora/shared';
+import { AddonSuggestion, ProductCategory, ProductDetail, ProductListItem, GiftVersion, SwapGroup } from '@dekora/shared';
 import { environment } from '../../../environments/environment';
 
 export interface ProductSearchParams {
@@ -50,6 +50,10 @@ export class ProductsApi {
 
   getVersions(productId: string, price?: number | null): Observable<GiftVersion[]> {
     return this.http.get<GiftVersion[]>(`${environment.apiUrl}/products/${productId}/versions`, { params: price ? { price } : {} });
+  }
+
+  getSwap(productId: string, itemId: string, inSet: string[]): Observable<SwapGroup[]> {
+    return this.http.get<SwapGroup[]>(`${environment.apiUrl}/products/${productId}/swap`, { params: { item: itemId, inSet: inSet.join(',') } });
   }
 
   getAlsoOrdered(productId: string, take = 8): Observable<ProductListItem[]> {

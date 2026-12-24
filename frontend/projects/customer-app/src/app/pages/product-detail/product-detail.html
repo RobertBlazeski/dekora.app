@@ -154,6 +154,80 @@
         </div>
       }
 
+      <!-- "Направете го посебен": the gift on a little stage with what goes with it. One choice
+           (just this / with a teddy / big gesture), every price the full price, nothing added
+           until it's tapped. Смени opens similar things, bigger ones, or a teddy with sweets. -->
+      @if ((versionCards().length > 1 || pickedItems().length) && !p.soldOut) {
+        @let picked = pickedItems();
+        <section class="stage" aria-labelledby="stage-t">
+          <div class="stage-top">
+            <p class="set-title" id="stage-t"><dk-em [text]="'ui.pd.vTitle' | translate" /></p>
+            <span class="stage-total" aria-live="polite">{{ den(stageTotal()) }} ден</span>
+          </div>
+          <div class="stage-card">
+            <div class="stage-pics" [class.stage-pics--n]="picked.length > 1">
+              <span class="sp sp--main">
+                @if (img(p.images[0]?.url); as u) {
+                  <img [src]="u" alt="" />
+                }
+              </span>
+              @for (a of picked; track a.id; let k = $index) {
+                <span class="sp-plus" aria-hidden="true">+</span>
+                <span class="sp sp--add" [style.--k]="k">
+                  @if (img(a.primaryImageUrl); as u) {
+                    <img [src]="u" alt="" />
+                  }
+                </span>
+              } @empty {
+                @if (ghost(); as g) {
+                  <span class="sp-plus sp-plus--ghost" aria-hidden="true">+</span>
+                  <button type="button" class="sp sp--ghost" (click)="chooseVersion('small')" [attr.aria-label]="'ui.ga.add' | translate">
+                    @if (img(g.primaryImageUrl); as u) {
+                      <img [src]="u" alt="" />
+                    }
+                  </button>
+                }
+              }
+            </div>
+
+            @if (versionCards().length > 1) {
+              <div class="seg" role="radiogroup" [attr.aria-label]="'ui.pd.vTitle' | translate">
+                @for (v of versionCards(); track v.key) {
+                  @let on = versionState() === v.key;
+                  <button type="button" role="radio" class="seg-b" [class.seg-b--on]="on" [attr.aria-checked]="on" (click)="chooseVersion(v.key)">
+                    <span class="seg-t">{{ v.title | translate }}</span>
+                    <span class="seg-p">{{ den(v.price) }} ден</span>
+                  </button>
+                }
+              </div>
+            }
+
+            @if (picked.length) {
+              <ul class="stage-list" role="list">
+                @for (a of picked; track a.id) {
+                  <li class="sl-row">
+                    <span class="sl-name">
+                      {{ addonName(a) }}
+                      @if (pickSummary(a.id); as sum) {
+                        <small>{{ sum }}</small>
+                      }
+                    </span>
+                    <b class="sl-price">+{{ den(pickPrice(a)) }}</b>
+                    <button type="button" class="sl-swap" (click)="swapPick(a)">
+                      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 8h13l-3-3M20 16H7l3 3" /></svg>
+                      {{ 'ui.pd.swap' | translate }}
+                    </button>
+                    <button type="button" class="sl-x" (click)="removePick(a)" [attr.aria-label]="'ui.pd.removeX' | translate: { name: addonName(a) }">×</button>
+                  </li>
+                }
+              </ul>
+            } @else {
+              <p class="stage-hint">{{ 'ui.pd.vJustHint' | translate }}</p>
+            }
+          </div>
+        </section>
+      }
+
       <!-- Personalise it: lettering, when this product has it -->
       @if (letteringType() !== 'none') {
         <div class="personal">
@@ -267,54 +341,6 @@
             @if (x.customTextEnabled && selectedExtraNames().has(x.name)) {
               <input class="pin extra-text cu-a" [value]="selectedExtraTexts()[x.name] ?? ''" (input)="setExtraText(x.name, $event)" [placeholder]="'ui.pd.extraTextPh' | translate" [attr.aria-label]="'ui.pd.extraTextPh' | translate" />
             }
-          }
-        </div>
-      }
-
-      <!-- "Направете го посебен": the gift alone, with a small gift, a big gesture. Every price is
-           the full price; nothing is added until it's tapped. -->
-      @if (versionCards().length > 1 && !p.soldOut) {
-        <p class="set-title vers-title"><dk-em [text]="'ui.pd.vTitle' | translate" /></p>
-        <div class="vers" [class.vers--2]="versionCards().length === 2" role="group" [attr.aria-label]="'ui.pd.vTitle' | translate">
-          @for (v of versionCards(); track v.key) {
-            @let on = versionState() === v.key;
-            <button type="button" class="ver" [class.ver--on]="on" [attr.aria-pressed]="on" (click)="chooseVersion(v.key)">
-              <span class="ver-ph">
-                @for (u of v.photos.slice(0, 2); track $index) {
-                  @if (u) {
-                    <img [src]="u" alt="" loading="lazy" />
-                  }
-                }
-              </span>
-              <span class="ver-t">
-                <b>{{ v.title | translate }}</b>
-                <small>{{ v.sub }}</small>
-                <strong>{{ den(v.price) }} ден</strong>
-              </span>
-            </button>
-          }
-        </div>
-      }
-      @if (pickedItems().length) {
-        <div class="incl">
-          <p class="incl-t">{{ 'ui.pd.included' | translate }}</p>
-          @for (a of pickedItems(); track a.id) {
-            <div class="incl-row">
-              @if (img(a.primaryImageUrl); as u) {
-                <img [src]="u" alt="" loading="lazy" />
-              } @else {
-                <span class="incl-ph"></span>
-              }
-              <span class="incl-name">
-                {{ addonName(a) }}
-                @if (pickSummary(a.id); as sum) {
-                  <small>{{ sum }}</small>
-                }
-                <b>+{{ den(pickPrice(a)) }} ден</b>
-              </span>
-              <button type="button" class="incl-btn" (click)="swapPick(a)">{{ 'ui.pd.swap' | translate }}</button>
-              <button type="button" class="incl-x" (click)="removePick(a)" [attr.aria-label]="'ui.pd.removeX' | translate: { name: addonName(a) }">×</button>
-            </div>
           }
         </div>
       }
@@ -582,6 +608,47 @@
         (back)="addonViewId.set(null)"
         (full)="addonFullPage()"
       />
+    }
+  </dk-bottom-sheet>
+
+  <!-- Смени: similar, bigger, a teddy with sweets -->
+  <dk-bottom-sheet [open]="!!swapFor()" [label]="'ui.pd.swTitle' | translate" (closed)="swapFor.set(null)">
+    @if (swapFor(); as was) {
+      <div class="sheet-head">
+        <p class="sheet-title"><dk-em [text]="'ui.pd.swTitle' | translate" /></p>
+        <button type="button" class="x" (click)="swapFor.set(null)" [attr.aria-label]="'ui.common.close' | translate">×</button>
+      </div>
+      <div class="sw-now">
+        @if (img(was.primaryImageUrl); as u) {
+          <img [src]="u" alt="" />
+        }
+        <span>{{ 'ui.pd.swNow' | translate }} <b>{{ addonName(was) }}</b> · {{ den(pickPrice(was)) }} ден</span>
+      </div>
+      @if (swapGroups(); as groups) {
+        @for (g of groups; track g.key) {
+          <p class="sw-h">{{ 'ui.pd.sw.' + g.key | translate }}</p>
+          <div class="sw-grid no-scrollbar">
+            @for (o of g.options; track $index) {
+              <button type="button" class="sw-opt" (click)="takeSwap(o)">
+                <span class="sw-pics" [class.sw-pics--2]="o.length > 1">
+                  @for (x of o; track x.id) {
+                    @if (img(x.primaryImageUrl); as u) {
+                      <img [src]="u" alt="" loading="lazy" />
+                    }
+                  }
+                </span>
+                <span class="sw-name">{{ optionName(o) }}</span>
+                <span class="sw-price"><b>{{ den(optionPrice(o)) }} ден</b> <small>{{ optionDelta(o) }}</small></span>
+              </button>
+            }
+          </div>
+        } @empty {
+          <p class="sw-empty">{{ 'ui.pd.swNone' | translate }}</p>
+        }
+        <button type="button" class="dk-btn dk-btn--outline dk-btn--block sw-remove" (click)="removePick(was); swapFor.set(null)">{{ 'ui.pd.swRemove' | translate }}</button>
+      } @else {
+        <div class="sw-grid sw-grid--load" aria-hidden="true"><span></span><span></span><span></span></div>
+      }
     }
   </dk-bottom-sheet>
 

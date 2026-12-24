@@ -49,23 +49,282 @@ $line: rgba(43, 30, 33, 0.14);
   color: $muted;
 }
 
-// "Направете го посебен"
-.vers-title {
-  margin: 26px 0 12px;
+// "Направете го посебен": the gift on a little stage
+.stage {
+  margin: 26px 0 0;
 }
-.vers {
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 9px;
-  &.vers--2 {
-    grid-template-columns: repeat(2, minmax(0, 190px));
+.stage-top {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 10px;
+}
+.stage-total {
+  font-family: var(--font-display);
+  font-size: 19px;
+  color: $bur;
+  white-space: nowrap;
+}
+.stage-card {
+  padding: 16px 14px 12px;
+  border-radius: 24px;
+  background:
+    radial-gradient(120% 90% at 50% 0%, #fff 0%, rgba(255, 255, 255, 0) 70%),
+    linear-gradient(180deg, #f8ece4 0%, #f3e3d9 100%);
+  box-shadow: inset 0 0 0 1px rgba(142, 19, 48, 0.08);
+}
+.stage-pics {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 132px;
+  padding: 4px 0 14px;
+}
+.sp {
+  position: relative;
+  flex: none;
+  display: block;
+  overflow: hidden;
+  border-radius: 22px;
+  background: #efe1d8;
+  box-shadow:
+    0 0 0 3px #fff,
+    0 10px 24px -12px rgba(43, 30, 33, 0.45);
+  img {
+    display: block;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
   }
 }
-.ver {
+.sp--main {
+  width: 124px;
+  height: 124px;
+  transform: rotate(-3deg);
+}
+.sp--add {
+  width: 100px;
+  height: 100px;
+  transform: rotate(calc(3deg + var(--k, 0) * 2deg));
+  animation: spIn 0.42s cubic-bezier(0.2, 0.9, 0.3, 1.25) both;
+}
+.stage-pics--n .sp--main {
+  width: 104px;
+  height: 104px;
+}
+.stage-pics--n .sp--add {
+  width: 78px;
+  height: 78px;
+}
+.sp--ghost {
+  width: 92px;
+  height: 92px;
+  padding: 0;
+  border: 0;
+  cursor: pointer;
+  opacity: 0.55;
+  filter: saturate(0.6);
+  box-shadow: 0 0 0 2px #fff;
+  outline: 1.5px dashed rgba(142, 19, 48, 0.45);
+  outline-offset: 3px;
+  transform: rotate(3deg);
+  transition: opacity 0.2s ease;
+  &:hover {
+    opacity: 0.8;
+  }
+}
+.sp-plus {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  margin: 0 -8px;
+  z-index: 1;
+  border-radius: 50%;
+  background: $bur;
+  color: #fff;
+  font-size: 18px;
+  line-height: 1;
+  box-shadow: 0 0 0 3px #fff;
+}
+.sp-plus--ghost {
+  background: #fff;
+  color: $bur;
+  box-shadow: 0 0 0 1.5px rgba(142, 19, 48, 0.35);
+}
+@keyframes spIn {
+  from {
+    opacity: 0;
+    transform: translateY(10px) scale(0.7) rotate(12deg);
+  }
+}
+
+// One choice, three full prices
+.seg {
+  display: grid;
+  grid-auto-columns: minmax(0, 1fr);
+  grid-auto-flow: column;
+  gap: 4px;
+  padding: 4px;
+  border-radius: 18px;
+  background: rgba(255, 255, 255, 0.75);
+  box-shadow: inset 0 0 0 1px rgba(43, 30, 33, 0.08);
+}
+.seg-b {
   display: flex;
   flex-direction: column;
-  min-width: 0;
+  align-items: center;
+  justify-content: center;
+  gap: 1px;
+  min-height: 52px;
+  padding: 6px 4px;
+  border: 0;
+  border-radius: 14px;
+  background: transparent;
+  font: inherit;
+  color: $ink;
+  cursor: pointer;
+  transition:
+    background 0.2s ease,
+    color 0.2s ease,
+    box-shadow 0.2s ease;
+  &.seg-b--on {
+    background: $bur;
+    color: #fff;
+    box-shadow: 0 6px 14px -8px rgba(142, 19, 48, 0.8);
+    .seg-p {
+      color: rgba(255, 255, 255, 0.85);
+    }
+  }
+}
+.seg-t {
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 1.2;
+  text-align: center;
+}
+.seg-p {
+  font-size: 12px;
+  color: $muted;
+  white-space: nowrap;
+}
+
+.stage-list {
+  margin: 10px 0 0;
   padding: 0;
+  list-style: none;
+}
+.sl-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto auto 40px;
+  align-items: center;
+  gap: 6px;
+  min-height: 48px;
+  padding: 2px 0 2px 6px;
+  font-size: 14px;
+  line-height: 1.3;
+  & + & {
+    border-top: 1px solid rgba(43, 30, 33, 0.08);
+  }
+}
+.sl-name {
+  min-width: 0;
+  small {
+    display: block;
+    font-size: 12px;
+    color: $muted;
+  }
+}
+.sl-price {
+  font-weight: 600;
+  color: $bur;
+  white-space: nowrap;
+}
+.sl-swap {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  min-height: 40px;
+  padding: 0 12px;
+  border: 0;
+  border-radius: 99px;
+  background: #fff;
+  box-shadow: inset 0 0 0 1px rgba(142, 19, 48, 0.25);
+  font: inherit;
+  font-size: 13px;
+  font-weight: 600;
+  color: $bur;
+  cursor: pointer;
+}
+.sl-x {
+  min-width: 40px;
+  min-height: 40px;
+  border: 0;
+  background: none;
+  font-size: 22px;
+  color: $muted;
+  cursor: pointer;
+}
+.stage-hint {
+  margin: 10px 0 2px;
+  font-size: 13px;
+  text-align: center;
+  color: $muted;
+}
+
+// Смени sheet
+.sw-now {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 0 0 6px;
+  font-size: 14px;
+  color: $muted;
+  img {
+    width: 44px;
+    height: 44px;
+    border-radius: 12px;
+    object-fit: cover;
+  }
+  b {
+    color: $ink;
+    font-weight: 600;
+  }
+}
+.sw-h {
+  margin: 16px 0 8px;
+  font-size: 14px;
+  font-weight: 600;
+  color: $ink;
+}
+.sw-grid {
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: 148px;
+  gap: 10px;
+  overflow-x: auto;
+  margin: 0 -16px;
+  padding: 2px 16px 4px;
+  scroll-snap-type: x mandatory;
+}
+.sw-grid--load span {
+  height: 210px;
+  border-radius: 18px;
+  background: #f1e6de;
+  animation: swPulse 1.2s ease-in-out infinite alternate;
+}
+@keyframes swPulse {
+  to {
+    opacity: 0.5;
+  }
+}
+.sw-opt {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 0 0 10px;
   border: 0;
   border-radius: 18px;
   overflow: hidden;
@@ -75,127 +334,62 @@ $line: rgba(43, 30, 33, 0.14);
   font: inherit;
   color: $ink;
   cursor: pointer;
-  transition:
-    box-shadow 0.2s ease,
-    transform 0.2s ease;
+  scroll-snap-align: start;
+  transition: transform 0.15s ease;
   &:active {
-    transform: scale(0.98);
-  }
-  &.ver--on {
-    box-shadow: 0 0 0 2.5px $bur;
+    transform: scale(0.97);
   }
 }
-.ver-ph {
+.sw-pics {
   position: relative;
   display: block;
-  width: 100%;
-  aspect-ratio: 1 / 1.12;
+  aspect-ratio: 1;
   background: #efe1d8;
   img {
     position: absolute;
-    object-fit: cover;
-  }
-  img:first-child {
     inset: 0;
     width: 100%;
     height: 100%;
+    object-fit: cover;
   }
-  img:nth-child(2) {
-    right: 6px;
-    bottom: 6px;
-    width: 56%;
-    height: 58%;
-    border-radius: 11px;
+  &.sw-pics--2 img:nth-child(2) {
+    inset: auto 6px 6px auto;
+    width: 52%;
+    height: 52%;
+    border-radius: 12px;
     box-shadow: 0 0 0 3px $card;
   }
 }
-.ver-t {
-  display: flex;
-  flex: 1;
-  flex-direction: column;
-  padding: 10px 10px 12px;
-  font-size: 14px;
+.sw-name {
+  padding: 0 10px;
+  font-size: 13px;
   line-height: 1.3;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+.sw-price {
+  margin-top: auto;
+  padding: 0 10px;
+  font-size: 14px;
   b {
     font-weight: 600;
-  }
-  small {
-    margin: 2px 0 8px;
-    font-size: 12px;
-    color: $muted;
-    display: -webkit-box;
-    -webkit-line-clamp: 3;
-    -webkit-box-orient: vertical;
-    overflow: hidden;
-  }
-  strong {
-    margin-top: auto;
-    font-family: var(--font-display);
-    font-size: 17px;
-    font-weight: 500;
     color: $bur;
   }
+  small {
+    display: block;
+    font-size: 12px;
+    color: $muted;
+  }
 }
-
-// "Вклучено во комплетот"
-.incl {
-  margin: 14px 0 0;
-  padding: 10px 14px;
-  border-radius: 16px;
-  background: $card;
-  box-shadow: 0 0 0 1px $line;
-}
-.incl-t {
-  margin: 0 0 2px;
-  font-size: 13px;
-  font-weight: 600;
+.sw-empty {
+  margin: 14px 0;
+  font-size: 14px;
   color: $muted;
 }
-.incl-row {
-  display: grid;
-  grid-template-columns: 54px 1fr auto 40px;
-  gap: 10px;
-  align-items: center;
-  padding: 7px 0;
-  font-size: 14px;
-  line-height: 1.35;
-  img,
-  .incl-ph {
-    width: 54px;
-    height: 54px;
-    object-fit: cover;
-    border-radius: 11px;
-    background: #efe1d8;
-  }
-}
-.incl-name {
-  min-width: 0;
-  small {
-    display: block;
-    font-size: 12px;
-    color: $muted;
-  }
-  b {
-    display: block;
-    font-weight: 600;
-    color: $bur;
-  }
-}
-.incl-btn,
-.incl-x {
-  min-height: 44px;
-  min-width: 40px;
-  padding: 0 6px;
-  border: 0;
-  background: none;
-  font: inherit;
-  font-weight: 600;
-  color: $bur;
-  cursor: pointer;
-}
-.incl-x {
-  font-size: 22px;
-  font-weight: 400;
+.sw-remove {
+  margin-top: 18px;
 }
 
 // Three facts
@@ -268,7 +462,11 @@ $line: rgba(43, 30, 33, 0.14);
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .ver,
+  .sp--add,
+  .sw-grid--load span {
+    animation: none;
+  }
+  .seg-b,
   .nudge-bar i {
     transition: none;
   }

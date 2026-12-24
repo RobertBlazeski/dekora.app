@@ -244,6 +244,12 @@ export interface AuthoringHints {
 }
 
 /** "Направете го посебен": small = Со додаток, big = Голем гест (GET /products/{id}/versions). */
+/** "Смени": similar things, bigger ones, or a teddy with sweets; each option replaces the item. */
+export interface SwapGroup {
+  key: 'similar' | 'bigger' | 'pair';
+  options: AddonSuggestion[][];
+}
+
 export interface GiftVersion {
   key: 'small' | 'big';
   items: AddonSuggestion[];
