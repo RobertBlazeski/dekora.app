@@ -58,6 +58,41 @@
   position: relative;
   display: inline-flex;
 }
+// White snow would vanish on ivory: a soft blue-grey shade under it makes it read as snow.
+.snowcap {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  filter: drop-shadow(0 0.6px 0.3px rgba(70, 92, 125, 0.42));
+  // Only the tops of the letters (ascenders and the x-height): no snow inside the e or the a.
+  -webkit-mask: linear-gradient(180deg, #000 0 47%, transparent 54%);
+  mask: linear-gradient(180deg, #000 0 47%, transparent 54%);
+  span {
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(180deg, #ffffff 0%, #eef4fa 100%);
+    // Shape: the wordmark moved up, minus the wordmark moved down a touch (the cap overlaps the
+    // top of each letter a little so it sits on it, not floating above).
+    -webkit-mask: var(--m) 0 -3.2px / 100% 100% no-repeat, var(--m) 0 0.9px / 100% 100% no-repeat;
+    -webkit-mask-composite: source-out;
+    mask: var(--m) 0 -3.2px / 100% 100% no-repeat, var(--m) 0 0.9px / 100% 100% no-repeat;
+    mask-composite: subtract;
+    animation: snowSettle 2.4s ease-out both;
+  }
+}
+// The snow settles once, slowly, when the page opens.
+@keyframes snowSettle {
+  from {
+    -webkit-mask-position: 0 0, 0 0.9px;
+    mask-position: 0 0, 0 0.9px;
+    opacity: 0;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .snowcap span {
+    animation: none;
+  }
+}
 .bag-icon {
   display: inline-flex;
 }

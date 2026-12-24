@@ -21,7 +21,7 @@ import {
   resolveLocalizedText,
   resolveProductName,
 } from '@dekora/shared';
-import { CountdownStrip, SeasonFx } from '@dekora/ui';
+import { CountdownStrip, SeasonFx, seasonNow } from '@dekora/ui';
 import { HomepageContentApi } from '../../core/api/homepage-content.api';
 import { filter, map } from 'rxjs';
 import { environment } from '../../../environments/environment';
@@ -50,6 +50,9 @@ import { formatDen } from '../../pages/home/home';
   styleUrl: './header.scss',
 })
 export class Header {
+  /** Snow on the wordmark from December to February. */
+  protected readonly winter = seasonNow() === 'winter';
+
   private readonly router = inject(Router);
   private readonly doc = inject(DOCUMENT);
   private readonly isBrowser = isPlatformBrowser(inject(PLATFORM_ID));

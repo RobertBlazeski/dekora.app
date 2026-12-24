@@ -13,6 +13,10 @@
     <a class="logo" [routerLink]="link()" aria-label="Dekora">
       <span class="logo-in">
         <img src="brand/dekora_wordmark.png" alt="dekora" height="30" />
+        @if (winter) {
+          <!-- Snow resting on the letters: the wordmark's own shape, a few pixels higher, minus itself. -->
+          <span class="snowcap" aria-hidden="true"><span style="--m: url(/brand/dekora_wordmark.png)"></span></span>
+        }
         <dk-season-fx place="logo" />
       </span>
     </a>
