@@ -1,7 +1,7 @@
 import { Component, computed, effect, inject, signal } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { HttpClient } from '@angular/common/http';
-import { ActivatedRoute, Router } from '@angular/router';
+import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { Category, ProductListItem, resolveAssetUrl, resolveProductName } from '@dekora/shared';
 import { BottomSheet, EmText, ProductCard } from '@dekora/ui';
 import { environment } from '../../../environments/environment';
@@ -14,6 +14,7 @@ import { SeoService } from '../../core/seo.service';
 import { TranslationService } from '../../i18n/translation.service';
 import { formatDen } from '../home/home';
 import { GiftSets } from '../../components/gift-sets/gift-sets';
+import { isDecorQuery } from '../../core/decor-query';
 
 type SortKey = 'rec' | 'asc' | 'desc' | 'new';
 type PriceKey = '' | 'u600' | '600-1000' | '1000-2500' | '2500+';
@@ -122,7 +123,7 @@ export function toCards(list: ProductListItem[], locale: string, collapse: boole
  * teddies as families, the ready-made sets after the first eight. Every filter is in the link. */
 @Component({
   selector: 'app-shop',
-  imports: [TranslatePipe, ProductCard, EmText, BottomSheet, GiftSets],
+  imports: [TranslatePipe, ProductCard, EmText, BottomSheet, GiftSets, RouterLink],
   templateUrl: './shop.html',
   styleUrl: './shop.scss',
 })
@@ -199,6 +200,7 @@ export class Shop {
       }
     }
   });
+  protected readonly decorQuery = computed(() => isDecorQuery(this.q() ?? ''));
   protected readonly cards = computed(() => toCards(this.ordered(), this.translation.currentLocale(), !this.q()));
   protected readonly visible = computed(() => this.cards().slice(0, this.shown()));
   /** The first card large (the owner's first pick) in the recommended order. */

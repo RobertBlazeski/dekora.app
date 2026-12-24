@@ -233,9 +233,16 @@
           <span aria-hidden="true" class="arrow">→</span>
         </a>
       } @empty {
-        @if (q().trim() && !searching()) {
+        @if (q().trim() && !searching() && !decorQuery()) {
           <p class="none">{{ 'ui.search.none' | translate }}</p>
         }
+      }
+      @if (decorQuery() && !searching()) {
+        <a class="decor-hint" [routerLink]="link('decor-designer')" (click)="closeSearch()">
+          <b>{{ 'ui.search.decorTitle' | translate }}</b>
+          <span>{{ 'ui.search.decorText' | translate }}</span>
+          <i aria-hidden="true">→</i>
+        </a>
       }
     </div>
     @if (q().trim() && results().length) {

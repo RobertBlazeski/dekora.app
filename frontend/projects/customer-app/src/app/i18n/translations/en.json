@@ -320,12 +320,14 @@
     },
     "search": {
       "label": "Search gifts",
-      "placeholder": "Search bouquets, balloons, boxes…",
+      "placeholder": "Search bouquets, teddies, boxes…",
       "popular": "Popular right now",
       "results": "Results",
       "none": "Nothing found. Try another word, or message us and we'll make it.",
       "seeAll": "See all results for “{{term}}”",
-      "clear": "Clear"
+      "clear": "Clear",
+      "decorTitle": "A balloon decoration?",
+      "decorText": "Design it in 2 minutes and we’ll tell you the price."
     },
     "common": {
       "cancel": "Cancel",
@@ -414,7 +416,7 @@
       "resultsFor": "“{{term}}”",
       "blurbAll": "Bouquets, gift boxes and eternal roses, handmade in Tetovo and sent across North Macedonia.",
       "blurbCategory": "Handmade in Tetovo. Personalise the ribbon with a name.",
-      "searchPlaceholder": "Search: roses, balloons, 'birthday'…",
+      "searchPlaceholder": "Search: roses, teddies, 'birthday'…",
       "all": "All",
       "results": "{{n}} results",
       "sortLabel": "Sort",

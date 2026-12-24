@@ -40,9 +40,27 @@ public static class SearchMatcher
         }
         // Albanian "q" and Macedonian "ќ/kj" sound alike; "buqetë" should find "букет". People also
         // type without the h ("mece" for "мече", "cokolado" for "чоколадо"): both sides drop it.
-        return sb.ToString().Replace("kj", "k").Replace("q", "k").Replace("gj", "g")
-            .Replace("ch", "c").Replace("sh", "s").Replace("zh", "z");
+        // Brand names typed by ear: "фереро" = "ferrero", "рафаело" = "raffaello", "стич" =
+        // "stitch", "хело кити" = "hello kitty": double letters, "tch", "y" and "ph" fold too.
+        var folded = sb.ToString().Replace("tch", "ch").Replace("kj", "k").Replace("q", "k").Replace("gj", "g")
+            .Replace("ch", "c").Replace("sh", "s").Replace("zh", "z").Replace("ph", "f").Replace('y', 'i');
+        return DoubleLetters.Replace(folded, "$1");
     }
+
+    private static readonly System.Text.RegularExpressions.Regex DoubleLetters = new(@"([a-z])\1+", System.Text.RegularExpressions.RegexOptions.Compiled);
+
+    // One way only: what people type → what the shop calls it. "ружи" finds the roses (рози), "мама"
+    // finds Women's Day; the other way round stays as it is.
+    private static readonly (string Typed, string[] Means)[] Synonyms =
+    [
+        ("ruz", ["roz"]),
+        ("majk", ["zena"]),
+        ("mama", ["zena"]),
+        ("mami", ["zena"]),
+        ("nena", ["zena"]),
+        ("mom", ["zena"]),
+        ("mother", ["zena"]),
+    ];
 
     private static IEnumerable<string> Words(string normalized) =>
         normalized.Split(' ', StringSplitOptions.RemoveEmptyEntries);
@@ -50,12 +68,15 @@ public static class SearchMatcher
     // "kutija" → "kuti", "boxes" → "box", "bouquets" → "bouque"; short words stay whole.
     private static string Stem(string w) => w.Length >= 5 ? w[..Math.Max(4, w.Length - 2)] : w;
 
-    public sealed record Query(IReadOnlyList<string> Stems)
+    /// <summary>Each query word with the stems that count for it (itself, then its synonyms).</summary>
+    public sealed record Query(IReadOnlyList<string[]> Words)
     {
-        public bool IsEmpty => Stems.Count == 0;
+        public bool IsEmpty => Words.Count == 0;
     }
 
-    public static Query Parse(string? search) => new(Words(Normalize(search)).Select(Stem).Distinct().ToList());
+    public static Query Parse(string? search) => new(Words(Normalize(search)).Select(Stem).Distinct()
+        .Select(stem => new[] { stem }.Concat(Synonyms.Where(x => stem.StartsWith(x.Typed, StringComparison.Ordinal)).SelectMany(x => x.Means)).Distinct().ToArray())
+        .ToList());
 
     /// <summary>
     /// 0 = no match; higher = better (name hits beat description hits). Every query word must match
@@ -70,11 +91,11 @@ public static class SearchMatcher
         var rest = Normalize($"{string.Join(' ', p.Tags)} {p.Description} {p.DescriptionEn} {p.DescriptionSq}");
 
         var score = 0;
-        foreach (var stem in q.Stems)
+        foreach (var alts in q.Words)
         {
-            if (WordStarts(name, stem)) score += 10;
-            else if (WordStarts(cats, stem)) score += 6;
-            else if (WordStarts(rest, stem)) score += 2;
+            if (alts.Any(st => WordStarts(name, st))) score += 10;
+            else if (alts.Any(st => WordStarts(cats, st))) score += 6;
+            else if (alts.Any(st => WordStarts(rest, st))) score += 2;
             else return 0;
         }
         return score;

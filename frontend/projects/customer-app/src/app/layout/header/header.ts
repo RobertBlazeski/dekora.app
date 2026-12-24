@@ -1,3 +1,4 @@
+import { isDecorQuery } from '../../core/decor-query';
 import { DOCUMENT, isPlatformBrowser } from '@angular/common';
 import {
   Component,
@@ -142,6 +143,8 @@ export class Header {
   protected readonly menuOpen = signal(false);
   protected readonly searchOpen = signal(false);
   protected readonly q = signal('');
+  /** Balloon decorations live in the designer, not in the shop: lead there. */
+  protected readonly decorQuery = computed(() => isDecorQuery(this.q()));
   protected readonly results = signal<ProductListItem[]>([]);
   protected readonly searching = signal(false);
   protected readonly bagHit = signal(0);

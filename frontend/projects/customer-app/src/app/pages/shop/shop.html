@@ -93,6 +93,9 @@
     <div class="empty cu-a">
       <p class="empty-title"><dk-em [text]="'ui.shop.emptyTitle' | translate" /></p>
       <p class="empty-hint">{{ 'ui.shop.emptyHint' | translate }}</p>
+      @if (decorQuery()) {
+        <a class="dk-btn" [routerLink]="['/', translation.currentLocale(), 'decor-designer']">{{ 'ui.search.decorTitle' | translate }} <span aria-hidden="true">→</span></a>
+      }
       <button type="button" class="dk-btn dk-btn--outline" (click)="clearAll(); pickType(null)">{{ 'ui.shop.showAll' | translate }}</button>
     </div>
   } @else {

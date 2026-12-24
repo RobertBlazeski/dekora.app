@@ -851,3 +851,32 @@
   margin-left: auto;
   font-style: normal;
 }
+
+// "балони": a way to the decoration designer.
+.decor-hint {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 2px 12px;
+  align-items: center;
+  margin: 8px 0 4px;
+  padding: 14px 16px;
+  border-radius: 16px;
+  background: #f6e9e4;
+  color: #2b1e21;
+  text-decoration: none;
+  b {
+    font-size: 15px;
+  }
+  span {
+    grid-column: 1;
+    font-size: 14px;
+    color: #6e5f61;
+  }
+  i {
+    grid-row: 1 / span 2;
+    grid-column: 2;
+    font-style: normal;
+    font-size: 20px;
+    color: #8e1330;
+  }
+}
