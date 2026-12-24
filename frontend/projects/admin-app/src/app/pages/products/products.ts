@@ -174,6 +174,37 @@ export class Products {
       this.flash(`Category “${c.name}” deleted`);
     });
   }
+  // ---------- "First shown" per category ----------
+  protected readonly pinsFor = signal<Category | null>(null);
+  protected readonly pinsDraft = signal<string[]>([]);
+  protected readonly pinsChoices = computed(() => {
+    const c = this.pinsFor();
+    if (!c) return [];
+    const draft = this.pinsDraft();
+    return this.products()
+      .filter((p) => p.categories.includes(c.name) && !p.soldOut)
+      .sort((a, b) => (draft.indexOf(a.id) + 1 || 99) - (draft.indexOf(b.id) + 1 || 99));
+  });
+  protected openPins(c: Category): void {
+    this.pinsDraft.set([...(c.pinnedProductIds ?? [])]);
+    this.pinsFor.set(c);
+  }
+  protected togglePin(id: string): void {
+    this.pinsDraft.update((l) => (l.includes(id) ? l.filter((x) => x !== id) : l.length >= 5 ? l : [...l, id]));
+  }
+  protected savePins(c: Category): void {
+    this.catBusy.set(true);
+    this.catsApi.setPins(c.id, this.pinsDraft()).subscribe({
+      next: () => {
+        this.catBusy.set(false);
+        this.pinsFor.set(null);
+        this.loadCats();
+        this.flash(`Saved what ${c.name} shows first`);
+      },
+      error: () => this.catBusy.set(false),
+    });
+  }
+
   protected countIn(c: Category): number {
     return this.products().filter((p) => p.categories.includes(c.name)).length;
   }

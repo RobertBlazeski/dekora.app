@@ -19,6 +19,8 @@ export type ReviewStatus = 'waiting' | 'approved' | 'hidden';
 
 export interface ReviewAdmin extends Review {
   productName: string;
+  productNameEn?: string | null;
+  productNameSq?: string | null;
   status: ReviewStatus;
   hasAccount: boolean;
   coinsAwarded: boolean;

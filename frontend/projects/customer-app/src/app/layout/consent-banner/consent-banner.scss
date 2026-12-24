@@ -19,6 +19,15 @@
   box-shadow: 0 12px 26px rgba(43, 30, 33, 0.12);
   animation: cuIn 0.5s cubic-bezier(0.2, 0.8, 0.2, 1) both;
 
+  // Computer: a small card in the bottom-left corner, away from the buy button on the right.
+  @media (min-width: 900px) {
+    left: 24px;
+    right: auto;
+    bottom: 24px;
+    max-width: 400px;
+    margin: 0;
+  }
+
   // Pages with a fixed bar at the bottom (product page on a phone): sit above it.
   @media (max-width: 899.98px) {
     :host-context(.has-bar) & {

@@ -1,7 +1,7 @@
 import { MarketingTagsService } from '../../core/marketing-tags.service';
 import { DOCUMENT, NgTemplateOutlet, isPlatformBrowser } from '@angular/common';
 import { RecentlyViewedService } from '../../core/recently-viewed.service';
-import { Component, DestroyRef, ElementRef, PLATFORM_ID, computed, effect, inject, signal, viewChild } from '@angular/core';
+import { Component, DestroyRef, ElementRef, PLATFORM_ID, computed, effect, inject, signal, untracked, viewChild } from '@angular/core';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import {
   AddonSuggestion,
@@ -557,6 +557,28 @@ export class ProductDetail {
   });
 
   constructor() {
+    // The versions ("Голем гест"…) are worked out for the size chosen, not the smallest one: a
+    // bigger bouquet may already reach free delivery with the 1 m teddy.
+    let versionsKey = '';
+    effect(() => {
+      const p = this.product();
+      const price = p ? Math.round(this.basePrice()) : 0;
+      const key = p ? `${p.id}:${price}` : '';
+      if (!p || key === versionsKey) return;
+      versionsKey = key;
+      untracked(() =>
+        this.productsApi.getVersions(p.id, price || null).subscribe({
+          next: (v) => {
+            if (versionsKey !== key) return;
+            this.versions.set(v);
+            for (const a of v.flatMap((x) => x.items))
+              if (!this.addonDetails()[a.id])
+                this.productsApi.getById(a.id).subscribe({ next: (d) => this.addonDetails.update((m) => ({ ...m, [d.id]: d })), error: () => {} });
+          },
+          error: () => {},
+        }),
+      );
+    });
     // The fixed action bar sits at the bottom on phones: lift the cookie notice above it.
     if (this.isBrowser) {
       this.doc.documentElement.classList.add('has-bar');
@@ -689,15 +711,6 @@ export class ProductDetail {
           });
         this.productsApi.getFamily(p.id).subscribe({ next: (f) => this.family.set(f), error: () => this.family.set([]) });
         this.productsApi.getAlsoOrdered(p.id, 4).subscribe({ next: (a) => this.alsoOrdered.set(a), error: () => {} });
-        this.productsApi.getVersions(p.id).subscribe({
-          next: (v) => {
-            this.versions.set(v);
-            for (const a of v.flatMap((x) => x.items))
-              if (!this.addonDetails()[a.id])
-                this.productsApi.getById(a.id).subscribe({ next: (d) => this.addonDetails.update((m) => ({ ...m, [d.id]: d })), error: () => {} });
-          },
-          error: () => {},
-        });
         if (p.sizesEnabled && p.sizes.length) {
           // Sizes first; "another amount" (custom) can sit next to them.
           this.sizeMode.set('fixed');

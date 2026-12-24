@@ -106,7 +106,7 @@
       <div class="grid" [class.grid--feature]="featureFirst()">
         @for (c of visible(); track c.p.id; let i = $index) {
           @if (i === (featureFirst() ? 9 : 8) && showSets()) {
-            <app-gift-sets page="shop" class="sets-row" />
+            <app-gift-sets page="shop" class="sets-row" [occasion]="occasion() || null" />
           }
           <dk-product-card
             class="sh-card"
@@ -191,7 +191,7 @@
   </div>
   <p class="sh-label">{{ 'ui.shop.orderLabel' | translate }}</p>
   <div class="sorts" role="radiogroup">
-    @for (k of ['rec', 'asc', 'desc', 'new']; track k) {
+    @for (k of ['rec', 'desc', 'asc', 'new']; track k) {
       <button type="button" role="radio" class="sortb" [class.sortb--on]="sort() === k" [attr.aria-checked]="sort() === k" (click)="pickSort($any(k))">
         <span class="radio" aria-hidden="true"></span>
         <span>

@@ -455,10 +455,11 @@
       "showN": "Show {{n}}",
       "colours": "{{n}} colours",
       "band": {
-        "u600": "Up to 600 den",
-        "600-1000": "600 – 1,000 den",
-        "1000-2500": "1,000 – 2,500 den",
-        "2500+": "Over 2,500 den"
+        "u600": "Up to 600 MKD",
+        "600-1000": "600 – 1.000 MKD",
+        "1000-2500": "1.000 – 2.500 MKD",
+        "2500+": "Over 2.500 MKD",
+        "u1000": "Up to 1.000 MKD"
       },
       "priceShort": "Price",
       "upTo": "up to −{{n}}%"
@@ -578,7 +579,7 @@
       "seeMine": "See my review",
       "howManyRoses": "How many roses?",
       "roses": "roses",
-      "perRose": "With {{n}} roses each rose costs the least: {{p}} den.",
+      "perRose": "With {{n}} roses each rose costs the least: {{p}} MKD.",
       "vTitle": "Make it *special*",
       "vJust": "Just this",
       "vJustSub": "as in the photo",
@@ -596,7 +597,7 @@
       "fCall": "We call first",
       "fCallSub": "to confirm everything",
       "nFree": "Free delivery for this order",
-      "nNear": "{{p}} den more for free delivery",
+      "nNear": "{{p}} MKD more for free delivery",
       "nCoins": "Earns {{n}} Dekora coins. With {{m}} you pay for your next delivery.",
       "vJustHint": "Just the gift, as in the photo. Pick something to go with it.",
       "vWith": {

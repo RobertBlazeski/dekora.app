@@ -30,6 +30,11 @@ export class CategoriesApi {
     return this.http.put<void>(`${environment.apiUrl}/categories/menu`, request);
   }
 
+  /** The products the shop shows first in this category (max 5, in order). */
+  setPins(id: string, productIds: string[]): Observable<Category> {
+    return this.http.put<Category>(`${environment.apiUrl}/categories/${id}/pins`, { productIds });
+  }
+
   setShowcase(id: string, productId: string | null): Observable<Category> {
     return this.http.put<Category>(`${environment.apiUrl}/categories/${id}/showcase`, { productId });
   }

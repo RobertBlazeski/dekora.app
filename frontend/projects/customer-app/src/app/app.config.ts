@@ -14,7 +14,8 @@ export const appConfig: ApplicationConfig = {
       // Without this, navigating to a new product from a rail at the bottom of the current
       // page leaves the scroll position where it was — the new page loads scrolled to the
       // bottom instead of the top.
-      withInMemoryScrolling({ scrollPositionRestoration: 'top', anchorScrolling: 'enabled' }),
+      // 'enabled': a new page starts at the top, Back returns to where the visitor was.
+      withInMemoryScrolling({ scrollPositionRestoration: 'enabled', anchorScrolling: 'enabled' }),
     ),
     provideHttpClient(withFetch(), withInterceptors([authInterceptor])),
     provideClientHydration(withEventReplay()),

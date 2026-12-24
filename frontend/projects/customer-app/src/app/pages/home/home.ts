@@ -77,6 +77,11 @@ export class Home {
   });
   protected readonly categories = signal<Category[]>([]);
   protected readonly reviews = signal<ReviewAdmin[]>([]);
+  /** The product's name in the visitor's language; the review itself stays as written. */
+  protected reviewProduct(r: ReviewAdmin): string {
+    const l = this.translation.currentLocale();
+    return (l === 'en' ? r.productNameEn : l === 'sq' ? r.productNameSq : null) || r.productName;
+  }
   protected readonly coinMinimum = signal(300);
   protected readonly coinValue = signal(0.6);
 

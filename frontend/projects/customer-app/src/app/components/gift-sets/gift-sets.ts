@@ -33,6 +33,8 @@ const AUDIENCES: GiftSetAudience[] = ['her', 'mom', 'kid'];
 })
 export class GiftSets {
   readonly page = input<'home' | 'shop'>('home');
+  /** The occasion the shop is showing: inside another occasion the sets aren't "for Valentine's". */
+  readonly occasion = input<string | null>(null);
 
   private readonly api = inject(GiftSetsApi);
   private readonly productsApi = inject(ProductsApi);
@@ -75,14 +77,15 @@ export class GiftSets {
 
   protected readonly title = computed(() => {
     const d = this.data();
-    if (d?.season) return this.translation.translate('ui.sets.titleFor', { occ: this.occName(d.season) });
+    const other = !!this.occasion() && this.occasion() !== d?.season;
+    if (d?.season && !other) return this.translation.translate('ui.sets.titleFor', { occ: this.occName(d.season) });
     return this.translation.translate('ui.sets.title');
   });
 
   /** The title split around the occasion, so the occasion can be set in italic. */
   protected readonly titleParts = computed<[string, string, string]>(() => {
     const d = this.data();
-    if (!d?.season) return [this.title(), '', ''];
+    if (!d?.season || (!!this.occasion() && this.occasion() !== d.season)) return [this.title(), '', ''];
     const occ = this.occName(d.season);
     const t = this.title();
     const at = t.indexOf(occ);

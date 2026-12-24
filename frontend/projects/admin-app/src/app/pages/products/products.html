@@ -53,6 +53,7 @@
                       <button type="button" class="ad-b ad-b--sm" (click)="confirmCatDelete.set(null)">Keep</button>
                     </span>
                   } @else {
+                    <button type="button" class="link" (click)="openPins(c)">First shown{{ c.pinnedProductIds?.length ? ' (' + c.pinnedProductIds!.length + ')' : '' }}</button>
                     <button type="button" class="link" (click)="startEdit(c)">Rename</button>
                     <button type="button" class="link link--muted" (click)="confirmCatDelete.set(c.id)" [attr.aria-label]="'Delete ' + c.name">Delete</button>
                   }
@@ -150,4 +151,32 @@
 
 @if (toast(); as t) {
   <div class="ptoast cu-a" role="status">{{ t }}</div>
+}
+
+@if (pinsFor(); as c) {
+  <div class="ad-scrim" (click)="pinsFor.set(null)"></div>
+  <div class="ad-modal pins-modal" role="dialog" aria-modal="true" aria-labelledby="pins-t">
+    <div class="pins-head">
+      <h2 id="pins-t">First in <i>{{ c.name }}</i></h2>
+      <button type="button" class="ad-x" (click)="pinsFor.set(null)" aria-label="Close">×</button>
+    </div>
+    <p class="ad-muted small">Tap up to 5 products in the order the shop should show them (the first one gets the big “Наш избор” card). Nothing picked: the shop chooses the ones made for {{ c.name }}.</p>
+    <div class="pins-list">
+      @for (p of pinsChoices(); track p.id) {
+        @let n = pinsDraft().indexOf(p.id);
+        <button type="button" class="pins-item" [class.pins-item--on]="n >= 0" [attr.aria-pressed]="n >= 0" (click)="togglePin(p.id)">
+          <span class="pins-ph" [style.background-image]="img(p.primaryImageUrl) ? 'url(' + img(p.primaryImageUrl) + ')' : null">
+            @if (n >= 0) {
+              <b class="pins-n">{{ n + 1 }}</b>
+            }
+          </span>
+          <span class="pins-name">{{ p.name }}<small>{{ den(p.lowestPrice) }} ден</small></span>
+        </button>
+      }
+    </div>
+    <div class="pins-acts">
+      <button type="button" class="ad-b" (click)="pinsDraft.set([])" [disabled]="!pinsDraft().length">Clear</button>
+      <button type="button" class="ad-b ad-b--primary" [disabled]="catBusy()" (click)="savePins(c)">{{ catBusy() ? 'Saving…' : 'Save' }}</button>
+    </div>
+  </div>
 }

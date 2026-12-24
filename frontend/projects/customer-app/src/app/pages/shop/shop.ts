@@ -1,7 +1,8 @@
-import { Component, computed, effect, inject, signal } from '@angular/core';
+import { Component, DestroyRef, PLATFORM_ID, computed, effect, inject, signal } from '@angular/core';
+import { isPlatformBrowser } from '@angular/common';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { HttpClient } from '@angular/common/http';
-import { ActivatedRoute, Router, RouterLink } from '@angular/router';
+import { ActivatedRoute, NavigationEnd, Router, RouterLink } from '@angular/router';
 import { Category, ProductListItem, resolveAssetUrl, resolveProductName } from '@dekora/shared';
 import { BottomSheet, EmText, ProductCard } from '@dekora/ui';
 import { environment } from '../../../environments/environment';
@@ -17,18 +18,29 @@ import { GiftSets } from '../../components/gift-sets/gift-sets';
 import { isDecorQuery } from '../../core/decor-query';
 
 type SortKey = 'rec' | 'asc' | 'desc' | 'new';
-type PriceKey = '' | 'u600' | '600-1000' | '1000-2500' | '2500+';
+type PriceKey = '' | 'u1000' | 'u600' | '600-1000' | '1000-2500' | '2500+';
 const PAGE = 16;
 /** The colour dots of a family card. */
 const HEX: Record<string, string> = {
   red: '#B3212F', pink: '#F2A7B8', gold: '#C9A24A', beige: '#D9C3A5', cream: '#F3EBDD', brown: '#8A5A3B', blue: '#8DB6E0',
 };
+/** The price sheet, dearest first. */
 export const PRICE_BANDS: { key: Exclude<PriceKey, ''>; min: number; max: number }[] = [
+  { key: '2500+', min: 2500.01, max: Infinity },
+  { key: '1000-2500', min: 1000, max: 2500 },
+  { key: 'u1000', min: 0, max: 999.99 },
+];
+/** Older links (?price=u600) still filter. */
+const OLD_BANDS: typeof PRICE_BANDS = [
   { key: 'u600', min: 0, max: 599.99 },
   { key: '600-1000', min: 600, max: 999.99 },
-  { key: '1000-2500', min: 1000, max: 2500 },
-  { key: '2500+', min: 2500.01, max: Infinity },
 ];
+
+/**
+ * Where the visitor was, so Back from a product lands on the same card with the same products
+ * loaded (not at the top with the list loading again).
+ */
+let memory: { url: string; y: number; shown: number; all: ProductListItem[]; cats: Category[] } | null = null;
 
 /** A shop card: one product, or a family (the same teddy in several colours) as one. */
 export interface ShopCard {
@@ -73,6 +85,26 @@ export function recommended(list: ProductListItem[], pins: string[]): ProductLis
     mixed.push(rest.splice(i, 1)[0]);
   }
   return [...pinned, ...mixed, ...list.filter((p) => p.soldOut)];
+}
+
+function topPicks(all: ProductListItem[]): string[] {
+  return all.filter((p) => p.isTrending).sort((a, b) => (a.trendingOrder ?? 999) - (b.trendingOrder ?? 999)).map((p) => p.id).slice(0, 5);
+}
+
+/**
+ * A category without the owner's own picks: the gifts made for it first. One whose name says the
+ * occasion ("Букет за роденден" in Роденден), then the owner's top picks that belong to fewer
+ * occasions (a teddy tagged with every occasion doesn't open each of them).
+ */
+export function madeFor(list: ProductListItem[], category: string, occasions: string[]): string[] {
+  const word = category.toLowerCase().replace(/^ден(от)? на /, '').slice(0, 6);
+  const occ = (p: ProductListItem) => p.categories.filter((c) => occasions.includes(c)).length;
+  const named = (p: ProductListItem) => (word.length >= 4 && p.name.toLowerCase().includes(word) ? 1 : 0);
+  return list
+    .filter((p) => !p.soldOut && (named(p) || p.isTrending))
+    .sort((a, b) => named(b) - named(a) || occ(a) - occ(b) || (a.trendingOrder ?? 999) - (b.trendingOrder ?? 999))
+    .map((p) => p.id)
+    .slice(0, 5);
 }
 
 /** Families become one card, where the first member stood. */
@@ -173,7 +205,7 @@ export class Shop {
     const base = this.q() ? (this.found() ?? []) : this.all();
     const t = this.type();
     const o = this.occasion();
-    const band = this.bands.find((b) => b.key === this.price());
+    const band = [...this.bands, ...OLD_BANDS].find((b) => b.key === this.price());
     return base.filter(
       (p) =>
         (!t || p.categories.includes(t)) &&
@@ -194,9 +226,9 @@ export class Shop {
       case 'new':
         return [...list].sort((a, b) => +a.soldOut - +b.soldOut);
       default: {
-        const pins = (this.typeCat() ?? this.occCat())?.pinnedProductIds ??
-          this.all().filter((p) => p.isTrending).sort((a, b) => (a.trendingOrder ?? 999) - (b.trendingOrder ?? 999)).map((p) => p.id).slice(0, 5);
-        return recommended(list, pins);
+        const cat = this.occCat() ?? this.typeCat();
+        const own = cat?.pinnedProductIds;
+        return recommended(list, own?.length ? own : cat ? madeFor(list, cat.name, this.occasions().map((o) => o.name)) : topPicks(this.all()));
       }
     }
   });
@@ -233,6 +265,45 @@ export class Shop {
   private readonly seo = inject(SeoService);
 
   constructor() {
+    const isBrowser = isPlatformBrowser(inject(PLATFORM_ID));
+    const nav = this.router.getCurrentNavigation();
+    let url = nav?.finalUrl ? this.router.serializeUrl(nav.finalUrl) : this.router.url;
+    const back = isBrowser && nav?.trigger === 'popstate' && !!memory && memory.url === url && memory.all.length > 0;
+    let skipReset = back;
+    if (back && memory) {
+      this.all.set(memory.all);
+      this.categories.set(memory.cats);
+      this.shown.set(memory.shown);
+      this.loading.set(false);
+      const y = memory.y;
+      // The cards are there at once; hold the place until the router has finished scrolling.
+      // Held for a moment (until the router has finished its own scrolling), unless the visitor
+      // starts scrolling themselves.
+      let tries = 0;
+      let touched = false;
+      const stop = () => (touched = true);
+      window.addEventListener('touchstart', stop, { once: true, passive: true });
+      window.addEventListener('wheel', stop, { once: true, passive: true });
+      const hold = () => {
+        if (touched) return;
+        if (Math.abs(window.scrollY - y) > 2) window.scrollTo({ top: y, behavior: 'instant' as ScrollBehavior });
+        if (++tries < 16) setTimeout(hold, 50);
+      };
+      setTimeout(hold, 0);
+    }
+    if (isBrowser) {
+      let y = 0;
+      const onScroll = () => (y = window.scrollY);
+      window.addEventListener('scroll', onScroll, { passive: true });
+      const sub = this.router.events.subscribe((e) => {
+        if (e instanceof NavigationEnd && e.urlAfterRedirects.split('?')[0] === url.split('?')[0]) url = e.urlAfterRedirects;
+      });
+      inject(DestroyRef).onDestroy(() => {
+        window.removeEventListener('scroll', onScroll);
+        sub.unsubscribe();
+        memory = { url, y, shown: this.shown(), all: this.all(), cats: this.categories() };
+      });
+    }
     // Each type and occasion is its own page for Google ("Букети | Dekora"); prices, orders,
     // combinations and searches aren't indexed.
     effect(() => {
@@ -254,14 +325,14 @@ export class Shop {
         ]),
       });
     });
-    inject(CategoriesApi)
+    if (!back) inject(CategoriesApi)
       .getAll()
       .subscribe({ next: (c) => this.categories.set([...c].sort((a, b) => a.sortOrder - b.sortOrder)), error: () => {} });
     this.http.get<{ category: string; daysLeft: number }[]>(`${environment.apiUrl}/season`).subscribe({
       next: (s) => this.season.set(s[0] ?? null),
       error: () => {},
     });
-    this.productsApi.getAll().subscribe({
+    if (!back) this.productsApi.getAll().subscribe({
       next: (p) => {
         this.all.set(p);
         this.loading.set(false);
@@ -271,7 +342,8 @@ export class Shop {
     });
     effect(() => {
       const search = this.q();
-      this.shown.set(PAGE);
+      if (skipReset) skipReset = false;
+      else this.shown.set(PAGE);
       if (!search) {
         this.found.set(null);
         return;

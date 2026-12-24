@@ -167,7 +167,13 @@ public static class GiftVersions
             var sweets = Best(pool.Where(p => ProductTraits.HasSweets(p) && !ProductTraits.HasBear(p) && Price(p) <= Math.Max(mainPrice * 2, 1200)));
             if (sweets is not null) result.Add(new("small", [sweets]));
             var floor = Math.Max(sweets is null ? 0 : Price(sweets) + 1, mainPrice * 0.4m);
-            var bouquet = Bouquet(floor, Math.Max(mainPrice * 1.5m, 1500));
+            // A big teddy (1 m and up) is the gift: the bouquet goes with it at about half its
+            // price (the heart bouquet next to the 1,6 m teddy, not the 3.600 one).
+            var bigTeddy = mainPrice >= 2000;
+            var bouquet = bigTeddy
+                ? pool.Where(p => p.Categories.Contains("Букети") && !ProductTraits.HasBear(p) && Fit(p) > 0 && Price(p) >= floor && Price(p) <= mainPrice * 0.65m)
+                    .OrderByDescending(Fit).ThenBy(p => Math.Abs(Price(p) - mainPrice * 0.5m)).ThenByDescending(quality).FirstOrDefault()
+                : Bouquet(floor, Math.Max(mainPrice * 1.5m, 1500));
             if (bouquet is not null && bouquet.Id != sweets?.Id) result.Add(new(result.Count == 0 ? "small" : "big", [bouquet]));
             return result;
         }

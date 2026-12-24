@@ -111,7 +111,7 @@ public class ReviewsController(DekoraDbContext db, ShopSettingsService shopSetti
             .Where(r => r.Status == ReviewStatus.Approved && r.Rating >= 4 && r.Text != "")
             .OrderByDescending(r => r.CreatedAt)
             .Take(take)
-            .Select(r => new ReviewAdminDto(r.Id, r.ProductId, r.Product!.Name, r.ReviewerName, r.Rating, r.Text, r.CreatedAt, "approved", false, false))
+            .Select(r => new ReviewAdminDto(r.Id, r.ProductId, r.Product!.Name, r.ReviewerName, r.Rating, r.Text, r.CreatedAt, "approved", false, false, r.Product.NameEn, r.Product.NameSq))
             .ToListAsync();
 
         return Ok(reviews);
