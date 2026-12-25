@@ -1,13 +1,15 @@
 services:
   postgres:
-    image: postgres:17-alpine
+    # The same major version as the database it was copied from (Neon runs 18).
+    image: postgres:18-alpine
     restart: unless-stopped
     environment:
       POSTGRES_DB: dekora
       POSTGRES_USER: dekora
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
     volumes:
-      - postgres-data:/var/lib/postgresql/data
+      # Postgres 18 keeps its data under /var/lib/postgresql/18/... and wants the parent mounted.
+      - postgres-data:/var/lib/postgresql
     networks: [internal]
 
   api:
