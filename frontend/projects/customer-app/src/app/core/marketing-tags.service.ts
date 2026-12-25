@@ -161,13 +161,23 @@ export class MarketingTagsService {
   private loadPixel(id: string): void {
     if (!/^\d{6,20}$/.test(id)) return;
     this.pixelLoaded = true;
-    const w = this.doc.defaultView as Win;
-    const fbq = function (...args: unknown[]) {
-      (fbq.q = fbq.q || []).push(args);
-    } as Win['fbq'] & { q?: unknown[] };
-    w.fbq = fbq;
-    fbq!('init', id);
-    fbq!('track', 'PageView');
+    const w = this.doc.defaultView as Win & { _fbq?: unknown };
+    // Meta's own queue (fbevents.js only replays calls kept in `queue`, with `callMethod`/`loaded`/`version` set)
+    type Fbq = ((...a: unknown[]) => void) & { callMethod?: (...a: unknown[]) => void; queue: unknown[]; push: unknown; loaded: boolean; version: string };
+    if (!w.fbq) {
+      const n = function (...args: unknown[]) {
+        if (n.callMethod) n.callMethod(...args);
+        else n.queue.push(args);
+      } as Fbq;
+      n.queue = [];
+      n.push = n;
+      n.loaded = true;
+      n.version = '2.0';
+      w.fbq = n as unknown as Win['fbq'];
+      if (!w._fbq) w._fbq = n;
+    }
+    w.fbq!('init', id);
+    w.fbq!('track', 'PageView');
     this.script('https://connect.facebook.net/en_US/fbevents.js');
   }
 
