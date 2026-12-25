@@ -54,10 +54,10 @@
       </div>
       <a class="dlink" [routerLink]="link('build')" [class.dlink--on]="path() === 'build'">{{ x().build }}</a>
       <a class="dlink" [routerLink]="link('decorations')" [class.dlink--on]="path().startsWith('decor')">{{ x().decor }}</a>
-      <a class="dlink" [routerLink]="link('track')" [class.dlink--on]="path() === 'track'">{{ 'ui.nav.trackOrder' | translate }}</a>
+      <a class="dlink dlink--track" [routerLink]="link('track')" [class.dlink--on]="path() === 'track'">{{ 'ui.nav.trackOrder' | translate }}</a>
       <a class="dlink" [routerLink]="link('faq')" [class.dlink--on]="path() === 'faq'">{{ 'ui.menu.help' | translate }}</a>
     </nav>
-    <button type="button" class="dsearch d-only" (click)="openSearch()">
+    <button type="button" class="dsearch d-only" (click)="openSearch()" [attr.aria-label]="'ui.header.searchShort' | translate">
       <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="6.5" /><path d="M16 16l4 4" /></svg>
       <span>{{ 'ui.header.searchShort' | translate }}</span>
     </button>

@@ -557,12 +557,22 @@
     background: #e8dcd2;
   }
 }
-@media (min-width: 1024px) and (max-width: 1380px) {
+// The header is at most 1240px wide and the five links, language and icons already fill it,
+// so the search is a round button everywhere on a computer (the words made it run over the menu).
+@media (min-width: 1024px) {
   .dsearch span {
     display: none;
   }
   .dsearch {
     min-width: 0;
+    width: 44px;
+    padding: 0;
+    justify-content: center;
+    flex: none;
+  }
+  .logo {
+    position: relative;
+    z-index: 1;
   }
 }
 
@@ -950,3 +960,22 @@
 }
 
 .tgrid--own { margin-top: 10px; }
+
+// Small computers (1024–1199px): tighter links, and "Track order" leaves the bar (it stays in the footer,
+// the profile and the order emails), so nothing runs into the logo or the search.
+@media (min-width: 1024px) and (max-width: 1199px) {
+  .bar,
+  .sticky:not(.sticky--home) .bar {
+    padding-left: 20px;
+    padding-right: 20px;
+  }
+  .logo {
+    margin-right: 8px;
+  }
+  .dlink {
+    padding: 0 9px;
+  }
+  .dlink--track {
+    display: none;
+  }
+}

@@ -285,6 +285,15 @@ export class Shop {
   protected readonly closeOnly = computed(() => !!this.smart()?.close);
   /** Finishing the word being typed, from the shop's own names. */
   protected readonly typing = signal('');
+  /** What is in the box. The address keeps the search trimmed and lags behind the typing, so the box shows
+   *  what was typed ("до 1500" keeps its space) until the search changes from elsewhere (a link, back). */
+  private readonly typed = signal<string | null>(null);
+  private sentQ: string | null = null;
+  protected readonly boxValue = computed(() => this.typed() ?? this.q());
+  private readonly forgetTyped = effect(() => {
+    const q = this.q();
+    if (untracked(() => this.typed()) !== null && q !== this.sentQ) this.typed.set(null);
+  });
   protected readonly hints = computed(() =>
     this.typing().trim().length < 2 ? [] : completions(this.typing(), this.all(), this.categories().map((c) => ({ label: this.catName(c) })), this.translation.currentLocale() as 'mk' | 'en' | 'sq'),
   );
@@ -577,6 +586,7 @@ export class Shop {
   protected onSearch(e: Event): void {
     const value = (e.target as HTMLInputElement).value;
     this.typing.set(value);
+    this.typed.set(value);
     clearTimeout(this.searchTimer);
     this.searchTimer = setTimeout(() => {
       const w = whoIn(value.trim());
@@ -585,7 +595,8 @@ export class Shop {
         this.people.choose(null);
         this.people.early.set(w.rel);
       }
-      this.go({ q: (w.rel ? w.rest : value.trim()) || null });
+      this.sentQ = (w.rel ? w.rest : value.trim()) || '';
+      this.go({ q: this.sentQ || null });
     }, w9(value));
   }
 
