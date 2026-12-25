@@ -275,6 +275,19 @@
     "Cancelled": "Anuluar"
   },
   "ui": {
+    "app": {
+      "title": "Dekora në telefonin tuaj",
+      "text": "Shtoni dyqanin në ekranin kryesor: hapet me një prekje, në ekran të plotë, si aplikacion.",
+      "afterOrder": "Herën tjetër na gjeni me një prekje nga ekrani kryesor.",
+      "add": "Shto në telefon",
+      "no": "Jo, faleminderit",
+      "menu": "Shtoje Dekora në telefon",
+      "guideT": "Shtoni Dekora në ekranin kryesor",
+      "s1": "Prekni “Ndaj” në Safari (poshtë ose lart)",
+      "s2": "Zgjidhni “Shto në ekranin bazë”",
+      "s3": "Prekni “Shto” dhe mbaruat",
+      "ok": "Në rregull"
+    },
     "brand": {
       "where": "Tetovë · vetëm online",
       "whereShort": "Tetovë · vetëm online · @dekora.mk"

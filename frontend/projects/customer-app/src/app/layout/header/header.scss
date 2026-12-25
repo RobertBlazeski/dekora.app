@@ -837,6 +837,24 @@
   padding-top: 16px;
   border-top: 1px solid #e8dcd2;
 }
+.get-app {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  min-height: 48px;
+  margin-top: 10px;
+  padding: 8px 14px;
+  border: 1px solid #e8dcd2;
+  border-radius: 16px;
+  background: #fffdf9;
+  color: #2b1e21;
+  font: 600 15px/1.2 inherit;
+  text-align: left;
+  cursor: pointer;
+  img { width: 28px; height: 28px; border-radius: 8px; }
+  &:hover { background: #f3e3de; }
+}
 .you-i {
   display: flex;
   flex-direction: column;

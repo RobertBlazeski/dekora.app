@@ -1,4 +1,5 @@
 import { Component, computed, effect, inject, signal } from '@angular/core';
+import { InstallOffer } from '../../components/install-offer/install-offer';
 import { RouterLink } from '@angular/router';
 import {
   Category,
@@ -39,7 +40,7 @@ import { TranslationService } from '../../i18n/translation.service';
 /** Home (prototype Home.dc.html) — all sections, in the prototype's order. */
 @Component({
   selector: 'app-home',
-  imports: [TranslatePipe, RouterLink, RevealOnScrollDirective, ProductCard, Coin, EmText, DecorHome, GiftSets, GiftMaker, Yours],
+  imports: [TranslatePipe, RouterLink, RevealOnScrollDirective, ProductCard, Coin, EmText, DecorHome, GiftSets, GiftMaker, Yours, InstallOffer],
   templateUrl: './home.html',
   styleUrl: './home.scss',
 })

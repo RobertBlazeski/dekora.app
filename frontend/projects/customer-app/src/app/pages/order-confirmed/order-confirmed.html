@@ -55,6 +55,7 @@
       } @else if (!auth.isLoggedIn()) {
         <a class="coins" [routerLink]="link('signup')"><span><dk-coin [size]="34" /></span><p><b>{{ t().account }}</b>{{ t().accountS }}</p></a>
       }
+      <app-install-offer where="order" />
       <a class="soft" [routerLink]="link('shop')">{{ t().shop }}</a>
     </section>
   }

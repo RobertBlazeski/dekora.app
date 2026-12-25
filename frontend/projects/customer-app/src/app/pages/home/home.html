@@ -56,6 +56,9 @@
   <!-- 4b · Who it is for: suggestions, and the days this visitor asked us to remember -->
   <fr-yours [first]="heroProduct()?.id ?? null" />
 
+  <!-- Dekora on the phone: from the second visit, phones only -->
+  <app-install-offer class="app-offer" where="home" />
+
   <!-- 7 · Shop by type -->
   @if (types().length) {
     <section class="sec sec--pad types-sec">

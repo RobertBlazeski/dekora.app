@@ -275,6 +275,19 @@
     "Cancelled": "Cancelled"
   },
   "ui": {
+    "app": {
+      "title": "Dekora on your phone",
+      "text": "Add the shop to your home screen: it opens with one tap, full screen, like an app.",
+      "afterOrder": "Next time, reach us in one tap from your home screen.",
+      "add": "Add to phone",
+      "no": "No, thanks",
+      "menu": "Add Dekora to your phone",
+      "guideT": "Add Dekora to your home screen",
+      "s1": "Tap “Share” in Safari (bottom or top)",
+      "s2": "Choose “Add to Home Screen”",
+      "s3": "Tap “Add” and you're done",
+      "ok": "Got it"
+    },
     "brand": {
       "where": "Tetovo · online only",
       "whereShort": "Tetovo · online only · @dekora.mk"

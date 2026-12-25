@@ -1,4 +1,5 @@
 import { isDecorQuery } from '../../core/decor-query';
+import { InstallService } from '../../core/install.service';
 import { DOCUMENT, isPlatformBrowser } from '@angular/common';
 import {
   Component,
@@ -67,6 +68,7 @@ export class Header {
   protected readonly cart = inject(CartService);
   protected readonly auth = inject(AuthService);
   protected readonly wishlist = inject(WishlistService);
+  protected readonly install = inject(InstallService);
 
   protected readonly locales = SUPPORTED_LOCALES;
   protected readonly localeLabel: Record<Locale, string> = { mk: 'MK', en: 'EN', sq: 'AL' };

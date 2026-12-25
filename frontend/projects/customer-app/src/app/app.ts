@@ -1,4 +1,5 @@
 import { MarketingTagsService } from './core/marketing-tags.service';
+import { InstallGuide } from './components/install-offer/install-guide';
 import { SeoService } from './core/seo.service';
 import { isPlatformBrowser } from '@angular/common';
 import { Component, Injector, PLATFORM_ID, afterNextRender, inject } from '@angular/core';
@@ -20,7 +21,7 @@ const VISIT_PINGED_KEY = 'dekora.visit-pinged';
 
 @Component({
   selector: 'app-root',
-  imports: [RouterOutlet, Header, Footer, Who, ConsentBanner, WishlistToast, Celebration, BagMoment],
+  imports: [RouterOutlet, Header, Footer, Who, ConsentBanner, WishlistToast, Celebration, BagMoment, InstallGuide],
   templateUrl: './app.html',
   styleUrl: './app.scss',
 })

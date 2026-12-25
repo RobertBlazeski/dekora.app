@@ -1,4 +1,5 @@
 import { MarketingTagsService } from '../../core/marketing-tags.service';
+import { InstallOffer } from '../../components/install-offer/install-offer';
 import { Component, ElementRef, afterNextRender, computed, inject, signal, viewChild } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { Coin, EmText, burst, canMove } from '@dekora/ui';
@@ -22,7 +23,7 @@ import { SaveDate } from './save-date';
 /** Order confirmed: the gift wraps itself, what happens next, and the day worth remembering. */
 @Component({
   selector: 'app-order-confirmed',
-  imports: [RouterLink, TranslatePipe, EmText, Coin, Icon, SaveDate, CallLine, OwnPhotos],
+  imports: [RouterLink, TranslatePipe, EmText, Coin, Icon, SaveDate, CallLine, OwnPhotos, InstallOffer],
   templateUrl: './order-confirmed.html',
   styleUrl: './order-confirmed.scss',
 })

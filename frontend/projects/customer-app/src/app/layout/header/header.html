@@ -193,6 +193,12 @@
         {{ 'ui.menu.helpShort' | translate }}
       </a>
     </div>
+    @if (install.can()) {
+      <button type="button" class="get-app" (click)="install.install()">
+        <img src="icon-192.png" alt="" width="28" height="28" />
+        {{ 'ui.app.menu' | translate }}
+      </button>
+    }
 
     <div class="langs">
       @for (l of locales; track l) {
