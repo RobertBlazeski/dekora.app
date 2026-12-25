@@ -84,6 +84,20 @@ export class SignIn {
       const slot = this.googleSlot();
       if (slot && this.googleReady()) untracked(() => this.renderGoogle(slot.nativeElement));
     });
+    // Google's button has a fixed width: when its room changes (a turned phone, a narrower window) it is drawn again to fit.
+    effect((off) => {
+      const slot = this.googleSlot()?.nativeElement;
+      if (!slot || !this.googleReady() || typeof ResizeObserver === 'undefined') return;
+      let w = slot.clientWidth, t: ReturnType<typeof setTimeout> | undefined;
+      const ro = new ResizeObserver(() => {
+        if (Math.abs(slot.clientWidth - w) < 8) return;
+        w = slot.clientWidth;
+        clearTimeout(t);
+        t = setTimeout(() => this.renderGoogle(slot), 150);
+      });
+      ro.observe(slot);
+      off(() => { ro.disconnect(); clearTimeout(t); });
+    });
   }
 
   private loadGoogle(): void {
@@ -118,7 +132,7 @@ export class SignIn {
       size: 'large',
       shape: 'pill',
       text: this.mode() === 'new' ? 'signup_with' : 'continue_with',
-      width: Math.min(400, el.clientWidth || 320),
+      width: Math.max(200, Math.min(400, Math.floor(el.clientWidth) || 300)),
       locale: locale === 'sq' ? 'sq' : locale === 'en' ? 'en' : 'mk',
     });
   }

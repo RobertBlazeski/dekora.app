@@ -138,7 +138,9 @@
 .google-btn {
   display: flex;
   justify-content: center;
-  min-height: 44px;
+  width: 100%;
+  min-height: 48px;
+  overflow: visible;
 }
 .or {
   display: flex;

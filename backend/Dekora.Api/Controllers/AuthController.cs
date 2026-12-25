@@ -25,7 +25,9 @@ public class AuthController(
     GoogleSignIn google) : ControllerBase
 {
     // What the sign-in pages may offer (the Google button only once it's set up).
+    // Read on every sign-in page: not an attempt at anything, so it doesn't count against the limit.
     [HttpGet("config")]
+    [DisableRateLimiting]
     public ActionResult<object> Config() => Ok(new { googleClientId = google.ClientId });
 
     // "Continue with Google": signs in, or creates the account (with the welcome coins) the first time.
@@ -170,7 +172,9 @@ public class AuthController(
         return Ok(new { message = "Your password has been reset. You can now sign in." });
     }
 
+    // Asked on every page by a signed-in customer: only real attempts (log in, register, reset) are limited.
     [HttpGet("me")]
+    [DisableRateLimiting]
     [Authorize]
     public async Task<ActionResult<MeResponse>> Me()
     {

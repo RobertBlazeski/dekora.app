@@ -124,7 +124,9 @@ builder.Services.AddRateLimiter(options =>
         context.Connection.RemoteIpAddress?.ToString() ?? "unknown",
         _ => new System.Threading.RateLimiting.FixedWindowRateLimiterOptions
         {
-            PermitLimit = 10,
+            // Generous for people (typos, a forgotten password, a family on one Wi-Fi); a wrong password
+            // locks the account itself after 5 tries anyway (Identity lockout above).
+            PermitLimit = 30,
             Window = TimeSpan.FromMinutes(5),
             QueueLimit = 0,
         }));

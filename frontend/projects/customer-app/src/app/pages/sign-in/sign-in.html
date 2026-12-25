@@ -46,7 +46,7 @@
         <p class="dk-field-error">{{ e | translate }}</p>
       }
       @for (e of errors(); track e) {
-        <p class="dk-field-error">{{ e }}</p>
+        <p class="dk-field-error">{{ e | translate }}</p>
       }
       <button type="submit" class="dk-btn dk-btn--block dk-btn--lg go" [disabled]="busy()">{{ (busy() ? 'ui.si.wait' : btnKey()) | translate }}</button>
     </form>
