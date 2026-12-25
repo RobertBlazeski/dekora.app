@@ -1,0 +1,19 @@
+<section class="bd wrap">
+  <header class="top"><h1 class="t1"><dk-em [text]="people.name() ? fill(t().hn, { name: people.name() }) : t().h" /></h1>@if (!b.wish()) {<p class="lead">{{ t().s }}</p>}</header>
+  @if (b.main(); as m) {
+    <fr-gift-maker page="build" />
+    <section class="ps">
+      <h2 class="t2"><dk-em [text]="t().pers" /></h2>
+      @if (ribbon()) {
+        <label class="lb" for="bw">{{ t().rib }}</label>
+        <input id="bw" class="fld hand" type="text" [value]="words()" [attr.maxlength]="shop.personal().ribbonMaxLetters" [placeholder]="t().write" autocomplete="off" (input)="words.set($any($event.target).value)" (blur)="signed()" />
+        <div class="ids">@for (w of ideas(); track w) {<button type="button" class="ch" [class.on]="words().trim() === w" (click)="words.set(w)">{{ w }}</button>}</div>
+      } @else {<p class="lead">{{ t().norib }}</p>}
+      <label class="lb" for="bc">{{ t().card }}</label>
+      <textarea id="bc" class="fld" rows="3" maxlength="300" [value]="card()" [placeholder]="t().ph" (input)="card.set($any($event.target).value)"></textarea>
+      <div class="ids">@for (l of lines(); track l) {<button type="button" class="ch ch--l" [class.on]="card() === l" (click)="card.set(l)">{{ l }}</button>}</div>
+      @if (shop.personalFree()) {<p class="lead">{{ fill(t().free, { date: shop.freeUntilLong() }) }}</p>}
+    </section>
+    <div class="go"><div class="wrap"><p><small>{{ t().total }}</small><b>{{ picks.den(total()) }}</b></p><button type="button" class="b" [disabled]="!!quick.busy()" (click)="add()">{{ t().add }}</button></div></div>
+  } @else {<p class="lead">{{ t().wait }}</p>}
+</section>

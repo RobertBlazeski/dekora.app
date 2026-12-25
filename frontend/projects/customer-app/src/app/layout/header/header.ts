@@ -19,13 +19,13 @@ import {
   ProductListItem,
   resolveAssetUrl,
   resolveLocalizedText,
-  resolveProductName,
-} from '@dekora/shared';
-import { CountdownStrip, SeasonFx, seasonNow } from '@dekora/ui';
+  resolveProductName, completions, searchCatalogue, sizeName } from '@dekora/shared';
+import { CategoryIcon, CountdownStrip, SeasonFx, categoryIcon, seasonNow } from '@dekora/ui';
 import { HomepageContentApi } from '../../core/api/homepage-content.api';
 import { filter, map } from 'rxjs';
 import { environment } from '../../../environments/environment';
 import { CategoriesApi } from '../../core/api/categories.api';
+import { CatalogueStore } from '../../core/catalogue.store';
 import { ProductsApi } from '../../core/api/products.api';
 import { AuthService } from '../../core/auth/auth.service';
 import { CartService } from '../../core/cart/cart.service';
@@ -33,10 +33,14 @@ import { FlyToCartService } from '../../core/cart/fly-to-cart.service';
 import { WishlistService } from '../../core/wishlist/wishlist.service';
 import { Locale, SUPPORTED_LOCALES } from '../../i18n/locale';
 import { TranslatePipe } from '../../i18n/translate.pipe';
+import { PeopleService, whoIn } from '../../core/people.service';
+import { texts } from '../../core/texts';
+import { PicksService } from '../../core/picks.service';
+import { Combos } from '../../components/combos/combos';
 import { TranslationService } from '../../i18n/translation.service';
 import { INSTAGRAM_DM_URL } from '../../core/brand';
 import { ShopSettingsStore } from '../../core/shop-settings.store';
-import { formatDen } from '../../pages/home/home';
+import { formatDen } from '../../core/money';
 
 /**
  * Site header (prototype Home.dc.html): sticky cream bar with menu + search, centred wordmark,
@@ -45,7 +49,7 @@ import { formatDen } from '../../pages/home/home';
  */
 @Component({
   selector: 'app-header',
-  imports: [RouterLink, TranslatePipe, CountdownStrip, SeasonFx],
+  imports: [Combos, RouterLink, TranslatePipe, CountdownStrip, SeasonFx, CategoryIcon],
   templateUrl: './header.html',
   styleUrl: './header.scss',
 })
@@ -129,6 +133,12 @@ export class Header {
     return { text, endsAt: c.effectivePromoBannerEndsAt, link };
   });
 
+  protected readonly x = texts({
+    mk: { build: 'Составете подарок', decor: 'Декорации', mine: 'Моите луѓе' },
+    en: { build: 'Put a gift together', decor: 'Decorations', mine: 'My people' },
+    sq: { build: 'Krijoni një dhuratë', decor: 'Dekorime', mine: 'Njerëzit e mi' },
+  });
+
   // Computer nav: featured occasion + types inline; anything beyond 5 goes into "More".
   private readonly navCats = computed(() => this.pills());
   protected readonly deskLinks = computed(() => this.navCats().slice(0, 4));
@@ -148,8 +158,69 @@ export class Header {
   protected readonly q = signal('');
   /** Balloon decorations live in the designer, not in the shop: lead there. */
   protected readonly decorQuery = computed(() => isDecorQuery(this.q()));
-  protected readonly results = signal<ProductListItem[]>([]);
+  private readonly catalogue = inject(CatalogueStore);
+  /** What the API found (it also reads descriptions), for the words it was asked about. */
+  private readonly server = signal<{ q: string; list: ProductListItem[] }>({ q: '', list: [] });
+  /** Read in the browser at once, the same way as on the shop page: scripts, slips, colours, prices. */
+  protected readonly smart = computed(() => {
+    const q = this.q().trim(), s = this.server();
+    return q && this.catalogue.products().length ? searchCatalogue(q, this.catalogue.products(), this.catalogue.categories(), s.q === q ? s.list : []) : null;
+  });
+  protected readonly ot = texts({ mk: { over: 'малку над буџетот' }, en: { over: 'a little over budget' }, sq: { over: 'pak mbi buxhet' } });
+  private readonly picks = inject(PicksService);
+  private readonly people = inject(PeopleService);
+  /** The last one costs a little more than was typed, and says so. */
+  protected readonly over = computed(() => (whoIn(this.q().trim()).rel ? null : (this.smart()?.over[0] ?? null)));
+  protected sizeOf(s: { name: string; nameEn?: string | null; nameSq?: string | null }): string {
+    const l = this.translation.currentLocale();
+    return (l === 'en' ? s.nameEn : l === 'sq' ? s.nameSq : null) || sizeName(l, s.name);
+  }
+  protected readonly results = computed(() => {
+    const w = whoIn(this.q().trim());
+    if (w.rel) {
+      const l = this.picks.forPerson(w.rel);
+      if (!w.rest) return l.slice(0, 6);
+      const hit = new Set(searchCatalogue(w.rest, this.catalogue.products(), this.catalogue.categories(), []).items.map((p) => p.id)), some = l.filter((p) => hit.has(p.id));
+      return (some.length ? some : l).slice(0, 6);
+    }
+    return (this.smart()?.items ?? this.server().list).slice(0, this.over() ? 5 : 6);
+  });
   protected readonly searching = signal(false);
+  protected readonly hints = computed(() =>
+    this.q().trim().length < 2 ? [] : completions(this.q(), this.catalogue.products(), this.catalogue.categories().map((c) => ({ label: this.catName(c) })), this.translation.currentLocale() as 'mk' | 'en' | 'sq', 3),
+  );
+  /** The last few searches, on this device only. */
+  protected readonly recent = signal<string[]>([]);
+  protected useTerm(t: string): void {
+    this.q.set(t);
+    const el = this.searchInput()?.nativeElement;
+    if (el) { el.value = t; el.focus(); }
+    this.ask(t);
+  }
+  protected forget(): void {
+    this.recent.set([]);
+    this.store([]);
+  }
+  private keep(t: string): void {
+    const list = [t, ...this.recent().filter((x) => x.toLowerCase() !== t.toLowerCase())].slice(0, 5);
+    this.recent.set(list);
+    this.store(list);
+  }
+  private store(list: string[]): void {
+    try {
+      localStorage.setItem('dekora.searches', JSON.stringify(list));
+    } catch {
+      /* private mode */
+    }
+  }
+  private readRecent(): string[] {
+    try {
+      const v = JSON.parse(localStorage.getItem('dekora.searches') ?? '[]');
+      return Array.isArray(v) ? v.filter((x) => typeof x === 'string').slice(0, 5) : [];
+    } catch {
+      return [];
+    }
+  }
   protected readonly bagHit = signal(0);
   private searchTimer: ReturnType<typeof setTimeout> | undefined;
   private prevCount = this.cart.itemCount();
@@ -198,17 +269,8 @@ export class Header {
     return { path: this.link('shop'), query: { category: c.name } };
   }
 
-  /** Little drawing for a product type in the phone menu. */
-  protected typeKind(c: Category): string {
-    const h = `${c.name} ${c.nameEn ?? ''} ${c.nameSq ?? ''}`.toLowerCase();
-    if (/букет|bouquet|buqet/.test(h)) return 'bouquet';
-    if (/балон|balloon|balon/.test(h)) return 'balloon';
-    if (/мече|мечк|плиш|teddy|bear|arush|pelush/.test(h)) return 'bear';
-    if (/кути|box|kuti/.test(h)) return 'box';
-    if (/слатк|sweet|ëmbl|embl|чоко|choco/.test(h)) return 'sweet';
-    if (/роз|rose|trëndaf/.test(h)) return 'rose';
-    return 'flower';
-  }
+  /** The owner's icon for a category, or the one that fits its name. */
+  protected readonly catIcon = categoryIcon;
 
   protected catName(c: Category): string {
     return resolveProductName(this.translation.currentLocale(), c);
@@ -229,7 +291,8 @@ export class Header {
   protected openSearch(): void {
     this.menuOpen.set(false);
     this.q.set('');
-    this.results.set([]);
+    this.recent.set(this.readRecent());
+    this.catalogue.load();
     this.searchOpen.set(true);
     setTimeout(() => this.searchInput()?.nativeElement.focus(), 60);
     // "Popular right now" results before typing: trending products.
@@ -249,35 +312,43 @@ export class Header {
     }
     clearTimeout(this.searchTimer);
     this.q.set('');
-    this.results.set([]);
     this.searching.set(false);
   }
 
   protected onSearch(e: Event): void {
     const value = (e.target as HTMLInputElement).value;
     this.q.set(value);
+    this.ask(value);
+  }
+  private ask(value: string): void {
     clearTimeout(this.searchTimer);
-    if (!value.trim()) {
-      this.results.set([]);
-      this.searching.set(false);
-      return;
-    }
-    this.searching.set(true);
+    const q = value.trim();
+    this.searching.set(!!q && !this.results().length);
+    if (!q) return;
     this.searchTimer = setTimeout(() => {
-      this.productsApi.getAll({ search: value.trim() }).subscribe({
-        next: (r) => {
-          this.results.set(r.slice(0, 6));
+      this.productsApi.getAll({ search: q }).subscribe({
+        next: (list) => {
+          this.server.set({ q, list });
           this.searching.set(false);
         },
         error: () => this.searching.set(false),
       });
     }, 220);
   }
-
+  protected keepTerm(): void {
+    this.keep(this.q().trim());
+  }
   protected submitSearch(): void {
     const term = this.q().trim();
     if (!term) return;
-    this.router.navigate(this.link('shop'), { queryParams: { q: term } });
+    this.keep(term);
+    // "црвени рози за мама": the roses are searched, the mum decides the order.
+    const w = whoIn(term);
+    if (w.rel) {
+      this.people.choose(null);
+      this.people.early.set(w.rel);
+    }
+    this.router.navigate(this.link('shop'), { queryParams: { q: (w.rel ? w.rest : term) || null } });
   }
 
   protected img(url: string | null): string | null {

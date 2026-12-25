@@ -1,99 +1,86 @@
-<div class="dg">
-  <header class="dg-hero">
+<div class="wrap dg">
+  <header>
     <p class="kick">{{ 'ui.dg.kick' | translate }}</p>
-    <h1>{{ 'ui.dg.title1' | translate }} <em>{{ 'ui.dg.title2' | translate }}</em></h1>
-    <p class="sub">{{ 'ui.dg.sub' | translate }}</p>
-    <ol class="how">
-      <li><span class="n">1</span>{{ 'ui.dg.how1' | translate }}</li>
-      <li><span class="n">2</span>{{ 'ui.dg.how2' | translate }}</li>
-      <li><span class="n">3</span>{{ 'ui.dg.how3' | translate }}</li>
-    </ol>
+    <h1 class="t1">{{ 'ui.dg.title1' | translate }} <em>{{ 'ui.dg.title2' | translate }}</em></h1>
+    <p class="lead">{{ 'ui.dg.sub' | translate }}</p>
   </header>
 
   @if (occasions().length > 1) {
-    <nav class="occ" [attr.aria-label]="'ui.dg.filter' | translate">
-      <button type="button" class="oc" [attr.aria-pressed]="!occasion()" (click)="occasion.set('')">{{ 'ui.dg.all' | translate }}</button>
-      @for (o of occasions(); track o) {
-        <button type="button" class="oc" [attr.aria-pressed]="occasion() === o" (click)="occasion.set(o)">
-          <i class="oi" [style.--oi]="'url(/brand/occasions/' + o + '.png)'" aria-hidden="true"></i>{{ 'ui.dg.occ.' + o | translate }}
-        </button>
-      }
-    </nav>
+    <div class="occ" role="group" [attr.aria-label]="'ui.dg.filter' | translate">
+      <button type="button" class="ch" [class.on]="!only()" [attr.aria-pressed]="!only()" (click)="only.set('')">{{ 'ui.dg.all' | translate }}</button>
+      @for (o of occasions(); track o) {<button type="button" class="ch" [class.on]="only() === o" [attr.aria-pressed]="only() === o" (click)="only.set(o)"><i class="oi" [style.--oi]="'url(brand/occasions/' + o + '.png)'" aria-hidden="true"></i>{{ 'ui.dg.occ.' + o | translate }}</button>}
+    </div>
   }
 
   @if (!loaded()) {
-    <ul class="grid" aria-hidden="true">
-      @for (x of [1, 2, 3, 4]; track x) {
-        <li class="card sk"><span class="ph"></span><span class="l1"></span><span class="l2"></span></li>
-      }
-    </ul>
-  } @else if (!items().length) {
-    <section class="empty">
-      <svg viewBox="0 0 48 48" width="64" height="64" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-        <path d="M20 6a8 8 0 0 1 8 8c0 5.2-4.8 9.2-8 11-3.2-1.8-8-5.8-8-11a8 8 0 0 1 8-8z" /><path d="M20 25c-1.2 4 1.8 6 0 9s-2.4 4.8 0 8" /><circle cx="34" cy="16" r="6" /><path d="M34 22c-.6 2 .9 3 0 4.5" />
-      </svg>
-      <h2>{{ 'ui.dg.emptyTitle' | translate }}</h2>
-      <p>{{ 'ui.dg.emptyText' | translate }}</p>
-      <div class="empty-acts">
-        <a class="dk-btn dk-btn--lg" [routerLink]="link('decor-designer')" [queryParams]="{ start: 'suggest' }">{{ 'ui.dg.designCta' | translate }}</a>
-        <a class="dk-btn dk-btn--outline dk-btn--lg" [href]="dmUrl" target="_blank" rel="noopener">{{ 'ui.dg.askIg' | translate }}</a>
-      </div>
-    </section>
-  } @else {
+    <ul class="grid" aria-hidden="true">@for (x of [1, 2, 3, 4]; track x) {<li><span class="ph"></span></li>}</ul>
+  } @else if (items().length) {
     <ul class="grid">
-      @for (it of shown(); track it.id; let i = $index) {
-        <li class="card cu-a" [style.animation-delay]="(i % 8) * 50 + 'ms'">
-          <a [routerLink]="link('decorations', it.slug)">
-            <span class="ph">
-              <img [src]="img(it.images[0])" [alt]="title(it)" [attr.loading]="i < 4 ? 'eager' : 'lazy'" />
-              @if (it.images[1]) {
-                <img class="alt" [src]="img(it.images[1])" alt="" loading="lazy" />
-              }
-              @if (it.images.length > 1) {
-                <span class="cnt">
-                  <svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="14" height="14" rx="2.5" /><path d="M7 3h11.5A2.5 2.5 0 0 1 21 5.5V17" /></svg>
-                  {{ it.images.length }}
-                </span>
-              }
-            </span>
-            <span class="bd">
-              <b>{{ title(it) }}</b>
-              <small>
-                @if (it.priceFrom) {
-                  {{ 'ui.dg.from' | translate }} {{ price(it.priceFrom) }} {{ 'ui.cur' | translate }}
-                } @else {
-                  {{ 'ui.dg.onRequest' | translate }}
-                }
-              </small>
-            </span>
-          </a>
-        </li>
+      @for (i of shown(); track i.id) {
+        <li><a [routerLink]="nav.link('decorations', i.slug)">
+          <span class="ph"><img [src]="img(i.images[0])" [alt]="title(i)" [attr.loading]="$index < 4 ? 'eager' : 'lazy'" /></span>
+          <b>{{ title(i) }}</b><small>{{ i.priceFrom ? fill(t().from, { p: price(i.priceFrom) }) : t().quote }}</small>
+        </a></li>
       }
     </ul>
-  }
-
-  <aside class="own">
-    <svg class="own-art" viewBox="0 0 120 150" aria-hidden="true">
-      <g class="b b1"><path d="M60 92c-8 14 8 22 0 40" /><ellipse cx="60" cy="58" rx="24" ry="29" /><path d="M56 87h8l-4 6z" /></g>
-      <g class="b b2"><path d="M30 104c-5 12 6 18 0 34" /><ellipse cx="30" cy="78" rx="17" ry="21" /><path d="M27 99h6l-3 5z" /></g>
-      <g class="b b3"><path d="M92 100c5 12-6 18 0 34" /><ellipse cx="92" cy="76" rx="15" ry="18" /><path d="M89 94h6l-3 5z" /></g>
-    </svg>
-    <div class="own-txt">
-      <p class="kick">{{ 'ui.dg.ownKick' | translate }}</p>
-      <h2>{{ 'ui.dg.ownTitle' | translate }}</h2>
-      <p>{{ 'ui.dg.ownText' | translate }}</p>
-    </div>
-    <div class="own-acts">
-      <a class="oc-btn oc-btn--sug" [routerLink]="link('decor-designer')" [queryParams]="{ start: 'suggest' }">
-        <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3c.6 3.6 2.4 5.4 6 6-3.6.6-5.4 2.4-6 6-.6-3.6-2.4-5.4-6-6 3.6-.6 5.4-2.4 6-6z" /><path d="M18.5 15.5c.3 1.4 1 2.1 2.5 2.5-1.5.4-2.2 1.1-2.5 2.5-.3-1.4-1-2.1-2.5-2.5 1.5-.4 2.2-1.1 2.5-2.5z" /></svg>
-        <span><b>{{ 'ui.decor.ctaSuggest' | translate }}</b><small>{{ 'ui.decor.suggestSub' | translate }}</small></span>
-        <i aria-hidden="true">→</i>
-      </a>
-      <a class="oc-btn oc-btn--own" [routerLink]="link('decor-designer')">
-        <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20l4-1 11-11-3-3L5 16l-1 4zM14 6l3 3" /></svg>
-        <span><b>{{ 'ui.decor.ownTitle' | translate }}</b><small>{{ 'ui.decor.ownSub' | translate }}</small></span>
-        <i aria-hidden="true">→</i>
-      </a>
-    </div>
-  </aside>
+  } @else {<p class="lead">{{ t().empty }}</p><a class="b b--soft ig" [href]="rq.dm()" target="_blank" rel="noopener"><fr-i n="ig" />Instagram</a>}
 </div>
+
+<section class="paper paper--mint own">
+  <div class="wrap">
+    <div class="say">
+      <h2 class="t2">{{ s.ask().name && !biz() ? fill(t().ownN, { name: s.ask().name }) : t().own }}</h2>
+      <p class="lead">{{ t().ownS }}</p>
+      <ul>
+        <li><fr-i n="check" [s]="22" />{{ t().own1 }}</li>
+        <li><fr-i n="check" [s]="22" />{{ t().own2 }}</li>
+        <li><fr-i n="check" [s]="22" />{{ t().own3 }}</li>
+      </ul>
+    </div>
+    <fr-live-scene />
+    <div class="go">
+      <a class="b" [routerLink]="nav.link('decor-designer')">{{ t().make }}</a>
+      <a class="b b--soft" [routerLink]="nav.link('decor-designer')" [queryParams]="{ draw: 1 }"><fr-i n="pen" [s]="22" />{{ t().draw }}</a>
+    </div>
+  </div>
+</section>
+
+<section class="wrap part biz">
+  <div>
+    <h2 class="t2">{{ t().biz }}</h2>
+    <p class="lead">{{ t().bizS }}</p>
+    @if (loaded() && noBiz()) {<p class="lead">{{ t().noBiz }}</p>}
+  </div>
+  <div class="pair">
+    @for (b of firm; track b) {<a class="kind" [routerLink]="nav.link('decor-designer')" [queryParams]="{ base: b, occ: 'biz', style: 'spiral' }"><span class="pc">@if (ready()) {<img [src]="pic(b)" alt="" />}</span><b>{{ b === 'door' ? t().door : t().pillars }}</b><span class="lnk">{{ t().bizGo }}</span></a>}
+  </div>
+</section>
+
+<section class="wrap part how">
+  <h2 class="t2">{{ t().how }}</h2>
+  <ol><li><span>1</span><div><b>{{ t().s1 }}</b>{{ t().s1s }}</div></li><li><span>2</span><div><b>{{ t().s2 }}</b>{{ t().s2s }}</div></li><li><span>3</span><div><b>{{ t().s3 }}</b>{{ t().s3s }}</div></li></ol>
+</section>
+
+<section class="wrap part ask">
+  <div class="l">
+    <h2 class="t2">{{ t().askT }}</h2>
+    <p class="lead">{{ biz() ? t().askB : t().askS }}</p>
+    <div class="which" role="radiogroup" [attr.aria-label]="t().which">
+      <button type="button" role="radio" [attr.aria-checked]="!byPhoto()" (click)="byPhoto.set(false)">@if (ready()) {<img [src]="now()" alt="" />}<span>{{ t().mine }}</span></button>
+      @if (items().length) {<button type="button" role="radio" [attr.aria-checked]="byPhoto()" (click)="byPhoto.set(true)"><img [src]="img((chosen() ?? items()[0]).images[0])" alt="" loading="lazy" /><span>{{ t().like }}</span></button>}
+    </div>
+    @if (byPhoto()) {
+      <div class="pick" role="radiogroup" [attr.aria-label]="t().which">
+        @for (i of items(); track i.id) {<button type="button" role="radio" [attr.aria-checked]="picked()?.id === i.id" [attr.aria-label]="title(i)" (click)="chosen.set(i)"><img [src]="img(i.images[0])" alt="" loading="lazy" /></button>}
+      </div>
+      <p class="nm">{{ picked() ? title(picked()!) : '' }}</p>
+    }
+  </div>
+  <div class="r">
+    <fr-decor-ask [go]="request" [strict]="!picked()" [biz]="picked() ? picked()!.occasion === 'biz' : biz()" [what]="what()" [indoor]="s.design().scene !== 'garden'" (dated)="s.setDate($event)" />
+    <div class="write">
+      <p><b>{{ t().write }}</b> {{ t().writeS }}</p>
+      <div class="two"><a class="b b--soft" [href]="rq.dm()" target="_blank" rel="noopener"><fr-i n="ig" />Instagram</a>@if (rq.phone()) {<a class="b b--soft" [href]="rq.tel()"><fr-i n="phone" />{{ rq.phone() }}</a>}</div>
+    </div>
+  </div>
+</section>

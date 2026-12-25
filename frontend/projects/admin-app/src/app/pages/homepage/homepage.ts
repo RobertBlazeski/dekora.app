@@ -3,9 +3,10 @@ import { DatePipe, NgTemplateOutlet } from '@angular/common';
 import { Component, DestroyRef, ElementRef, computed, effect, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { forkJoin, of } from 'rxjs';
-import { CAMPAIGN_PALETTES, Category, HomepageContent, ProductListItem, ShopSettings, UpdateHomepageContentRequest, campaignStyle, resolveAssetUrl } from '@dekora/shared';
-import { EmText } from '@dekora/ui';
+import { CAMPAIGN_PALETTES, Category, HomepageContent, ProductListItem, ShopSettings, UpdateHomepageContentRequest, campaignStyle, covers, resolveAssetUrl } from '@dekora/shared';
+import { CategoryIcon, EmText, categoryIcon } from '@dekora/ui';
 import { environment } from '../../../environments/environment';
+import { CategoryIconButton } from '../../components/icon-picker/category-icon-button';
 import { ImageCropper } from '../../components/image-cropper/image-cropper';
 import { CategoriesApi } from '../../core/api/categories.api';
 import { HomepageContentApi } from '../../core/api/homepage-content.api';
@@ -68,7 +69,7 @@ const DAY = 86_400_000;
  */
 @Component({
   selector: 'app-homepage',
-  imports: [FormsModule, DatePipe, NgTemplateOutlet, ImageCropper, EmText, RouterLink],
+  imports: [FormsModule, DatePipe, NgTemplateOutlet, ImageCropper, EmText, RouterLink, CategoryIcon, CategoryIconButton],
   templateUrl: './homepage.html',
   styleUrl: './homepage.scss',
 })
@@ -218,7 +219,9 @@ export class Homepage {
     const st = this.strip();
     const hero = this.heroProduct();
     const picks = this.pickProducts();
-    const withPhoto = this.categories().filter((c) => c.sampleImageUrl);
+    const cats = this.categories();
+    const chosen = cats.filter((c) => c.sampleImageUrl).length;
+    const empty = cats.filter((c) => !this.countIn(c)).length;
     const camp = this.campState();
     const sale = this.saleState();
     const hidden = this.menu().hidden.length;
@@ -234,7 +237,7 @@ export class Homepage {
       { key: 'hero', name: Homepage.NAMES.hero, what: 'One gift shown large under the photo', status: hero ? (b.featuredId ? hero.name : 'Automatic · ' + hero.name) : 'Nothing chosen', tone: hero ? 'on' : 'warn', photos: photos([hero?.primaryImageUrl]) },
       { key: 'picks', name: Homepage.NAMES.picks, what: 'The row of gifts you recommend', status: picks.length ? `${picks.length} gifts` : 'None yet: add some', tone: picks.length ? 'on' : 'warn', photos: photos(picks.map((p) => p.primaryImageUrl)) },
       { key: 'sets', name: 'Ready-made sets', what: 'Gifts that go together, for her, mum, a child', status: 'Opens the sets page', tone: 'on', photos: [], link: '/sets' },
-      { key: 'tiles', name: Homepage.NAMES.tiles, what: '“Shop by type” and “Every occasion”', status: `${withPhoto.length} of ${this.categories().length} have a photo`, tone: withPhoto.length < this.categories().length ? 'warn' : 'on', photos: photos(withPhoto.map((c) => c.sampleImageUrl)) },
+      { key: 'tiles', name: Homepage.NAMES.tiles, what: 'The photo of every type and occasion', status: (!chosen ? 'All automatic' : chosen === cats.length ? 'All chosen by you' : `${chosen} chosen by you, the rest automatic`) + (empty ? ` · ${empty} without products` : ''), tone: 'on', photos: photos(cats.map((c) => this.tilePhoto(c))) },
       {
         key: 'campaign', name: Homepage.NAMES.campaign, what: 'A coloured block counting down to a day',
         status: camp === 'live' ? 'Live · ends in ' + this.left(b.cEnds) : camp === 'scheduled' ? 'Starts ' + this.shortDate(b.cStarts) : camp === 'ended' ? 'Ended: pick a new day' : camp === 'incomplete' ? 'Needs a title and an end date' : 'Hidden',
@@ -250,7 +253,7 @@ export class Homepage {
       { key: 'personal', name: Homepage.NAMES.personal, what: 'Lettering on the ribbon or balloon, the card', status: this.personalFree() ? 'Free until ' + this.shortDate(s?.personalisationFreeUntil ?? null) : `+${this.den(s?.personalisationPrice ?? 0)} ден`, tone: 'on', photos: [] },
     ];
     const menu: Row[] = [
-      { key: 'menu', name: Homepage.NAMES.menu, what: 'The categories in the menu, and their order', status: (this.menuFeatured() ? 'First: ' + this.menuFeatured()!.name : 'Nothing featured') + (hidden ? ` · ${hidden} hidden` : ''), tone: 'on', photos: [] },
+      { key: 'menu', name: Homepage.NAMES.menu, what: 'The categories in the menu, their order and icons', status: (this.menuFeatured() ? 'First: ' + this.menuFeatured()!.name : 'Nothing featured') + (hidden ? ` · ${hidden} hidden` : ''), tone: 'on', photos: [] },
     ];
     return [
       { title: 'On the home page', sub: 'in the order customers see it', rows: page },
@@ -495,6 +498,12 @@ export class Homepage {
     return { types: shown.filter((c) => c.isProductType), occasions: shown.filter((c) => !c.isProductType) };
   });
 
+  protected readonly catIcon = categoryIcon;
+  /** The icon picker has already saved it; the page only has to show it. */
+  protected onIcon(c: Category, icon: string | null): void {
+    this.categories.update((l) => l.map((x) => (x.id === c.id ? { ...x, icon } : x)));
+  }
+
   // ---------- personalisation ----------
   protected readonly personalFree = computed(() => {
     const until = this.settings()?.personalisationFreeUntil;
@@ -559,15 +568,27 @@ export class Homepage {
   // ---------- category photos (saved straight away) ----------
   protected readonly occasions = computed(() => this.categories().filter((c) => !c.isProductType));
   protected readonly types = computed(() => this.categories().filter((c) => c.isProductType));
+  protected countIn(c: Category): number {
+    return this.products().filter((p) => p.categories.includes(c.name)).length;
+  }
+  /** What the shop shows on every tile: the owner's photos, and its own choice where there is none. */
+  private readonly tilePhotos = computed(() => covers(this.categories(), this.products()));
+  protected tilePhoto(c: Category): string | null {
+    return this.tilePhotos().get(c.id) ?? null;
+  }
+  /** What a category would show if the owner left it to the shop. */
+  protected autoPhoto(c: Category): string | null {
+    return covers(this.categories().map((x) => (x.id === c.id ? { ...x, sampleImageUrl: null } : x)), this.products()).get(c.id) ?? null;
+  }
   protected tileCandidates(c: Category): ProductListItem[] {
     return this.products().filter((p) => p.categories.includes(c.name) && p.primaryImageUrl);
   }
   protected pickTile(c: Category, p: ProductListItem | null): void {
     this.categoriesApi.setShowcase(c.id, p?.id ?? null).subscribe({
       next: (updated) => {
-        this.categories.update((l) => l.map((x) => (x.id === updated.id ? updated : x)));
+        this.categories.update((l) => l.map((x) => (x.id === updated.id ? { ...x, sampleImageUrl: updated.sampleImageUrl } : x)));
         this.tileOpen.set(null);
-        this.flash(p ? `Photo for “${c.name}” saved` : `“${c.name}” uses a plain tile now`);
+        this.flash(p ? `Photo for “${c.name}” saved` : `The photo for “${c.name}” is automatic again`);
       },
       error: () => this.flash('Could not save that photo. Try again.'),
     });

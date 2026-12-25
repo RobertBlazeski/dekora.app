@@ -10,6 +10,23 @@
     </dk-empty-state>
   }
 
+  @if (loaded() && !items().length) {
+    <app-gift-row />
+  }
+
+  <!-- Two saved things that belong together: one tap for both -->
+  @if (pair(); as pr) {
+    <section class="pair cu-a">
+      <div class="pair-ph" #pairPh>@for (p of pr.items; track p.id) {@if (img(p.primaryImageUrl); as u) {<img [src]="u" alt="" />}}</div>
+      <div class="pair-t">
+        <h2>{{ 'ui.wl.pair' | translate }}</h2>
+        <p>{{ name(pr.items[0]) }} + {{ name(pr.items[1]) }}</p>
+        <app-why [why]="pr.why" />
+        <button type="button" class="dk-btn" [disabled]="!!quick.busy()" (click)="addPair(pr.items, pairPh)">{{ 'ui.wl.pairAdd' | translate }} · {{ den(pr.total) }} {{ 'ui.cur' | translate }}</button>
+      </div>
+    </section>
+  }
+
   <div class="grid">
     @for (p of items(); track p.id; let i = $index) {
       <div class="card cu-a" [style.animation-delay]="i * 45 + 'ms'">
@@ -45,9 +62,13 @@
             <button type="button" class="cta" (click)="tellMe(p)">{{ 'ui.wl.tellMe' | translate }}</button>
           }
         } @else {
-          <a class="cta" [routerLink]="link('product', p.slug || p.id)">{{ 'ui.wl.choose' | translate }}</a>
+          <button type="button" class="cta cta--add" [disabled]="quick.busy() === p.id" (click)="quick.add(p, null, 'wishlist')">{{ 'ui.moment.add' | translate }}</button>
+          <a class="cta-more" [routerLink]="link('product', p.slug || p.id)">{{ 'ui.wl.choose' | translate }}</a>
         }
       </div>
     }
   </div>
+  @if (items().length) {
+    <app-gift-row title="ui.row.with" [goesWith]="savedIds()" />
+  }
 </div>

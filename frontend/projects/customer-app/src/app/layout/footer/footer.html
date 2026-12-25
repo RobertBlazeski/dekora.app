@@ -1,93 +1,40 @@
 <footer class="foot">
   <!-- Scalloped edge, like the trim of gift paper -->
   <svg class="scallop" viewBox="0 0 240 14" preserveAspectRatio="none" aria-hidden="true">
-    <path d="M0 14V7c10 0 10-7 20-7s10 7 20 7 10-7 20-7 10 7 20 7 10-7 20-7 10 7 20 7 10-7 20-7 10 7 20 7 10-7 20-7 10 7 20 7 10-7 20-7 10 7 20 7 10-7 20-7 10 7 20 7v7z" />
+    <path d="M0 14V7c10 0 10-7 20-7s10 7 20 7 10-7 20-7 10 7 20 7 10-7 20-7 10 7 20 7 10-7 20-7 10 7 20 7 10-7 20-7 10 7 20 7 10-7 20-7 10 7 20 7v7z" />
   </svg>
-  <img class="watermark" src="brand/dekora_emblem.svg" alt="" aria-hidden="true" />
+  <img class="mark" src="brand/dekora_emblem.svg" alt="" aria-hidden="true" />
+  <div class="in">
+    <p class="motto">{{ 'ui.footer.motto1' | translate }}<br /><i>{{ 'ui.footer.motto2' | translate }}</i></p>
 
-  <div class="inner">
-    <div class="lead">
-      <img class="emblem" src="brand/dekora_emblem.svg" alt="" width="54" height="54" />
-      <p class="motto">{{ 'ui.footer.motto1' | translate }}<br /><i>{{ 'ui.footer.motto2' | translate }}</i></p>
-      <p class="ship">{{ 'ui.footer.shipping' | translate }}</p>
-      <a class="ig-cta" [href]="igUrl" target="_blank" rel="noopener">
-        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><rect x="3.5" y="3.5" width="17" height="17" rx="5" /><circle cx="12" cy="12" r="4" /><circle cx="17.3" cy="6.7" r="0.9" fill="currentColor" /></svg>
-        {{ 'ui.footer.igCta' | translate }}
-      </a>
+    <div class="talk">
+      @for (p of phones().slice(0, 1); track p) {
+        <a [href]="tel(p)"><svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M6.5 3.5h3l1.5 4-2 1.5a11 11 0 0 0 6 6l1.5-2 4 1.5v3a2 2 0 0 1-2.2 2A17 17 0 0 1 4.5 5.7a2 2 0 0 1 2-2.2z" /></svg>{{ p }}</a>
+      }
+      <a [href]="igUrl" target="_blank" rel="noopener"><svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><rect x="3.5" y="3.5" width="17" height="17" rx="5" /><circle cx="12" cy="12" r="4" /></svg>{{ igHandle }}</a>
     </div>
+    <nav class="links">
+      <a [routerLink]="link('track')">{{ 'ui.nav.trackOrder' | translate }}</a>
+      <a [routerLink]="link('faq')">{{ x().help }}</a>
+    </nav>
 
-    <!-- Gold ribbon flourish with a little bow -->
-    <svg class="flourish" viewBox="0 0 320 30" fill="none" aria-hidden="true">
-      <path d="M4 15h128" />
-      <path d="M188 15h128" />
-      <path d="M160 15c-8-10-22-12-22-3s14 7 22 3zM160 15c8-10 22-12 22-3s-14 7-22 3z" />
-      <path d="M160 15l-8 12M160 15l8 12" />
+    <!-- Gold ribbon with a little bow -->
+    <svg class="bow" viewBox="0 0 320 30" fill="none" aria-hidden="true">
+      <path d="M4 15h128M188 15h128M160 15c-8-10-22-12-22-3s14 7 22 3zM160 15c8-10 22-12 22-3s-14 7-22 3zM160 15l-8 12M160 15l8 12" />
       <circle cx="160" cy="15" r="2.6" />
     </svg>
 
-    <div class="cols">
-      <nav class="col" [attr.aria-label]="'ui.footer.giftsHead' | translate">
-        <p class="head">{{ 'ui.footer.giftsHead' | translate }}</p>
-        <a [routerLink]="link('shop')">{{ 'ui.menu.allGifts' | translate }}</a>
-        @for (c of types(); track c.id) {
-          <a [routerLink]="link('shop')" [queryParams]="{ category: c.name }">{{ catName(c) }}</a>
-        }
-        <a [routerLink]="link('decorations')">{{ 'ui.dg.menu' | translate }}</a>
-        <a [routerLink]="link('decor-designer')">{{ 'ui.decor.menu' | translate }}</a>
-      </nav>
-      <nav class="col" [attr.aria-label]="'ui.footer.helpHead' | translate">
-        <p class="head">{{ 'ui.footer.helpHead' | translate }}</p>
-        <a [routerLink]="link('track')">{{ 'ui.nav.trackOrder' | translate }}</a>
-        <a [routerLink]="link('faq')">{{ 'ui.nav.faqContact' | translate }}</a>
-        @if (auth.isLoggedIn()) {
-          <a [routerLink]="link('profile')">{{ 'ui.nav.account' | translate }}</a>
-        } @else {
-          <a [routerLink]="link('login')">{{ 'ui.nav.signIn' | translate }}</a>
-        }
-        <a [routerLink]="link('terms')">{{ 'ui.nav.terms' | translate }}</a>
-        <a [routerLink]="link('privacy')">{{ 'ui.nav.privacy' | translate }}</a>
-        <a [routerLink]="link('refund-policy')">{{ 'ui.nav.returns' | translate }}</a>
-        <button type="button" class="cookie-link" (click)="tags.asking.set(true)">{{ 'consentBanner.footer' | translate }}</button>
-      </nav>
-      <div class="col col--contact">
-        <p class="head">{{ 'ui.footer.contactHead' | translate }}</p>
-        <span class="ci">
-          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M12 21s-7-6.2-7-11.5A7 7 0 0 1 19 9.5C19 14.8 12 21 12 21z" /><circle cx="12" cy="9.5" r="2.5" /></svg>
-          {{ 'ui.brand.where' | translate }}
-        </span>
-        @for (p of phones(); track p) {
-          <a class="ci" [href]="tel(p)">
-            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M6.5 3.5h3l1.5 4-2 1.5a11 11 0 0 0 6 6l1.5-2 4 1.5v3a2 2 0 0 1-2.2 2A17 17 0 0 1 4.5 5.7a2 2 0 0 1 2-2.2z" /></svg>
-            {{ p }}
-          </a>
-        }
-        @if (email()) {
-          <a class="ci ci--mail" [href]="'mailto:' + email()">
-            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><rect x="3" y="5.5" width="18" height="13" rx="2.5" /><path d="M3.5 7l8.5 6 8.5-6" /></svg>
-            <span>{{ email() }}</span>
-          </a>
-        }
-        <a class="ci" [href]="igUrl" target="_blank" rel="noopener">
-          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><rect x="3.5" y="3.5" width="17" height="17" rx="5" /><circle cx="12" cy="12" r="4" /></svg>
-          &#64;{{ igHandle }}
-        </a>
-      </div>
+    <p class="sign">{{ 'ui.footer.madeWith1' | translate }} <span class="heart" aria-label="love"><svg viewBox="0 0 24 24" width="1em" height="1em" fill="currentColor" aria-hidden="true"><path d="M12 21s-7.500-4.600-9.600-9.200C.9 8.400 2.900 4.500 6.600 4.500c2.200 0 3.700 1.200 5.400 3.200 1.700-2 3.200-3.200 5.400-3.200 3.700 0 5.700 3.900 4.200 7.300C19.500 16.400 12 21 12 21z" /></svg></span> {{ 'ui.footer.madeWith2' | translate }}</p>
+    <div class="langs" role="group" [attr.aria-label]="'ui.footer.language' | translate">
+      @for (l of locales; track l) {
+        <button type="button" [class.on]="translation.currentLocale() === l" [attr.aria-pressed]="translation.currentLocale() === l" (click)="switchLanguage(l)">{{ localeLabel[l] }}</button>
+      }
     </div>
-
-    <ul class="badges">
-      <li><span aria-hidden="true">✿</span>{{ 'ui.footer.badgeHandmade' | translate }}</li>
-      <li><span aria-hidden="true">➝</span>{{ 'ui.footer.badgeEls' | translate }}</li>
-      <li><span aria-hidden="true">✓</span>{{ 'ui.footer.badgeCash' | translate }}</li>
-    </ul>
-
-    <div class="bottom">
-      <div class="langs" role="group" [attr.aria-label]="'ui.footer.language' | translate">
-        @for (l of locales; track l) {
-          <button type="button" [class.on]="translation.currentLocale() === l" [attr.aria-pressed]="translation.currentLocale() === l" (click)="switchLanguage(l)">{{ localeLabel[l] }}</button>
-        }
-      </div>
-      <p class="sign">{{ 'ui.footer.madeWith1' | translate }} <span class="heart" aria-label="love"><svg viewBox="0 0 24 24" width="1em" height="1em" fill="currentColor" aria-hidden="true" style="vertical-align:-0.12em"><path d="M12 21s-7.5-4.6-9.6-9.2C.9 8.4 2.9 4.5 6.6 4.5c2.2 0 3.7 1.2 5.4 3.2 1.7-2 3.2-3.2 5.4-3.2 3.7 0 5.7 3.9 4.2 7.3C19.5 16.4 12 21 12 21z"/></svg></span> {{ 'ui.footer.madeWith2' | translate }}</p>
-      <p class="copy">© {{ year }} Dekora</p>
-    </div>
+    <nav class="legal">
+      <a [routerLink]="link('terms')">{{ 'ui.nav.terms' | translate }}</a>
+      <a [routerLink]="link('privacy')">{{ 'ui.nav.privacy' | translate }}</a>
+      <a [routerLink]="link('refund-policy')">{{ 'ui.nav.returns' | translate }}</a>
+      <button type="button" (click)="tags.asking.set(true)">{{ 'consentBanner.footer' | translate }}</button>
+    </nav>
   </div>
 </footer>

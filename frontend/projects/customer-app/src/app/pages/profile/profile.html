@@ -28,7 +28,7 @@
                   <img class="ord-ph" [src]="src" alt="" />
                 }
                 <div>
-                  <p class="ord-name">{{ o.items[0]?.productNameSnapshot }}@if (o.items.length > 1) { <span class="muted"> +{{ o.items.length - 1 }}</span>}</p>
+                  <p class="ord-name">{{ nameOf(o.items[0]?.productNameSnapshot ?? '', o.items[0]?.productId) }}@if (o.items.length > 1) { <span class="muted"> +{{ o.items.length - 1 }}</span>}</p>
                   <p class="ord-meta">{{ o.orderNumber }} · {{ aim(o) }}</p>
                 </div>
               </div>
@@ -56,7 +56,7 @@
                     <img [src]="src" alt="" />
                   }
                 </span>
-                <span class="w-name">{{ r.item.productNameSnapshot }}</span>
+                <span class="w-name">{{ nameOf(r.item.productNameSnapshot, r.item.productId) }}</span>
                 <span class="w-stars">
                   @for (n of [1, 2, 3, 4, 5]; track n) {
                     <a [routerLink]="link('product', r.item.productId)" [queryParams]="reviewQuery(n)" [attr.aria-label]="'ui.common.starsOf5' | translate: { n: n }">★</a>
@@ -89,7 +89,7 @@
                     }
                   </span>
                   <span class="past-body">
-                    <span class="past-name">{{ it.productNameSnapshot }} × {{ it.quantity }}</span>
+                    <span class="past-name">{{ nameOf(it.productNameSnapshot, it.productId) }} × {{ it.quantity }}</span>
                     <span class="past-acts">
                       <a [routerLink]="link('product', it.productId)">{{ 'ui.ac.orderAgain' | translate }}</a>
                       @if (o.status === 'Delivered') {
@@ -107,6 +107,7 @@
 
         <!-- Links -->
         <section class="links">
+          <a [routerLink]="link('mine')">{{ t().people }} <span aria-hidden="true">→</span></a>
           <a [routerLink]="link('wishlist')">{{ 'ui.menu.saved' | translate }} <span aria-hidden="true">→</span></a>
           <a [routerLink]="link('track')">{{ 'ui.menu.track' | translate }} <span aria-hidden="true">→</span></a>
           <a [routerLink]="link('faq')">{{ 'ui.menu.help' | translate }} <span aria-hidden="true">→</span></a>

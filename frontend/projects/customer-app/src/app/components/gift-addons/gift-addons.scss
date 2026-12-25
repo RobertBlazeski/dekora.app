@@ -18,7 +18,7 @@
 }
 .ga-sub {
   margin: 2px 0 0;
-  font-size: 13px;
+  font-size: 14px;
   color: var(--color-muted);
 }
 .ga-row {
@@ -107,12 +107,12 @@
   border-radius: 999px;
   background: var(--color-burgundy);
   color: var(--color-paper);
-  font-size: 11px;
+  font-size: 14px;
   font-weight: 600;
   line-height: 1.3;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
+  white-space: normal;
+  
+  
 }
 .ga-badge--gold {
   background: var(--color-gold);
@@ -130,8 +130,8 @@
   margin-top: calc(100% - 46px);
   display: grid;
   place-items: center;
-  width: 40px;
-  height: 40px;
+  width: 44px;
+  height: 44px;
   border-radius: 50%;
   border: 1px solid var(--color-line-strong);
   background: var(--color-card);
@@ -167,7 +167,7 @@
   -webkit-line-clamp: 2;
   -webkit-box-orient: vertical;
   overflow: hidden;
-  font-size: 13px;
+  font-size: 14px;
   line-height: 1.3;
 }
 .ga-price {

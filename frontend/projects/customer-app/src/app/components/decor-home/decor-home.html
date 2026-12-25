@@ -1,67 +1,10 @@
 <section class="dh" appRevealOnScroll>
-  <div class="dh-card">
-    <div class="dh-art" aria-hidden="true">
-      <svg class="dh-bal dh-bal--a" viewBox="0 0 40 70"><ellipse cx="20" cy="20" rx="16" ry="19" /><path d="M17 39h6l-3 4z" /><path class="dh-str" d="M20 43c-4 8 4 14 0 26" /></svg>
-      <svg class="dh-bal dh-bal--b" viewBox="0 0 40 70"><ellipse cx="20" cy="20" rx="16" ry="19" /><path d="M17 39h6l-3 4z" /><path class="dh-str" d="M20 43c4 8-4 14 0 26" /></svg>
-      <svg class="dh-bal dh-bal--c" viewBox="0 0 40 70"><ellipse cx="20" cy="20" rx="16" ry="19" /><path d="M17 39h6l-3 4z" /><path class="dh-str" d="M20 43c-4 8 4 14 0 26" /></svg>
-      <div class="dh-fan">
-        <img class="dh-img dh-img--l" src="brand/decor/decor-sign.jpg" alt="" width="800" height="960" loading="lazy" />
-        <img class="dh-img dh-img--r" src="brand/decor/decor-melanija.jpg" alt="" width="800" height="960" loading="lazy" />
-        <img class="dh-img dh-img--c" src="brand/decor/decor-ena.jpg" alt="" width="800" height="960" loading="lazy" />
-        <span class="dh-pen">
-          <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20l4-1 11-11-3-3L5 16l-1 4zM14 6l3 3" /></svg>
-        </span>
-      </div>
-    </div>
-
-    <div class="dh-body">
-      <p class="dh-eyebrow dh-rise" style="--i: 0"><span class="dh-new">{{ 'ui.decor.new' | translate }}</span> {{ 'ui.decor.eyebrow' | translate }}</p>
-      <h2 class="dh-title dh-rise" style="--i: 1"><dk-em [text]="'ui.decor.title' | translate" /></h2>
-      <p class="dh-copy dh-rise" style="--i: 2">{{ 'ui.decor.copy' | translate }}</p>
-
-      <div class="dh-choices">
-        <a class="dh-choice dh-choice--sug dh-rise" style="--i: 3" [routerLink]="link('decor-designer')" [queryParams]="{ start: 'suggest' }">
-          <span class="dh-ico" aria-hidden="true">
-            <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3c.6 3.6 2.4 5.4 6 6-3.6.6-5.4 2.4-6 6-.6-3.6-2.4-5.4-6-6 3.6-.6 5.4-2.4 6-6z" /><path d="M18.5 15.5c.3 1.4 1 2.1 2.5 2.5-1.5.4-2.2 1.1-2.5 2.5-.3-1.4-1-2.1-2.5-2.5 1.5-.4 2.2-1.1 2.5-2.5z" /></svg>
-          </span>
-          <span class="dh-ct">
-            <b>{{ 'ui.decor.ctaSuggest' | translate }}</b>
-            <small>{{ 'ui.decor.suggestSub' | translate }}</small>
-          </span>
-          <span class="dh-arr" aria-hidden="true">→</span>
-        </a>
-        <span class="dh-or dh-rise" style="--i: 4" aria-hidden="true">{{ 'ui.decor.or' | translate }}</span>
-        <a class="dh-choice dh-choice--own dh-rise" style="--i: 4" [routerLink]="link('decor-designer')">
-          <span class="dh-ico" aria-hidden="true">
-            <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20l4-1 11-11-3-3L5 16l-1 4zM14 6l3 3" /></svg>
-          </span>
-          <span class="dh-ct">
-            <b>{{ 'ui.decor.ownTitle' | translate }}</b>
-            <small>{{ 'ui.decor.ownSub' | translate }}</small>
-          </span>
-          <span class="dh-arr" aria-hidden="true">→</span>
-        </a>
-      </div>
-
-      <ol class="dh-steps dh-rise" style="--i: 5">
-        <li><b>1</b>{{ 'ui.decor.s1' | translate }}</li>
-        <li><b>2</b>{{ 'ui.decor.s2' | translate }}</li>
-        <li><b>3</b>{{ 'ui.decor.s3' | translate }}</li>
-      </ol>
-      <p class="dh-fine dh-rise" style="--i: 5">{{ 'ui.decor.fine' | translate }}</p>
-
-      <a class="dh-gal dh-rise" style="--i: 6" [routerLink]="link('decorations')">
-        <span class="dh-thumbs" aria-hidden="true">
-          @for (t of thumbs(); track $index) {
-            <img [src]="t" alt="" width="56" height="56" loading="lazy" [style.--k]="$index" />
-          }
-        </span>
-        <span class="dh-ct">
-          <b>{{ 'ui.dg.homeTitle' | translate }}</b>
-          <small>{{ 'ui.dg.homeSub' | translate }}</small>
-        </span>
-        <span class="dh-arr dh-arr--chip" aria-hidden="true">→</span>
-      </a>
-    </div>
+  <a class="ph" [routerLink]="link('decorations')" [attr.aria-label]="t().ours">
+    @for (src of thumbs(); track $index) {<img [src]="src" alt="" loading="lazy" />}
+  </a>
+  <div class="tx">
+    <h2><dk-em [text]="t().h" /></h2>
+    <p>{{ t().s }}</p>
+    <div class="go"><a class="dk-btn" [routerLink]="link('decor-designer')">{{ t().make }}</a><a class="dk-btn dk-btn--outline" [routerLink]="link('decorations')">{{ t().ours }}</a></div>
   </div>
 </section>

@@ -76,6 +76,7 @@
           <span class="dk-stars">{{ starString(averageRating()) }}</span> {{ averageRating() }} · {{ 'ui.pd.nReviews' | translate: { n: reviews().length } }}
         </button>
       }
+      @if (gave(); as d) {<p class="gave">{{ fill(x().gave, { name: people.name(), d }) }} <a [routerLink]="['/', locale(), 'shop']">{{ x().other }}</a></p>}
       <div class="price-row">
         <span class="price">{{ den(unitPrice()) }} {{ 'ui.cur' | translate }}</span>
         @if (isDiscounted()) {
@@ -135,9 +136,11 @@
             @let on = sizeMode() === 'fixed' && selectedSizeName() === s.name;
             <button type="button" class="size" [class.size--on]="on" [attr.aria-pressed]="on" (click)="selectSize(s.name)">
               @if (sizeLabel() === 'ui.pd.howManyRoses') {
+                @if (maxRoses() <= 120) {<dk-rose-count class="size-roses" [n]="s.roseCount!" [max]="maxRoses()" [on]="on" [tone]="tone()" [size]="p.sizes.length > 2 ? 78 : 96" />}
                 <span class="size-name size-name--n">{{ s.roseCount }}</span>
                 <span class="size-desc">{{ 'ui.pd.roses' | translate }}</span>
               } @else {
+                @if (boxOf(s.name); as b) {<dk-box-look class="size-roses" [look]="p.boxLook!" [roses]="b.r" [sweets]="b.s" [cells]="b.cells" [tone]="tone()" [boxColour]="boxHex()" [roseColour]="roseHex()" [scale]="b.scale" [on]="on" [size]="p.sizes.length > 2 ? 88 : 112" />}
                 <span class="size-name">{{ sizeName(s) }}</span>
                 @if (sizeDesc(s); as d) {
                   <span class="size-desc">{{ d }}</span>
@@ -154,6 +157,12 @@
             </button>
           }
         </div>
+        @if (nextSize(); as nx) {
+          <button type="button" class="next-size" (click)="selectSize(nx.name)">
+            <span>{{ (nx.roses > 0 ? 'ui.pd.moreRoses' : 'ui.pd.moreSize') | translate: { n: nx.roses, size: nx.label, p: den(nx.extra) } }}</span>
+            <i aria-hidden="true">→</i>
+          </button>
+        }
         @if (perRose(); as r) {
           <p class="per-rose">{{ 'ui.pd.perRose' | translate: { n: r.n, p: den(r.per) } }}</p>
         }
@@ -254,6 +263,13 @@
               }
             </div>
           }
+          <!-- Takes room only when something goes with the gift; then the ribbon ties the two together. -->
+          <div class="stage-more" [class.on]="picked.length > 0">
+            <div>
+              <app-why class="stage-why" [why]="stageWhy()" />
+              <dk-tied-ribbon class="stage-ribbon" [tied]="picked.length > 0" />
+            </div>
+          </div>
           <div class="stage-card stage-card--list">
             @if (picked.length) {
               <ul class="stage-list" role="list">
@@ -285,7 +301,7 @@
           <div class="personal-head">
             <p class="personal-title"><dk-em [text]="'ui.pd.personalise' | translate" /></p>
             @if (personalFree()) {
-              <span class="dk-tag dk-tag--strong"><s>{{ personal().price }} {{ 'ui.cur' | translate }}</s> {{ 'ui.home.freeNow' | translate: { date: shop.freeUntilShort() } }}</span>
+              <span class="dk-tag dk-tag--strong"><s>{{ personal().price }} {{ 'ui.cur' | translate }}</s>&nbsp;&nbsp;{{ 'ui.home.freeNow' | translate: { date: shop.freeUntilShort() } }}</span>
             } @else {
               <span class="dk-tag dk-tag--strong">+{{ personal().price }} {{ 'ui.cur' | translate }}</span>
             }
@@ -295,13 +311,14 @@
             {{ (letteringType() === 'balloon' ? 'ui.pd.textOnBalloon' : 'ui.pd.textOnRibbon') | translate }} · {{ 'ui.pd.left' | translate: { n: lettersLeft() } }}
           </label>
           <input id="rb" class="pin" type="text" [attr.maxlength]="letterMax()" [value]="lettering()" (input)="onLettering($event)" [placeholder]="(letteringType() === 'balloon' ? 'ui.pd.balloonPh' : 'ui.pd.ribbonPh') | translate" autocomplete="off" />
+          <div class="word-ideas">@for (w of ideas(); track w) {<button type="button" [class.on]="lettering().trim() === w" (click)="write(w)">{{ w }}</button>}</div>
           @if (letteringType() === 'balloon') {
             <div class="balloon-stage">
               <dk-balloon-preview [text]="lettering().trim() || ('ui.pd.balloonPh' | translate)" [width]="128" />
             </div>
           } @else {
             <div class="ribbon-stage">
-              <dk-ribbon-preview [text]="lettering().trim() || ('ui.pd.ribbonPh' | translate)" [height]="48" />
+              <dk-ribbon-preview [text]="lettering().trim() || ('ui.pd.ribbonPh' | translate)" [height]="48" [fontSize]="ribbonSize()" />
             </div>
           }
         </div>
@@ -358,6 +375,7 @@
                   <span class="gcard-count">{{ cardMessage().length }}/300</span>
                 </span>
               </div>
+              @if (!written) {<div class="word-ideas word-ideas--l">@for (l of cardLines(); track l) {<button type="button" (click)="cardMessage.set(l)">{{ l }}</button>}</div>}
               <p class="gcard-hint">
                 @if (written) {
                   <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#8E1330" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5" /></svg>
@@ -440,6 +458,7 @@
       }
 
       <!-- Anything else -->
+      @if (ownPhotos()) {<p class="own-photos">{{ x().photos }}</p>}
       <label for="note" class="label label--block">{{ (p.customTextEnabled ? 'ui.pd.describe' : 'ui.pd.anythingElse') | translate }}</label>
       <textarea id="note" class="note" rows="2" [value]="note()" (input)="onNote($event)" [placeholder]="(p.customTextEnabled ? 'ui.pd.describePh' : 'ui.pd.anythingElsePh') | translate"></textarea>
 
@@ -460,6 +479,9 @@
           <span class="dv-ico"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="7" width="18" height="10" rx="2" /><circle cx="12" cy="12" r="1.8" /></svg></span>
           <p><b>{{ 'ui.pd.dv.cash' | translate }}</b><span>{{ 'ui.pd.dv.cashSub' | translate }}</span></p>
         </div>
+        @if (inTime(); as it) {
+          <p class="dv-time" [class.dv-time--ask]="it.state === 'ask'">{{ 'ui.shop.inTime.' + it.state | translate: { occ: it.name, by: it.by } }}</p>
+        }
         <div class="dv-row">
           <span class="dv-ico"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 21s-6.5-5.6-6.5-11a6.5 6.5 0 0 1 13 0c0 5.4-6.5 11-6.5 11z" /><circle cx="12" cy="10" r="2.3" /></svg></span>
           <p><b>{{ 'ui.pd.dv.tetovo' | translate }}</b><span>{{ 'ui.pd.dv.tetovoSub' | translate }}</span></p>
@@ -559,43 +581,16 @@
     }
   </section>
 
-  <!-- Trending -->
-  @if (trendingShown().length) {
-    <section class="rail">
-      <h2 class="rail-title"><dk-em [text]="'ui.pd.trending' | translate" /></h2>
-      <dk-marquee [items]="trendingShown()" variant="product" [inset]="12" [prevLabel]="'ui.common.prev' | translate" [nextLabel]="'ui.common.next' | translate">
-        <ng-template let-t>
-          <dk-product-card variant="rail" [name]="listName(t)" [link]="link('product', t.slug || t.id)" [price]="den(t.lowestPrice) + ' ' + ('ui.cur' | translate)" [imageUrl]="img(t.primaryImageUrl)" [showHeart]="false" />
-        </ng-template>
-      </dk-marquee>
-    </section>
-  }
-
   <!-- Also ordering -->
   @if (alsoOrdered().length) {
     <section class="also">
       <h2 class="rail-title rail-title--in"><dk-em [text]="'ui.pd.alsoOrdering' | translate" /></h2>
       <div class="also-grid">
         @for (a of alsoOrdered(); track a.id) {
-          <dk-product-card [name]="listName(a)" [link]="link('product', a.slug || a.id)" [price]="den(a.lowestPrice) + ' ' + ('ui.cur' | translate)" [imageUrl]="img(a.primaryImageUrl)" [saved]="wishlist.has(a.id)" (savedChange)="wishlist.toggle(a.id)" />
+          <dk-product-card [name]="listName(a)" [link]="link('product', a.slug || a.id)" [price]="den(a.lowestPrice) + ' ' + ('ui.cur' | translate)" [imageUrl]="img(a.primaryImageUrl)" [addLabel]="a.familyKey ? null : ('ui.moment.add' | translate)" [adding]="quick.busy() === a.id" (add)="quick.add(a, $event, 'also')" [saveLabel]="'ui.common.save' | translate" [savedLabel]="'ui.common.saved' | translate" [saved]="wishlist.has(a.id)" (savedChange)="wishlist.toggle(a.id)" />
         }
       </div>
     </section>
-  }
-
-  <!-- The parcel -->
-  @if (flying()) {
-    <div class="parcel-x pc-x" [style.left.px]="flyVector().left" [style.top.px]="flyVector().top" [style.--px]="flyVector().x + 'px'" [style.--py]="flyVector().y + 'px'" aria-hidden="true">
-      <div class="parcel-y pc-y">
-        <div class="pc-shrink">
-          <div class="parcel pc-box" [style.background-image]="photoUrl() ? 'url(' + photoUrl() + ')' : null">
-            <span class="pc-v band-v"></span>
-            <span class="pc-h band-h"></span>
-            <svg class="pc-bow bow" width="40" height="22" viewBox="0 0 40 22" fill="none"><path d="M20 12 C12 2 2 2 4 10 C6 16 16 14 20 12 C24 14 34 16 36 10 C38 2 28 2 20 12 Z" fill="#8E1330" /><circle cx="20" cy="12" r="3.4" fill="#6B0E24" /><path d="M18 14 L13 21 M22 14 L27 21" stroke="#8E1330" stroke-width="3" stroke-linecap="round" /></svg>
-          </div>
-        </div>
-      </div>
-    </div>
   }
 
   <!-- Bag sheet -->
@@ -656,9 +651,9 @@
           }
         </div>
       }
-      <div class="bag-line"><span>{{ 'ui.pd.bagItems' | translate: { n: cartSvc.itemCount() } }}</span><b>{{ den(cartSvc.subtotal()) }} {{ 'ui.cur' | translate }}</b></div>
+      <div class="bag-line"><span>{{ (cartSvc.itemCount() === 1 ? 'ui.pd.bagItemsOne' : 'ui.pd.bagItems') | translate: { n: cartSvc.itemCount() } }}</span><b>{{ den(cartSvc.subtotal()) }} {{ 'ui.cur' | translate }}</b></div>
     <app-coin-progress [compact]="true" />
-    <dk-free-delivery [near]="1000" [over]="shop.freeDeliveryOver()" [total]="cartSvc.subtotal()" [leftTemplate]="'ui.fd.left' | translate" [doneText]="'ui.fd.done' | translate" />
+    <dk-free-delivery [bar]="false" [near]="1000" [over]="shop.freeDeliveryOver()" [total]="cartSvc.subtotal()" [leftTemplate]="'ui.fd.left' | translate" [doneText]="'ui.fd.done' | translate" />
     <p class="bag-note">{{ 'ui.pd.bagNote' | translate }}</p>
     <button type="button" class="dk-btn dk-btn--block dk-btn--split dk-btn--lg" (click)="goCheckout()">{{ 'ui.pd.checkout' | translate }} <span aria-hidden="true">→</span></button>
     <div class="sheet-links">
@@ -838,10 +833,16 @@
   </dk-bottom-sheet>
 } @else {
   <div class="pd pd--loading" aria-busy="true">
-    <div class="gallery"><div class="photo ghost"></div></div>
+    @let e = early();
+    <div class="gallery"><div class="photo" [class.ghost]="!e">@if (e) {<img class="photo-img photo-img--early" [src]="e.image" alt="" />}</div></div>
     <div class="details">
       <div class="ghost-l" style="width: 30%"></div>
-      <div class="ghost-l ghost-l--big"></div>
+      @if (e) {
+        <h1 class="name">{{ e.name }}</h1>
+        <div class="price-row"><span class="price">{{ e.price }}</span></div>
+      } @else {
+        <div class="ghost-l ghost-l--big"></div>
+      }
       <div class="ghost-l" style="width: 45%"></div>
     </div>
   </div>

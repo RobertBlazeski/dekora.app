@@ -1,34 +1,27 @@
-<div class="tr">
-  <h1 class="title"><dk-em [text]="'ui.tr.title' | translate" /></h1>
-  <p class="sub">{{ 'ui.tr.sub' | translate }}</p>
-  <form (submit)="$event.preventDefault(); find()">
-    <label class="cu-lab" for="tn">{{ 'ui.tr.number' | translate }}</label>
-    <input id="tn" class="cu-in" placeholder="#1042" autocomplete="off" [value]="number()" (input)="number.set(val($event))" />
-    <label class="cu-lab" for="tp">{{ 'ui.tr.phone' | translate }}</label>
-    <input id="tp" class="cu-in" type="tel" inputmode="tel" autocomplete="tel" placeholder="07x xxx xxx" [value]="phone()" (input)="phone.set(val($event))" />
-    <button type="submit" class="dk-btn dk-btn--block dk-btn--lg find" [disabled]="loading()">{{ (loading() ? 'ui.tr.finding' : 'ui.tr.find') | translate }}</button>
-  </form>
-  @if (notFound()) {
-    <p class="err cu-a" role="alert">{{ 'ui.tr.notFound' | translate }}</p>
-  }
+<div class="wrap tr">
   @if (order(); as o) {
-    <section class="card cu-a" aria-live="polite">
+    <section class="card" aria-live="polite">
       <div class="top">
-        @if (img(o.firstItemImageUrl); as src) {
-          <img class="ph" [src]="src" alt="" />
-        }
+        @if (img(o.firstItemImageUrl); as src) {<img [src]="src" alt="" />}
         <div>
-          <p class="meta">{{ o.orderNumber }} · {{ o.firstItemName }}@if (o.itemCount > 1) { <span> +{{ o.itemCount - 1 }}</span>}</p>
-          <p class="status"><dk-em [text]="titleKey() | translate" /></p>
+          <h1 class="st"><dk-em [text]="titleKey() | translate" /></h1>
+          <p>{{ nameOf(o.firstItemName) }}@if (o.itemCount > 1) { <span>+{{ o.itemCount - 1 }}</span>}<br />{{ 'ui.tr.number' | translate }}: <span class="nw">{{ o.orderNumber }}</span></p>
         </div>
       </div>
       @if (o.status !== 'Cancelled') {
-        <div class="bar"><div class="cu-fill bar-fill" [style.width.%]="fill()"></div></div>
-        <div class="steps">
-          @for (s of steps(); track s; let i = $index) {
-            <span [class.on]="i <= step()">{{ s | translate }}</span>
-          }
+        <!-- From the workshop to their door: the box is where the order really is -->
+        <div class="road" aria-hidden="true" [style.--p]="fill() / 100">
+          <svg viewBox="0 0 320 96" preserveAspectRatio="xMidYMid meet">
+            <path class="rd rd--all" d="M18 70C70 70 78 34 130 38s62 40 112 34 40-30 60-32" pathLength="100" />
+            <path class="rd rd--done" d="M18 70C70 70 78 34 130 38s62 40 112 34 40-30 60-32" pathLength="100" [style.stroke-dashoffset]="100 - fill()" />
+            <g class="house" transform="translate(6 40)"><path d="M0 14 12 4l12 10v14H0z" /><path d="M9 28v-8h6v8" class="in" /></g>
+            <g class="house" transform="translate(290 10)"><path d="M0 14 12 4l12 10v14H0z" /><path class="heart" d="M12 24c-4-3-5.500-5-5.500-7a3 3 0 0 1 5.500-1.600A3 3 0 0 1 17.500 17c0 2-1.500 4-5.500 7z" /></g>
+          </svg>
+          <span class="parcel" [style.left.%]="spot().x" [style.top.%]="spot().y"><svg viewBox="0 0 44 40"><rect x="4" y="14" width="36" height="24" rx="4" fill="#8E1330" /><rect x="1" y="9" width="42" height="9" rx="3" fill="#A51C3C" /><path d="M20 9h4v29h-4zM4 24h36v4H4z" fill="#FFF3E2" /><path d="M22 9C18 0 7 0 9 5s9 5 13 4zM22 9c4-9 15-9 13-4s-9 5-13 4z" fill="#FFF3E2" /></svg></span>
         </div>
+        <ol class="steps">
+          @for (s of steps(); track s; let i = $index) {<li [class.past]="i < step()" [class.now]="i === step()"><span><fr-i n="check" [s]="15" [w]="2.2" /></span>{{ s | translate }}</li>}
+        </ol>
       }
       <p class="line">
         @if (o.isTetovo) {
@@ -39,7 +32,25 @@
           {{ 'ui.tr.lineAsap' | translate }} {{ 'ui.tr.payCourier' | translate }} <b>{{ den(o.total) }} {{ 'ui.cur' | translate }}</b> {{ 'ui.tr.inCash' | translate }}
         }
       </p>
-      <p class="help">{{ 'ui.tr.change' | translate }} <a [routerLink]="link('faq')">{{ 'ui.tr.contact' | translate }}</a></p>
+      <p class="help">{{ 'ui.tr.change' | translate }} <a class="lnk" [routerLink]="link('faq')">{{ 'ui.tr.contact' | translate }}</a></p>
     </section>
+    <h2 class="again">{{ t().another }}</h2>
+  } @else {
+    <h1 class="ttl"><dk-em [text]="'ui.tr.title' | translate" /></h1>
+    <p class="lead">{{ 'ui.tr.sub' | translate }}</p>
   }
+  @if (others().length) {
+    <div class="mine">
+      <p>{{ 'ui.tr.mine' | translate }}</p>
+      @for (m of others(); track m.number) {<button type="button" class="ch" (click)="open(m)">{{ m.number }}</button>}
+    </div>
+  }
+  <form (submit)="$event.preventDefault(); find()">
+    <label class="cu-lab" for="tn">{{ 'ui.tr.number' | translate }}</label>
+    <input id="tn" class="fld" placeholder="DK-1042" autocomplete="off" autocapitalize="characters" enterkeyhint="next" [value]="number()" (input)="number.set(val($event))" />
+    <label class="cu-lab" for="tp">{{ 'ui.tr.phone' | translate }}</label>
+    <input id="tp" class="fld" type="tel" inputmode="tel" autocomplete="tel" enterkeyhint="search" placeholder="070 123 456" [value]="phone()" (input)="phone.set(val($event))" />
+    @if (notFound()) {<p class="dk-field-error" role="alert">{{ 'ui.tr.notFound' | translate }}</p>}
+    <button type="submit" class="dk-btn dk-btn--block dk-btn--lg" [disabled]="loading()">{{ (loading() ? 'ui.tr.finding' : 'ui.tr.find') | translate }}</button>
+  </form>
 </div>

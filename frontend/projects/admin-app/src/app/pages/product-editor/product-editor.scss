@@ -349,8 +349,10 @@
 }
 .newcat {
   display: inline-flex;
+  flex-wrap: wrap;
   gap: 6px;
   align-items: center;
+  max-width: 360px;
   .ad-in {
     width: 200px;
   }

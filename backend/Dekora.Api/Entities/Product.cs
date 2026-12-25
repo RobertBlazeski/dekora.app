@@ -74,6 +74,9 @@ public class Product
     public string? FamilyLabelEn { get; set; }
     public string? FamilyLabelSq { get; set; }
 
+    // The drawing of the box beside its sizes, set up by the owner (JSON, see BoxLooks). Null = no drawing.
+    public string? BoxLook { get; set; }
+
     public bool SizesEnabled { get; set; }
 
     // Custom size uses a price calculator instead of a fixed size list: base unit price

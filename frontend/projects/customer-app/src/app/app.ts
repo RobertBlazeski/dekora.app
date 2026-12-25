@@ -6,24 +6,32 @@ import { NavigationEnd, Router, RouterOutlet } from '@angular/router';
 import { filter } from 'rxjs';
 import { Header } from './layout/header/header';
 import { Footer } from './layout/footer/footer';
+import { Who } from './shell/who';
+import { WhoService } from './shell/who.service';
+import { NavService } from './shell/nav.service';
 import { ConsentBanner } from './layout/consent-banner/consent-banner';
+import { BagMoment } from './components/bag-moment/bag-moment';
 import { Celebration } from './components/celebration/celebration';
 import { WishlistToast } from './components/wishlist-toast/wishlist-toast';
+import { TappedCard } from './core/tapped-card.service';
 import { AnalyticsApi } from './core/api/analytics.api';
 
 const VISIT_PINGED_KEY = 'dekora.visit-pinged';
 
 @Component({
   selector: 'app-root',
-  imports: [RouterOutlet, Header, Footer, ConsentBanner, WishlistToast, Celebration],
+  imports: [RouterOutlet, Header, Footer, Who, ConsentBanner, WishlistToast, Celebration, BagMoment],
   templateUrl: './app.html',
   styleUrl: './app.scss',
 })
 export class App {
+  protected readonly nav = inject(NavService);
+  protected readonly who = inject(WhoService);
   constructor() {
     inject(MarketingTagsService).init();
     // Created at start so the Search Console verification tag is in every server-rendered page.
     inject(SeoService);
+    inject(TappedCard);
     const isBrowser = isPlatformBrowser(inject(PLATFORM_ID));
     if (isBrowser) this.landAtTopOnNewPage();
     // Once per browser tab session, not once per page — matches "a visit" rather than "a page

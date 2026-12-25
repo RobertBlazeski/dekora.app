@@ -890,16 +890,19 @@ stage.addEventListener('pointermove',e=>{if(!pts.has(e.pointerId))return;const p
  if(drawing&&pts.size===1){const p=toSvg(e.clientX,e.clientY),l=drawing[drawing.length-1];if(Math.hypot(p.x-l[0],p.y-l[1])>6){drawing.push([clamp(p.x,4,396),clamp(p.y,20,FLOOR-4)]);paint(true)}return}
  if(!gesture)return;const g=snapshot();
  const dx=g.cx-gesture.cx,dy=g.cy-gesture.cy,sc=gesture.d&&g.d?g.d/gesture.d:1;
- const k=VB.w/stage.clientWidth;
+ const k=1/fit(VB).s;
  if(m==='prop'&&S.propSel===-2){const g0=gesture.pr;if(g0&&NUMBOX){const P=S.numPos;P.s=1;P.dx=clamp(g0.x+dx*k,-NUMBOX.ax-20,420-NUMBOX.ax);P.dy=Math.round(clamp(g0.lift+dy*k,-(FLOOR-60),0));if(P.dy>-8)P.dy=0;paint(true)}return}
  if(m==='prop'){const Q=S.props[S.propSel],g0=gesture.pr;if(Q&&g0){Q.x=clamp(g0.x+dx*k,-30,430);Q.lift=Math.round(clamp(g0.lift-dy*k,0,FLOOR-40));if(Q.lift<8)Q.lift=0;Q.h=clamp(g0.h*sc,40,420);paint(true)}return}
  if(m==='img'){const T=editTarget().tf;T.x=clamp(gesture.tf.x+dx*k,-260,260);T.y=clamp(gesture.tf.y+dy*k,-260,260);T.s=clamp(gesture.tf.s*sc,1,4);syncZoom();paint(true);return}
- if(pts.size>=2){const nw=clamp(gesture.vb.w/sc,80,400);const nh=nw*1.2;const f=toSvgFrom(gesture.vb,gesture.cx,gesture.cy);VB.w=nw;VB.h=nh;VB.x=f.x-(gesture.cx-rect().left)/rect().width*nw-dx*nw/rect().width;VB.y=f.y-(gesture.cy-rect().top)/rect().height*nh-dy*nh/rect().height;clampVB();setVB()}
- else if(VB.w<399){VB.x=gesture.vb.x-dx*k;VB.y=gesture.vb.y-dy*k;clampVB();setVB()}});
+ if(pts.size>=2){VB.w=clamp(gesture.vb.w/sc,80,400);VB.h=VB.w*1.2;putUnder(toSvgFrom(gesture.vb,gesture.cx,gesture.cy),g.cx,g.cy)}
+ else if(VB.w<399)putUnder(toSvgFrom(gesture.vb,gesture.cx,gesture.cy),g.cx,g.cy)});
 function rect(){return svg.getBoundingClientRect()}
-function toSvgFrom(vb,cx,cy){const r=rect();return{x:vb.x+(cx-r.left)/r.width*vb.w,y:vb.y+(cy-r.top)/r.height*vb.h}}
+// The picture is letterboxed in its frame: this is where it really sits, so things stay exactly under the finger.
+function fit(vb){const r=rect(),s=Math.min(r.width/vb.w,r.height/vb.h);return{s,ox:r.left+(r.width-vb.w*s)/2,oy:r.top+(r.height-vb.h*s)/2}}
+function toSvgFrom(vb,cx,cy){const f=fit(vb);return{x:vb.x+(cx-f.ox)/f.s,y:vb.y+(cy-f.oy)/f.s}}
+function putUnder(p,cx,cy){const f=fit(VB);VB.x=p.x-(cx-f.ox)/f.s;VB.y=p.y-(cy-f.oy)/f.s;clampVB();setVB()}
 function clampVB(){VB.x=clamp(VB.x,-40,400-VB.w+40);VB.y=clamp(VB.y,-40,480-VB.h+40)}
-function zoomAt(cx,cy,f){const p=toSvgFrom(VB,cx,cy);VB.w=clamp(VB.w*f,80,400);VB.h=VB.w*1.2;const r=rect();VB.x=p.x-(cx-r.left)/r.width*VB.w;VB.y=p.y-(cy-r.top)/r.height*VB.h;clampVB();setVB()}
+function zoomAt(cx,cy,q){const p=toSvgFrom(VB,cx,cy);VB.w=clamp(VB.w*q,80,400);VB.h=VB.w*1.2;putUnder(p,cx,cy)}
 function snapshot(){const a=[...pts.values()];const cx=a.reduce((s,p)=>s+p.x,0)/a.length,cy=a.reduce((s,p)=>s+p.y,0)/a.length;const d=a.length>1?Math.hypot(a[0].x-a[1].x,a[0].y-a[1].y):0;const t=editTarget(),q=S.props[S.propSel];return{cx,cy,d,vb:{...VB},tf:t?{...t.tf}:null,pr:q?{x:q.x,lift:q.lift||0,h:q.h}:S.propSel===-2?{x:S.numPos.dx,lift:S.numPos.dy,h:S.numPos.s||1}:null}}
 function endPtr(e){pts.delete(e.pointerId);if(drawing){if(drawing.length<3)PA().pop();drawing=null;GEN.key='';paint();render();persist()}gesture=pts.size?snapshot():null;if(mode()==='img'||mode()==='prop')persist()}
 stage.addEventListener('pointerup',endPtr);stage.addEventListener('pointercancel',endPtr);

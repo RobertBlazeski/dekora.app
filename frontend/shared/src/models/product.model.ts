@@ -1,3 +1,23 @@
+/** The drawing of a box beside its sizes: the owner's choices, never a photo. */
+export type BoxShape = 'heart' | 'round';
+export type BoxSweet = 'ferrero' | 'raffaello' | 'chocolate';
+export type BoxPattern = 'half' | 'diagonal' | 'rows' | 'middle' | 'band' | 'mixed';
+/** x, y in a 100 × 100 picture around 0,0; 0 = rose, 1 = chocolate. */
+export type BoxCell = [number, number, 0 | 1];
+export interface BoxLook {
+  shape: BoxShape;
+  sweet: BoxSweet;
+  pattern: BoxPattern;
+  /** Roses and chocolates change sides. */
+  flip: boolean;
+  /** The colour of the box, #rrggbb. */
+  box: string;
+  /** Rose colour; null = the product's own. */
+  tone?: string | null;
+  /** Per size, by its name. `cells`: arranged by hand. */
+  sizes: { name: string; r: number; s: number; cells?: BoxCell[] | null }[];
+}
+
 export type LetteringType = 'ribbon' | 'balloon' | 'none';
 
 import { ProductCategory } from './enums';
@@ -65,6 +85,18 @@ export interface ProductExtra {
   customTextEnabled: boolean;
 }
 
+/** A size as the lists know it: its price now and what's in it. */
+export interface ListSize {
+  name: string;
+  nameEn?: string | null;
+  nameSq?: string | null;
+  price: number;
+  roseCount?: number | null;
+  note?: string | null;
+  noteEn?: string | null;
+  noteSq?: string | null;
+}
+
 export interface ProductListItem {
   id: string;
   name: string;
@@ -92,8 +124,12 @@ export interface ProductListItem {
   familyLabelEn?: string | null;
   familyLabelSq?: string | null;
   colorFamily?: string | null;
+  /** Two or more fixed sizes, the smallest price first; absent when there is nothing to choose. */
+  sizes?: ListSize[] | null;
   /** bear | bouquet | box | sweets | … */
   kind?: string | null;
+  /** ribbon | balloon | none; null when the owner hasn't said. */
+  letteringType?: 'ribbon' | 'balloon' | 'none' | null;
 }
 
 /** One card in the "Complete the gift" row (GET /products/addons). */
@@ -136,6 +172,8 @@ export interface ProductDetail {
   soldOut: boolean;
   isTrending: boolean;
   isFeatured: boolean;
+  /** The owner's drawing of the box beside its sizes; null = none. */
+  boxLook?: BoxLook | null;
   sizesEnabled: boolean;
   customSizeEnabled: boolean;
   customSizeUnitPrice: number | null;
@@ -220,6 +258,8 @@ export interface UpsertProductRequest {
   tags: string[];
   showcaseCategories: string[];
   soldOut: boolean;
+  /** Not sent = keep; shape 'none' = no drawing. */
+  boxLook?: BoxLook | { shape: 'none' } | null;
   sizesEnabled: boolean;
   customSizeEnabled: boolean;
   customSizeUnitPrice: number | null;

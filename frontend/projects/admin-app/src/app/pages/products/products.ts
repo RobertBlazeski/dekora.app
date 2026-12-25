@@ -3,6 +3,8 @@ import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { Category, ProductListItem, resolveAssetUrl } from '@dekora/shared';
 import { environment } from '../../../environments/environment';
+import { CategoryIconButton } from '../../components/icon-picker/category-icon-button';
+import { IconChoice } from '../../components/icon-picker/icon-choice';
 import { CategoriesApi } from '../../core/api/categories.api';
 import { ProductsApi } from '../../core/api/products.api';
 
@@ -11,7 +13,7 @@ type Filter = 'all' | 'soldout' | 'top' | 'featured' | 'sale' | string;
 /** Products (prototype AdminProductsDesk.dc.html): category manager, filters, product grid. */
 @Component({
   selector: 'app-products',
-  imports: [FormsModule, RouterLink],
+  imports: [FormsModule, RouterLink, CategoryIconButton, IconChoice],
   templateUrl: './products.html',
   styleUrl: './products.scss',
 })
@@ -38,6 +40,8 @@ export class Products {
   protected readonly editType = signal(false);
   protected readonly adding = signal<'type' | 'occasion' | null>(null);
   protected readonly newName = signal('');
+  /** null = automatic. */
+  protected readonly newIcon = signal<string | null>(null);
   protected readonly catBusy = signal(false);
   protected readonly confirmCatDelete = signal<string | null>(null);
 
@@ -63,7 +67,9 @@ export class Products {
   constructor() {
     this.reload();
     this.loadCats();
-    if (inject(ActivatedRoute).snapshot.queryParamMap.get('new')) this.router.navigate(['/products/new']);
+    const query = inject(ActivatedRoute).snapshot.queryParamMap;
+    if (query.get('categories')) this.manageOpen.set(true);
+    if (query.get('new')) this.router.navigate(['/products/new']);
   }
 
   private reload(): void {
@@ -78,7 +84,7 @@ export class Products {
   private loadCats(): void {
     this.catsApi.getAll().subscribe({ next: (c) => this.categories.set([...c].sort((a, b) => a.sortOrder - b.sortOrder)), error: () => {} });
   }
-  private flash(msg: string): void {
+  protected flash(msg: string): void {
     this.toast.set(msg);
     setTimeout(() => this.toast.set(null), 2600);
   }
@@ -149,6 +155,7 @@ export class Products {
   protected startAdd(kind: 'type' | 'occasion'): void {
     this.editing.set(null);
     this.newName.set('');
+    this.newIcon.set(null);
     this.adding.set(kind);
   }
   protected add(): void {
@@ -156,7 +163,7 @@ export class Products {
     const kind = this.adding();
     if (!name || !kind) return;
     this.catBusy.set(true);
-    this.catsApi.create({ name, isProductType: kind === 'type' }).subscribe({
+    this.catsApi.create({ name, isProductType: kind === 'type', icon: this.newIcon() }).subscribe({
       next: (c) => {
         this.catBusy.set(false);
         this.adding.set(null);
@@ -165,6 +172,10 @@ export class Products {
       },
       error: () => this.catBusy.set(false),
     });
+  }
+  /** The icon picker has already saved it. */
+  protected onIcon(c: Category, icon: string | null): void {
+    this.categories.update((l) => l.map((x) => (x.id === c.id ? { ...x, icon } : x)));
   }
   protected removeCat(c: Category): void {
     this.catsApi.delete(c.id).subscribe(() => {

@@ -20,6 +20,8 @@ export const serverRoutes: ServerRoute[] = [
 
   // Client-only state (cart contents, auth session) or forms with no SEO value — no benefit
   // to rendering these on the server, so ship them as a plain client-rendered SPA route.
+  { path: ':lang/build', renderMode: RenderMode.Server },
+  { path: ':lang/mine', renderMode: RenderMode.Client },
   { path: ':lang/cart', renderMode: RenderMode.Client },
   { path: ':lang/checkout', renderMode: RenderMode.Client },
   { path: ':lang/login', renderMode: RenderMode.Client },

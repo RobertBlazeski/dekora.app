@@ -5,6 +5,8 @@
 </main>
 
 <app-footer />
+@defer (when who.open(); prefetch on idle) {<fr-who />}
 <app-consent-banner />
 <app-wishlist-toast />
 <app-celebration />
+@defer (on idle) {<app-bag-moment />}

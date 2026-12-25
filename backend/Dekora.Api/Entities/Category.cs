@@ -26,4 +26,8 @@ public class Category
     // The owner's own first products in this category, in order (max 5). Null = never set: the
     // starting picks are seeded once; an empty list means "no picks".
     public List<Guid>? PinnedProductIds { get; set; }
+
+    // The icon the owner picked from the shop's icon pack (frontend/shared/ui/category-icon.ts), by
+    // its id, e.g. "teddy". Null = automatic: the apps guess one from the category's name.
+    public string? Icon { get; set; }
 }

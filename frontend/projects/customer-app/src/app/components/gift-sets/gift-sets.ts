@@ -1,6 +1,9 @@
 import { isPlatformBrowser } from '@angular/common';
 import { Component, DestroyRef, ElementRef, PLATFORM_ID, afterNextRender, computed, inject, input, signal, viewChild } from '@angular/core';
 import { Router } from '@angular/router';
+import { sizeName, sizesOf } from '@dekora/shared';
+import { CatalogueStore } from '../../core/catalogue.store';
+import { SizeOption, SizeRow } from '../../ui/size-row';
 import { forkJoin } from 'rxjs';
 import { AddonSuggestion, Category, GiftSet, GiftSetAudience, GiftSetItem, GiftSetsNow, SwapGroup, resolveAssetUrl, resolveLocalizedText, resolveProductName } from '@dekora/shared';
 import { BottomSheet } from '@dekora/ui';
@@ -10,11 +13,12 @@ import { GiftSetsApi } from '../../core/api/gift-sets.api';
 import { ProductsApi } from '../../core/api/products.api';
 import { CartService } from '../../core/cart/cart.service';
 import { FlyToCartService } from '../../core/cart/fly-to-cart.service';
+import { QuickAddService } from '../../core/cart/quick-add.service';
 import { MarketingTagsService } from '../../core/marketing-tags.service';
 import { ShopSettingsStore } from '../../core/shop-settings.store';
 import { TranslatePipe } from '../../i18n/translate.pipe';
 import { TranslationService } from '../../i18n/translation.service';
-import { formatDen } from '../../pages/home/home';
+import { formatDen } from '../../core/money';
 import { asPhotoGroups, defaultChoice, missingColours } from '../gift-addons/addon-quick-view';
 
 const AUDIENCES: GiftSetAudience[] = ['her', 'mom', 'kid'];
@@ -30,7 +34,7 @@ const AUDIENCES: GiftSetAudience[] = ['her', 'mom', 'kid'];
  */
 @Component({
   selector: 'app-gift-sets',
-  imports: [TranslatePipe, BottomSheet],
+  imports: [TranslatePipe, BottomSheet, SizeRow],
   templateUrl: './gift-sets.html',
   styleUrl: './gift-sets.scss',
 })
@@ -43,6 +47,7 @@ export class GiftSets {
   private readonly productsApi = inject(ProductsApi);
   private readonly cart = inject(CartService);
   private readonly fly = inject(FlyToCartService);
+  private readonly quick = inject(QuickAddService);
   private readonly marketing = inject(MarketingTagsService);
   private readonly router = inject(Router);
   private readonly isBrowser = isPlatformBrowser(inject(PLATFORM_ID));
@@ -80,6 +85,22 @@ export class GiftSets {
       return e ? { ...s, items: e, total: e.reduce((n, i) => n + i.price, 0) } : s;
     }),
   );
+  private readonly catalogue = inject(CatalogueStore);
+  /** The first thing in the set that comes in sizes, with all of them. */
+  protected sizeRow(s: GiftSet): { at: number; options: SizeOption[] } | null {
+    for (const [at, i] of s.items.entries()) {
+      const l = sizesOf(this.catalogue.byId().get(i.productId));
+      if (!l.length) continue;
+      const loc = this.locale(), now = l.some((z) => z.name === i.size) ? i.size : l.find((z) => z.price === i.price)?.name;
+      return { at, options: l.map((z) => ({ key: z.name, label: (loc === 'en' ? z.nameEn : loc === 'sq' ? z.nameSq : null) || sizeName(loc, z.name), price: z.price, on: z.name === now })) };
+    }
+    return null;
+  }
+  protected takeSize(s: GiftSet, at: number, o: SizeOption): void {
+    this.edits.update((m) => ({ ...m, [s.id]: s.items.map((i, k) => (k === at ? { ...i, size: o.key, price: o.price } : i)) }));
+    this.added.update((m) => new Set([...m].filter((x) => x !== s.id)));
+    this.marketing.track('select_size', { page: 'set', set_id: s.id, value: o.price });
+  }
   protected edited(s: GiftSet): boolean {
     return !!this.edits()[s.id];
   }
@@ -207,6 +228,7 @@ export class GiftSets {
   ];
 
   constructor() {
+    this.catalogue.load();
     this.api.now().subscribe((d) => this.data.set(d));
     inject(CategoriesApi).getAll().subscribe({ next: (c) => this.categories.set(c), error: () => {} });
     if (this.isBrowser) {
@@ -257,6 +279,7 @@ export class GiftSets {
           this.openSet(s);
           return;
         }
+        const before = new Set(this.cart.cartItems().map((i) => i.id));
         for (const { d, c } of choices) {
           this.cart.addItem({
             productId: d.id,
@@ -278,7 +301,9 @@ export class GiftSets {
           this.marketing.addToCart({ id: d.id, name: d.name, price: c.price }, 'set');
         }
         this.marketing.track('set_added', { set_id: s.id, value: s.total, items: s.items.length, page: this.page() });
-        if (this.isBrowser) this.fly.fly(photo, this.img(s.items[0]?.imageUrl));
+        if (this.isBrowser) this.fly.wrap(photo.querySelector('.gs-pic') as HTMLElement | null, s.items.map((i) => this.img(i.imageUrl)), () =>
+          this.quick.showSet(this.setName(s), s.items.map((i) => this.img(i.imageUrl)), this.cart.cartItems().filter((i) => !before.has(i.id)).map((i) => i.id)),
+        );
         this.added.update((m) => new Set([...m, s.id]));
       },
       error: () => {

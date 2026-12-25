@@ -2,6 +2,7 @@ import { isPlatformBrowser } from '@angular/common';
 import { Injectable, PLATFORM_ID, computed, effect, inject, signal } from '@angular/core';
 import { AuthService } from './auth/auth.service';
 import { CartService } from './cart/cart.service';
+import { FlyToCartService } from './cart/fly-to-cart.service';
 import { ShopSettingsStore } from './shop-settings.store';
 
 export type Celebration = { kind: 'coins'; after: number; worth: number } | { kind: 'delivery' };
@@ -16,6 +17,7 @@ export class CoinGoalService {
   private readonly cart = inject(CartService);
   private readonly auth = inject(AuthService);
   private readonly shop = inject(ShopSettingsStore);
+  private readonly fly = inject(FlyToCartService);
   private readonly isBrowser = isPlatformBrowser(inject(PLATFORM_ID));
 
   readonly loggedIn = this.auth.isLoggedIn;
@@ -78,10 +80,14 @@ export class CoinGoalService {
     });
   }
 
+  /** One thing at a time: while the gift is being wrapped this waits, then it's said quietly at the top. */
   private fire(c: Celebration): void {
-    this.celebration.set(c);
     clearTimeout(this.timer);
-    this.timer = setTimeout(() => this.celebration.set(null), 4200);
+    this.timer = setTimeout(() => {
+      if (this.fly.wrapping()) return this.fire(c);
+      this.celebration.set(c);
+      this.timer = setTimeout(() => this.celebration.set(null), 5000);
+    }, 500);
   }
 
   dismiss(): void {

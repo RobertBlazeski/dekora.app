@@ -45,7 +45,7 @@ $line: rgba(43, 30, 33, 0.14);
     font-weight: 500;
   }
   span {
-    font-size: 13px;
+    font-size: 14px;
     color: $muted;
   }
   &.fam-size--on {
@@ -268,7 +268,7 @@ $line: rgba(43, 30, 33, 0.14);
   text-align: center;
 }
 .seg-p {
-  font-size: 13px;
+  font-size: 14px;
   color: $muted;
   white-space: nowrap;
 }
@@ -295,7 +295,7 @@ $line: rgba(43, 30, 33, 0.14);
   min-width: 0;
   small {
     display: block;
-    font-size: 13px;
+    font-size: 14px;
     color: $muted;
   }
 }
@@ -308,7 +308,7 @@ $line: rgba(43, 30, 33, 0.14);
   display: inline-flex;
   align-items: center;
   gap: 5px;
-  min-height: 40px;
+  min-height: 44px;
   padding: 0 12px;
   border: 0;
   border-radius: 99px;
@@ -322,7 +322,7 @@ $line: rgba(43, 30, 33, 0.14);
 }
 .sl-x {
   min-width: 40px;
-  min-height: 40px;
+  min-height: 44px;
   border: 0;
   background: none;
   font-size: 22px;
@@ -445,7 +445,7 @@ $line: rgba(43, 30, 33, 0.14);
   }
   small {
     display: block;
-    font-size: 13px;
+    font-size: 14px;
     color: $muted;
   }
 }
@@ -619,12 +619,23 @@ $line: rgba(43, 30, 33, 0.14);
 .vc-rail {
   display: grid;
   grid-auto-flow: column;
-  grid-auto-columns: minmax(150px, 1fr);
+  // On a phone two and a bit fit: the edge of the third says there is more.
+  grid-auto-columns: 40%;
   gap: 10px;
-  margin: 12px 0 0;
+  margin: 12px -20px 0 0;
   overflow-x: auto;
-  scroll-snap-type: x mandatory;
-  padding: 4px 2px 6px;
+  scroll-snap-type: x proximity;
+  padding: 4px 20px 6px 2px;
+  @media (min-width: 900px) {
+    grid-auto-columns: minmax(150px, 1fr);
+    margin-right: 0;
+    padding-right: 2px;
+  }
+  &:has(> :last-child:nth-child(2)) {
+    grid-auto-columns: minmax(0, 1fr);
+    margin-right: 0;
+    padding-right: 2px;
+  }
 }
 .vc {
   scroll-snap-align: start;
@@ -773,4 +784,93 @@ $line: rgba(43, 30, 33, 0.14);
     transition: none;
     animation: none;
   }
+}
+
+// ---------- a bouquet from above in every size: the difference is seen, not read ----------
+.size-roses { display: block; margin: 4px auto 6px; }
+.size:has(dk-box-look) { display: flex; flex-direction: column; align-items: center; justify-content: flex-start; .size-price { margin-top: auto; padding-top: 4px; } }
+.size { transition: background 0.25s, color 0.25s, border-color 0.25s, transform 0.25s cubic-bezier(0.3, 1.5, 0.5, 1); &:active { transform: scale(0.96); } }
+.next-size {
+  display: flex;
+  width: 100%;
+  min-height: 48px;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin-top: 8px;
+  padding: 0 16px;
+  border: 1px dashed #c9a9a6;
+  border-radius: 14px;
+  background: #fbf4ee;
+  color: #8e1330;
+  font: 600 15px/1.3 var(--font-body);
+  text-align: left;
+  cursor: pointer;
+  i { font-style: normal; transition: transform 0.25s; }
+  &:hover i { transform: translateX(4px); }
+}
+
+// ---------- the set ties itself ----------
+.stage-more { display: grid; grid-template-rows: 0fr; transition: grid-template-rows 0.34s cubic-bezier(0.3, 0.8, 0.3, 1); > div { min-height: 0; overflow: hidden; } &.on { grid-template-rows: 1fr; } }
+@media (prefers-reduced-motion: reduce) { .stage-more { transition: none; } }
+.stage-why { display: block; margin: 12px 2px 0; }
+.stage-ribbon { margin: 16px 0 4px; }
+
+// ---------- their words, round the frame ----------
+.photo-wrap { position: relative; }
+.photo-ribbon {
+  position: relative;
+  z-index: 2;
+  display: block;
+  margin: -15px -6px 4px;
+  pointer-events: none;
+  animation: phRibbon 0.55s cubic-bezier(0.2, 1.2, 0.4, 1) both;
+  transform-origin: 0 50%;
+  filter: drop-shadow(0 8px 10px rgba(43, 30, 33, 0.25));
+}
+@keyframes phRibbon { from { opacity: 0; transform: scaleX(0.2) rotate(-3deg); } }
+.tried {
+  min-height: 44px;
+  margin: 8px 0 0;
+  padding: 0 15px;
+  border: 0;
+  border-radius: 99px;
+  background: #f3e3de;
+  color: #8e1330;
+  font: 600 15px var(--font-body);
+  cursor: pointer;
+}
+// The card shows the customer's words the way they will look: written by hand.
+.gcard-paper textarea { font-family: 'Marck Script', var(--font-display); font-size: 21px; line-height: 28px; &::placeholder { font-family: 'Marck Script', var(--font-display); } }
+.dv-time { margin: 0; padding: 10px 14px; border-radius: 12px; background: #eef2e8; color: #405632; font-size: 15px; line-height: 1.4; }
+.dv-time--ask { background: #f8ede8; color: #5a1a2a; }
+.add { position: relative; }
+.photo-img--early { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+@media (prefers-reduced-motion: reduce) { .photo-ribbon { animation: none; } }
+
+// ---------- colours you can almost feel: a little satin light, a press, a ring that closes ----------
+.sw:not(.sw--photo) {
+  &::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    border-radius: inherit;
+    background: radial-gradient(circle at 34% 26%, rgba(255, 255, 255, 0.5), rgba(255, 255, 255, 0) 46%), linear-gradient(160deg, rgba(255, 255, 255, 0.12), rgba(0, 0, 0, 0.14));
+  }
+}
+.sw:active:not(.sw--out) {
+  transform: scale(0.88);
+  transition-duration: 0.08s;
+}
+.sw--on {
+  animation: swOn 0.42s cubic-bezier(0.3, 1.5, 0.5, 1);
+}
+@keyframes swOn {
+  from {
+    transform: scale(0.86);
+    box-shadow: 0 0 0 0 #f7f1ea, 0 0 0 9px rgba(142, 19, 48, 0);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .sw--on { animation: none; }
 }

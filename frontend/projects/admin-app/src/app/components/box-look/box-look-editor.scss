@@ -1,0 +1,17 @@
+:host { display: block; margin: 14px 0 4px; }
+.switch { display: flex; align-items: center; justify-content: space-between; gap: 14px; padding: 12px 0; border-top: 1px solid #ecdfd5; b { display: block; font-size: 15px; } small { display: block; margin-top: 2px; font-size: 13px; line-height: 1.4; color: #6e5f61; } .ad-switch { flex: none; } }
+.bl { padding: 4px 16px 18px; border: 1px solid #ecdfd5; border-radius: 18px; background: #fffdf9; }
+.t { margin: 18px 0 8px; font-size: 14px; font-weight: 600; small { margin-left: 6px; font-weight: 400; font-size: 13px; color: #6e5f61; } }
+.chips { display: flex; flex-wrap: wrap; gap: 8px; }
+.c, .l { border: 1px solid #ddccc0; background: #fff; color: #2b1e21; font: 500 14px/1.25 inherit; font-family: inherit; cursor: pointer; transition: border-color .2s, box-shadow .2s; &:hover { border-color: #8e1330; } &.on { border-color: #8e1330; color: #8e1330; box-shadow: inset 0 0 0 1px #8e1330; } &:focus-visible { outline: 3px solid rgba(142, 19, 48, .35); outline-offset: 2px; } }
+.c { min-height: 44px; padding: 0 16px; border-radius: 14px; } .c--pic { display: inline-flex; align-items: center; gap: 10px; padding: 6px 18px 6px 10px; }
+.lay { display: grid; grid-template-columns: repeat(auto-fill, minmax(112px, 1fr)); gap: 8px; margin-bottom: 12px; }
+.l { display: grid; justify-items: center; align-content: start; gap: 8px; padding: 12px 8px; border-radius: 16px; font-size: 13px; text-align: center; }
+.cols { display: flex; flex-wrap: wrap; gap: 0 34px; }
+.sw { display: flex; gap: 8px; button { width: 44px; height: 44px; padding: 0; border: 1px solid rgba(43, 30, 33, .2); border-radius: 50%; cursor: pointer; &.on { box-shadow: 0 0 0 2px #fffdf9, 0 0 0 4px #8e1330; } } }
+.z { display: flex; align-items: center; gap: 16px; padding: 10px 0; border-bottom: 1px solid #f1e7de; dk-box-look { flex: none; } }
+.z-in { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 14px; b { min-width: 80px; font-size: 15px; } label { display: inline-flex; align-items: center; gap: 8px; font-size: 14px; color: #6e5f61; } .ad-in { width: 76px; min-height: 44px; } }
+.hand { padding: 14px 0; border-bottom: 1px solid #f1e7de; p { margin: 0 0 8px; font-size: 14px; } .chips { margin-top: 10px; } }
+.big { display: inline-block; cursor: pointer; touch-action: manipulation; }
+.warn { margin: 12px 0 0; font-size: 14px; color: #8e1330; }
+@media (max-width: 640px) { .bl { padding: 2px 12px 16px; } .lay { grid-template-columns: repeat(2, minmax(0, 1fr)); } .z-in { b { flex-basis: 100%; } } .big { display: grid; justify-content: center; } }

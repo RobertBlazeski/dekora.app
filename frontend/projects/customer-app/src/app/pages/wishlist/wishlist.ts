@@ -1,15 +1,18 @@
 import { HttpClient } from '@angular/common/http';
 import { Component, computed, inject, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
-import { ProductListItem, resolveAssetUrl, resolveProductName } from '@dekora/shared';
+import { ProductListItem, Why, belongs, resolveAssetUrl, resolveProductName, toneFit, whyTogether } from '@dekora/shared';
 import { EmText, EmptyState, SaveHeart } from '@dekora/ui';
 import { environment } from '../../../environments/environment';
+import { GiftRow } from '../../components/gift-row/gift-row';
+import { WhyLine } from '../../components/why/why';
+import { QuickAddService } from '../../core/cart/quick-add.service';
 import { ProductsApi } from '../../core/api/products.api';
 import { AuthService } from '../../core/auth/auth.service';
 import { WishlistService } from '../../core/wishlist/wishlist.service';
 import { TranslatePipe } from '../../i18n/translate.pipe';
 import { TranslationService } from '../../i18n/translation.service';
-import { formatDen } from '../home/home';
+import { formatDen } from '../../core/money';
 
 /**
  * Saved gifts (prototype Wishlist.dc.html). Un-saving keeps the card ("Removed · tap the heart to
@@ -17,7 +20,7 @@ import { formatDen } from '../home/home';
  */
 @Component({
   selector: 'app-wishlist',
-  imports: [TranslatePipe, RouterLink, SaveHeart, EmText, EmptyState],
+  imports: [TranslatePipe, RouterLink, SaveHeart, EmText, EmptyState, GiftRow, WhyLine],
   templateUrl: './wishlist.html',
   styleUrl: './wishlist.scss',
 })
@@ -35,6 +38,26 @@ export class Wishlist {
     const byId = new Map(this.all().map((p) => [p.id, p]));
     return this.shownIds().map((id) => byId.get(id)).filter((p): p is ProductListItem => !!p);
   });
+
+  protected readonly quick = inject(QuickAddService);
+  protected readonly den = formatDen;
+  protected readonly savedIds = computed(() => this.items().filter((p) => this.wishlist.has(p.id)).map((p) => p.id));
+  /** The two saved gifts that suit each other best, the fuller one first. */
+  protected readonly pair = computed<{ items: ProductListItem[]; why: Why[]; total: number } | null>(() => {
+    const list = this.items().filter((p) => this.wishlist.has(p.id) && !p.soldOut);
+    let best: ProductListItem[] | null = null, top = 0;
+    for (let i = 0; i < list.length; i++)
+      for (let j = i + 1; j < list.length; j++) {
+        if (!belongs(list[i], list[j])) continue;
+        const s = toneFit(list[i].colorFamily, list[j].colorFamily) * 1e5 + list[i].lowestPrice + list[j].lowestPrice;
+        if (s > top) { top = s; best = [list[i], list[j]].sort((a, b) => b.lowestPrice - a.lowestPrice); }
+      }
+    return best ? { items: best, why: whyTogether(best[0], best[1]), total: best[0].lowestPrice + best[1].lowestPrice } : null;
+  });
+
+  protected addPair(items: ProductListItem[], from: HTMLElement): void {
+    this.quick.addAll(items.map((p) => p.id), items.map((p) => this.name(p)).join(' + '), from, 'wishlist');
+  }
 
   protected readonly askFor = signal<string | null>(null);
   protected readonly contact = signal('');

@@ -1,0 +1,49 @@
+<div class="switch">
+  <span><b>Drawing of the box</b><small>A small picture beside each size, drawn from your numbers. Your photos stay as they are.</small></span>
+  <button type="button" class="ad-switch" [class.on]="!!look()" role="switch" aria-label="Drawing of the box" [attr.aria-checked]="!!look()" (click)="toggle()"></button>
+</div>
+@if (look(); as l) {
+  <div class="bl cu-a">
+    <p class="t">Shape</p>
+    <div class="chips">
+      @for (s of shapes; track s[0]) {
+        <button type="button" class="c c--pic" [class.on]="l.shape === s[0]" [attr.aria-pressed]="l.shape === s[0]" (click)="set({ shape: s[0] })"><dk-box-look [look]="{ shape: s[0], sweet: l.sweet, pattern: 'half', flip: false, box: l.box, tone: l.tone }" [roses]="7" [sweets]="12" [tone]="tone()" [size]="48" />{{ s[1] }}</button>
+      }
+    </div>
+    <p class="t">Beside the roses</p>
+    <div class="chips">
+      @for (s of sweets; track s[0]) {<button type="button" class="c" [class.on]="l.sweet === s[0]" [attr.aria-pressed]="l.sweet === s[0]" (click)="set({ sweet: s[0] })">{{ s[1] }}</button>}
+    </div>
+    <p class="t">Layout @if (byHand()) {<small>a new layout replaces what you arranged by hand</small>}</p>
+    <div class="lay">
+      @for (p of patterns(); track p.k) {
+        <button type="button" class="l" [class.on]="l.pattern === p.k" [attr.aria-pressed]="l.pattern === p.k" (click)="set({ pattern: p.k })"><dk-box-look [look]="{ shape: l.shape, sweet: l.sweet, pattern: p.k, flip: l.flip, box: l.box, tone: l.tone }" [roses]="sample().r" [sweets]="sample().s" [tone]="tone()" [size]="84" />{{ p.label }}</button>
+      }
+    </div>
+    <button type="button" class="ad-b ad-b--sm" (click)="set({ flip: !l.flip })">Swap roses and chocolates</button>
+    <div class="cols">
+      <div><p class="t">Colour of the box</p><div class="sw">@for (b of boxes; track b[0]) {<button type="button" [class.on]="l.box === b[0]" [style.background]="b[0]" [attr.aria-label]="b[1]" [title]="b[1]" [attr.aria-pressed]="l.box === b[0]" (click)="set({ box: b[0] })"></button>}</div></div>
+      <div><p class="t">Colour of the roses</p><div class="sw">@for (r of roses; track r[1]) {<button type="button" [class.on]="(l.tone ?? null) === r[0]" [style.background]="r[2]" [attr.aria-label]="r[1]" [title]="r[1]" [attr.aria-pressed]="(l.tone ?? null) === r[0]" (click)="set({ tone: r[0] })"></button>}</div></div>
+    </div>
+    <p class="t">How many in each size</p>
+    @for (f of fills(); track $index; let i = $index) {
+      <div class="z">
+        <dk-box-look [look]="l" [roses]="f.r" [sweets]="f.s" [cells]="f.cells" [tone]="tone()" [scale]="scale(i)" [size]="96" />
+        <div class="z-in">
+          <b>{{ rows()[i].name || 'Size ' + (i + 1) }}</b>
+          <label>Roses<input class="ad-in" type="number" inputmode="numeric" min="0" [max]="max" [value]="f.r" (change)="count(i, 'r', $any($event.target).value)" /></label>
+          <label>{{ l.sweet === 'ferrero' ? 'Ferrero' : l.sweet === 'raffaello' ? 'Raffaello' : 'Chocolates' }}<input class="ad-in" type="number" inputmode="numeric" min="0" [max]="max" [value]="f.s" (change)="count(i, 's', $any($event.target).value)" /></label>
+          <button type="button" class="ad-b ad-b--sm" [attr.aria-expanded]="open() === i" [disabled]="f.r + f.s === 0" (click)="arrange(i)">{{ open() === i ? 'Done' : f.cells?.length ? 'Arranged by hand, change' : 'Arrange by hand' }}</button>
+        </div>
+      </div>
+      @if (open() === i) {
+        <div class="hand cu-a">
+          <p>Tap a rose to turn it into a chocolate, and the other way round. The numbers follow.</p>
+          <div class="big" (click)="tap($event, i)"><dk-box-look [look]="l" [roses]="f.r" [sweets]="f.s" [cells]="f.cells" [tone]="tone()" [size]="310" /></div>
+          <div class="chips"><button type="button" class="ad-b ad-b--sm" [disabled]="!canUndo()" (click)="undo(i)">Undo</button><button type="button" class="ad-b ad-b--sm" [disabled]="!f.cells?.length" (click)="ready(i)">Back to the ready layout</button></div>
+        </div>
+      }
+    }
+    @if (l && !anyFilled()) {<p class="warn">Type how many roses and chocolates each size has, or the drawing won't show in the shop.</p>}
+  </div>
+}

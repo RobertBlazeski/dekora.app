@@ -1,0 +1,40 @@
+<dialog #dialog class="ip-dlg" tabindex="-1" aria-labelledby="ip-t" (click)="onClick($event)" (cancel)="$event.preventDefault(); close()">
+  <div class="ip-in">
+    <div class="ip-head">
+      <h2 id="ip-t">
+        @if (name().trim(); as n) {
+          Icon for <i>{{ n }}</i>
+        } @else {
+          Pick an <i>icon</i>
+        }
+      </h2>
+      <button type="button" class="ip-x" (click)="close()" aria-label="Close">×</button>
+    </div>
+    <div class="ip-search">
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#6E5F61" stroke-width="1.6" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="6.5" /><path d="M16 16l4 4" /></svg>
+      <input type="search" placeholder="Search: cake, роденден, bebe…" [ngModel]="q()" (ngModelChange)="q.set($event)" aria-label="Search icons" autocomplete="off" />
+    </div>
+    <div class="ip-body">
+      @if (!q().trim()) {
+        <button type="button" class="ip-auto" [class.ip--on]="isAuto()" [attr.aria-pressed]="isAuto()" (click)="pick(null)">
+          <span class="ip-ic"><dk-cat-icon [icon]="auto()" [size]="30" /></span>
+          <span class="ip-auto-t"><b>Automatic</b><small>{{ autoLabel() }}, picked from the name</small></span>
+          @if (isAuto()) {
+            <span class="ip-now">Now</span>
+          }
+        </button>
+      }
+      <div class="ip-grid">
+        @for (i of icons(); track i.id) {
+          <button type="button" class="ip" [class.ip--on]="value() === i.id" [attr.aria-pressed]="value() === i.id" (click)="pick(i.id)">
+            <dk-cat-icon [icon]="i.id" [size]="30" />
+            <span>{{ i.label }}</span>
+          </button>
+        }
+      </div>
+      @if (!icons().length) {
+        <p class="ad-muted ip-none">No icon for “{{ q() }}”. Try another word, in English, Macedonian or Albanian.</p>
+      }
+    </div>
+  </div>
+</dialog>

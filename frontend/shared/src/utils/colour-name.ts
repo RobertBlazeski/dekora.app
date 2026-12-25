@@ -49,3 +49,16 @@ export function colourName(locale: string, item: { name: string; nameEn?: string
   const saved = locale === 'en' ? item.nameEn : item.nameSq;
   return saved?.trim() || item.name;
 }
+
+const SIZES: Record<string, [string, string]> = {
+  'мал': ['Small', 'E vogël'], 'мала': ['Small', 'E vogël'], 'мало': ['Small', 'E vogël'], 'среден': ['Medium', 'E mesme'], 'средна': ['Medium', 'E mesme'], 'средно': ['Medium', 'E mesme'],
+  'голем': ['Large', 'E madhe'], 'голема': ['Large', 'E madhe'], 'големо': ['Large', 'E madhe'], 'голем сет': ['Large set', 'Set i madh'], 'мини сет': ['Mini set', 'Set mini'], 'еден букет': ['One bouquet', 'Një buqetë'],
+};
+/** A chosen size in the visitor's language (the bag keeps the shop's own name for it): "Среден" → "Medium", "51 рози" → "51 roses". */
+export function sizeName(locale: string, name: string): string {
+  if (locale !== 'en' && locale !== 'sq') return name;
+  const k = name.trim().toLowerCase();
+  const n = /^(\d+)\s+роз[аи]$/.exec(k);
+  if (n) return locale === 'en' ? `${n[1]} roses` : `${n[1]} trëndafila`;
+  return SIZES[k]?.[locale === 'en' ? 0 : 1] ?? name;
+}

@@ -5,13 +5,14 @@ import { ContactInfo, FaqEntry, resolveLocalizedText } from '@dekora/shared';
 import { EmText } from '@dekora/ui';
 import { ContactInfoApi, FaqApi } from '../../core/api/faq.api';
 import { INSTAGRAM_DM_URL } from '../../core/brand';
+import { WhenArrives } from '../../components/when-arrives/when-arrives';
 import { TranslatePipe } from '../../i18n/translate.pipe';
 import { TranslationService } from '../../i18n/translation.service';
 
 /** Help & contact (prototype FAQ.dc.html). */
 @Component({
   selector: 'app-faq',
-  imports: [TranslatePipe, RouterLink, EmText],
+  imports: [TranslatePipe, RouterLink, EmText, WhenArrives],
   templateUrl: './faq.html',
   styleUrl: './faq.scss',
 })

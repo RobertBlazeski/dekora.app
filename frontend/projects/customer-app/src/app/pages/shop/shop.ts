@@ -1,31 +1,43 @@
-import { Component, DestroyRef, PLATFORM_ID, computed, effect, inject, signal } from '@angular/core';
-import { isPlatformBrowser } from '@angular/common';
+import { Component, DestroyRef, ElementRef, Injector, PLATFORM_ID, afterNextRender, computed, effect, inject, signal, untracked } from '@angular/core';
+import { NgTemplateOutlet, isPlatformBrowser } from '@angular/common';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { HttpClient } from '@angular/common/http';
 import { ActivatedRoute, NavigationEnd, Router, RouterLink } from '@angular/router';
-import { Category, ProductListItem, resolveAssetUrl, resolveProductName } from '@dekora/shared';
-import { BottomSheet, EmText, ProductCard } from '@dekora/ui';
+import { Category, ProductListItem, SearchResult, completions, kindOf, overBudget, sizeName, sizeNote, makesIt, orderBy, recommend, resolveAssetUrl, resolveProductName, searchCatalogue } from '@dekora/shared';
+import { BottomSheet, EmText, ProductCard, canMove } from '@dekora/ui';
+import { PeopleService, likes, whoIn } from '../../core/people.service';
+import { Combos } from '../../components/combos/combos';
+import { Wish } from '../../core/combos.service';
+import { fill, texts } from '../../core/texts';
+import { REL_TEXT, WhoService } from '../../shell/who.service';
 import { environment } from '../../../environments/environment';
 import { CategoriesApi } from '../../core/api/categories.api';
 import { ProductsApi } from '../../core/api/products.api';
 import { INSTAGRAM_DM_URL } from '../../core/brand';
+import { GiftRow } from '../../components/gift-row/gift-row';
+import { FlyToCartService } from '../../core/cart/fly-to-cart.service';
+import { QuickAddService } from '../../core/cart/quick-add.service';
+import { ShopSettingsStore } from '../../core/shop-settings.store';
 import { WishlistService } from '../../core/wishlist/wishlist.service';
 import { TranslatePipe } from '../../i18n/translate.pipe';
 import { SeoService } from '../../core/seo.service';
 import { TranslationService } from '../../i18n/translation.service';
-import { formatDen } from '../home/home';
+import { formatDen } from '../../core/money';
 import { GiftSets } from '../../components/gift-sets/gift-sets';
 import { isDecorQuery } from '../../core/decor-query';
 
 type SortKey = 'rec' | 'asc' | 'desc' | 'new';
-type PriceKey = '' | 'u1000' | 'u600' | '600-1000' | '1000-2500' | '2500+';
+/** A band's key, or the customer's own range ("1200-3000"). */
+type PriceKey = string;
 const PAGE = 16;
+/** "за мама" may still become "за мама црвени рози": a little more patience. */
+const w9 = (v: string): number => (whoIn(v.trim()).rel ? 900 : 300);
 /** The colour dots of a family card. */
 const HEX: Record<string, string> = {
   red: '#B3212F', pink: '#F2A7B8', gold: '#C9A24A', beige: '#D9C3A5', cream: '#F3EBDD', brown: '#8A5A3B', blue: '#8DB6E0',
 };
 /** The price sheet, dearest first. */
-export const PRICE_BANDS: { key: Exclude<PriceKey, ''>; min: number; max: number }[] = [
+export const PRICE_BANDS: { key: string; min: number; max: number }[] = [
   { key: '2500+', min: 2500.01, max: Infinity },
   { key: '1000-2500', min: 1000, max: 2500 },
   { key: 'u1000', min: 0, max: 999.99 },
@@ -163,7 +175,7 @@ export function toCards(list: ProductListItem[], locale: string, collapse: boole
  * teddies as families, the ready-made sets after the first eight. Every filter is in the link. */
 @Component({
   selector: 'app-shop',
-  imports: [TranslatePipe, ProductCard, EmText, BottomSheet, GiftSets, RouterLink],
+  imports: [NgTemplateOutlet, Combos, TranslatePipe, ProductCard, EmText, BottomSheet, GiftSets, RouterLink, GiftRow],
   templateUrl: './shop.html',
   styleUrl: './shop.scss',
 })
@@ -174,8 +186,27 @@ export class Shop {
   private readonly http = inject(HttpClient);
   protected readonly translation = inject(TranslationService);
   protected readonly wishlist = inject(WishlistService);
+  protected readonly quick = inject(QuickAddService);
+  private readonly settings = inject(ShopSettingsStore);
+  private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
   protected readonly dmUrl = INSTAGRAM_DM_URL;
+  protected readonly people = inject(PeopleService);
+  protected readonly who = inject(WhoService);
+  protected readonly rt = texts(REL_TEXT);
+  protected readonly fill = fill;
+  protected readonly x = texts({
+    mk: { for: 'За {name}: прво најпогодните', forR: 'Прво најпогодните за {r}', off: 'Исклучи', ask: 'За кого е подарокот?', over: 'Малку над {m} ден' },
+    en: { for: 'For {name}: what suits best comes first', forR: 'What suits best comes first: {r}', off: 'Turn off', ask: 'Who is the gift for?', over: 'A little over {m} MKD' },
+    sq: { for: 'Për {name+}: së pari ajo që shkon më shumë', forR: 'Së pari ajo që shkon më shumë: {r}', off: 'Çaktivizo', ask: 'Për kë është dhurata?', over: 'Pak mbi {m} den' },
+  });
+  protected nobody(): void {
+    this.people.choose(null);
+    this.people.early.set(null);
+  }
   protected readonly bands = PRICE_BANDS;
+  protected money(n: number): string {
+    return `${formatDen(n)} ${this.translation.translate('ui.cur')}`;
+  }
 
   private readonly query = toSignal(this.route.queryParamMap, { initialValue: this.route.snapshot.queryParamMap });
   protected readonly categories = signal<Category[]>([]);
@@ -210,10 +241,10 @@ export class Shop {
   protected readonly season = signal<{ category: string; daysLeft: number } | null>(null);
 
   private readonly filtered = computed(() => {
-    const base = this.q() ? (this.found() ?? []) : this.all();
+    const base = this.q() ? (this.smart()?.items ?? []) : this.all();
     const t = this.type();
     const o = this.occasion();
-    const band = [...this.bands, ...OLD_BANDS].find((b) => b.key === this.price());
+    const band = this.bandOf(this.price());
     return base.filter(
       (p) =>
         (!t || p.categories.includes(t)) &&
@@ -221,6 +252,46 @@ export class Shop {
         (!band || (p.lowestPrice >= band.min && p.lowestPrice <= band.max)),
     );
   });
+
+  /** What the combinations above the gifts are for: the words, the occasion and the budget chosen here. */
+  protected readonly wish = computed<Wish>(() => {
+    const b = this.price() ? this.bandOf(this.price()) : null;
+    return { q: this.q(), occasion: this.occasion() || null, max: b && b.max < 1e6 ? Math.round(b.max) : undefined, min: b && b.min > 0 ? Math.round(b.min) : undefined };
+  });
+
+  /** A band, or the customer's own "od–do". */
+  private bandOf(key: string): { min: number; max: number } | undefined {
+    const own = /^(\d{2,5})-(\d{2,5})$/.exec(key);
+    return [...this.bands, ...OLD_BANDS].find((b) => b.key === key) ?? (own ? { min: +own[1], max: +own[2] } : undefined);
+  }
+
+  // ---------- search: the server's finds, read again with colour, kind, price and typos ----------
+  private readonly smart = computed<SearchResult | null>(() =>
+    this.q() && this.found() ? searchCatalogue(this.q(), this.all(), this.categories(), this.found()!) : null,
+  );
+  /** "Разбравме: црвено · мече · до 2.000 ден". */
+  protected readonly understood = computed(() => {
+    const u = this.smart()?.understood;
+    if (!u) return [];
+    const t = (k: string, p?: Record<string, string>) => this.translation.translate(k, p);
+    return [
+      u.tone ? t('ui.tone.' + u.tone) : null,
+      u.kind ? t('ui.kind.' + u.kind) : null,
+      u.occasion ? this.occName(u.occasion) : null,
+      u.min && u.max ? `${formatDen(u.min)}–${formatDen(u.max)} ${t('ui.cur')}` : u.max ? t('ui.shop.upToDen', { p: formatDen(u.max) }) : u.min ? t('ui.shop.fromDen', { p: formatDen(u.min) }) : null,
+    ].filter((x): x is string => !!x);
+  });
+  protected readonly corrected = computed(() => this.smart()?.corrected ?? null);
+  protected readonly closeOnly = computed(() => !!this.smart()?.close);
+  /** Finishing the word being typed, from the shop's own names. */
+  protected readonly typing = signal('');
+  protected readonly hints = computed(() =>
+    this.typing().trim().length < 2 ? [] : completions(this.typing(), this.all(), this.categories().map((c) => ({ label: this.catName(c) })), this.translation.currentLocale() as 'mk' | 'en' | 'sq'),
+  );
+  protected takeHint(h: string): void {
+    this.typing.set('');
+    this.go({ q: h });
+  }
 
   protected readonly ordered = computed(() => {
     const list = this.filtered();
@@ -244,16 +315,49 @@ export class Shop {
           if (main) {
             const mine = list.filter((p) => p.kind === main);
             const rest = list.filter((p) => p.kind !== main);
-            const ord = [...recommended(mine, pins), ...recommended(rest, pins)];
+            const ord = [...this.rank(mine, pins, cat), ...this.rank(rest, pins, cat)];
             return [...ord.filter((p) => !p.soldOut), ...ord.filter((p) => p.soldOut)];
           }
         }
-        return recommended(list, pins);
+        return this.rank(list, pins, cat);
       }
     }
   });
+  private rank(list: ProductListItem[], pins: string[], cat: Category | null): ProductListItem[] {
+    const l = this.byShop(list, pins, cat), rel = this.people.rel();
+    if (!rel) return l;
+    const n = l.length || 1;
+    return l.map((p, i) => ({ p, s: (p.soldOut ? -99 : 0) + (1 - i / n) * 9 + likes(p, rel, kindOf(p)) * 1.6 })).sort((a, b) => b.s - a.s).map((x) => x.p);
+  }
+  private byShop(list: ProductListItem[], pins: string[], cat: Category | null): ProductListItem[] {
+    return recommend(list, {
+      pins, occasion: this.occCat()?.name, occasionAlso: [cat?.nameEn, cat?.nameSq], occasions: this.occasions().map((o) => o.name), season: this.season()?.category,
+    });
+  }
+  /** For the occasion coming up: does an order placed today make it, and until when it surely does. */
+  protected readonly inTime = computed(() => {
+    const s = this.season();
+    const o = this.occasion();
+    if (!s || (o && o !== s.category) || (!o && this.type())) return null;
+    const now = new Date();
+    const day = new Date(now.getFullYear(), now.getMonth(), now.getDate() + s.daysLeft);
+    const by = orderBy(day, now, this.settings.deliveryRules());
+    return { state: makesIt(day, now, this.settings.deliveryRules()), by: by ? this.settings.dayMonth(by) : '', name: this.occName(s.category) };
+  });
   protected readonly decorQuery = computed(() => isDecorQuery(this.q() ?? ''));
   protected readonly cards = computed(() => toCards(this.ordered(), this.translation.currentLocale(), !this.q()));
+  /** Up to four that cost a little more than the budget typed or chosen: under their own heading, never mixed in. */
+  protected readonly overMax = computed(() => (this.q() ? this.smart()?.understood.max : undefined) ?? this.wish().max);
+  protected readonly over = computed(() => {
+    const max = this.overMax();
+    if (!max) return [];
+    const t = this.type(), o = this.occasion(), loc = this.translation.currentLocale();
+    return (this.q() ? (this.smart()?.over ?? []) : overBudget(this.all(), max))
+      .filter(({ p }) => (!t || p.categories.includes(t)) && (!o || p.categories.includes(o)))
+      .slice(0, 4)
+      .map((x) => ({ ...x, name: resolveProductName(loc, x.p), label: x.size ? ((loc === 'en' ? x.size.nameEn : loc === 'sq' ? x.size.nameSq : null) || sizeName(loc, x.size.name)) + (sizeNote(x.size, loc) ? ', ' + sizeNote(x.size, loc) : '') : '', query: x.size ? { size: x.size.name } : null }));
+  });
+  protected readonly overTitle = computed(() => fill(this.x().over, { m: formatDen(this.overMax() ?? 0) }));
   protected readonly visible = computed(() => this.cards().slice(0, this.shown()));
   /** The first card large (the owner's first pick) in the recommended order. */
   protected readonly featureFirst = computed(() => this.sort() === 'rec' && !this.q() && !this.price() && this.cards().length >= 5);
@@ -286,6 +390,7 @@ export class Shop {
 
   constructor() {
     const isBrowser = isPlatformBrowser(inject(PLATFORM_ID));
+    if (isBrowser) this.glide(inject(Injector));
     const nav = this.router.getCurrentNavigation();
     let url = nav?.finalUrl ? this.router.serializeUrl(nav.finalUrl) : this.router.url;
     const back = isBrowser && nav?.trigger === 'popstate' && !!memory && memory.url === url && memory.all.length > 0;
@@ -382,7 +487,6 @@ export class Shop {
 
   private go(params: Record<string, string | null>): void {
     this.shown.set(PAGE);
-    this.gen.update((g) => g + 1);
     this.router.navigate([], { relativeTo: this.route, queryParams: params, queryParamsHandling: 'merge', replaceUrl: true });
   }
   protected pickType(c: Category | null): void {
@@ -402,6 +506,68 @@ export class Shop {
   protected clearAll(): void {
     this.go({ category: null, price: null, sort: null, q: null });
   }
+  /** Filters and orders don't redraw the shelf: cards that stay glide to their new place. */
+  private glide(injector: Injector): void {
+    effect(() => {
+      this.visible();
+      untracked(() => {
+        if (!canMove()) return;
+        const cards = () => [...this.host.nativeElement.querySelectorAll<HTMLElement>('.sh-card[data-id]')];
+        // Before the new order is drawn: where everything is now.
+        const was = new Map(cards().map((c) => [c.dataset['id'], c.getBoundingClientRect()]));
+        if (!was.size) return;
+        afterNextRender(
+          () => {
+            const h = innerHeight;
+            const moves = cards().flatMap((c) => {
+              const a = was.get(c.dataset['id']);
+              const b = c.getBoundingClientRect();
+              if (!a || (a.left === b.left && a.top === b.top && a.width === b.width)) return [];
+              const seen = (r: DOMRect) => r.bottom > -80 && r.top < h + 80;
+              return seen(a) || seen(b) ? [{ c, a, b }] : [];
+            });
+            for (const { c, a, b } of moves) {
+              // From far away it comes the last stretch only.
+              const dy = Math.max(-h * 0.6, Math.min(h * 0.6, a.top - b.top));
+              c.getAnimations().forEach((x) => x.cancel());
+              c.animate([{ transform: `translate(${a.left - b.left}px,${dy}px) scale(${Math.min(1.3, a.width / b.width)})`, transformOrigin: '0 0' }, { transform: 'none', transformOrigin: '0 0' }], { duration: 420, easing: 'cubic-bezier(.2,.8,.2,1)' });
+            }
+          },
+          { injector },
+        );
+      });
+    });
+  }
+
+  // ---------- the customer's own price range ----------
+  protected readonly span = computed(() => {
+    const n = this.all().map((p) => p.lowestPrice);
+    return n.length ? { min: Math.floor(Math.min(...n) / 100) * 100, max: Math.ceil(Math.max(...n) / 100) * 100 } : { min: 0, max: 5000 };
+  });
+  protected readonly range = computed(() => {
+    const b = this.price() ? this.bandOf(this.price()) : null;
+    const s = this.span();
+    return { from: Math.max(s.min, Math.floor((b?.min ?? s.min) / 50) * 50), to: Math.min(s.max, Math.ceil((b?.max ?? s.max) / 50) * 50) };
+  });
+  protected readonly bars = computed(() => {
+    const s = this.span();
+    const step = (s.max - s.min) / 18 || 1;
+    const n = Array.from({ length: 18 }, () => 0);
+    const cards = toCards(this.all().filter((p) => (!this.type() || p.categories.includes(this.type())) && (!this.occasion() || p.categories.includes(this.occasion()))), 'mk', true);
+    for (const c of cards) n[Math.min(17, Math.floor((c.price - s.min) / step))]++;
+    const top = Math.max(1, ...n);
+    const r = this.range();
+    return n.map((v, i) => ({ h: v ? 18 + (v / top) * 82 : 5, on: s.min + (i + 1) * step > r.from && s.min + i * step < r.to }));
+  });
+  protected onRange(which: 'from' | 'to', e: Event): void {
+    const v = +(e.target as HTMLInputElement).value;
+    const r = this.range();
+    const s = this.span();
+    const from = which === 'from' ? Math.min(v, r.to - 200) : r.from;
+    const to = which === 'to' ? Math.max(v, r.from + 200) : r.to;
+    this.go({ price: from <= s.min && to >= s.max ? null : `${from}-${to}` });
+  }
+
   protected countFor(name: string): number {
     // Counted the way the grid shows them: a teddy in five colours is one card.
     const list = this.all().filter((p) => p.categories.includes(name) && (!this.type() || p.categories.includes(this.type())));
@@ -410,8 +576,17 @@ export class Shop {
 
   protected onSearch(e: Event): void {
     const value = (e.target as HTMLInputElement).value;
+    this.typing.set(value);
     clearTimeout(this.searchTimer);
-    this.searchTimer = setTimeout(() => this.go({ q: value.trim() || null }), 300);
+    this.searchTimer = setTimeout(() => {
+      const w = whoIn(value.trim());
+      if (w.rel) {
+        // A person, not a word in a product's name: what suits them comes first.
+        this.people.choose(null);
+        this.people.early.set(w.rel);
+      }
+      this.go({ q: (w.rel ? w.rest : value.trim()) || null });
+    }, w9(value));
   }
 
   protected occName(name: string): string {
@@ -450,7 +625,13 @@ export class Shop {
     return c.members > 1 && c.avail > 1 ? this.translation.translate('ui.shop.colours', { n: c.avail }) : null;
   }
   protected bandLabel(k: string): string {
+    const own = !PRICE_BANDS.some((b) => b.key === k) && !OLD_BANDS.some((b) => b.key === k) && /^(\d+)-(\d+)$/.exec(k);
+    if (own) return `${formatDen(+own[1])} – ${formatDen(+own[2])} ${this.translation.translate('ui.cur')}`;
     return this.translation.translate('ui.shop.band.' + k);
+  }
+  protected readonly den = formatDen;
+  protected hideHints(): void {
+    setTimeout(() => this.typing.set(''), 150);
   }
   protected delay(i: number): string {
     return (i % PAGE) * 40 + 'ms';

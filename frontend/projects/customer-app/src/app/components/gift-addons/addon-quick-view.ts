@@ -3,7 +3,7 @@ import { ProductDetail, colourName, resolveAssetUrl, resolveLocalizedText, resol
 import { environment } from '../../../environments/environment';
 import { TranslatePipe } from '../../i18n/translate.pipe';
 import { TranslationService } from '../../i18n/translation.service';
-import { formatDen } from '../../pages/home/home';
+import { formatDen } from '../../core/money';
 
 export interface AddonChoice {
   size: string | null;

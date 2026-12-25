@@ -151,7 +151,11 @@ public class DekoraDbContext(DbContextOptions<DekoraDbContext> options)
             e.HasOne(c => c.FeaturedProduct).WithMany().HasForeignKey(c => c.FeaturedProductId).OnDelete(DeleteBehavior.SetNull));
 
         builder.Entity<SavedColor>(e => e.HasIndex(c => c.Name).IsUnique());
-        builder.Entity<Category>(e => e.HasIndex(c => c.Name).IsUnique());
+        builder.Entity<Category>(e =>
+        {
+            e.HasIndex(c => c.Name).IsUnique();
+            e.Property(c => c.Icon).HasMaxLength(40);
+        });
         builder.Entity<DeliveryCity>(e => e.HasIndex(c => c.Name).IsUnique());
 
         // Backs OrdersController.NextOrderNumberAsync — a real DB sequence so concurrent

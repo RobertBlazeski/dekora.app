@@ -1,0 +1,49 @@
+:host { display: block; }
+.gm { margin: 40px 12px 0; padding: 20px 16px 8px; border: 1px solid var(--line); border-radius: 28px; background: var(--card); }
+h2 { margin: 0 0 14px; font: 400 clamp(22px, 6.3vw, 27px)/1.16 var(--font-display); }
+button { -webkit-tap-highlight-color: transparent; }
+img { width: 100%; height: 100%; object-fit: cover; }
+// Every photo in its own shape (4 : 5), so nothing of the gift is cut away.
+.ph { position: relative; display: grid; place-items: center; aspect-ratio: 4 / 5; border-radius: 14px; overflow: hidden; background: var(--color-blush); &--none { border: 1px dashed var(--color-line-strong); background: var(--color-paper); color: var(--wine); font: 500 15.5px/1.2 var(--text); } }
+
+.bg { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin: 0 0 14px; padding: 4px 6px 4px 16px; min-height: 48px; border-radius: 16px; background: var(--color-blush); font: 600 16px/1.25 var(--text); small { display: block; margin-top: 2px; font-weight: 400; font-size: 15px; color: var(--ink2); } button { flex: none; min-height: 44px; padding: 0 10px; border: 0; background: none; color: var(--wine); font: 600 15px/1 var(--text); text-decoration: underline; text-underline-offset: 4px; cursor: pointer; } }
+.now { display: grid; grid-template-columns: minmax(0, 1fr) 20px minmax(0, 1fr) 20px minmax(0, 1fr); }
+.pl { align-self: start; display: grid; place-items: center; height: calc((100cqw - 40px) / 3 * 1.25); color: var(--wine); font: 400 24px/1 var(--text); }
+.gm { container-type: inline-size; display: flex; flex-direction: column; }
+.lf { display: contents; } .rt { order: 1; min-width: 0; } .ft { order: 2; } .wd { order: 3; }
+.sl { display: flex; flex-direction: column; min-width: 0; padding: 0; border: 0; background: none; color: var(--ink); text-align: center; cursor: pointer;
+  .ph { width: 100%; transition: box-shadow .2s; img { animation: gmIn .28s ease-out; } }
+  &.on .ph { box-shadow: 0 0 0 2px var(--card), 0 0 0 4px var(--wine); }
+  .nm { margin-top: 10px; overflow: hidden; font: 500 15px/1.2 var(--text); white-space: nowrap; text-overflow: ellipsis; } &.on .nm { color: var(--wine); font-weight: 600; }
+  small { margin-top: 3px; font: 400 15px/1.2 var(--text); color: var(--ink2); }
+  b { min-height: 18px; margin-top: 3px; font: 600 15px/1.2 var(--text); color: var(--wine); white-space: nowrap; } }
+@keyframes gmIn { from { opacity: 0; } }
+
+.hd { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 50px; margin-top: 10px; padding-top: 2px; border-top: 1px solid var(--line); p { margin: 0; font: 400 17px/1.2 var(--font-display); } }
+.sz { display: grid; margin: 2px 0 9px; }
+.dice { display: inline-flex; align-items: center; gap: 6px; flex: none; min-height: 46px; padding: 0; border: 0; background: none; color: var(--wine); font: 600 15px/1 var(--text); cursor: pointer; }
+.arr { display: none; }
+.row { display: flex; align-items: flex-start; gap: 10px; margin: 0 -16px; padding: 5px 16px 4px; overflow-x: auto; scroll-snap-type: x proximity; scroll-padding: 0 16px; scrollbar-width: none; overscroll-behavior-x: contain; &::-webkit-scrollbar { display: none; } }
+.o { flex: none; width: 78px; padding: 0; border: 0; background: none; color: var(--ink); text-align: center; scroll-snap-align: start; cursor: pointer;
+  .ph { border-radius: 12px; i { position: absolute; right: 5px; top: 5px; display: grid; place-items: center; width: 24px; height: 24px; border-radius: 50%; background: var(--wine); color: #fff; } }
+  &.on .ph { box-shadow: 0 0 0 2px var(--card), 0 0 0 4px var(--wine); }
+  .nm { display: block; margin-top: 8px; font: 500 14px/1.25 var(--text); }
+  b { display: block; margin-top: 7px; font: 600 14px/1.2 var(--text); color: var(--ink); white-space: nowrap; } &.on b { color: var(--wine); } }
+
+.ft { display: flex; align-items: center; gap: 14px; margin-top: 12px; padding-top: 12px; border-top: 1px solid var(--line); p { flex: none; margin: 0; } small { display: block; font-size: 14px; color: var(--ink2); } strong { font: 600 20px/1.2 var(--text); color: var(--wine); white-space: nowrap; } .b { flex: 1; min-height: 52px; padding: 0 12px; } }
+.wd { display: flex; align-items: center; justify-content: center; gap: 4px; min-height: 48px; color: var(--wine); font: 600 15.5px/1.2 var(--text); text-decoration: none; }
+
+:host(.big) { .gm { margin: 14px 0 0; border: 0; padding: 0; background: none; border-radius: 0; } .row { margin: 0 calc(-1 * var(--side)); padding-left: var(--side); padding-right: var(--side); } .o { width: 104px; } .ph--none { background: var(--card); } .o.on .ph, .sl.on .ph { box-shadow: 0 0 0 2px var(--color-paper), 0 0 0 4px var(--wine); } }
+
+@media (min-width: 900px) {
+  .gm { display: grid; grid-template-columns: 430px minmax(0, 1fr); gap: 0 60px; align-items: center; max-width: 1180px; margin: 64px auto 0; padding: 36px 44px 26px; container-type: normal; }
+  h2 { grid-column: 1 / -1; margin-bottom: 24px; font-size: 38px; }
+  .lf { display: block; } .now { grid-template-columns: minmax(0, 1fr) 32px minmax(0, 1fr) 32px minmax(0, 1fr); } .pl { height: 152px; font-size: 28px; }
+  .hd { margin-top: 0; padding-top: 0; border: 0; justify-content: flex-start; gap: 24px; p { font-size: 20px; } }
+  .arr { display: flex; gap: 8px; margin-left: auto; button { display: grid; place-items: center; width: 44px; height: 44px; border: 1px solid var(--line); border-radius: 50%; background: var(--card); color: var(--ink); cursor: pointer; } }
+  .row { gap: 14px; margin: 6px -6px 0; padding: 6px; scroll-padding: 6px; } .o { width: 124px; b { font-size: 15px; } }
+  .ft { margin-top: 22px; padding-top: 18px; gap: 24px; } .wd { grid-column: 2; justify-content: flex-end; }
+  :host(.big) { .gm { grid-template-columns: 480px minmax(0, 1fr); max-width: none; margin-top: 30px; } .pl { height: 170px; } .row { margin: 6px -6px 0; padding: 6px; } .o { width: 136px; } }
+}
+@media (min-width: 900px) and (max-width: 1243px) { :host(:not(.big)) .gm { margin: 64px 32px 0; grid-template-columns: 380px minmax(0, 1fr); gap: 0 40px; padding: 32px; } .pl { height: 132px; } }
+@media (prefers-reduced-motion: reduce) { .sl .ph img { animation: none; } }

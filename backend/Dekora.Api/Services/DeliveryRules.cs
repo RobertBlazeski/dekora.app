@@ -39,6 +39,8 @@ public static class DeliveryRules
         if (date > TodayInSkopje(now).AddDays(LatestDaysAhead))
             return (DeliveryMethod.ElsAsap, null, "Please pick a date within the next three months.");
 
+        if (Holidays.Is(date))
+            return (DeliveryMethod.ElsAsap, null, "That day is a holiday. Please pick another day.");
         if (settings is not null && settings.ClosedDates.Contains(date))
             return (DeliveryMethod.ElsAsap, null, "We're closed that day. Please pick another day.");
 

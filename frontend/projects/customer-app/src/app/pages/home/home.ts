@@ -10,7 +10,7 @@ import {
   resolveLocalizedText,
   resolveProductName,
 } from '@dekora/shared';
-import { BalloonPreview, Coin, EmText, Marquee, ProductCard, RibbonPreview, injectCountdown, splitLink } from '@dekora/ui';
+import { Coin, EmText, ProductCard, injectCountdown, splitLink } from '@dekora/ui';
 import { environment } from '../../../environments/environment';
 import { BusinessRulesApi } from '../../core/api/business-rules.api';
 import { ShopSettingsStore } from '../../core/shop-settings.store';
@@ -23,34 +23,23 @@ import { ProductsApi } from '../../core/api/products.api';
 import { RecentlyViewedService } from '../../core/recently-viewed.service';
 import { ReviewsApi } from '../../core/api/reviews.api';
 import { AuthService } from '../../core/auth/auth.service';
-import { INSTAGRAM_DM_URL, INSTAGRAM_HANDLE, INSTAGRAM_URL } from '../../core/brand';
+import { INSTAGRAM_DM_URL } from '../../core/brand';
 import { RevealOnScrollDirective } from '../../core/reveal/reveal-on-scroll.directive';
 import { WishlistService } from '../../core/wishlist/wishlist.service';
 import { GiftSets } from '../../components/gift-sets/gift-sets';
+import { GiftMaker } from '../../components/gift-maker/gift-maker';
+import { covers } from '../../core/covers';
+import { formatDen } from '../../core/money';
+import { Yours } from '../../components/yours/yours';
 import { DecorHome } from '../../components/decor-home/decor-home';
 import { TranslatePipe } from '../../i18n/translate.pipe';
 import { TranslationService } from '../../i18n/translation.service';
 
 
-type OccKind = 'love' | 'birthday' | 'anniversary' | 'thanks' | 'surprise' | 'mother' | 'graduation' | 'baby' | 'wedding' | 'flower';
-const OCC_MATCH: [OccKind, RegExp][] = [
-  ['love', /вљуб|valentin|love|dashuri/],
-  ['birthday', /роден|birthday|ditëlindj|ditelindj/],
-  ['anniversary', /годишнин|anniversar|përvjetor|pervjetor/],
-  ['wedding', /свадб|венчав|wedding|dasm/],
-  ['thanks', /благодар|thank|falemnder|faleminder/],
-  ['surprise', /без повод|just because|pa arsye|изненад|surprise/],
-  ['mother', /мајк|мама|mother|mom|nën|8 март|march/],
-  ['graduation', /матур|дипл|gradua|diplom/],
-  ['baby', /бебе|бебинa|baby|bebe|foshnj/],
-];
-
-const TINTS = ['#D9C3B8', '#E6D6CC', '#CFB5AA', '#EADDD3', '#D3BCB1', '#E2CFC6', '#CDB3A8', '#E9DCD3'];
-
 /** Home (prototype Home.dc.html) — all sections, in the prototype's order. */
 @Component({
   selector: 'app-home',
-  imports: [TranslatePipe, RouterLink, RevealOnScrollDirective, Marquee, ProductCard, Coin, RibbonPreview, BalloonPreview, EmText, DecorHome, GiftSets],
+  imports: [TranslatePipe, RouterLink, RevealOnScrollDirective, ProductCard, Coin, EmText, DecorHome, GiftSets, GiftMaker, Yours],
   templateUrl: './home.html',
   styleUrl: './home.scss',
 })
@@ -61,9 +50,6 @@ export class Home {
   protected readonly wishlist = inject(WishlistService);
 
   protected readonly dmUrl = INSTAGRAM_DM_URL;
-  protected readonly igUrl = INSTAGRAM_URL;
-  protected readonly igHandle = INSTAGRAM_HANDLE;
-  protected readonly tints = TINTS;
 
   protected readonly content = signal<HomepageContent | null>(null);
   protected readonly picks = signal<ProductListItem[]>([]);
@@ -131,36 +117,10 @@ export class Home {
   protected readonly types = computed(() => this.categories().filter((c) => c.isProductType));
   protected readonly occasions = computed(() => this.categories().filter((c) => !c.isProductType));
 
-  /** Which drawing an occasion gets (matched on its MK/EN/AL name, so new ones still fit). */
-  protected occKind(c: Category): OccKind {
-    const hay = `${c.name} ${c.nameEn ?? ''} ${c.nameSq ?? ''}`.toLowerCase();
-    for (const [kind, re] of OCC_MATCH) if (re.test(hay)) return kind;
-    return 'flower';
+  private readonly covers = computed(() => covers([...this.types(), ...this.occasions()], this.allProducts()));
+  protected cover(c: Category): string | null {
+    return this.img(this.covers().get(c.id) ?? null);
   }
-  protected readonly occCounts = computed(() => {
-    const m = new Map<string, number>();
-    for (const p of this.allProducts()) for (const c of p.categories) m.set(c, (m.get(c) ?? 0) + 1);
-    return m;
-  });
-  /** First three types are the illustrated tiles; any others become burgundy tiles. */
-  protected readonly typeTiles = computed(() => this.types().slice(0, 3));
-  protected readonly typeExtra = computed(() => this.types().slice(3));
-
-  // ---------- Personalised demo ----------
-  protected readonly demoName = signal('');
-  /** Empty → a short default in the visitor's language; typed → exactly what they typed. */
-  protected readonly ribbonText = computed(() => {
-    this.locale();
-    return this.demoName().trim() || this.t('ui.home.ribbonDefault');
-  });
-  protected readonly balloonText = computed(() => {
-    this.locale();
-    return this.demoName().trim() || this.t('ui.home.demoName');
-  });
-  protected readonly ribbonSize = computed(() => {
-    const n = this.ribbonText().length;
-    return n > 24 ? 15 : n > 18 ? 18 : 22;
-  });
 
   // ---------- Countdown section (Storefront › Countdown section) ----------
   /** The owner's seasonal section (Valentine's, Mother's Day…): shown from its start until its end. */
@@ -186,44 +146,11 @@ export class Home {
   private readonly valNow = () => Date.now();
   protected readonly clock = computed(() => {
     const c = this.valCd();
-    return [
-      { v: String(c.days), l: 'ui.home.days' },
-      { v: c.hours, l: 'ui.home.hours' },
-      { v: c.minutes, l: 'ui.home.min' },
-      { v: c.seconds, l: 'ui.home.sec' },
-    ];
+    return [{ v: String(c.days), l: 'ui.home.days' }];
   });
 
   // ---------- Coins ----------
   protected readonly points = computed(() => this.auth.currentUser()?.points ?? 0);
-
-  // ---------- Instagram grid (the shop's own photos) ----------
-  // The best of the shop, not the newest: "Most ordered" and "★ Top pick" first, real gifts before
-  // small extras, what's in season first (the list already comes season-first), one of each kind
-  // (a bouquet, a box, a teddy...) before a second of any, and not the ones already shown in Top
-  // picks above unless there aren't enough others.
-  protected readonly gramPhotos = computed(() => {
-    const withPhoto = this.allProducts().filter((p) => p.primaryImageUrl && !p.soldOut);
-    const shown = new Set(this.picks().slice(0, 8).map((p) => p.id));
-    const typeNames = new Set(this.types().map((c) => c.name));
-    const kind = (p: ProductListItem) => p.categories.find((c) => typeNames.has(c)) ?? p.categories[0] ?? '';
-    const score = (p: ProductListItem, i: number) =>
-      (p.isFeatured ? 6 : 0) + (p.isTrending ? 4 : 0) + (p.isAddon ? 0 : 3) + (p.isDiscounted ? 1 : 0) - (shown.has(p.id) ? 5 : 0) - i * 0.05;
-    const ranked = withPhoto.map((p, i) => ({ p, s: score(p, i) })).sort((a, b) => b.s - a.s).map((x) => x.p);
-    const out: ProductListItem[] = [];
-    const kinds = new Map<string, number>();
-    for (let round = 1; out.length < 6 && round <= 6; round++) {
-      for (const p of ranked) {
-        if (out.length >= 6) break;
-        if (out.includes(p) || (kinds.get(kind(p)) ?? 0) >= round) continue;
-        out.push(p);
-        kinds.set(kind(p), (kinds.get(kind(p)) ?? 0) + 1);
-      }
-    }
-    // Full rows only (3 per row on phones, 6 on computers) so the grid never looks broken.
-    const n = out.length >= 6 ? 6 : out.length >= 3 ? 3 : 0;
-    return out.slice(0, n).map((p) => ({ id: p.slug || p.id, src: this.img(p.primaryImageUrl), alt: this.name(p) }));
-  });
 
   private readonly contactInfo = signal<ContactInfo | null>(null);
 
@@ -302,10 +229,6 @@ export class Home {
     this.wishlist.toggle(p.id);
   }
 
-  protected onDemoInput(e: Event): void {
-    this.demoName.set((e.target as HTMLInputElement).value);
-  }
-
   protected stars(n: number): string {
     return '★★★★★'.slice(0, Math.round(n)) + '☆☆☆☆☆'.slice(0, 5 - Math.round(n));
   }
@@ -324,6 +247,3 @@ export class Home {
   }
 }
 
-export function formatDen(n: number): string {
-  return Math.round(n).toLocaleString('en-US').replace(/,/g, '.');
-}

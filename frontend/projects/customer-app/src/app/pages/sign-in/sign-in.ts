@@ -29,6 +29,8 @@ export class SignIn {
   private readonly route = inject(ActivatedRoute);
   protected readonly translation = inject(TranslationService);
 
+  /** Where they came from: back to the order they were placing, otherwise to the account. */
+  protected readonly next = this.route.snapshot.queryParamMap.get('next') === 'checkout' ? 'checkout' : 'profile';
   protected readonly mode = signal<Mode>((this.route.snapshot.data['mode'] as Mode) ?? 'in');
   protected readonly name = signal('');
   protected readonly phone = signal('');
@@ -64,7 +66,7 @@ export class SignIn {
 
   constructor() {
     if (this.auth.isLoggedIn() && this.mode() !== 'reset') {
-      this.router.navigate(['/', this.translation.currentLocale(), 'profile'], { replaceUrl: true });
+      this.router.navigate(['/', this.translation.currentLocale(), this.next], { replaceUrl: true });
     }
     if (typeof window !== 'undefined') {
       this.authApi.config().subscribe({
@@ -125,7 +127,7 @@ export class SignIn {
     this.busy.set(true);
     this.errors.set([]);
     this.auth.google(credential).subscribe({
-      next: () => this.router.navigate(['/', this.translation.currentLocale(), 'profile']),
+      next: () => this.router.navigate(['/', this.translation.currentLocale(), this.next], { replaceUrl: true }),
       error: (err) => {
         this.errors.set(describeAuthError(err));
         this.busy.set(false);
@@ -144,7 +146,7 @@ export class SignIn {
     this.tried.set(false);
     // Keep the URL honest so refresh/back behave (no navigation flash: same component).
     const path = { in: 'login', new: 'signup', reset: 'forgot-password' }[m];
-    this.router.navigate(['/', this.translation.currentLocale(), path], { replaceUrl: true });
+    this.router.navigate(['/', this.translation.currentLocale(), path], { replaceUrl: true, queryParamsHandling: 'preserve' });
   }
 
   protected submit(): void {
@@ -152,7 +154,7 @@ export class SignIn {
     if (this.invalid() || this.busy()) return;
     this.busy.set(true);
     this.errors.set([]);
-    const done = () => this.router.navigate(['/', this.translation.currentLocale(), 'profile']);
+    const done = () => this.router.navigate(['/', this.translation.currentLocale(), this.next], { replaceUrl: true });
     const fail = (err: unknown) => {
       this.errors.set(describeAuthError(err));
       this.busy.set(false);

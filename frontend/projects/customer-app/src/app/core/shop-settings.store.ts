@@ -1,6 +1,6 @@
 import { HttpClient } from '@angular/common/http';
 import { Injectable, computed, inject, signal } from '@angular/core';
-import { PromoResult, ShopSettings, resolveLocalizedText } from '@dekora/shared';
+import { BagRules, DeliveryRules, PromoResult, ShopSettings, isHoliday, resolveLocalizedText, arrival } from '@dekora/shared';
 import { Observable } from 'rxjs';
 import { environment } from '../../environments/environment';
 import { TranslationService } from '../i18n/translation.service';
@@ -86,15 +86,13 @@ export class ShopSettingsStore {
    * When an order placed today arrives (ELS Kargo, 3–7 days): the first home-delivery day from 3
    * days on, and from 7 days on. Sundays, Saturdays (office pickup) and closed dates are skipped.
    */
+  /** For the copy: { a: "28", b: "31 дек" }, or { a: "30 дек", b: "4 јан" }. */
+  arrivalWords(today = new Date()): { a: string; b: string } {
+    const w = this.arrivalWindow(today);
+    return { a: w.from.getMonth() === w.to.getMonth() ? String(w.from.getDate()) : this.dayMonth(w.from, 'short'), b: this.dayMonth(w.to, 'short') };
+  }
   arrivalWindow(today = new Date()): { from: Date; to: Date } {
-    const at = (days: number) => {
-      const d = new Date(today);
-      d.setHours(12, 0, 0, 0);
-      d.setDate(d.getDate() + days);
-      for (let i = 0; i < 21 && this.dayKind(d) !== 'home'; i++) d.setDate(d.getDate() + 1);
-      return d;
-    };
-    return { from: at(3), to: at(7) };
+    return arrival(today, this.deliveryRules());
   }
 
   /**
@@ -113,13 +111,25 @@ export class ShopSettingsStore {
     return { kind: "coins", earn: Math.round((total * per100) / 100), payNext: Math.ceil(this.deliveryFee() / (r.value || 1)) };
   }
 
+  /** Fees and coins for the bag's sums (bagPlan), the same numbers the API uses. */
+  readonly bagRules = computed<BagRules>(() => {
+    const r = this.coinRules();
+    return { freeOver: this.freeDeliveryOver(), fee: this.deliveryFee(), coinsPer100: this.settings()?.coinsPer100Den ?? 10, coinValue: r.value, coinsMin: r.min };
+  });
+  /** The owner's delivery days as the date maths wants them (shared/src/logic/dates.ts). */
+  readonly deliveryRules = computed<DeliveryRules>(() => ({ weekdays: this.settings()?.weekdays, closed: this.settings()?.closedDates, from: 3, to: 7 }));
+  /** "5 февруари" in the visitor's language. */
+  dayMonth(d: Date, month: 'short' | 'long' = 'long'): string {
+    return `${d.getDate()} ${(MONTHS[this.translation.currentLocale()] ?? MONTHS['en'])[month][d.getMonth()]}`;
+  }
+
   /** 'home' | 'office' | 'none' for a date under the owner's weekday plan and closed dates. */
   dayKind(d: Date): 'home' | 'office' | 'none' {
     const dow = d.getDay();
     if (dow === 0) return 'none';
     const s = this.settings();
     const iso = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
-    if (s?.closedDates.includes(iso)) return 'none';
+    if (isHoliday(d) || s?.closedDates.includes(iso)) return 'none';
     const plan = s?.weekdays;
     const k = plan?.length === 6 ? plan[dow - 1] : dow === 6 ? 'office' : 'home';
     return k ?? 'home';

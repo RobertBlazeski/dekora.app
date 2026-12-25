@@ -1,0 +1,202 @@
+@if (full()) {
+  <app-full-editor />
+} @else if (start(); as q) {
+  <div class="ask">
+    <header class="ah">
+      <button type="button" class="tb" (click)="backQ()"><fr-i n="back" [s]="22" />{{ t().back }}</button>
+      <span class="dots" aria-hidden="true">@for (i of [1, 2, 3, 4]; track i) {<i [class.on]="i <= q"></i>}</span>
+    </header>
+    <div class="ab" #ab>
+      @switch (q) {
+        @case (1) {
+          <h1>{{ t().q1 }}</h1>
+          <div class="big">@for (o of occs; track o) {<button type="button" [class.on]="chose() && s.ask().occ === o" (click)="toOcc(o)">{{ w().occ[o] }}</button>}</div>
+          @if (s.kept) {<button type="button" class="lnk keep" (click)="start.set(0)">{{ t().goOn }}</button>}
+        }
+        @case (2) {
+          <h1>{{ firm() ? t().q2b : t().q2 }}</h1>
+          <label class="fl"><span>{{ firm() ? t().nameB : t().nameQ }}</span><input class="fld" type="text" maxlength="32" autocomplete="off" enterkeyhint="done" [placeholder]="t().maybe" [value]="s.ask().name" (input)="s.facts({ name: $any($event.target).value }, 'name')" (blur)="s.rest()" (keydown.enter)="$any($event.target).blur()" /></label>
+          @if (s.ask().occ === 'bday') {<label class="fl"><span>{{ t().ageQ }}</span><input class="fld num" type="text" inputmode="numeric" maxlength="2" [placeholder]="t().maybe" [value]="s.ask().age" (input)="setAge($any($event.target).value)" /></label>}
+          @if (forKid()) {<p class="fq">{{ t().whoQ }}</p><div class="pair"><button type="button" class="ch" [class.on]="s.ask().kid === 'girl'" [attr.aria-pressed]="s.ask().kid === 'girl'" (click)="kid('girl')">{{ grown() ? t().her : t().girl }}</button><button type="button" class="ch" [class.on]="s.ask().kid === 'boy'" [attr.aria-pressed]="s.ask().kid === 'boy'" (click)="kid('boy')">{{ grown() ? t().him : t().boy }}</button></div>}
+        }
+        @case (3) {
+          <h1>{{ t().q3 }}</h1>
+          <div class="pair two2"><button type="button" class="ch" [class.on]="!mix()" (click)="mix.set(false)">{{ t().readyC }}</button><button type="button" class="ch" [class.on]="mix()" (click)="mix.set(true)">{{ t().ownC }}</button></div>
+          @if (mix()) {<fr-own-colours [cols]="mine()" (picked)="setMine($event)" />}
+          @else {<div class="cards">@for (p of palettes(); track p.k) {<button type="button" class="card sw" [class.on]="s.wanted()?.k === p.k" [attr.aria-pressed]="s.wanted()?.k === p.k" (click)="wantPal(p)"><fr-swatch [c]="p.c" /><span>{{ p.n[li()] }}</span></button>}</div>@if (!allCol()) {<button type="button" class="lnk" (click)="allCol.set(true)">{{ t().allC }}</button>}}
+        }
+        @case (4) {
+          <h1>{{ ideasT() }}</h1>
+          <p class="lead">{{ t().q4s }}</p>
+          <div class="four">
+            @for (x of ideas(); track $index) {<button type="button" class="card" [attr.aria-label]="t().idea + ' ' + ($index + 1) + ': ' + w().base[x.w.d.base]" (click)="choose(x.w)"><img [src]="x.u" alt="" draggable="false" /></button>} @empty {<span class="card"></span><span class="card"></span><span class="card"></span>}
+            <button type="button" class="card draw" (click)="drawFrom()"><fr-i n="pen" [s]="34" /><span>{{ t().selfD }}</span></button>
+          </div>
+          <button type="button" class="b b--white b--wide" (click)="page.set(page() + 1)"><fr-i n="swap" [s]="20" />{{ t().three2 }}</button>
+        }
+      }
+    </div>
+    @if (q === 2 || q === 3) {<div class="end"><button type="button" class="b b--wide" [disabled]="q === 3 && mix() && mine().length < 2" (click)="nextQ()">{{ q === 3 ? t().showMe : t().nextQ }}</button></div>}
+  </div>
+} @else {
+  <div class="dz" [class.kb]="kb()" [class.pens]="pen()" [style.height]="kb() ? vh() + 'px' : null" [style.top]="kb() ? vtop() + 'px' : null">
+    <h1 class="vh">{{ s.ask().name ? fill(t().titleN, { name: s.ask().name }) : t().title }}</h1>
+    @if (!pen()) {
+      <div class="bar">
+        <button type="button" class="tb" (click)="toIdeas()"><fr-i n="back" [s]="22" />{{ t().back }}</button>
+        <span class="sp"></span>
+        <button type="button" class="tb" [disabled]="!s.canUndo()" (click)="undo()"><fr-i n="undo" [s]="22" />{{ t().undo }}</button>
+        <button type="button" class="tb" (click)="share()"><fr-i n="share" [s]="21" />{{ t().share }}</button>
+      </div>
+    }
+    <div class="stage" [class.dark]="view().scene === 'night'" (pointerdown)="from = $event" (pointerup)="dragged($event)">
+      <fr-decor-scene [design]="view()" [top]="kb() ? 6 : pen() ? 66 : 6" [low]="kb() ? 6 : pen() ? 10 : 58" [pen]="nib()" (drew)="line($event)" [swipes]="false" (tapped)="tap($event)" role="img" [attr.aria-label]="about()" />
+      @if (pen(); as p) {
+        <p class="how" [class.off]="lines()">{{ p === 'bal' ? (mouse() ? t().drawM : t().draw) : p === 'flo' ? t().drawF : t().drawR }}</p>
+      } @else {
+        <div class="under">
+          <button type="button" class="tb" [class.look]="nudge()" (click)="startDrawing()"><fr-i n="pen" [s]="22" />{{ t().drawS }}</button>
+          <button type="button" class="tb" (click)="dice()"><fr-i n="swap" [s]="21" />{{ t().dice }}</button>
+        </div>
+      }
+    </div>
+
+    @if (pen(); as p) {
+      <section class="dock tools">
+        <div class="seg" role="group" [attr.aria-label]="t().drawB">
+          @for (k of pens; track k) {<button type="button" [class.on]="p === k" [attr.aria-pressed]="p === k" (click)="pen.set(k)">@switch (k) { @case ('bal') {<fr-i n="balloon" [s]="24" />} @case ('flo') {<svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 21v-8M12 17c-3 .4-5-.8-5.600-3M12 15.500c2.600.2 4.400-.8 5-2.700" /><path d="M12 13c-3.400 0-5-2.200-5-5.200V4.600l2.700 1.900L12 3.400l2.300 3.100L17 4.600v3.200c0 3-1.600 5.200-5 5.200z" /></svg>} @default {<svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m8.400 19.500-4-4a1.800 1.800 0 0 1 0-2.500l8.500-8.500a1.800 1.800 0 0 1 2.500 0l4.200 4.200a1.800 1.800 0 0 1 0 2.500l-8.300 8.300zM9 8.500l6.700 6.700M8.400 19.500H20" /></svg>} }{{ t().pens[k] }}</button>}
+        </div>
+        @if (p === 'flo') {
+          <div class="opts" role="group" [attr.aria-label]="t().ex.flowers">@for (f of kinds; track f) {<button type="button" class="ch" [class.on]="view().flo.kind === f" [attr.aria-pressed]="view().flo.kind === f" (click)="floKind(f)">{{ t().kind[f] }}</button>}</div>
+        } @else {
+          <div class="opts" role="group" [attr.aria-label]="t().size">@for (z of sizes; track z) {<button type="button" class="ch" [class.on]="size() === z" [attr.aria-pressed]="size() === z" (click)="size.set(z)"><i class="bead" [class]="'bead ' + z" [style.background]="p === 'bal' ? tone()[0] : 'none'"></i>{{ p === 'bal' ? t().sizes[z] : t().rubs[z] }}</button>}</div>
+        }
+        <div class="three"><button type="button" class="b b--line" [disabled]="!lines()" (click)="back1()">{{ t().undo }}</button><button type="button" class="b b--line" [disabled]="!wipeable()" (click)="wipe()">{{ t().wipeS }}</button><button type="button" class="b" (click)="doneDrawing()">{{ t().done }}</button></div>
+      </section>
+    } @else {
+      <section class="dock" #dock>
+        <div class="tabs" role="tablist" #tabs>
+          @for (k of tabKeys; track k) {<button type="button" role="tab" [id]="'dt-' + k" [attr.aria-selected]="tab() === k" aria-controls="dt-pane" (click)="show(k)">{{ t().tabs[k] }}</button>}
+        </div>
+        <div class="pane" id="dt-pane" role="tabpanel" [attr.aria-labelledby]="'dt-' + tab()">
+          @switch (tab()) {
+            @case ('form') {
+              <div class="cards">
+                @for (b of shapes(); track b.k) {<button type="button" class="card" [class.on]="s.design().base === b.k" [attr.aria-pressed]="s.design().base === b.k" (click)="s.shape(b.k)"><img [src]="b.u" alt="" draggable="false" /><span>{{ w().base[b.k] }}</span></button>}
+              </div>
+              <div class="row">
+                @for (k of layouts(); track k) {<button type="button" class="ch" [class.on]="s.design().style[s.design().base] === k" [attr.aria-pressed]="s.design().style[s.design().base] === k" (click)="s.layout(k)">{{ w().style[k] }}</button>}
+                @if (!biz()) {<h3 class="sub">{{ t().densT }}</h3>@for (k of dens; track k) {<button type="button" class="ch" [class.on]="s.design().dens === k" [attr.aria-pressed]="s.design().dens === k" (click)="s.density(k)">{{ t().dens[k] }}</button>}}
+              </div>
+              <h3 class="sub">{{ t().own1 }}</h3>
+              <div class="row"><button type="button" class="b b--line b--sm" (click)="startDrawing()"><fr-i n="pen" [s]="21" />{{ t().drawB }}</button>@if (s.drawn()) {<button type="button" class="lnk" (click)="s.undraw()">{{ t().undraw }}</button>}</div>
+            }
+            @case ('col') {
+              <div class="pair two2"><button type="button" class="ch" [class.on]="!mix()" (click)="mix.set(false)">{{ t().readyC }}</button><button type="button" class="ch" [class.on]="mix()" (click)="mix.set(true)">{{ t().ownC }}</button></div>
+              @if (mix()) {<fr-own-colours [cols]="mine()" (picked)="setMine($event)" />}
+              @else {
+                <div class="cards">
+                  @for (p of palettes(); track p.k) {<button type="button" class="card sw" [class.on]="s.work().pal === p.k" [attr.aria-pressed]="s.work().pal === p.k" (click)="s.recolour(p)"><fr-swatch [c]="p.c" /><span>{{ p.n[li()] }}</span></button>}
+                </div>
+                @if (!allCol()) {<button type="button" class="lnk" (click)="allCol.set(true)">{{ t().allC }}</button>}
+              }
+              <h3 class="sub">{{ t().wall }}</h3>
+              <div class="row" role="group" [attr.aria-label]="t().walls">
+                @for (h of s.walls(); track h) {<button type="button" class="dot" [class.on]="s.design().wall === h && s.design().scene === 'paper'" [style.--c]="h" [attr.aria-label]="t().walls + ' ' + ($index + 1)" [attr.aria-pressed]="s.design().wall === h" (click)="s.wall(h)"></button>}
+                @if (!biz()) {
+                  <button type="button" class="ch" [class.on]="s.design().scene === 'garden'" [attr.aria-pressed]="s.design().scene === 'garden'" (click)="place('garden')">{{ t().garden }}</button>
+                  <button type="button" class="ch" [class.on]="s.design().scene === 'night'" [attr.aria-pressed]="s.design().scene === 'night'" (click)="place('night')">{{ t().night }}</button>
+                }
+              </div>
+            }
+            @case ('text') {
+              @if (!s.surface()) {
+                <p class="none">{{ t().noText }}</p>
+                <div class="row">
+                  @if (s.design().base === 'ring') {<button type="button" class="b b--sm" (click)="s.extra('mirror', true)">{{ t().putMirror }}</button><button type="button" class="ch" (click)="s.extra('drape', false)">{{ t().putPrint }}</button>}
+                  @else {<button type="button" class="ch" (click)="show('form')">{{ t().otherForm }}</button>}
+                </div>
+              } @else {
+                @if (own()) {<textarea class="fld own" rows="3" [attr.aria-label]="t().own" [placeholder]="t().ownPh" [value]="words()" (input)="s.write($any($event.target).value)" (blur)="s.rest()"></textarea>}
+                @else {
+                  <input class="fld nm" [attr.aria-label]="t().name" [placeholder]="firm() ? t().nameB : t().namePh" maxlength="32" autocomplete="off" enterkeyhint="done" [value]="s.ask().name" (input)="s.facts({ name: $any($event.target).value }, 'name')" (blur)="s.rest()" (keydown.enter)="$any($event.target).blur()" />
+                  <div class="row">@for (l of s.ideas(); track $index) {<button type="button" class="ch say" [class.on]="s.idea() === $index" [attr.aria-pressed]="s.idea() === $index" (click)="s.say($index)">{{ joined(l) }}</button>}</div>
+                }
+                <div class="row">
+                  <button type="button" class="ch" [class.on]="own()" [attr.aria-pressed]="own()" (click)="toOwn()"><fr-i n="pen" [s]="20" />{{ own() ? t().ready : t().own }}</button>
+                  @for (f of fonts; track f) {<button type="button" class="ch fnt" [class]="'ch fnt ' + f" [class.on]="s.font() === f" [attr.aria-pressed]="s.font() === f" (click)="s.lettering(f)">{{ t().fonts[f] }}</button>}
+                </div>
+              }
+            }
+            @case ('add') {
+              <div class="cards">
+                @for (k of s.extras(); track k) {
+                  <button type="button" class="card ex" [class.on]="s.has(k)" [class.sel]="sel() === k && s.has(k)" [attr.aria-pressed]="s.has(k)" (click)="add(k)">
+                    <span class="pic" [style.--a]="tone()[0]" [style.--b]="tone()[1]" [style.--bow]="s.has('bow') ? bow() : (s.palette()?.bow ?? '#8E1330')" [style.--drape]="s.has('drape') ? s.design().drape.col : (s.palette()?.drape ?? '#F7F2EC')">
+                      <svg viewBox="0 0 84 84" aria-hidden="true">
+                        @switch (k) {
+                          @case ('flowers') {<g fill="none" stroke="#7FA077" stroke-width="3" stroke-linecap="round"><path d="M42 80C41 62 38 52 28 40M42 80c1-20 5-28 16-36M42 80V34" /></g><g fill="var(--a)"><path d="M18 26c0 10 4 17 11 17s11-7 11-17l-6 5-5-9-5 9z" /><path d="M46 30c0 10 5 17 12 17s11-7 11-17l-6 5-5-9-5 9z" fill="var(--b)" /><path d="M31 12c0 11 5 19 12 19s12-8 12-19l-7 6-5-11-5 11z" /></g>}
+                          @case ('num') {<text x="42" y="64" text-anchor="middle" font-family="Manrope, Nunito, sans-serif" font-weight="800" font-size="58" fill="#C9A36A" stroke="#9C7432" stroke-width="1.500">{{ s.design().num || s.ask().age || (s.ask().occ === 'first' ? '1' : '18') }}</text><path d="M24 26c4-5 8-6 12-6" stroke="#FFF3CF" stroke-width="4" stroke-linecap="round" fill="none" />}
+                          @case ('bow') {<g stroke="#2b1e21" stroke-opacity=".28" stroke-width="1.5" stroke-linejoin="round"><path d="M42 38C32 18 12 14 10 24s6 26 32 20M42 38c10-20 30-24 32-14s-6 26-32 20" fill="var(--bow)" /><path d="M38 44 24 76l11-5 5 7 4-30M46 44l14 32-11-5-5 7" fill="var(--bow)" opacity=".86" /><rect x="35" y="32" width="14" height="16" rx="6" fill="var(--bow)" stroke="#fff" stroke-opacity=".5" /></g>}
+                          @case ('drape') {<circle cx="42" cy="42" r="31" fill="var(--drape)" stroke="#fff" stroke-width="5" /><path d="M26 18c4 18 2 34-2 46M38 12c4 22 2 44-2 60M52 14c2 20 2 40-1 57M64 24c0 14-1 26-4 38" stroke="#000" stroke-opacity=".1" stroke-width="4" fill="none" />}
+                          @case ('peds') {<g fill="none" stroke="#C9A36A" stroke-width="3"><path d="M14 40h26v38H14zM46 28h26v50H46z" /></g><rect x="19" y="24" width="16" height="15" rx="3" fill="#fff" /><path d="M19 28c4 4 6 4 8 0s5-4 8 0v-4H19z" fill="var(--a)" /><circle cx="54" cy="20" r="7" fill="var(--a)" /><circle cx="64" cy="20" r="7" fill="var(--b)" /><circle cx="59" cy="12" r="7" fill="#fff" />}
+                          @case ('mirror') {<path d="M22 78V34a20 20 0 0 1 40 0v44z" fill="#DCE7EE" stroke="#C9A36A" stroke-width="3" /><path d="M30 60 52 30M34 70l20-26" stroke="#fff" stroke-width="4" stroke-linecap="round" /><path d="M32 48c6-6 6 6 11 0s5 4 9 0" stroke="#fff" stroke-width="2.500" fill="none" />}
+                          @case ('neon') {<rect x="4" y="16" width="76" height="52" rx="16" fill="#57132D" /><text x="42" y="39" text-anchor="middle" font-family="Marck Script, cursive" font-size="20" fill="#FFF1D6">Happy</text><text x="43" y="57" text-anchor="middle" font-family="Marck Script, cursive" font-size="20" fill="#FFF1D6">Birthday</text>}
+                        }
+                      </svg>
+                      @if (s.has(k)) {<b class="yes"><fr-i n="check" [s]="17" [w]="3" /></b>}
+                    </span>
+                    <span>{{ t().ex[k] }}</span>
+                  </button>
+                }
+                <button type="button" class="card ex" (click)="toFull()"><span class="pic more"><fr-i n="plus" [s]="36" /></span><span>{{ t().moreT }}</span></button>
+              </div>
+              <div class="row">
+                @if (sel(); as k) {
+                  @if (s.has(k)) {
+                    <button type="button" class="ch rm" (click)="s.extra(k, false)"><fr-i n="close" [s]="20" />{{ t().remove }}</button>
+                    @switch (k) {
+                      @case ('flowers') {<button type="button" class="ch" (click)="startDrawing('flo')"><fr-i n="pen" [s]="20" />{{ t().drawFl }}</button>@for (f of kinds; track f) {<button type="button" class="ch" [class.on]="s.design().flo.kind === f" (click)="set(d => d.flo.kind = f)">{{ t().kind[f] }}</button>}}
+                      @case ('num') {<span class="step"><button type="button" class="rb" [attr.aria-label]="t().less" (click)="num(-1)"><fr-i n="minus" [s]="20" /></button><b>{{ s.design().num }}</b><button type="button" class="rb" [attr.aria-label]="t().more" (click)="num(1)"><fr-i n="plus" [s]="20" /></button></span>}
+                      @case ('bow') {@for (h of bows(); track h) {<button type="button" class="dot" [class.on]="bow() === h" [style.--c]="h" [attr.aria-label]="t().color + ' ' + ($index + 1)" (click)="setBow(h)"></button>}}
+                      @case ('drape') {@for (h of drapes(); track h) {<button type="button" class="dot" [class.on]="s.design().drape.col === h" [style.--c]="h" [attr.aria-label]="t().color + ' ' + ($index + 1)" (click)="set(d => d.drape.col = h)"></button>}}
+                      @case ('peds') {<button type="button" class="ch" [class.on]="s.design().peds.n === 1" (click)="set(d => d.peds.n = 1)">{{ t().one }}</button><button type="button" class="ch" [class.on]="s.design().peds.n === 2" (click)="set(d => d.peds.n = 2)">{{ t().two }}</button><button type="button" class="ch" [class.on]="s.design().peds.top === 'mix'" (click)="set(d => d.peds.top = 'mix')">{{ t().cake }}</button><button type="button" class="ch" [class.on]="s.design().peds.top === 'flowers'" (click)="set(d => d.peds.top = 'flowers')">{{ t().onlyF }}</button>}
+                      @case ('mirror') {<button type="button" class="ch" [class.on]="s.design().mirror.bal" (click)="set(d => d.mirror.bal = true)">{{ t().bal }}</button><button type="button" class="ch" [class.on]="!s.design().mirror.bal" (click)="set(d => d.mirror.bal = false)">{{ t().noBal }}</button>}
+                      @case ('neon') {@for (x of neons; track x) {<button type="button" class="ch" [class.on]="s.design().neon.t === x" (click)="set(d => d.neon.t = x)">{{ x }}</button>}}
+                    }
+                  }
+                }
+                @if ((!sel() || !s.has(sel()!)) && !ownHand()) {<button type="button" class="lnk" (click)="toFull()">{{ t().fullS }}</button>}
+              </div>
+            }
+          }
+        </div>
+      </section>
+      <div class="end"><button type="button" class="b b--wide" (click)="asking.set(true)">{{ t().ask }}</button></div>
+    }
+    <p class="vh" aria-live="polite">{{ news() }}</p>
+  </div>
+
+  <dk-bottom-sheet [open]="asking()" [label]="t().askT" (closed)="asking.set(false); sent.set(false)">
+    <div class="sh">
+      <button type="button" class="rb x" [attr.aria-label]="t().close" (click)="asking.set(false); sent.set(false)"><fr-i n="close" /></button>
+      @if (!sent()) {<div class="sum"><img [src]="still()" alt="" /><div><h2 class="t2">{{ t().askT }}</h2><p class="lead">{{ t().askS }}</p></div></div>}
+      <fr-decor-ask [go]="request" [indoor]="s.design().scene !== 'garden' && !biz()" [biz]="firm()" [what]="what()" (dated)="s.setDate($event)" (sent)="sent.set(true)">
+        <button type="button" class="b b--wide" (click)="save()"><fr-i n="share" />{{ t().keep }}</button>
+      </fr-decor-ask>
+    </div>
+  </dk-bottom-sheet>
+
+  <dk-bottom-sheet [open]="sharing()" [label]="t().shT" (closed)="sharing.set(false)">
+    <div class="sh">
+      <button type="button" class="rb x" [attr.aria-label]="t().close" (click)="sharing.set(false)"><fr-i n="close" /></button>
+      <h2 class="t2">{{ t().shT }}</h2><p class="lead">{{ t().shS }}</p>
+      <div class="photo">@if (shot(); as u) {<img [src]="u" [alt]="about()" />} @else {<p>{{ t().preparing }}</p>}</div>
+      <div class="acts">
+        @if (canShare()) {<button type="button" class="b b--wide" [disabled]="!shot()" (click)="send()"><fr-i n="share" />{{ t().shSend }}</button>}
+        <button type="button" class="b b--wide" [class.b--soft]="canShare()" [disabled]="!shot()" (click)="save()">{{ t().shSave }}</button>
+        <button type="button" class="b b--wide b--line" (click)="copyLink()">{{ copied() ? t().copied : t().shLink }}</button>
+      </div>
+    </div>
+  </dk-bottom-sheet>
+}

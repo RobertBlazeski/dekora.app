@@ -15,6 +15,12 @@ export const localeGuard: CanActivateFn = (route) => {
     return router.parseUrl(`/${DEFAULT_LOCALE}`);
   }
 
-  translation.setLocale(lang);
-  return true;
+  if (translation.has(lang)) {
+    translation.setLocale(lang);
+    return true;
+  }
+  return translation.load(lang).then(() => {
+    translation.setLocale(lang);
+    return true;
+  });
 };

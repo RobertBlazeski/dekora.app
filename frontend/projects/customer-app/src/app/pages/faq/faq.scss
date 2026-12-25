@@ -45,7 +45,7 @@
     font-size: 15px;
   }
   small {
-    font-size: 13px;
+    font-size: 14px;
     opacity: 0.8;
   }
   &:active {
@@ -72,7 +72,7 @@
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  min-height: 40px;
+  min-height: 44px;
   margin-top: 6px;
   font-size: 15px;
   color: #8e1330;
@@ -103,22 +103,76 @@
   text-align: left;
   cursor: pointer;
 }
+// A little bow that opens with the answer.
 .plus {
+  position: relative;
   flex: none;
-  font-family: var(--font-body);
-  font-size: 24px;
-  color: #8e1330;
-  transition: transform 0.3s cubic-bezier(0.2, 0.8, 0.2, 1);
+  width: 30px;
+  height: 30px;
+  border-radius: 50%;
+  background: #f3e3de;
+  transition: background 0.25s, transform 0.4s cubic-bezier(0.3, 1.5, 0.5, 1);
+  &::before,
+  &::after {
+    content: '';
+    position: absolute;
+    left: 9px;
+    top: 14px;
+    width: 12px;
+    height: 2px;
+    border-radius: 2px;
+    background: #8e1330;
+    transition: transform 0.35s cubic-bezier(0.3, 1.4, 0.5, 1), background 0.25s;
+  }
+  &::after {
+    transform: rotate(90deg);
+  }
 }
 .qa--open .plus {
-  transform: rotate(45deg);
+  background: #8e1330;
+  &::before,
+  &::after {
+    background: #fff;
+  }
+  &::after {
+    transform: rotate(0);
+  }
+}
+.qa--open .q {
+  color: #8e1330;
+}
+// Opens to its own height, and closes the same way.
+.a-wrap {
+  display: grid;
+  grid-template-rows: 0fr;
+  transition: grid-template-rows 0.35s cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+.qa--open .a-wrap {
+  grid-template-rows: 1fr;
 }
 .a {
-  margin: 0 0 16px;
-  font-size: 15px;
+  min-height: 0;
+  margin: 0;
+  overflow: hidden;
+  font-size: 16px;
   line-height: 1.6;
   color: #4e4042;
   white-space: pre-line;
+  opacity: 0;
+  transition: opacity 0.25s;
+}
+.qa--open .a {
+  opacity: 1;
+  padding-bottom: 18px;
+}
+@media (prefers-reduced-motion: reduce) {
+  .a-wrap,
+  .a,
+  .plus,
+  .plus::before,
+  .plus::after {
+    transition: none;
+  }
 }
 .legal {
   margin: 26px 0 0;

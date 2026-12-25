@@ -1,303 +1,159 @@
-<ng-template #itemsTpl>
-  <ul class="items" role="list">
-    @for (i of cart.cartItems(); track i.id) {
-      <li class="it" [class.it--out]="stock.unavailableLines().has(i.id)">
-        <a class="it-ph" [routerLink]="link('product', i.productId)" [attr.aria-label]="i.productName">
-          @if (img(i.imageUrl); as src) {
-            <img [src]="src" alt="" loading="lazy" />
-          } @else {
-            <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="#C9A9A6" stroke-width="1.5" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="10" width="16" height="10" rx="2" /><path d="M12 10v10M3 10h18M12 10c-2-4-6-3-4 0M12 10c2-4 6-3 4 0" /></svg>
-          }
-          @if (i.quantity > 1) { <span class="it-q">×{{ i.quantity }}</span> }
-        </a>
-        <div class="it-body">
-          <p class="it-name">{{ i.productName }}</p>
-          @if (options(i)) { <p class="it-opts">{{ options(i) }}</p> }
-          @if (i.lettering) {
-            <p class="it-let">
-              <span class="it-let-tag">{{ (i.letteringType === 'balloon' ? 'ui.co.balloonLettering' : 'ui.co.ribbonLettering') | translate }} · <b>{{ shop.personalFree() ? ('ui.co.free' | translate) : '+' + den(shop.personal().price) + ' ' + ('ui.cur' | translate) }}</b></span>
-              <span class="it-let-text">“{{ i.lettering }}”</span>
-            </p>
-          }
-          @if (stock.unavailableLines().has(i.id)) { <b class="out-tag">{{ 'ui.common.soldOut' | translate }}</b> }
-        </div>
-        <span class="it-price">{{ den(i.unitPrice * i.quantity) }} {{ 'ui.cur' | translate }}</span>
-      </li>
-    }
-  </ul>
-</ng-template>
+@if (!cart.cartItems().length) {
+  <div class="wrap co-empty">
+    <h1 class="ttl"><i>{{ 'ui.co.title' | translate }}</i></h1>
+    <p class="lead">{{ t().emptyT }}</p>
+    <a class="dk-btn dk-btn--lg" [routerLink]="link('shop')">{{ t().emptyGo }}</a>
+  </div>
+} @else {
+  <div class="wrap co">
+    <h1 class="ttl"><i>{{ 'ui.co.title' | translate }}</i></h1>
+    <p class="sub">@if (forName()) {{{ fill(t().forLine, { name: forName() }) }} }{{ 'ui.co.trustCash' | translate }}.</p>
 
-<div class="co">
-  <div class="co-head">
-    <h1 class="co-title"><i>{{ 'ui.co.title' | translate }}</i></h1>
-    @if (cart.cartItems().length) {
-      <p class="co-trust">
-        <span><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="6" width="18" height="12" rx="2" /><circle cx="12" cy="12" r="2.5" /></svg>{{ 'ui.co.trustCash' | translate }}</span>
-        <span><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l1.8 4.6L18.5 9l-4.7 1.4L12 15l-1.8-4.6L5.5 9l4.7-1.4z" /></svg>{{ 'ui.co.trustHand' | translate }}</span>
-      </p>
-    }
+    <form class="form" novalidate (submit)="$event.preventDefault(); submit()">
+      <!-- Contact -->
+      <section>
+        <h2>{{ t().you }}</h2>
+        <label for="ck-name">{{ t().name }}</label>
+        <span class="in" [class.in--ok]="!errors().name"><input id="ck-name" class="fld" [class.bad]="err('name')" type="text" autocomplete="name" autocapitalize="words" enterkeyhint="next" [value]="name()" [attr.aria-invalid]="!!err('name')" aria-describedby="ck-name-e" (input)="name.set(val($event))" (blur)="touch('name')" (keydown.enter)="hop($event, 'ck-phone')" /><fr-i n="check" [s]="24" [w]="2.6" /></span>
+        @if (err('name'); as e) {<p class="er" id="ck-name-e">{{ t().err[e] }}</p>}
+
+        <label for="ck-phone">{{ t().phone }}</label>
+        <span class="in" [class.in--ok]="!errors().phone"><input id="ck-phone" class="fld" [class.bad]="err('phone')" type="tel" inputmode="tel" autocomplete="tel" enterkeyhint="next" placeholder="070 123 456" [value]="phone()" [attr.aria-invalid]="!!err('phone')" aria-describedby="ck-phone-e" (input)="onPhone($event)" (blur)="touch('phone')" (keydown.enter)="hop($event, mailOpen() ? 'ck-email' : 'ck-city')" /><fr-i n="check" [s]="24" [w]="2.6" /></span>
+        @if (err('phone'); as e) {<p class="er" id="ck-phone-e">{{ t().err[e] }}</p>} @else {<p class="hint">{{ t().phoneWhy }}</p>}
+
+        @if (mailOpen()) {
+          <label for="ck-email">{{ t().mail }}</label>
+          <span class="in" [class.in--ok]="email().trim() && !errors().email"><input id="ck-email" class="fld" [class.bad]="err('email')" type="email" inputmode="email" autocomplete="email" autocapitalize="off" enterkeyhint="next" [value]="email()" [attr.aria-invalid]="!!err('email')" aria-describedby="ck-email-e" (input)="email.set(val($event))" (blur)="touch('email')" (keydown.enter)="hop($event, 'ck-city')" /><fr-i n="check" [s]="24" [w]="2.6" /></span>
+          @if (err('email'); as e) {<p class="er" id="ck-email-e">{{ t().err[e] }}</p>} @else {<p class="hint">{{ t().mailWhy }}</p>}
+        } @else {
+          <button type="button" class="lnk" (click)="openMail()"><fr-i n="plus" [s]="20" [w]="2.4" />{{ t().mailAdd }}</button>
+        }
+        @if (!auth.isLoggedIn() && potentialCoins() > 0) {
+          <a class="acc" [routerLink]="link('login')" [queryParams]="{ next: 'checkout' }"><dk-coin [size]="24" /><span><b>{{ t().signIn }}</b> {{ fill(t().signInS, { n: potentialCoins() }) }}</span></a>
+        }
+      </section>
+
+      <!-- Where -->
+      <section>
+        <h2 id="ck-where" tabindex="-1">{{ t().where }}</h2>
+        <div class="two" role="radiogroup" aria-labelledby="ck-where" [class.two--bad]="tried() && whereMissing()">
+          <button type="button" role="radio" class="tile" [class.sel]="tetovo() === true" [attr.aria-checked]="tetovo() === true" (click)="pickWhere(true)"><b>{{ t().tetovo }}</b><small>{{ t().tetovoS }}</small></button>
+          <button type="button" role="radio" class="tile" [class.sel]="tetovo() === false" [attr.aria-checked]="tetovo() === false" (click)="pickWhere(false)"><b>{{ t().other }}</b><small>{{ t().otherS }}</small></button>
+        </div>
+        @if (tried() && whereMissing()) {<p class="er">{{ t().err.where }}</p>}
+        @if (tetovo() === true) {<p class="tet" role="status">{{ tetovoSwitched() ? t().switched : t().pickup }}@if (daysOff(); as d) { {{ t().daysOff }} {{ d }}.}</p>}
+        @if (tetovo() === false) {
+          <div class="pop">
+            <label for="ck-city">{{ t().city }}</label>
+            <span class="in" [class.in--ok]="city().trim() && !cityHints().length"><input id="ck-city" class="fld" [class.bad]="err('city')" type="text" autocomplete="address-level2" autocapitalize="words" enterkeyhint="next" [placeholder]="t().cityPh" [value]="city()" [attr.aria-invalid]="!!err('city')" aria-describedby="ck-city-e" (input)="onCity(val($event))" (blur)="touch('city')" (keydown.enter)="hop($event, 'ck-address')" /><fr-i n="check" [s]="24" [w]="2.6" /></span>
+            @if (cityHints().length) {<div class="hints">@for (c of cityHints(); track c.id) {<button type="button" class="ch" (click)="takeCity(c.name)">{{ c.name }}</button>}</div>}
+            @if (err('city'); as e) {<p class="er" id="ck-city-e">{{ t().err[e] }}</p>}
+
+            <label for="ck-address">{{ t().address }}</label>
+            <span class="in" [class.in--ok]="!errors().address"><input id="ck-address" class="fld" [class.bad]="err('address')" type="text" autocomplete="street-address" enterkeyhint="done" [placeholder]="t().addressPh" [value]="address()" [attr.aria-invalid]="!!err('address')" aria-describedby="ck-address-e" (input)="address.set(val($event))" (blur)="touch('address')" (keydown.enter)="hop($event, null)" /><fr-i n="check" [s]="24" [w]="2.6" /></span>
+            @if (err('address'); as e) {<p class="er" id="ck-address-e">{{ t().err[e] }}</p>}
+          </div>
+        }
+      </section>
+
+      <!-- Which day -->
+      @if (tetovo() === false) {
+        <section class="pop">
+          <h2 id="ck-date" tabindex="-1">{{ t().when }}</h2>
+          <button type="button" class="asap" [class.sel]="mode() === 'asap'" [attr.aria-pressed]="mode() === 'asap'" (click)="pickMode('asap')"><span class="dot"></span><span><b>{{ t().asap }}</b><small>{{ fill(t().asapS, arrival()) }}</small></span></button>
+          <p class="or">{{ t().or }}</p>
+          <div class="days">
+            @for (d of days(); track d.iso) {
+              @if (d.kind !== 'none') {
+                <button type="button" class="day" [class.sel]="mode() === 'date' && day() === d.iso" [attr.aria-pressed]="mode() === 'date' && day() === d.iso" [attr.aria-label]="d.wd + ' ' + d.n + ' ' + d.month + (d.kind === 'office' ? ', ' + t().office : '')" (click)="takeDay(d)">
+                  <small>{{ d.wd }}</small><b>{{ d.n }}</b><small>{{ d.kind === 'office' ? t().office : d.month }}</small>
+                </button>
+              }
+            }
+          </div>
+          <button type="button" class="asap far" [class.sel]="far()" [attr.aria-expanded]="monthOpen()" (click)="monthOpen.set(!monthOpen())"><fr-i n="cal" [s]="22" [w]="1.6" /><b>{{ far() ?? t().far }}</b></button>
+          @if (monthOpen()) {<app-month [days]="allDays()" [chosen]="mode() === 'date' ? day() : null" (pick)="takeFar($event)" />}
+          <p class="hint">{{ dayNote() }}</p>
+        </section>
+      }
+
+      <section class="nt">
+        @if (noteOpen()) {
+          <label for="ck-note">{{ t().note }}</label>
+          <textarea id="ck-note" class="fld" rows="2" maxlength="500" [placeholder]="t().notePh" [value]="note()" (input)="note.set(val($event))"></textarea>
+        } @else {
+          <button type="button" class="lnk" (click)="openNote()"><fr-i n="pen" [s]="20" [w]="2.2" />{{ t().noteAdd }}</button>
+        }
+      </section>
+    </form>
+
+    <!-- The whole order, once, and one button -->
+    <aside class="sum">
+      <div class="sh"><h2>{{ t().order }}</h2><a class="lnk" [routerLink]="link('cart')">{{ t().change }}</a></div>
+      @if (stock.hasUnavailable()) {
+        <div class="gone out-banner" role="alert"><p>{{ t().gone }}</p><button type="button" class="b b--sm" (click)="stock.removeUnavailable()">{{ t().goneDo }}</button></div>
+      }
+      <ul>
+        @for (i of cart.cartItems(); track i.id) {
+          <li [class.sold]="stock.unavailableLines().has(i.id)">
+            <span class="ph"><img [src]="img(i.imageUrl)" alt="" loading="lazy" />@if (i.quantity > 1) {<b class="qn">{{ i.quantity }}</b>}</span>
+            <div class="tx">
+              <p class="n">{{ nameOf(i.productName, i.productId) }}</p>
+              @if (stock.unavailableLines().has(i.id)) {<p class="er">{{ t().sold }}</p>}
+              @if (options(i)) {<p class="o">{{ options(i) }}</p>}
+              <p class="price">{{ den(i.unitPrice * i.quantity) }}</p>
+            </div>
+            @if (i.lettering) {<p class="w"><span class="wl">{{ i.letteringType === 'balloon' ? t().balloon : t().ribbon }}</span><span class="wv">{{ i.lettering }}</span></p>}
+            @if (cardOpen() === i.id) {
+              <div class="cd"><label [for]="'cm-' + i.id">{{ t().card }}</label><textarea class="fld" [id]="'cm-' + i.id" rows="3" maxlength="300" [value]="i.cardMessage" (input)="editCard(i.id, $event)"></textarea><button type="button" class="b b--white b--sm" (click)="cardOpen.set(null)">{{ t().done }}</button></div>
+            } @else if (i.cardMessage) {
+              <button type="button" class="w" (click)="cardOpen.set(i.id)"><span class="wl">{{ t().card }}</span><span class="wv">{{ i.cardMessage }}</span><span class="wa">{{ t().change }}</span></button>
+            }
+          </li>
+        }
+      </ul>
+      <app-own-photos class="own" [ids]="ids()" />
+
+      <p class="row row--1"><span>{{ t().gifts }}</span><span>{{ den(cart.subtotal()) }}</span></p>
+      @if (promo(); as pr) {
+        <p class="row row--off"><span>{{ pr.code }}, {{ pr.percent }}%<button type="button" class="x" (click)="removePromo()" [attr.aria-label]="t().codeX"><fr-i n="close" [s]="18" [w]="2.4" /></button></span><span>−{{ den(promoDiscount()) }}</span></p>
+      }
+      @if (tetovo() !== null) {
+        <p class="row"><span>{{ tetovo() ? t().pick : t().courier }}@if (!tetovo()) {<small>{{ dayText() }}</small>}</span><span>{{ deliveryFee() ? den(deliveryFee()) : t().free }}</span></p>
+      } @else {
+        <p class="row"><span>{{ t().courier }}</span><span>{{ deliveryFee() ? den(deliveryFee()) : t().free }}</span></p>
+      }
+      @if (coinsSpent() > 0) {<p class="row row--off"><span>{{ fill(t().coinsLine, { n: coinsSpent() }) }}</span><span>−{{ den(coinsDiscount()) }}</span></p>}
+      <p class="row row--all"><span>{{ t().total }}</span><b>{{ den(total()) }}</b></p>
+
+      @if (auth.isLoggedIn() && balance() > 0) {
+        <button type="button" class="coins" role="switch" [attr.aria-checked]="useCoins()" [disabled]="!canUseCoins()" (click)="toggleCoins()">
+          <dk-coin [size]="26" /><span><b>{{ t().coins }}</b><small>{{ canUseCoins() ? fill(t().coinsS, { n: balance(), d: den(balance() * coinValue()) }) : fill(t().coinsMin, { n: balance(), min: coinMin() }) }}</small></span><i class="sw" [class.sw--on]="useCoins()"></i>
+        </button>
+      }
+      @if (!promo() && shop.promoAvailable()) {
+        @if (promoOpen()) {
+          <form class="code" (submit)="$event.preventDefault(); applyPromo()">
+            <input class="fld" type="text" autocapitalize="characters" autocomplete="off" enterkeyhint="done" [attr.aria-label]="t().codeL" [placeholder]="t().codeL" [value]="promoInput()" (input)="promoInput.set(val($event)); promoError.set(false)" />
+            <button type="submit" class="b b--soft" [disabled]="promoChecking() || !promoInput().trim()">{{ promoChecking() ? t().codeWait : t().codeDo }}</button>
+          </form>
+          @if (promoError()) {<p class="er" role="alert">{{ t().codeBad }}</p>}
+        } @else {<button type="button" class="lnk" (click)="promoOpen.set(true)">{{ t().code }}</button>}
+      }
+      <div class="pay"><fr-i n="cash" [s]="22" [w]="1.6" /><p><b>{{ tetovo() ? t().cashPick : t().cash }}</b> {{ t().call }}</p></div>
+      @if (coinsEarned() > 0) {<p class="earn"><dk-coin [size]="20" /> <span>{{ fill(t().earn, { n: coinsEarned() }) }}@if (toNext() > 0) { {{ fill(t().earnGo, { n: toNext() }) }}}</span></p>}
+      <div class="desk">
+        @if (say(); as s) {<p class="say" role="alert">{{ s }}</p>}
+        <button type="button" class="dk-btn dk-btn--block dk-btn--split dk-btn--lg" (click)="submit()" [disabled]="submitting() || stock.hasUnavailable()">{{ submitting() ? t().placing : t().place }} <span aria-hidden="true">→</span></button>
+      </div>
+      <app-call-line />
+    </aside>
   </div>
 
-  @if (!cart.cartItems().length) {
-    <div class="co-empty cu-a">
-      <p class="sec-title"><dk-em [text]="'ui.bag.emptyTitle' | translate" /></p>
-      <a class="dk-btn dk-btn--lg" [routerLink]="link('shop')">{{ 'ui.bag.browse' | translate }}</a>
-    </div>
-  } @else {
-    <div class="layout">
-      <div class="form">
-
-        <!-- Phone: what you're ordering, right at the top -->
-        <div class="peek" [class.peek--open]="peekOpen()">
-          <button type="button" class="peek-bar" (click)="peekOpen.set(!peekOpen())" [attr.aria-expanded]="peekOpen()">
-            <span class="peek-stack" aria-hidden="true">
-              @for (i of peekThumbs(); track i.id) {
-                <span class="peek-th">@if (img(i.imageUrl); as src) {<img [src]="src" alt="" />}</span>
-              }
-              @if (extraCount() > 0) { <span class="peek-th peek-more">+{{ extraCount() }}</span> }
-            </span>
-            <span class="peek-txt">
-              <span class="peek-title">{{ 'ui.co.yourOrder' | translate }}</span>
-              <span class="peek-sub">{{ itemsLabel() }} · <b>{{ den(total()) }} {{ 'ui.cur' | translate }}</b></span>
-            </span>
-            <svg class="peek-chev" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 9l6 6 6-6" /></svg>
-          </button>
-          @if (peekOpen()) {
-            <div class="peek-body cu-a">
-              <ng-container *ngTemplateOutlet="itemsTpl" />
-              <a class="edit-bag" [routerLink]="link('cart')">{{ 'ui.co.editBag' | translate }}</a>
-            </div>
-          }
-        </div>
-
-        @if (!auth.isLoggedIn()) {
-          <a class="nudge" [routerLink]="link('login')"><dk-coin [size]="22" /> <span>{{ 'ui.co.nudge' | translate: { n: potentialCoins() } }}</span> <span class="nudge-arrow" aria-hidden="true">→</span></a>
-        }
-
-        <!-- 01 Your details -->
-        <section class="sec">
-          <div class="sec-head"><span class="step" [class.step--done]="detailsDone()">@if (detailsDone()) { <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.2 4.2L19 7" /></svg> } @else { 1 }</span><div><h2 class="sec-title">{{ 'ui.co.details' | translate }}</h2>
-          <p class="sec-sub">{{ 'ui.co.detailsSub' | translate }}</p></div></div>
-
-          <label class="ck-lab" for="ck-name">{{ 'ui.co.fullName' | translate }}</label>
-          <input id="ck-name" class="ck-in" [class.is-invalid]="err('name')" type="text" autocomplete="name" [value]="name()" (input)="name.set(val($event))" (blur)="touch('name')" />
-          @if (err('name'); as e) { <p class="dk-field-error">{{ e | translate }}</p> }
-
-          <label class="ck-lab" for="ck-phone">{{ 'ui.co.phone' | translate }}</label>
-          <input id="ck-phone" class="ck-in" [class.is-invalid]="err('phone')" type="tel" inputmode="tel" autocomplete="tel" placeholder="07x xxx xxx" [value]="phone()" (input)="phone.set(val($event))" (blur)="touch('phone')" />
-          @if (err('phone'); as e) { <p class="dk-field-error">{{ e | translate }}</p> }
-
-          <label class="ck-lab" for="ck-email">{{ 'ui.co.email' | translate }} <span class="faint">· {{ 'ui.co.emailWhy' | translate }}</span></label>
-          <input id="ck-email" class="ck-in" [class.is-invalid]="err('email')" type="email" autocomplete="email" [value]="email()" (input)="email.set(val($event))" (blur)="touch('email')" />
-          @if (err('email'); as e) { <p class="dk-field-error">{{ e | translate }}</p> }
-
-          <p class="ck-lab" id="ck-where" tabindex="-1">{{ 'ui.co.where' | translate }}</p>
-          <div class="where" role="radiogroup" [attr.aria-label]="'ui.co.where' | translate">
-            <button type="button" role="radio" class="where-btn" [class.where-btn--on]="tetovo() === true" [attr.aria-checked]="tetovo() === true" (click)="pickWhere(true)">{{ 'ui.co.tetovo' | translate }}</button>
-            <button type="button" role="radio" class="where-btn" [class.where-btn--on]="tetovo() === false" [attr.aria-checked]="tetovo() === false" (click)="pickWhere(false)">{{ 'ui.co.otherCity' | translate }}</button>
-          </div>
-          @if (showMissing() && whereMissing()) { <p class="dk-field-error">{{ 'ui.co.errWhere' | translate }}</p> }
-          @if (tetovoSwitched() && tetovo() === true) { <p class="ck-switched" role="status">{{ 'ui.co.tetovoSwitched' | translate }}</p> }
-          @if (tetovo() === false) {
-            <div class="ck-pop">
-              <label class="ck-lab" for="ck-city">{{ 'ui.co.city' | translate }}</label>
-              <input id="ck-city" class="ck-in" [class.is-invalid]="err('city')" type="text" list="ck-cities" autocomplete="address-level2" [placeholder]="'ui.co.cityPh' | translate" [value]="city()" (input)="onCity(val($event))" (blur)="touch('city')" />
-              <datalist id="ck-cities">
-                @for (c of cities(); track c.id) {
-                  <option [value]="c.name"></option>
-                }
-              </datalist>
-              @if (err('city'); as e) { <p class="dk-field-error">{{ e | translate }}</p> }
-              <label class="ck-lab" for="ck-address">{{ 'ui.co.address' | translate }}</label>
-              <input id="ck-address" class="ck-in" [class.is-invalid]="err('address')" type="text" autocomplete="street-address" [placeholder]="'ui.co.addressPh' | translate" [value]="address()" (input)="address.set(val($event))" (blur)="touch('address')" />
-              @if (err('address'); as e) { <p class="dk-field-error">{{ e | translate }}</p> }
-            </div>
-          }
-        </section>
-
-        <!-- 02 Delivery -->
-        <section class="sec">
-          <div class="sec-head"><span class="step" [class.step--done]="deliveryDone()">@if (deliveryDone()) { <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.2 4.2L19 7" /></svg> } @else { 2 }</span><div><h2 class="sec-title">{{ 'ui.co.delivery' | translate }}</h2></div></div>
-          <label class="ck-lab" for="ck-note">{{ 'ui.co.note' | translate }} <span class="faint">· {{ 'ui.co.optional' | translate }}</span></label>
-          <input id="ck-note" class="ck-in note" [placeholder]="'ui.co.notePh' | translate" [value]="note()" (input)="note.set(val($event))" />
-          @if (tetovo() === true) {
-            <div class="ck-pop tetovo-box">
-              <p class="tetovo-title">{{ 'ui.co.tetovoTitle' | translate }}</p>
-              <p class="tetovo-text">{{ 'ui.co.tetovoText' | translate }}</p>
-            </div>
-          } @else if (tetovo() === false) {
-            <div class="ck-pop">
-              <p class="els-line">{{ 'ui.co.elsLine' | translate }}</p>
-              <button type="button" class="dk-radio-card" [class.dk-radio-card--on]="mode() === 'asap'" [attr.aria-pressed]="mode() === 'asap'" (click)="pickMode('asap')">
-                <span class="dk-radio-card__dot"></span>
-                <span class="rc-body"><span class="dk-radio-card__title">{{ 'ui.co.asap' | translate }}</span><span class="dk-radio-card__hint">{{ 'ui.co.asapHint' | translate }}</span></span>
-              </button>
-              <button type="button" class="dk-radio-card" [class.dk-radio-card--on]="mode() === 'date'" [attr.aria-pressed]="mode() === 'date'" (click)="pickMode('date')">
-                <span class="dk-radio-card__dot"></span>
-                <span class="rc-body"><span class="dk-radio-card__title">{{ 'ui.co.preferred' | translate }}</span><span class="dk-radio-card__hint">{{ 'ui.co.preferredHint' | translate }}</span></span>
-              </button>
-              @if (mode() === 'date') {
-                <div class="ck-pop dates-wrap" id="ck-date" tabindex="-1">
-                  <div class="dates no-scrollbar">
-                    @for (d of days(); track d.iso) {
-                      <button
-                        type="button"
-                        class="dk-date-chip"
-                        [class.dk-date-chip--on]="day() === d.iso"
-                        [class.dk-date-chip--off]="d.kind === 'none'"
-                        [attr.aria-disabled]="d.kind === 'none'"
-                        [attr.aria-pressed]="day() === d.iso"
-                        [attr.aria-label]="d.wd + ' ' + d.n + ' ' + d.month + (d.kind === 'none' ? ', ' + ('ui.co.noDelivery' | translate) : d.kind === 'office' ? ', ' + ('ui.co.officePickup' | translate) : '')"
-                        (click)="pickDay(d)"
-                      >
-                        <span class="dk-date-chip__wd">{{ d.wd }}</span>
-                        <span class="dk-date-chip__n">{{ d.n }}</span>
-                        <span class="dk-date-chip__tag">{{ d.kind === 'none' ? ('ui.co.noDelivery' | translate) : d.kind === 'office' ? ('ui.co.officePickup' | translate) : d.month }}</span>
-                      </button>
-                    }
-                  </div>
-                  <p class="day-note">{{ dayNote() | translate }}</p>
-                  @if (err('date'); as e) { <p class="dk-field-error">{{ e | translate }}</p> }
-                </div>
-              }
-            </div>
-          } @else {
-            <p class="els-line">{{ 'ui.co.pickWhereFirst' | translate }}</p>
-          }
-        </section>
-
-        <!-- 03 Your card -->
-        @if (cardLines().length) {
-          <section class="sec">
-            <div class="sec-head"><span class="step" [class.step--done]="false">@if (false) { <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.2 4.2L19 7" /></svg> } @else { 3 }</span><div><h2 class="sec-title">{{ 'ui.co.yourCard' | translate }}</h2>
-            <p class="sec-sub">{{ 'ui.co.yourCardSub' | translate }}</p></div></div>
-            @for (l of cardLines(); track l.id) {
-              <div class="paper">
-                <svg class="paper-bow" width="64" height="20" viewBox="0 0 64 20" fill="none" aria-hidden="true"><path d="M32 10 C24 2 14 2 16 8 C18 13 28 12 32 10 C36 12 46 13 48 8 C50 2 40 2 32 10 Z" fill="#8E1330" /><circle cx="32" cy="10" r="2.6" fill="#6B0E24" /></svg>
-                <label [for]="'cm-' + l.id" class="paper-for">{{ l.productName }}</label>
-                <textarea [id]="'cm-' + l.id" rows="3" maxlength="300" [value]="l.cardMessage" (input)="editCard(l.id, $event)" [placeholder]="'ui.co.cardPh' | translate"></textarea>
-              </div>
-            }
-          </section>
-        }
-
-        <!-- 04 Payment -->
-        <section class="sec">
-          <div class="sec-head"><span class="step step--done"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.2 4.2L19 7" /></svg></span><div><h2 class="sec-title">{{ 'ui.co.payment' | translate }}</h2></div></div>
-          <div class="pay">
-            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#8E1330" stroke-width="1.5" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="6" width="18" height="12" rx="2" /><circle cx="12" cy="12" r="2.5" /></svg>
-            <span class="pay-body">
-              <span class="pay-title">{{ (tetovo() ? 'ui.co.payPickup' : 'ui.co.payDelivery') | translate }}</span>
-              <span class="pay-hint">{{ (tetovo() ? 'ui.co.payPickupHint' : 'ui.co.payDeliveryHint') | translate }}</span>
-            </span>
-            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#8E1330" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M5 12.5l4.2 4.2L19 7" /></svg>
-          </div>
-          @if (auth.isLoggedIn()) {
-            <button type="button" class="coins-toggle" [class.coins-toggle--off]="!canUseCoins()" (click)="toggleCoins()" [attr.aria-pressed]="useCoins()" [disabled]="!canUseCoins()">
-              <dk-coin [size]="28" />
-              <span class="ct-body">
-                <span class="ct-title">{{ 'ui.co.useCoins' | translate }}</span>
-                @if (canUseCoins()) {
-                  <span class="ct-hint">{{ 'ui.co.coinsWorth' | translate: { n: balance(), d: den(balance() * coinValue()) } }}</span>
-                } @else {
-                  <span class="ct-hint">{{ 'ui.co.coinsMin' | translate: { n: balance(), min: coinMin() } }}</span>
-                }
-              </span>
-              <span class="dk-switch" [class.dk-switch--on]="useCoins()" aria-hidden="true"></span>
-            </button>
-          }
-        </section>
-      </div>
-
-      <!-- Summary -->
-      <aside class="summary">
-        @if (stock.hasUnavailable()) {
-          <div class="out-banner cu-a" role="alert">
-            <span>{{ 'ui.bag.soldOutBanner' | translate }}</span>
-            <button type="button" class="dk-btn dk-btn--outline dk-btn--block" (click)="stock.removeUnavailable()">{{ 'ui.bag.removeSoldOut' | translate }}</button>
-          </div>
-        }
-        <div class="sum-head">
-          <h2 class="sum-title">{{ 'ui.co.yourOrder' | translate }}</h2>
-          <span class="sum-count">{{ itemsLabel() }}</span>
-          <a class="edit-bag edit-bag--head" [routerLink]="link('cart')">{{ 'ui.co.editBag' | translate }}</a>
-        </div>
-        <div class="sum-items"><ng-container *ngTemplateOutlet="itemsTpl" /></div>
-        <div class="srow srow--first"><span>{{ 'ui.bag.products' | translate }}</span><span>{{ den(cart.subtotal()) }} {{ 'ui.cur' | translate }}</span></div>
-        <!-- Promo code -->
-        @if (promo(); as pr) {
-          <div class="srow promo-line cu-a">
-            <span><span class="promo-code">{{ pr.code }}</span> −{{ pr.percent }}% <button type="button" class="promo-x" (click)="removePromo()" [attr.aria-label]="'ui.co.promoRemove' | translate">×</button></span>
-            <span class="burg">−{{ den(promoDiscount()) }} {{ 'ui.cur' | translate }}</span>
-          </div>
-        } @else if (shop.promoAvailable()) {
-          @if (!promoOpen()) {
-            <button type="button" class="promo-open" (click)="promoOpen.set(true)">{{ 'ui.co.promoHave' | translate }}</button>
-          } @else {
-            <form class="promo-form cu-a" (submit)="$event.preventDefault(); applyPromo()">
-              <input class="ck-in" type="text" autocapitalize="characters" autocomplete="off" [attr.aria-label]="'ui.co.promoLabel' | translate" [placeholder]="'ui.co.promoLabel' | translate" [value]="promoInput()" (input)="promoInput.set(val($event)); promoError.set(false)" />
-              <button type="submit" class="dk-btn dk-btn--outline" [disabled]="promoChecking() || !promoInput().trim()">{{ (promoChecking() ? 'ui.co.promoChecking' : 'ui.co.promoApply') | translate }}</button>
-            </form>
-            @if (promoError()) {
-              <p class="promo-err cu-a" role="alert">{{ 'ui.co.promoBad' | translate }}</p>
-            }
-          }
-        }
-        <div class="srow"><span>{{ deliveryLabel() }}</span><span>{{ deliveryFee() ? den(deliveryFee()) + ' ' + ('ui.cur' | translate) : ('ui.co.free' | translate) }}</span></div>
-        @if (!tetovo()) {
-          <dk-free-delivery [over]="shop.freeDeliveryOver()" [total]="productsTotal()" [leftTemplate]="'ui.fd.left' | translate" [doneText]="'ui.fd.done' | translate" />
-        }
-        @if (coinsSpent() > 0) {
-          @for (k of [flash()]; track k) {
-            <div class="srow coins-line ck-flash">
-              <span class="pour">
-                <span class="ck-pour"><dk-coin [size]="18" /></span>
-                <span class="ck-pour pour-2"><dk-coin [size]="18" /></span>
-                <span class="ck-pour pour-3"><dk-coin [size]="18" /></span>
-                {{ 'ui.co.coinsLine' | translate: { n: coinsSpent() } }}
-              </span>
-              <span class="ck-num-wrap">−{{ den(coinsDiscount()) }} {{ 'ui.cur' | translate }}</span>
-            </div>
-          }
-        }
-        @for (k of [flash()]; track k) {
-          <div class="total" [class.ck-flash]="k > 0">
-            <span class="total-label">{{ (tetovo() ? 'ui.co.toPayPickup' : 'ui.co.toPayDelivery') | translate }}</span>
-            <span class="total-amt">{{ den(total()) }} {{ 'ui.cur' | translate }}</span>
-          </div>
-        }
-
-        <!-- Coin meter -->
-        @if (auth.isLoggedIn() && coinsEarned() > 0) {
-          <div class="meter">
-            <div class="meter-top">
-              @for (k of [hop()]; track k) {
-                <span class="hop" [class.ck-hopA]="k > 0 && k % 2 === 1" [class.ck-hopB]="k > 0 && k % 2 === 0"><dk-coin [size]="30" /></span>
-              }
-              <p class="meter-text">{{ 'ui.co.youEarn1' | translate }} <b>+{{ coinsEarned() }} {{ 'ui.pd.dekoraCoins' | translate }}</b><br /><span>{{ (useCoins() ? 'ui.co.earnStill' : 'ui.co.earnWhen') | translate }}</span></p>
-            </div>
-            <div class="bar">
-              <div class="bar-base" [style.width.%]="meterBase()"></div>
-              <div class="bar-earn ck-fill" [style.left.%]="meterBase()" [style.width.%]="meterEarn()"></div>
-            </div>
-            <div class="meter-foot">
-              <span>{{ (useCoins() ? 'ui.co.barUsed' : 'ui.co.barNow') | translate }}</span>
-              <span class="burg">{{ toNext() === 0 ? ('ui.co.reachesReward' | translate) : ('ui.co.toNext' | translate: { n: toNext() }) }}</span>
-            </div>
-          </div>
-        }
-
-        @if (showMissing()) {
-          <p class="missing cu-a" role="alert">{{ 'ui.co.missing' | translate }}</p>
-        }
-        @if (serverError(); as e) {
-          <p class="missing cu-a" role="alert">{{ e }}</p>
-        }
-        <button type="button" class="dk-btn dk-btn--block dk-btn--split dk-btn--cta place" (click)="submit()" [disabled]="submitting() || stock.hasUnavailable()">
-          {{ (submitting() ? 'ui.co.placing' : 'ui.co.place') | translate }} <span aria-hidden="true">→</span>
-        </button>
-        <p class="fine">{{ 'ui.co.fine' | translate }}</p>
-      </aside>
-    </div>
-  }
-</div>
+  <!-- Phone: what it costs and the one button are always there -->
+  <div class="bar">
+    @if (say(); as s) {<p class="say" role="alert">{{ s }}</p>}
+    <span class="bt"><small>{{ t().totalBar }}</small><b>{{ den(total()) }}</b></span>
+    <button type="button" class="dk-btn dk-btn--lg" (click)="submit()" [disabled]="submitting() || stock.hasUnavailable()">{{ submitting() ? t().placing : t().place }}</button>
+  </div>
+}

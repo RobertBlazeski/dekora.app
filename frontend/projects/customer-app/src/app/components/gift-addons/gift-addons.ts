@@ -1,6 +1,7 @@
 import { Component, DestroyRef, ElementRef, computed, effect, inject, input, output, signal, untracked } from '@angular/core';
 import { Router } from '@angular/router';
-import { AddonSuggestion, ProductDetail, resolveAssetUrl, resolveProductName } from '@dekora/shared';
+import { AddonSuggestion, ProductDetail, resolveAssetUrl, resolveProductName, toneFit } from '@dekora/shared';
+import { CatalogueStore } from '../../core/catalogue.store';
 import { EmText } from '@dekora/ui';
 import { environment } from '../../../environments/environment';
 import { ProductsApi } from '../../core/api/products.api';
@@ -10,7 +11,7 @@ import { CoinGoalService } from '../../core/coin-goal.service';
 import { MarketingTagsService } from '../../core/marketing-tags.service';
 import { TranslatePipe } from '../../i18n/translate.pipe';
 import { TranslationService } from '../../i18n/translation.service';
-import { formatDen } from '../../pages/home/home';
+import { formatDen } from '../../core/money';
 import { AddonChoice, AddonQuickView, asPhotoGroups, defaultChoice, missingColours } from './addon-quick-view';
 
 /**
@@ -39,6 +40,7 @@ export class GiftAddons {
   readonly peeking = output<boolean>();
 
   private readonly api = inject(ProductsApi);
+  private readonly catalogue = inject(CatalogueStore);
   private readonly cart = inject(CartService);
   private readonly shop = inject(ShopSettingsStore);
   private readonly router = inject(Router);
@@ -81,6 +83,7 @@ export class GiftAddons {
   private readonly matchKey = computed(() => [...this.matchIds()].sort().join(','));
 
   constructor() {
+    this.catalogue.load();
     effect(() => {
       const key = this.matchKey();
       untracked(() => this.load(key ? key.split(',') : []));
@@ -109,7 +112,11 @@ export class GiftAddons {
         this.api.reportSuggestions(list.map((a) => a.id));
         // Keep the ones added from here in the row (ticked) even if the server would now skip them.
         const keep = this.items().filter((a) => mine.has(a.id) && !list.some((x) => x.id === a.id));
-        this.items.set([...keep, ...list]);
+        // Colours that don't suit what's in the bag (pink next to red) go, as long as others remain.
+        const by = this.catalogue.byId();
+        const bag = ids.map((id) => by.get(id)?.colorFamily);
+        const suits = list.filter((a) => bag.every((c) => toneFit(c, by.get(a.id)?.colorFamily) > 0));
+        this.items.set([...keep, ...(suits.length >= Math.min(2, list.length) ? suits : list)]);
         // Fetch details now so "+" and the quick view are instant.
         for (const a of list.slice(0, 4)) this.fetch(a.id);
       },

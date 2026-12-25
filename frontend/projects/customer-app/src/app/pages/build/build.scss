@@ -1,0 +1,6 @@
+:host { display: block; }
+.bd { padding-top: 14px; padding-bottom: 60px; } .top .lead { margin-top: 4px; }
+.ps { margin-top: 36px; padding-top: 28px; border-top: 1px solid var(--line); .lead { margin-top: 14px; } } .lb { display: block; margin: 20px 0 8px; font-weight: 600; font-size: 16px; } .hand { font: 400 25px/1.1 var(--hand); color: var(--wine); }
+.ids { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; .ch--l { white-space: normal; text-align: left; line-height: 1.35; border-radius: 14px; padding: 11px 14px; } }
+.go { position: fixed; z-index: 30; left: 0; right: 0; bottom: 0; padding: 10px 0 calc(10px + env(safe-area-inset-bottom)); background: var(--card); border-top: 1px solid var(--line); .wrap { display: flex; align-items: center; gap: 16px; } p { margin: 0; small { display: block; font-size: 14px; color: var(--ink2); } b { font: 600 20px/1.2 var(--text); color: var(--wine); white-space: nowrap; } } .b { flex: 1; } }
+@media (min-width: 900px) { .bd { padding-top: 48px; } .top .lead { margin-top: 10px; } .ps { max-width: 640px; } .go .wrap { justify-content: flex-end; } .go .b { flex: 0 0 300px; } }

@@ -1,13 +1,6 @@
 @if (visible()) {
-  <div class="consent-banner" role="region" [attr.aria-label]="'consentBanner.title' | translate">
-    <p>
-      {{ 'consentBanner.message' | translate }}
-      <a [routerLink]="['/', translation.currentLocale(), 'privacy']">{{ 'footer.privacy' | translate }}</a> ·
-      <a [routerLink]="['/', translation.currentLocale(), 'terms']">{{ 'footer.terms' | translate }}</a>
-    </p>
-    <div class="acts">
-      <button type="button" (click)="decide(false)">{{ 'consentBanner.decline' | translate }}</button>
-      <button type="button" (click)="decide(true)">{{ 'consentBanner.accept' | translate }}</button>
-    </div>
+  <div class="consent-banner" role="region" [attr.aria-label]="t().p">
+    <p>{{ t().p }} <a [routerLink]="['/', translation.currentLocale(), 'privacy']">{{ t().more }}</a></p>
+    <div class="acts"><button type="button" (click)="decide(false)">{{ t().no }}</button><button type="button" (click)="decide(true)">{{ t().yes }}</button></div>
   </div>
 }

@@ -1,4 +1,5 @@
 import { isPlatformBrowser } from '@angular/common';
+import { MyOrdersService } from '../my-orders.service';
 import { Injectable, PLATFORM_ID, inject, signal } from '@angular/core';
 import { Order } from '@dekora/shared';
 
@@ -15,10 +16,12 @@ const KEY = 'dekora.last-order';
 @Injectable({ providedIn: 'root' })
 export class LastOrderService {
   private readonly isBrowser = isPlatformBrowser(inject(PLATFORM_ID));
+  private readonly mine = inject(MyOrdersService);
   readonly placed = signal<PlacedOrder | null>(this.read());
 
   set(p: PlacedOrder): void {
     this.placed.set(p);
+    this.mine.remember({ number: p.order.orderNumber, phone: p.order.phone });
     if (this.isBrowser) sessionStorage.setItem(KEY, JSON.stringify(p));
   }
 

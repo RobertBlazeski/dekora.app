@@ -149,7 +149,8 @@ public class GiftSetsController(DekoraDbContext db, ITextTranslator translator, 
             {
                 var priced = p.Sizes.Select(z => (Size: z, Price: ActiveSale.EffectiveDiscount(z.Price, z.DiscountedPrice, p, z.NoShopSale ? null : sale) ?? z.Price)).ToList();
                 var pick = priced.FirstOrDefault(z => string.Equals(z.Size.Name, want, StringComparison.OrdinalIgnoreCase));
-                if (pick.Size is null) pick = priced.OrderBy(z => z.Price).First();
+                // No size chosen by the owner: the one the product page opens on, not always the smallest.
+                if (pick.Size is null) pick = priced.OrderBy(z => z.Price).ElementAt(ProductPricing.StartSize(priced.Count));
                 size = pick.Size.Name;
                 price = pick.Price;
             }

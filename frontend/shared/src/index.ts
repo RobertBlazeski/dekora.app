@@ -21,3 +21,4 @@ export * from './legal/legal-content';
 export * from './models/colour-palette';
 export * from './utils/colour-name';
 export * from './utils/pricing';
+export * from './logic';

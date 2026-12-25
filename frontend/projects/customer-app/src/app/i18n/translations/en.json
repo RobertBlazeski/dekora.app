@@ -327,7 +327,9 @@
       "seeAll": "See all results for “{{term}}”",
       "clear": "Clear",
       "decorTitle": "A balloon decoration?",
-      "decorText": "Design it in 2 minutes and we’ll tell you the price."
+      "decorText": "Design it in 2 minutes and we’ll tell you the price.",
+      "recent": "You searched for",
+      "forget": "Clear"
     },
     "common": {
       "cancel": "Cancel",
@@ -394,6 +396,7 @@
       "kindWords": "Kind *words*",
       "stillDeciding": "Still *deciding?*",
       "coinsTitle": "Collect *Dekora coins*",
+      "coinsLine": "{{min}} coins = {{worth}} MKD off. You get them with every order and review.",
       "coinsSub": "Every order and review earns coins. Use them for money off your next gift.",
       "coinsBalance": "You have {{n}} coins. Every order and review earns more.",
       "coinsJoin": "Join",
@@ -414,6 +417,7 @@
     },
     "shop": {
       "eyebrow": "Shop · {{n}} pieces",
+      "eyebrowOne": "Shop · {{n}} gift",
       "allTitle": "All gifts",
       "resultsFor": "“{{term}}”",
       "blurbAll": "Bouquets, gift boxes and eternal roses, handmade in Tetovo and sent across North Macedonia.",
@@ -464,7 +468,20 @@
         "u1000": "Up to 1.000 MKD"
       },
       "priceShort": "Price",
-      "upTo": "up to −{{n}}%"
+      "upTo": "up to −{{n}}%",
+      "understood": "Looking for:",
+      "readAs": "We read it as",
+      "closest": "Nothing has all the words, but these come closest.",
+      "upToDen": "up to {{p}} MKD",
+      "fromDen": "over {{p}} MKD",
+      "ownRange": "Or choose from – to",
+      "priceFrom": "Lowest price",
+      "priceTo": "Highest price",
+      "inTime": {
+        "sure": "{{occ}}: to have it in time, order by {{by}}.",
+        "likely": "{{occ}}: it usually arrives in time, but we can't promise. Call us to check.",
+        "ask": "{{occ}} is very close. Please call us before you order."
+      }
     },
     "pd": {
       "photo": "Photo {{n}}",
@@ -540,6 +557,8 @@
       "makeSet": "Make it a set",
       "wrappedTick": "Wrapped ✓",
       "bagItems": "Bag · {{n}} items",
+      "bagItemsOne": "Bag · {{n}} item",
+      "bagItems_one": "Bag · 1 item",
       "bagNote": "Ships in 3–7 days with ELS Kargo",
       "checkout": "Checkout",
       "viewBag": "View bag",
@@ -644,7 +663,10 @@
         "tetovoSub": "we'll call you to arrange a pickup time and place"
       },
       "sheetAlready": "Already in your bag",
-      "sheetMore": "+ {{n}} more in your bag"
+      "sheetMore": "+ {{n}} more in your bag",
+      "moreRoses": "{{n}} more roses for {{p}} MKD",
+      "moreSize": "{{size}} for {{p}} MKD more",
+      "useTried": "Use \"{{t}}\" from the home page"
     },
     "bag": {
       "title": "Your *bag*",
@@ -667,7 +689,19 @@
       "freeOver": "free over {{over}} MKD",
       "feeFree": "Free",
       "removed": "“{{name}}” was removed from your bag.",
-      "undo": "Undo"
+      "undo": "Undo",
+      "best": "Complete the *gift*",
+      "bestAdd": "Add for {{p}} MKD",
+      "bestTotal": "Together {{p}} MKD",
+      "bestOther": "Another idea",
+      "upTitle": "A bigger teddy?",
+      "upDo": "Swap for +{{p}} MKD",
+      "complete": "The gift is complete",
+      "completeSub": "Flowers and a teddy, in colours that go together.",
+      "arrive": "Ordered today, arrives {{a}}–{{b}}",
+      "total": "Total with delivery",
+      "coinsWorth": "Worth {{d}} MKD off. {{p}} coins pay for one delivery.",
+      "emptyBack": "Carry on where you left off"
     },
     "co": {
       "title": "Checkout",
@@ -754,7 +788,11 @@
       "editBag": "Edit bag",
       "trustCash": "Pay in cash when you receive it",
       "trustHand": "Made and wrapped by hand",
-      "tetovoSwitched": "Tetovo has no courier: after you order we'll call you to arrange a pickup. No delivery fee."
+      "tetovoSwitched": "Tetovo has no courier: after you order we'll call you to arrange a pickup. No delivery fee.",
+      "rbYou": "Details",
+      "rbDelivery": "Delivery",
+      "rbReady": "Ready",
+      "asapWhen": "Ordered today: {{a}}–{{b}}"
     },
     "ok": {
       "order": "Order {{n}}",
@@ -775,7 +813,18 @@
       "trackBtn": "Track my order",
       "createAccount": "Create an account to keep your coins",
       "backToShop": "Back to the shop",
-      "noOrder": "Your order is in. You can follow it any time with your order number and phone."
+      "noOrder": "Your order is in. You can follow it any time with your order number and phone.",
+      "copied": "{{n}} copied",
+      "n1": "We call you",
+      "n1s": "Briefly, to confirm the order.",
+      "n2": "We make it by hand",
+      "n2s": "With the colours and lettering you chose.",
+      "n3": "It arrives with ELS Kargo",
+      "nAsap": "Usually {{a}}–{{b}}. You pay when you get it.",
+      "nDate": "For {{date}}. You pay when you get it.",
+      "nOffice": "At the ELS office on {{date}}. You pay there.",
+      "n3tet": "We arrange the pickup",
+      "n3tets": "In Tetovo, at a time that suits you. You pay at pickup."
     },
     "tr": {
       "title": "Where's my *gift?*",
@@ -805,13 +854,16 @@
       "payCourier": "Pay",
       "inCash": "in cash.",
       "change": "Need to change something?",
-      "contact": "Contact us"
+      "contact": "Contact us",
+      "mine": "Your orders on this device:"
     },
     "nf": {
       "title": "This ribbon *came undone*",
       "sub": "The page you're looking for isn't here. It may have moved, or the gift is no longer in the shop.",
       "home": "Back to the home page",
-      "browse": "Browse all gifts"
+      "browse": "Browse all gifts",
+      "tie": "Tap the ribbon",
+      "find": "What were you looking for?"
     },
     "si": {
       "orEmail": "or with email",
@@ -855,7 +907,9 @@
       "contact": "Email or phone",
       "notify": "Notify me",
       "contactErr": "Please leave an email or phone number.",
-      "willTell": "We'll tell you as soon as it's back ✓"
+      "willTell": "We'll tell you as soon as it's back ✓",
+      "pair": "These two make one gift",
+      "pairAdd": "Add both"
     },
     "fq": {
       "title": "Help & *contact*",
@@ -924,7 +978,9 @@
       "mother": "For mum",
       "graduation": "They did it!",
       "baby": "Hello, little one",
-      "flower": "Something lovely"
+      "flower": "Something lovely",
+      "women": "For a woman you admire",
+      "kids": "For their smile"
     },
     "coins": {
       "perLine": "coin for every {{per}} MKD you spend",
@@ -1112,7 +1168,7 @@
       "toBag": "View bag",
       "adding": "Adding…",
       "add": "Add the set",
-      "change": "Change something",
+      "change": "Change",
       "lede": "Chosen to go together. One order, one delivery.",
       "together": "All together",
       "trust": "Pay in cash when it arrives",
@@ -1134,6 +1190,54 @@
     "call": {
       "easier": "Easier by phone?",
       "btn": "Call us"
+    },
+    "why": {
+      "delivery": "This brings free delivery",
+      "same": "In the same colour",
+      "calm": "A soft colour that goes with everything",
+      "warm": "Warm colours that go together",
+      "bear": "a teddy beside the flowers",
+      "flowers": "flowers beside the teddy",
+      "sweets": "something sweet to finish",
+      "occasion": "For the same occasion"
+    },
+    "moment": {
+      "in": "In your bag",
+      "size": "Size",
+      "bag": "Bag",
+      "go": "Go to the bag",
+      "add": "Add to bag"
+    },
+    "tone": {
+      "red": "red",
+      "pink": "pink",
+      "gold": "gold",
+      "beige": "beige",
+      "cream": "white and cream",
+      "brown": "brown",
+      "blue": "blue"
+    },
+    "kind": {
+      "bear": "teddy",
+      "bouquet": "bouquet",
+      "box": "box",
+      "sweets": "sweets",
+      "other": "gift"
+    },
+    "row": {
+      "picks": "Perhaps *this?*",
+      "with": "Lovely with what *you saved*"
+    },
+    "when": {
+      "title": "When will it *arrive?*",
+      "city": "Another city",
+      "today": "Ordered today, it arrives",
+      "fee": "ELS Kargo to your door, {{fee}} MKD. You pay when you receive it.",
+      "tetovo": "In Tetovo we call you and agree when and where to pick it up. No delivery cost.",
+      "need": "Which day do you need it for?",
+      "sure": "There's enough time. Order by {{by}} at the latest.",
+      "likely": "It will most likely arrive, but we can't promise. Call us before you order.",
+      "ask": "That's too close to promise. Call us and we'll see what we can do."
     }
   }
 }

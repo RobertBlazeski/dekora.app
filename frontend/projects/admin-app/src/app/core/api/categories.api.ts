@@ -1,7 +1,7 @@
 import { HttpClient } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
 import { Observable } from 'rxjs';
-import { Category, CreateCategoryRequest, UpdateCategoryMenuRequest, UpdateCategoryRequest } from '@dekora/shared';
+import { Category, CreateCategoryRequest, SetCategoryIconRequest, UpdateCategoryMenuRequest, UpdateCategoryRequest } from '@dekora/shared';
 import { environment } from '../../../environments/environment';
 
 @Injectable({ providedIn: 'root' })
@@ -20,7 +20,6 @@ export class CategoriesApi {
     return this.http.put<Category>(`${environment.apiUrl}/categories/${id}`, request);
   }
 
-  // Pass null to clear whichever product currently showcases this category's homepage tile.
   delete(id: string): Observable<void> {
     return this.http.delete<void>(`${environment.apiUrl}/categories/${id}`);
   }
@@ -35,6 +34,13 @@ export class CategoriesApi {
     return this.http.put<Category>(`${environment.apiUrl}/categories/${id}/pins`, { productIds });
   }
 
+  /** An icon of the pack, or null to let the apps guess it from the name. */
+  setIcon(id: string, icon: string | null): Observable<Category> {
+    const request: SetCategoryIconRequest = { icon };
+    return this.http.put<Category>(`${environment.apiUrl}/categories/${id}/icon`, request);
+  }
+
+  // Pass null to clear whichever product currently showcases this category's homepage tile.
   setShowcase(id: string, productId: string | null): Observable<Category> {
     return this.http.put<Category>(`${environment.apiUrl}/categories/${id}/showcase`, { productId });
   }

@@ -1,8 +1,7 @@
 import { DOCUMENT } from '@angular/common';
-import { HttpErrorResponse } from '@angular/common/http';
 import { Component, computed, effect, inject, signal } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
-import { ActivatedRoute, Router, RouterLink } from '@angular/router';
+import { ActivatedRoute, RouterLink } from '@angular/router';
 import { ContactInfo, resolveAssetUrl, resolveLocalizedText } from '@dekora/shared';
 import { map } from 'rxjs';
 import { environment } from '../../../environments/environment';
@@ -10,27 +9,37 @@ import { DecorItem, DecorItemsApi } from '../../core/api/decor-items.api';
 import { ContactInfoApi } from '../../core/api/faq.api';
 import { INSTAGRAM_HANDLE } from '../../core/brand';
 import { SITE_URL, SeoService } from '../../core/seo.service';
+import { fill, texts } from '../../core/texts';
+import { DecorAskForm } from '../../decor/ask-form';
+import { like } from '../../decor/like';
+import { AskForm, DecorRequests } from '../../decor/request';
 import { TranslatePipe } from '../../i18n/translate.pipe';
 import { TranslationService } from '../../i18n/translation.service';
-
-type Via = 'phone' | 'viber' | 'wa' | 'ig';
+import { NavService } from '../../shell/nav.service';
+import { Icon } from '../../ui/icon';
 
 /**
- * One showcase decoration: photos, description and two ways to ask for a price — a short form
- * (the owner gets it in the Decorations inbox, by email and Telegram) or a ready message for
- * Instagram / WhatsApp / Viber, so nobody has to wait for the shop to write first.
+ * One decoration the shop has made: its photos as they are, a request for the price with the day and
+ * the place, a ready message for Instagram / WhatsApp / Viber, and a similar one in the designer.
  */
 @Component({
   selector: 'app-decoration',
-  imports: [TranslatePipe, RouterLink],
+  imports: [TranslatePipe, RouterLink, Icon, DecorAskForm],
   templateUrl: './decoration.html',
   styleUrl: './decoration.scss',
 })
 export class Decoration {
   private readonly api = inject(DecorItemsApi);
   private readonly doc = inject(DOCUMENT);
-  private readonly router = inject(Router);
   protected readonly translation = inject(TranslationService);
+  protected readonly nav = inject(NavService);
+  private readonly rq = inject(DecorRequests);
+  protected readonly fill = fill;
+  protected readonly t = texts({
+    mk: { all: 'Сите декорации', gone: 'Можеби ја тргнавме од страницата. Погледнете ги другите.', quote: 'Цена на барање', from: 'од {p} ден.', ask: 'Прашај за цена', like: 'Составете слична', likeS: 'Боите, цвеќињата и натписот ги прилагодуваме за вас.', f1: 'Плаќате во готово на денот на поставувањето, ништо однапред.', f2: 'Цената и датумот ги потврдуваме во рок од 24 часа.', askT: 'Ја сакате оваа?', askS: 'Кажете ни кога и каде, ние ви ја праќаме цената.', first: 'Или пишете ни прво вие', copied: 'Копирано, залепете ја' },
+    en: { all: 'All decorations', gone: 'Maybe we took it off the page. Look at the others.', quote: 'Price on request', from: 'from {p} den.', ask: 'Ask for the price', like: 'Make a similar one', likeS: 'We adapt the colours, the flowers and the words for you.', f1: 'You pay in cash on the day we set it up, nothing in advance.', f2: 'We confirm the price and the date within 24 hours.', askT: 'Would you like this one?', askS: 'Tell us when and where, we send you the price.', first: 'Or write to us first', copied: 'Copied, paste it' },
+    sq: { all: 'Të gjitha dekorimet', gone: 'Ndoshta e hoqëm nga faqja. Shihni të tjerat.', quote: 'Çmimi me kërkesë', from: 'nga {p} den.', ask: 'Pyet për çmimin', like: 'Krijoni një të ngjashëm', likeS: 'Ngjyrat, lulet dhe mbishkrimin i përshtatim për ju.', f1: 'Paguani me para në dorë ditën e vendosjes, asgjë paraprakisht.', f2: 'Çmimin dhe datën i konfirmojmë brenda 24 orëve.', askT: 'E doni këtë?', askS: 'Na tregoni kur dhe ku, ne ju dërgojmë çmimin.', first: 'Ose na shkruani ju të parët', copied: 'U kopjua, ngjiteni' },
+  });
 
   protected readonly item = signal<DecorItem | null>(null);
   protected readonly missing = signal(false);
@@ -38,32 +47,7 @@ export class Decoration {
   protected readonly zoom = signal(false);
   protected readonly contact = signal<ContactInfo | null>(null);
 
-  // form
-  protected readonly name = signal('');
-  protected readonly phone = signal('');
-  protected readonly via = signal<Via>('phone');
-  protected readonly ig = signal('');
-  protected readonly date = signal('');
-  protected readonly city = signal('');
-  protected readonly note = signal('');
-  protected readonly website = signal('');
-  protected readonly tried = signal(false);
-  protected readonly sending = signal(false);
-  protected readonly serverError = signal<string | null>(null);
-  protected readonly sentRef = signal<string | null>(null);
-  protected readonly copied = signal<'ig' | 'viber' | 'link' | null>(null);
-
-  protected readonly vias: Via[] = ['phone', 'viber', 'wa', 'ig'];
-  protected readonly today = new Date().toISOString().slice(0, 10);
-
-  protected readonly errors = computed(() => {
-    const e: Record<string, string> = {};
-    if (this.name().trim().length < 2) e['name'] = 'ui.dd.errName';
-    if (this.phone().replace(/\D/g, '').length < 8) e['phone'] = 'ui.dd.errPhone';
-    if (this.via() === 'ig' && !/^@?[A-Za-z0-9._]{2,30}$/.test(this.ig().trim())) e['ig'] = 'ui.dd.errIg';
-    if (this.date() && this.date() < this.today) e['date'] = 'ui.dd.errDate';
-    return e;
-  });
+  protected readonly copied = signal<'ig' | 'viber' | null>(null);
 
   protected readonly shopIg = computed(() => this.contact()?.instagramHandle?.replace(/^@/, '').trim() || INSTAGRAM_HANDLE);
   protected readonly shopPhone = computed(() => this.contact()?.phoneNumbers?.[0] ?? '');
@@ -134,9 +118,6 @@ export class Decoration {
   protected img(url: string | undefined): string {
     return resolveAssetUrl(environment.apiUrl, url ?? null, 1080) ?? '';
   }
-  protected link(...p: string[]): string[] {
-    return ['/', this.translation.currentLocale(), ...p];
-  }
   protected price(n: number): string {
     return String(Math.round(n));
   }
@@ -165,44 +146,10 @@ export class Decoration {
     strip.scrollTo({ left: strip.clientWidth * i, behavior: 'smooth' });
   }
 
-  // ---------- form ----------
-  protected val(e: Event): string {
-    return (e.target as HTMLInputElement).value;
-  }
-  protected send(): void {
-    this.tried.set(true);
-    this.serverError.set(null);
-    const it = this.item();
-    if (!it || this.sending()) return;
-    if (Object.keys(this.errors()).length) {
-      setTimeout(() => this.doc.querySelector<HTMLElement>('.ask [aria-invalid="true"]')?.focus(), 0);
-      return;
-    }
-    this.sending.set(true);
-    this.api
-      .inquire(it.id, {
-        name: this.name().trim(),
-        phone: this.phone().trim(),
-        contactVia: this.via(),
-        instagram: this.via() === 'ig' ? this.ig().trim() : null,
-        date: this.date() || null,
-        city: this.city().trim() || null,
-        note: this.note().trim() || null,
-        locale: this.translation.currentLocale(),
-        website: this.website(),
-      })
-      .subscribe({
-        next: (r) => {
-          this.sending.set(false);
-          this.sentRef.set(r.reference);
-          setTimeout(() => this.doc.querySelector<HTMLElement>('.sent')?.scrollIntoView({ behavior: 'smooth', block: 'center' }), 50);
-        },
-        error: (e: HttpErrorResponse) => {
-          this.sending.set(false);
-          this.serverError.set(e.status === 429 ? this.translation.translate('ui.dd.errBusy') : e.error?.detail || this.translation.translate('ui.dd.errSend'));
-        },
-      });
-  }
+  // ---------- asking ----------
+  protected readonly request = (f: AskForm) => this.rq.photo(this.item()!, f);
+  /** The designer opens with a drawn decoration in the same shape and colours. */
+  protected readonly similar = computed(() => { const i = this.item(); return i ? like(i) : {}; });
 
   // ---------- message us first ----------
   private async copy(text: string): Promise<void> {
@@ -223,13 +170,5 @@ export class Decoration {
     this.copied.set('viber');
     setTimeout(() => (this.doc.location.href = this.viberUrl()), 700);
     setTimeout(() => this.copied.set(null), 6000);
-  }
-  protected async copyLink(): Promise<void> {
-    await this.copy(this.pageUrl());
-    this.copied.set('link');
-    setTimeout(() => this.copied.set(null), 3000);
-  }
-  protected back(): void {
-    this.router.navigate(this.link('decorations'));
   }
 }

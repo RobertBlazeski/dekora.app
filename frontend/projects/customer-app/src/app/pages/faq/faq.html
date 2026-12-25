@@ -17,17 +17,17 @@
   <p class="where">{{ 'ui.fq.where' | translate }}</p>
   <a class="track" [routerLink]="link('track')">{{ 'ui.fq.track' | translate }} <span aria-hidden="true">→</span></a>
 
+  <app-when-arrives />
+
   <h2 class="qs-title"><dk-em [text]="'ui.fq.questions' | translate" /></h2>
   <div class="qs">
     @for (e of sorted(); track e.id) {
       <div class="qa" [class.qa--open]="open() === e.id">
         <button type="button" class="q" [attr.aria-expanded]="open() === e.id" [attr.aria-controls]="'a-' + e.id" (click)="toggle(e.id)">
           <span>{{ q(e) }}</span>
-          <span class="plus" aria-hidden="true">+</span>
+          <span class="plus" aria-hidden="true"></span>
         </button>
-        @if (open() === e.id) {
-          <p class="a cu-a" [id]="'a-' + e.id">{{ a(e) }}</p>
-        }
+        <div class="a-wrap" [id]="'a-' + e.id" [attr.inert]="open() === e.id ? null : ''"><p class="a">{{ a(e) }}</p></div>
       </div>
     }
   </div>

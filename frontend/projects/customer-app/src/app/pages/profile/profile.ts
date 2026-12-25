@@ -10,8 +10,10 @@ import { REVIEW_COINS } from '../../core/personalisation';
 import { Locale, SUPPORTED_LOCALES } from '../../i18n/locale';
 import { TranslatePipe } from '../../i18n/translate.pipe';
 import { TranslationService } from '../../i18n/translation.service';
+import { productNames } from '../../core/product-name';
+import { texts } from '../../core/texts';
 import { formatDay } from '../../core/dates';
-import { formatDen } from '../home/home';
+import { formatDen } from '../../core/money';
 
 const STEP: Record<string, number> = { PendingConfirmation: 0, Confirmed: 0, Preparing: 1, Shipped: 2, Delivered: 3 };
 
@@ -25,6 +27,8 @@ const STEP: Record<string, number> = { PendingConfirmation: 0, Confirmed: 0, Pre
 export class Profile {
   protected readonly auth = inject(AuthService);
   protected readonly translation = inject(TranslationService);
+  protected readonly nameOf = productNames();
+  protected readonly t = texts({ mk: { people: 'Моите луѓе и датуми' }, en: { people: 'My people and dates' }, sq: { people: 'Njerëzit dhe datat e mia' } });
   private readonly router = inject(Router);
   protected readonly reviewCoins = REVIEW_COINS;
   protected readonly locales = SUPPORTED_LOCALES;

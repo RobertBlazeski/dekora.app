@@ -1,13 +1,32 @@
 import { DOCUMENT } from '@angular/common';
 import { Injectable, effect, inject, signal } from '@angular/core';
 import { DEFAULT_LOCALE, Locale } from './locale';
-import en from './translations/en.json';
 import mk from './translations/mk.json';
-import sq from './translations/sq.json';
 
 type Dictionary = Record<string, unknown>;
 
-const DICTIONARIES: Record<Locale, Dictionary> = { mk, en, sq };
+// Macedonian (also the fallback for a missing text) comes with the app; the other two are fetched
+// only by who reads them, so nobody downloads three languages to see one.
+const DICTIONARIES: Partial<Record<Locale, Dictionary>> = { mk };
+const FETCH: Partial<Record<Locale, () => Promise<{ default: Dictionary }>>> = {
+  en: () => import('./translations/en.json'),
+  sq: () => import('./translations/sq.json'),
+};
+
+const waiting: Partial<Record<Locale, Promise<void>>> = {};
+function fetchLanguage(locale: Locale): Promise<void> {
+  if (DICTIONARIES[locale]) return Promise.resolve();
+  return (waiting[locale] ??= FETCH[locale]!().then(
+    (m) => void (DICTIONARIES[locale] = m.default),
+    () => void delete waiting[locale],
+  ));
+}
+// The address already says which language is needed: ask for it at once, while the app is starting,
+// so an Albanian or English page doesn't wait for one more round trip.
+if (typeof location !== 'undefined') {
+  const first = /^\/(en|sq)(?:\/|$)/.exec(location.pathname)?.[1] as Locale | undefined;
+  if (first) void fetchLanguage(first);
+}
 
 // Translates static UI chrome (nav, headings, buttons) only. Product Name/Description come
 // straight from the API untouched — the owner writes them once, in one language, and they
@@ -27,6 +46,14 @@ export class TranslationService {
     });
   }
 
+  /** True when the language can be shown at once; otherwise wait for load(). */
+  has(locale: Locale): boolean {
+    return !!DICTIONARIES[locale];
+  }
+  /** Fetch a language. When that fails (no signal) the page still opens, in Macedonian. */
+  load(locale: Locale): Promise<void> {
+    return fetchLanguage(locale);
+  }
   setLocale(locale: Locale): void {
     this.locale.set(locale);
   }
@@ -35,9 +62,9 @@ export class TranslationService {
     // Singular: "1 оценка", not "1 оценки". A key may have a "<key>_one" twin used when n/count is 1.
     const one = params && (Number(params['n']) === 1 || Number(params['count']) === 1);
     const value =
-      (one ? this.lookup(DICTIONARIES[this.locale()], key + '_one') : undefined) ??
-      this.lookup(DICTIONARIES[this.locale()], key) ??
-      this.lookup(DICTIONARIES[DEFAULT_LOCALE], key);
+      (one ? this.lookup(DICTIONARIES[this.locale()] ?? mk, key + '_one') : undefined) ??
+      this.lookup(DICTIONARIES[this.locale()] ?? mk, key) ??
+      this.lookup(mk, key);
 
     if (typeof value !== 'string') return key;
     if (!params) return value;

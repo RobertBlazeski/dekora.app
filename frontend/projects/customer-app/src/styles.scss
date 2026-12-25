@@ -2,6 +2,57 @@
 @use 'base';
 @use 'motion';
 @use 'components';
+@use 'fx';
+@use './best';
+
+// --- Easier to read and to hit, in the shop only (the dashboard keeps its own, tighter sizes).
+// The homepage keeps exactly the look it has. ---
+app-root:not(:has(app-home)) {
+  .dk-eyebrow {
+    font-size: 14px;
+    letter-spacing: 0.1em;
+  }
+  .dk-tag,
+  .dk-radio-card,
+  .dk-date-chip,
+  .ck-lab,
+  .dk-field-error {
+    --dk-small: 14px;
+  }
+  .dk-tag,
+  .dk-tag--strong,
+  .dk-tag--sale,
+  .dk-tag--photo,
+  .dk-radio-card .dk-radio-card__hint,
+  .dk-date-chip .dk-date-chip__wd,
+  .dk-date-chip .dk-date-chip__tag,
+  .ck-lab,
+  .dk-field-error {
+    font-size: var(--dk-small);
+  }
+  .dk-pill,
+  .dk-chip {
+    min-height: 44px;
+  }
+  // A little more reach for small words and marks.
+  .dk-link-btn,
+  .eye {
+    min-height: 44px;
+  }
+  app-header .logo {
+    position: relative;
+    &::after {
+      content: '';
+      position: absolute;
+      inset: -8px 0;
+    }
+  }
+  // Prices that were: readable grey, not faint.
+  s,
+  .old {
+    color: #6e5f61;
+  }
+}
 
 // --- Scroll-reveal (see core/reveal/reveal-on-scroll.directive.ts) ---
 // Starts hidden/offset so there's no flash-of-visible-content before the directive has a chance

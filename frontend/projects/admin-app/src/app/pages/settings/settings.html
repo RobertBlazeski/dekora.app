@@ -44,7 +44,7 @@
                 </div>
               </div>
 
-              <p class="ad-lab">Closed dates <small>holidays, days off; customers can't pick them</small></p>
+              <p class="ad-lab">Closed dates <small>your own days off; public and big church holidays are closed automatically</small></p>
               <div class="closed">
                 @for (d of s.closedDates; track d) {
                   <span class="cd cu-a">{{ closedLabel(d) }}<button type="button" (click)="removeClosed(d)" [attr.aria-label]="'Remove ' + d">×</button></span>

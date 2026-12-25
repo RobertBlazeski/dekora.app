@@ -679,6 +679,7 @@ public class ProductsController(DekoraDbContext db, IWebHostEnvironment env, ILo
         product.FamilyLabel = product.FamilyKey is null || string.IsNullOrWhiteSpace(request.FamilyLabel) ? null : request.FamilyLabel.Trim();
         product.FamilyLabelEn = product.FamilyLabel is null ? null : request.FamilyLabelEn?.Trim();
         product.FamilyLabelSq = product.FamilyLabel is null ? null : request.FamilyLabelSq?.Trim();
+        product.BoxLook = request.SizesEnabled ? BoxLooks.Write(request.BoxLook, product.BoxLook) : null;
         product.ColorGroups = request.ColorGroups.Select(g => new ProductColorGroup
         {
             Name = g.Name,
@@ -704,7 +705,7 @@ public class ProductsController(DekoraDbContext db, IWebHostEnvironment env, ILo
             p.TrendingOrder, p.Slug, p.IsAddon,
             (p.SizesEnabled && p.Sizes.Count > 1) || p.CustomSizeEnabled,
             Family.KeyOf(p), Family.LabelOf(p, "mk"), Family.LabelOf(p, "en"), Family.LabelOf(p, "sq"),
-            ProductTraits.ColorFamily(p), GiftVersions.LooksLike(p));
+            ProductTraits.ColorFamily(p), GiftVersions.LooksLike(p), p.LetteringType, ProductPricing.ListSizes(p, sale));
     }
 
     private static ProductDetailDto ToDetailDto(Product p, ActiveSale? sale) => new(
@@ -746,5 +747,5 @@ public class ProductsController(DekoraDbContext db, IWebHostEnvironment env, ILo
             ProductTraits.HasRoses(new Product { Name = p.Name, Categories = p.Categories, Description = p.Description }),
             ProductTraits.HasBear(new Product { Name = p.Name, Categories = p.Categories }),
             ProductTraits.HasSweets(new Product { Name = p.Name, Categories = p.Categories })),
-        p.FamilyKey, p.FamilyLabel, p.FamilyLabelEn, p.FamilyLabelSq);
+        p.FamilyKey, p.FamilyLabel, p.FamilyLabelEn, p.FamilyLabelSq, p.SizesEnabled ? BoxLooks.Read(p.BoxLook) : null);
 }

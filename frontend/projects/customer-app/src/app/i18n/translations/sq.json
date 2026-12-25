@@ -327,7 +327,9 @@
       "seeAll": "Të gjitha rezultatet për “{{term}}”",
       "clear": "Fshij",
       "decorTitle": "Dekorim me balona?",
-      "decorText": "Dizajnojeni për 2 minuta dhe ju tregojmë çmimin."
+      "decorText": "Dizajnojeni për 2 minuta dhe ju tregojmë çmimin.",
+      "recent": "Kërkuat së fundi",
+      "forget": "Fshi"
     },
     "common": {
       "cancel": "Anulo",
@@ -394,6 +396,7 @@
       "kindWords": "Fjalë të *ngrohta*",
       "stillDeciding": "Ende *po mendoheni?*",
       "coinsTitle": "Mblidhni *monedha Dekora*",
+      "coinsLine": "{{min}} monedha = {{worth}} den zbritje. I merrni me çdo porosi dhe vlerësim.",
       "coinsSub": "Çdo porosi dhe vlerësim sjell monedha. Përdorini për zbritje në dhuratën e radhës.",
       "coinsBalance": "Keni {{n}} monedha. Çdo porosi dhe vlerësim sjell të tjera.",
       "coinsJoin": "Bashkohu",
@@ -414,6 +417,7 @@
     },
     "shop": {
       "eyebrow": "Dyqani · {{n}} artikuj",
+      "eyebrowOne": "Dyqani · {{n}} dhuratë",
       "allTitle": "Të gjitha dhuratat",
       "resultsFor": "“{{term}}”",
       "blurbAll": "Buqeta, kuti dhuratash dhe trëndafila të përjetshëm, të punuara me dorë në Tetovë dhe të dërguara në gjithë Maqedoninë e Veriut.",
@@ -464,7 +468,20 @@
         "u1000": "Deri 1.000 den"
       },
       "priceShort": "Çmimi",
-      "upTo": "deri −{{n}}%"
+      "upTo": "deri −{{n}}%",
+      "understood": "Po kërkojmë:",
+      "readAs": "E lexuam si",
+      "closest": "Asgjë nuk i ka të gjitha fjalët, por këto janë më afër.",
+      "upToDen": "deri në {{p}} den",
+      "fromDen": "mbi {{p}} den",
+      "ownRange": "Ose zgjidhni nga – deri",
+      "priceFrom": "Çmimi më i ulët",
+      "priceTo": "Çmimi më i lartë",
+      "inTime": {
+        "sure": "{{occ}}: që të arrijë në kohë, porositni deri më {{by}}.",
+        "likely": "{{occ}}: zakonisht arrin në kohë, por nuk mund ta premtojmë. Na telefononi ta kontrollojmë.",
+        "ask": "{{occ}} është shumë afër. Na telefononi para se të porositni."
+      }
     },
     "pd": {
       "photo": "Foto {{n}}",
@@ -540,6 +557,8 @@
       "makeSet": "Bëjeni set",
       "wrappedTick": "U shtua ✓",
       "bagItems": "Shporta · {{n}} artikuj",
+      "bagItemsOne": "Shporta · {{n}} artikull",
+      "bagItems_one": "Shporta · 1 artikull",
       "bagNote": "Dërgohet për 3–7 ditë me ELS Kargo",
       "checkout": "Vazhdo te porosia",
       "viewBag": "Shiko shportën",
@@ -644,7 +663,10 @@
         "tetovoSub": "do t'ju telefonojmë për kohën dhe vendin e marrjes"
       },
       "sheetAlready": "Tashmë në shportë",
-      "sheetMore": "+ edhe {{n}} në shportë"
+      "sheetMore": "+ edhe {{n}} në shportë",
+      "moreRoses": "Edhe {{n}} trëndafila për {{p}} den",
+      "moreSize": "{{size}} për {{p}} den më shumë",
+      "useTried": "Vendos „{{t}}“ nga faqja kryesore"
     },
     "bag": {
       "title": "Shporta *juaj*",
@@ -667,7 +689,19 @@
       "freeOver": "falas mbi {{over}} den",
       "feeFree": "Falas",
       "removed": "„{{name}}“ u hoq nga shporta.",
-      "undo": "Ktheje"
+      "undo": "Ktheje",
+      "best": "Plotësojeni *dhuratën*",
+      "bestAdd": "Shto për {{p}} den",
+      "bestTotal": "Bashkë {{p}} den",
+      "bestOther": "Një ide tjetër",
+      "upTitle": "Arush më i madh?",
+      "upDo": "Ndërro për +{{p}} den",
+      "complete": "Dhurata është e plotë",
+      "completeSub": "Lule dhe arush, me ngjyra që përputhen.",
+      "arrive": "Porositur sot, arrin {{a}}–{{b}}",
+      "total": "Gjithsej me dërgesë",
+      "coinsWorth": "Vlejnë {{d}} den zbritje. {{p}} monedha paguajnë një dërgesë.",
+      "emptyBack": "Vazhdoni aty ku mbetët"
     },
     "co": {
       "title": "Përfundoni porosinë",
@@ -754,7 +788,11 @@
       "editBag": "Ndrysho shportën",
       "trustCash": "Paguani me para në dorë kur ta merrni",
       "trustHand": "Punuar dhe paketuar me dorë",
-      "tetovoSwitched": "Në Tetovë nuk ka korrier: pas porosisë ju telefonojmë për të caktuar marrjen. Pa kosto dërgese."
+      "tetovoSwitched": "Në Tetovë nuk ka korrier: pas porosisë ju telefonojmë për të caktuar marrjen. Pa kosto dërgese.",
+      "rbYou": "Të dhënat",
+      "rbDelivery": "Dërgesa",
+      "rbReady": "Gati",
+      "asapWhen": "Porositur sot: {{a}}–{{b}}"
     },
     "ok": {
       "order": "Porosia {{n}}",
@@ -775,7 +813,18 @@
       "trackBtn": "Ndiq porosinë",
       "createAccount": "Krijoni llogari për të ruajtur monedhat",
       "backToShop": "Kthehu te dyqani",
-      "noOrder": "Porosia u mor. Mund ta ndiqni kurdo me numrin e porosisë dhe telefonin."
+      "noOrder": "Porosia u mor. Mund ta ndiqni kurdo me numrin e porosisë dhe telefonin.",
+      "copied": "Numri {{n}} u kopjua",
+      "n1": "Ju telefonojmë",
+      "n1s": "Shkurt, për të konfirmuar porosinë.",
+      "n2": "E punojmë me dorë",
+      "n2s": "Me ngjyrat dhe mbishkrimin që zgjodhët.",
+      "n3": "Arrin me ELS Kargo",
+      "nAsap": "Zakonisht {{a}}–{{b}}. Paguani kur ta merrni.",
+      "nDate": "Për {{date}}. Paguani kur ta merrni.",
+      "nOffice": "Në zyrën e ELS më {{date}}. Paguani atje.",
+      "n3tet": "Caktojmë marrjen",
+      "n3tets": "Në Tetovë, në kohën që ju përshtatet. Paguani në marrje."
     },
     "tr": {
       "title": "Ku është *dhurata ime?*",
@@ -805,13 +854,16 @@
       "payCourier": "Paguani",
       "inCash": "me para në dorë.",
       "change": "Duhet të ndryshoni diçka?",
-      "contact": "Na kontaktoni"
+      "contact": "Na kontaktoni",
+      "mine": "Porositë tuaja nga kjo pajisje:"
     },
     "nf": {
       "title": "Ky shirit *u zgjidh*",
       "sub": "Faqja që kërkoni nuk është këtu. Mund të jetë zhvendosur, ose dhurata nuk është më në dyqan.",
       "home": "Kthehu në faqen kryesore",
-      "browse": "Shfleto të gjitha dhuratat"
+      "browse": "Shfleto të gjitha dhuratat",
+      "tie": "Prekeni shiritin",
+      "find": "Çfarë kërkonit?"
     },
     "si": {
       "orEmail": "ose me email",
@@ -855,7 +907,9 @@
       "contact": "Email ose telefon",
       "notify": "Më njoftoni",
       "contactErr": "Lini një email ose telefon.",
-      "willTell": "Do t'ju njoftojmë sapo të kthehet ✓"
+      "willTell": "Do t'ju njoftojmë sapo të kthehet ✓",
+      "pair": "Këto të dyja bëjnë një dhuratë",
+      "pairAdd": "Shtoji të dyja"
     },
     "fq": {
       "title": "Ndihmë dhe *kontakt*",
@@ -924,7 +978,9 @@
       "mother": "Për mamin",
       "graduation": "Ia dolën!",
       "baby": "Mirë se erdhe, i vogël",
-      "flower": "Diçka e bukur"
+      "flower": "Diçka e bukur",
+      "women": "Për gruan që e çmoni",
+      "kids": "Për buzëqeshjen e tyre"
     },
     "coins": {
       "perLine": "monedhë për çdo {{per}} den që shpenzoni",
@@ -1134,6 +1190,54 @@
     "call": {
       "easier": "Më lehtë me telefon?",
       "btn": "Telefononi"
+    },
+    "why": {
+      "delivery": "Me këtë dërgesa është falas",
+      "same": "Në të njëjtën ngjyrë",
+      "calm": "Ngjyrë e butë që shkon me gjithçka",
+      "warm": "Ngjyra të ngrohta që përputhen",
+      "bear": "një arush pranë luleve",
+      "flowers": "lule pranë arushit",
+      "sweets": "diçka e ëmbël për fund",
+      "occasion": "Për të njëjtin rast"
+    },
+    "moment": {
+      "in": "Është në shportë",
+      "size": "Madhësia",
+      "bag": "Shporta",
+      "go": "Te shporta",
+      "add": "Shto në shportë"
+    },
+    "tone": {
+      "red": "e kuqe",
+      "pink": "rozë",
+      "gold": "e artë",
+      "beige": "bezhë",
+      "cream": "e bardhë dhe krem",
+      "brown": "kafe",
+      "blue": "blu"
+    },
+    "kind": {
+      "bear": "arush",
+      "bouquet": "buqetë",
+      "box": "kuti",
+      "sweets": "ëmbëlsirë",
+      "other": "dhuratë"
+    },
+    "row": {
+      "picks": "Ndoshta *kjo?*",
+      "with": "Shkojnë bukur me *të ruajturat*"
+    },
+    "when": {
+      "title": "Kur do të *arrijë?*",
+      "city": "Qytet tjetër",
+      "today": "Porositur sot, arrin",
+      "fee": "ELS Kargo deri te dera, {{fee}} den. Paguani kur ta merrni.",
+      "tetovo": "Në Tetovë ju telefonojmë dhe merremi vesh kur dhe ku ta merrni. Pa kosto dërgese.",
+      "need": "Për cilën ditë ju duhet?",
+      "sure": "Ka kohë mjaft. Porositni më së voni deri më {{by}}.",
+      "likely": "Ka shumë gjasa të arrijë, por nuk mund ta premtojmë. Na telefononi para se të porositni.",
+      "ask": "Është shumë afër për ta premtuar. Na telefononi, do të shohim çfarë mund të bëjmë."
     }
   }
 }

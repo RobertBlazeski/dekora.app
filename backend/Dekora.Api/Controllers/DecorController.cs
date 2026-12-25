@@ -58,7 +58,7 @@ public record UpdateDecorRequest(string? Status, decimal? QuotedPrice, string? O
 [ApiController]
 public class DecorController(DekoraDbContext db, INotificationSender notifications, ILogger<DecorController> logger) : ControllerBase
 {
-    private static readonly HashSet<string> Bases = ["arch1", "arch2", "ring", "sign", "mirror"];
+    private static readonly HashSet<string> Bases = ["arch1", "arch2", "ring", "sign", "mirror", "door", "pillars"];
     private static readonly TimeZoneInfo Skopje = FindSkopje();
 
     [HttpGet("api/decor/info")]

@@ -12,6 +12,9 @@ public record ProductColorDto(Guid Id, string Name, string HexValue, bool SoldOu
 public record ProductColorGroupDto(Guid Id, string Name, int SortOrder, IReadOnlyList<ProductColorDto> Colors, string? NameEn = null, string? NameSq = null);
 public record ProductExtraDto(Guid Id, string Name, string? NameEn, string? NameSq, decimal Price, bool CustomTextEnabled);
 
+// A size as the lists know it (gift maker, combinations): its price now and what's in it.
+public record ListSizeDto(string Name, string? NameEn, string? NameSq, decimal Price, int? RoseCount, string? Note, string? NoteEn, string? NoteSq);
+
 public record ProductListItemDto(
     Guid Id,
     string Name,
@@ -42,7 +45,12 @@ public record ProductListItemDto(
     string? FamilyLabelSq = null,
     string? ColorFamily = null,
     // bear | bouquet | box | sweets | … (for mixing the shop order).
-    string? Kind = null);
+    string? Kind = null,
+    // ribbon | balloon | none, or null when the owner hasn't said: the cards show a name on the
+    // ribbon only where the gift really comes with one.
+    string? LetteringType = null,
+    // Two or more fixed sizes, the smallest price first; null when there is nothing to choose.
+    IReadOnlyList<ListSizeDto>? Sizes = null);
 
 public record ProductDetailDto(
     Guid Id,
@@ -87,7 +95,13 @@ public record ProductDetailDto(
     string? FamilyKey = null,
     string? FamilyLabel = null,
     string? FamilyLabelEn = null,
-    string? FamilyLabelSq = null);
+    string? FamilyLabelSq = null,
+    BoxLookDto? BoxLook = null);
+
+/// <summary>The owner's drawing of a box: shape, chocolates, pattern, and the numbers for each size.</summary>
+public record BoxLookDto(string Shape, string? Sweet, string? Pattern, bool Flip, string? Box, string? Tone, List<BoxLookSizeDto>? Sizes);
+/// <summary>R roses and S chocolates; Cells = arranged by hand, each [x, y, 0 rose | 1 chocolate].</summary>
+public record BoxLookSizeDto(string Name, int R, int S, List<double[]>? Cells = null);
 
 /// <summary>What the gift is made of: the owner's setting (null = automatic) and the automatic value.</summary>
 public record ProductTraitsDto(string? ColorFamily, bool? HasRoses, bool? HasBear, bool? HasSweets,
@@ -138,7 +152,8 @@ public record UpsertProductRequest(
     string? FamilyKey = null,
     string? FamilyLabel = null,
     string? FamilyLabelEn = null,
-    string? FamilyLabelSq = null);
+    string? FamilyLabelSq = null,
+    BoxLookDto? BoxLook = null);
 
 /// <summary>One version on the product page: "small" (Со додаток) or "big" (Голем гест).</summary>
 public record GiftVersionDto(string Key, IReadOnlyList<AddonSuggestionDto> Items);

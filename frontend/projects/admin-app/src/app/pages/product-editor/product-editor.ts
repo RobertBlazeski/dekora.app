@@ -4,6 +4,8 @@ import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { AuthoringHints, COLOUR_FAMILIES, Category, CustomSizeStep, PALETTE_COLOURS, ProductDetail, ProductListItem, SavedColor, ShopSettings, UpsertProductRequest, customPrice, resolveAssetUrl, roundSalePrice, salePrice } from '@dekora/shared';
 import { environment } from '../../../environments/environment';
 import { ImageCropper } from '../../components/image-cropper/image-cropper';
+import { BoxFill, BoxLookEditor, BoxStyle } from '../../components/box-look/box-look-editor';
+import { IconChoice } from '../../components/icon-picker/icon-choice';
 import { CategoriesApi } from '../../core/api/categories.api';
 import { ProductsApi } from '../../core/api/products.api';
 import { SavedColorsApi } from '../../core/api/saved-colors.api';
@@ -23,6 +25,8 @@ interface SizeRow {
   noShopSale: boolean;
   /** Roses in this size (empty when it isn't a rose gift). */
   roses: number | null;
+  /** What the drawing of this size shows; null until the drawing is switched on. */
+  box: BoxFill | null;
 }
 interface Colour {
   name: string;
@@ -67,10 +71,15 @@ const dist = (a: string, b: string) => {
 };
 type AddonMode = 'auto' | 'first' | 'never';
 
+const boxAt = (p: ProductDetail, name: string): BoxFill | null => {
+  const s = p.boxLook?.sizes.find((x) => x.name === name);
+  return s ? { r: s.r, s: s.s, cells: s.cells ?? null } : p.boxLook ? { r: 0, s: 0, cells: null } : null;
+};
+
 /** Add / edit product (prototype AdminProduct.dc.html): six steps instead of one long form. */
 @Component({
   selector: 'app-product-editor',
-  imports: [FormsModule, RouterLink, ImageCropper],
+  imports: [FormsModule, RouterLink, ImageCropper, IconChoice, BoxLookEditor],
   templateUrl: './product-editor.html',
   styleUrl: './product-editor.scss',
 })
@@ -174,13 +183,19 @@ export class ProductEditor {
   protected readonly occasions = computed(() => this.categories().filter((c) => !c.isProductType));
   protected readonly picked = signal<Set<string>>(new Set());
   protected readonly newCat = signal<{ kind: 'type' | 'occasion'; name: string } | null>(null);
+  /** The new category's icon; null = automatic. */
+  protected readonly newCatIcon = signal<string | null>(null);
   protected readonly catBusy = signal(false);
   private showcase: string[] = [];
 
   // ---------- step 3 ----------
   protected readonly sizesEnabled = signal(false);
   protected readonly price = signal<number | null>(null);
-  protected readonly sizes = signal<SizeRow[]>([{ name: 'Мал', description: '', price: null, sale: null, noShopSale: false, roses: null }]);
+  /** The product's own rose colour, for the drawing. */
+  protected readonly boxTone = signal<string | null>(null);
+  /** The drawing of the box; null = off. */
+  protected readonly boxLook = signal<BoxStyle | null>(null);
+  protected readonly sizes = signal<SizeRow[]>([{ name: 'Мал', description: '', price: null, sale: null, noShopSale: false, roses: null, box: null }]);
   protected readonly calcEnabled = signal(false);
   protected readonly calcUnitPrice = signal<number | null>(null);
   protected readonly calcUnitLabel = signal('рози');
@@ -385,7 +400,9 @@ export class ProductEditor {
     this.showcase = asCopy ? [] : p.showcaseCategories;
     this.sizesEnabled.set(p.sizesEnabled);
     this.price.set(p.basePrice);
-    if (p.sizes.length) this.sizes.set(p.sizes.map((s) => ({ name: s.name, description: s.description ?? '', price: s.price, sale: s.ownDiscountedPrice ?? s.discountedPrice, noShopSale: !!s.noShopSale, roses: s.roseCount ?? null })));
+    if (p.sizes.length) this.sizes.set(p.sizes.map((s) => ({ name: s.name, description: s.description ?? '', price: s.price, sale: s.ownDiscountedPrice ?? s.discountedPrice, noShopSale: !!s.noShopSale, roses: s.roseCount ?? null, box: boxAt(p, s.name) })));
+    this.boxTone.set(p.traits?.colorFamily ?? p.traits?.autoColorFamily ?? null);
+    this.boxLook.set(p.boxLook ? { shape: p.boxLook.shape, sweet: p.boxLook.sweet, pattern: p.boxLook.pattern, flip: p.boxLook.flip, box: p.boxLook.box, tone: p.boxLook.tone ?? null } : null);
     this.calcEnabled.set(p.customSizeEnabled);
     this.calcUnitPrice.set(p.customSizeUnitPrice);
     this.calcUnitLabel.set(p.customSizeUnitLabel ?? 'рози');
@@ -562,7 +579,7 @@ export class ProductEditor {
     const n = this.newCat();
     if (!n || !n.name.trim()) return;
     this.catBusy.set(true);
-    this.catsApi.create({ name: n.name.trim(), isProductType: n.kind === 'type' }).subscribe({
+    this.catsApi.create({ name: n.name.trim(), isProductType: n.kind === 'type', icon: this.newCatIcon() }).subscribe({
       next: (c) => {
         this.catBusy.set(false);
         this.newCat.set(null);
@@ -576,7 +593,7 @@ export class ProductEditor {
 
   // ---------- step 3 ----------
   protected addSize(): void {
-    this.sizes.update((s) => [...s, { name: '', description: '', price: null, sale: null, noShopSale: false, roses: null }]);
+    this.sizes.update((s) => [...s, { name: '', description: '', price: null, sale: null, noShopSale: false, roses: null, box: null }]);
   }
   protected updateSize(i: number, patch: Partial<SizeRow>): void {
     this.sizes.update((s) => s.map((x, j) => (j === i ? { ...x, ...patch } : x)));
@@ -798,6 +815,7 @@ export class ProductEditor {
       addonExcludedIds: this.excluded(),
       images: this.photos().map((p) => ({ url: p.url, colorTag: p.colorTag })),
       sizes,
+      boxLook: this.boxLook() && this.sizesEnabled() ? { ...this.boxLook()!, sizes: this.sizes().filter((s) => s.name.trim() && s.box && s.box.r + s.box.s > 0).map((s) => ({ name: s.name.trim(), ...s.box! })) } : { shape: 'none' },
       colorGroups: this.groups()
         .filter((g) => g.name.trim() && g.colors.length)
         .map((g, i) => ({ name: g.name.trim(), sortOrder: i, colors: g.colors })),

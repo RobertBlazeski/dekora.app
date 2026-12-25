@@ -7,8 +7,8 @@ export interface Category {
   // Splits the homepage (and the shop page's filter chips) into two separate groups — "Shop by
   // occasion" (false, the default) and "Shop by type" (true) — editable any time.
   isProductType: boolean;
-  // The homepage tile photo for this category — null until the owner explicitly picks a product
-  // to represent it (see CategoriesApi.setShowcase); never guessed automatically.
+  // The homepage tile photo the owner picked for this category (see CategoriesApi.setShowcase);
+  // null = automatic: the shop shows a gift from the category (see covers()).
   sampleImageUrl: string | null;
   /** Offered in the menu (phone drawer, computer menu, home pills). */
   showInMenu: boolean;
@@ -18,6 +18,8 @@ export interface Category {
   productCount?: number;
   /** The owner's first products in this category, in order. */
   pinnedProductIds?: string[] | null;
+  /** Id of an icon in the shop's pack (@dekora/ui › CATEGORY_ICONS); null = guessed from the name. */
+  icon?: string | null;
 }
 
 export interface UpdateCategoryMenuRequest {
@@ -31,6 +33,12 @@ export interface CreateCategoryRequest {
   nameEn?: string | null;
   nameSq?: string | null;
   isProductType?: boolean;
+  /** Left out or null = automatic. */
+  icon?: string | null;
+}
+
+export interface SetCategoryIconRequest {
+  icon: string | null;
 }
 
 export interface UpdateCategoryRequest {

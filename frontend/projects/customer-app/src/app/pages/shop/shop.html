@@ -1,18 +1,30 @@
 <div class="shop">
   <div class="intro">
     <div class="intro-t">
-      <p class="eyebrow">{{ 'ui.shop.eyebrow' | translate: { n: cards().length } }}</p>
-      <h1 class="title">{{ title() }}</h1>
+      <p class="eyebrow">{{ (cards().length === 1 ? 'ui.shop.eyebrowOne' : 'ui.shop.eyebrow') | translate: { n: cards().length } }}</p>
+      <h1 class="title" [class.title--q]="!!q()">{{ title() }}</h1>
     </div>
     <label for="q" class="sr-only">{{ 'ui.search.label' | translate }}</label>
     <div class="search">
       <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#6E5F61" stroke-width="1.6" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="6.5" /><path d="M16 16l4 4" /></svg>
-      <input id="q" type="search" [value]="q()" [placeholder]="'ui.shop.searchPlaceholder' | translate" (input)="onSearch($event)" autocomplete="off" />
+      <input id="q" type="search" [value]="q()" [placeholder]="'ui.shop.searchPlaceholder' | translate" (input)="onSearch($event)" (blur)="hideHints()" autocomplete="off" />
+      @if (hints().length) {
+        <div class="hints cu-a">
+          @for (h of hints(); track h) {
+            <button type="button" (pointerdown)="$event.preventDefault()" (click)="takeHint(h)">{{ h }}</button>
+          }
+        </div>
+      }
     </div>
   </div>
 
+  <p class="for-who">
+    @if (people.rel() || people.current()) {<span>{{ people.name() ? fill(x().for, { name: people.name() }) : fill(x().forR, { r: rt()[people.rel()!].toLowerCase().replace('за ', '') }) }}</span><button type="button" (click)="nobody()">{{ x().off }}</button>}
+    @else {<button type="button" (click)="who.ask()">{{ x().ask }}</button>}
+  </p>
+
   <!-- Types, with a photo each -->
-  <div class="chips no-scrollbar" role="tablist" [attr.aria-label]="'ui.header.categories' | translate">
+  <div class="chips no-scrollbar" [class.chips--q]="!!q()" role="tablist" [attr.aria-label]="'ui.header.categories' | translate">
     <button type="button" role="tab" class="chip" [class.chip--on]="!type()" [attr.aria-selected]="!type()" (click)="pickType(null)">
       <span class="chip-ph">
         @if (allImage(); as u) {
@@ -57,7 +69,7 @@
     </button>
   </div>
 
-  @if (season(); as s) {
+  @if (!q() && season(); as s) {
     @if (occasion() !== s.category) {
       <button type="button" class="season-line" (click)="pickOccasion(s.category)">
         <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 21s-7.5-4.6-9.6-9.2C.9 8.4 2.9 4.5 6.6 4.5c2.2 0 3.7 1.2 5.4 3.2 1.7-2 3.2-3.2 5.4-3.2 3.7 0 5.7 3.9 4.2 7.3C19.5 16.4 12 21 12 21z" /></svg>
@@ -66,6 +78,13 @@
         <i aria-hidden="true">→</i>
       </button>
     }
+  }
+
+  @if (!q() && inTime(); as it) {
+    <p class="intime" [class.intime--ask]="it.state === 'ask'">
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.700" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3.500" y="5" width="17" height="15" rx="2.500" /><path d="M3.500 10h17M8 3v4M16 3v4M8.500 14.500l2.500 2.500 4.500-4.500" /></svg>
+      {{ 'ui.shop.inTime.' + it.state | translate: { occ: it.name, by: it.by } }}
+    </p>
   }
 
   @if (filtersOn()) {
@@ -83,6 +102,22 @@
     </div>
   }
 
+  @if (q() && !loading() && (understood().length || corrected() || closeOnly())) {
+    <div class="got cu-a" role="status">
+      @if (corrected(); as c) {
+        <p>{{ 'ui.shop.readAs' | translate }} <b>„{{ c }}“</b></p>
+      }
+      @if (understood().length) {
+        <p class="got-chips"><span>{{ 'ui.shop.understood' | translate }}</span>@for (u of understood(); track u) {<i>{{ u }}</i>}</p>
+      }
+      @if (closeOnly() && cards().length) {
+        <p>{{ 'ui.shop.closest' | translate }}</p>
+      }
+    </div>
+  }
+
+  @if (!loading() && !type()) {<fr-combos class="cb" [wish]="wish()" />}
+
   @if (loading() && !cards().length) {
     <div class="grid">
       @for (i of [1, 2, 3, 4, 5, 6, 7, 8]; track i) {
@@ -97,7 +132,9 @@
         <a class="dk-btn" [routerLink]="['/', translation.currentLocale(), 'decor-designer']">{{ 'ui.search.decorTitle' | translate }} <span aria-hidden="true">→</span></a>
       }
       <button type="button" class="dk-btn dk-btn--outline" (click)="clearAll(); pickType(null)">{{ 'ui.shop.showAll' | translate }}</button>
+      @if (!over().length) {<app-gift-row />}
     </div>
+    @if (over().length) {<div class="ov-alone"><ng-container [ngTemplateOutlet]="more" /></div>}
   } @else {
     @if (featureFirst()) {
       <h2 class="grid-h"><dk-em [text]="'ui.shop.ourPick' | translate" /></h2>
@@ -105,11 +142,15 @@
     @for (g of [gen()]; track g) {
       <div class="grid" [class.grid--feature]="featureFirst()">
         @for (c of visible(); track c.p.id; let i = $index) {
-          @if (i === (featureFirst() ? 9 : 8) && showSets()) {
+          @if (i === (featureFirst() ? 9 : 8) && showSets() && !occasion()) {
             <app-gift-sets page="shop" class="sets-row" [occasion]="occasion() || null" />
           }
           <dk-product-card
             class="sh-card"
+            [attr.data-id]="c.p.id"
+            [addLabel]="c.members === 1 ? ('ui.moment.add' | translate) : null"
+            [adding]="quick.busy() === c.p.id"
+            (add)="quick.add(c.p, $event, 'shop')"
             [class.sh-card--big]="featureFirst() && i === 0"
             [style.animation-delay]="delay(i)"
             [name]="c.name"
@@ -129,10 +170,24 @@
             [savedLabel]="'ui.common.saved' | translate"
             (savedChange)="wishlist.toggle(c.p.id)"
           />
+          @if (over().length && i === (visible().length < 8 ? visible().length : 8) - 1) {
+            <ng-container [ngTemplateOutlet]="more" />
+          }
         }
       </div>
     }
   }
+
+  <ng-template #more>
+    <section class="ov">
+      <h2>{{ overTitle() }}</h2>
+      <div class="ov-l">
+        @for (o of over(); track o.p.id) {
+          <a [routerLink]="link(o.p)" [queryParams]="o.query"><img [src]="img(o.p.primaryImageUrl)" alt="" loading="lazy" /><span>{{ o.name }}@if (o.label) {<small>{{ o.label }}</small>}<b>{{ money(o.price) }}</b></span></a>
+        }
+      </div>
+    </section>
+  </ng-template>
 
   <div class="more">
     @if (cards().length > shown()) {
@@ -188,6 +243,17 @@
     @for (b of bands; track b.key) {
       <button type="button" class="band" [class.band--on]="price() === b.key" [attr.aria-pressed]="price() === b.key" (click)="pickPrice(b.key)">{{ bandLabel(b.key) }}</button>
     }
+  </div>
+  <!-- Or exactly from–to, over how many gifts there are at each price -->
+  <div class="rng">
+    <p class="rng-v"><span>{{ 'ui.shop.ownRange' | translate }}</span><b>{{ den(range().from) }} – {{ den(range().to) }} {{ 'ui.cur' | translate }}</b></p>
+    <div class="rng-bars" aria-hidden="true">
+      @for (b of bars(); track $index) {<i [class.on]="b.on" [style.height.%]="b.h"></i>}
+    </div>
+    <div class="rng-track">
+      <input type="range" [min]="span().min" [max]="span().max" step="50" [value]="range().from" (change)="onRange('from', $event)" [attr.aria-label]="'ui.shop.priceFrom' | translate" />
+      <input type="range" [min]="span().min" [max]="span().max" step="50" [value]="range().to" (change)="onRange('to', $event)" [attr.aria-label]="'ui.shop.priceTo' | translate" />
+    </div>
   </div>
   <p class="sh-label">{{ 'ui.shop.orderLabel' | translate }}</p>
   <div class="sorts" role="radiogroup">

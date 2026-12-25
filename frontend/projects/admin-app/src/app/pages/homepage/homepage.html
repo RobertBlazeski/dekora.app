@@ -479,22 +479,22 @@
           <div class="sec-head">
             <div class="sec-t">
               <h2>Category <i>photos</i></h2>
-              <p>Tap a tile to pick which product photo represents it. These save straight away.</p>
+              <p>Every type and occasion shows a photo of a real gift. <b>Automatic</b>: the shop picks a photo of a gift from this category. Tap one to choose another. Saved straight away.</p>
             </div>
           </div>
-          @for (group of [{ t: 'Shop by type', list: types() }, { t: 'Every occasion', list: occasions() }]; track group.t) {
-            <h3 class="grp">{{ group.t }}</h3>
+          @for (group of [{ t: 'By type', list: types() }, { t: 'By occasion', list: occasions() }]; track group.t) {
+            <h3 class="grp">{{ group.t }} <small>{{ group.list.length }}</small></h3>
             <div class="tiles">
               @for (c of group.list; track c.id) {
                 <div class="tile-w">
-                  <button type="button" class="tile" [class.tile--open]="tileOpen() === c.id" (click)="tileOpen.set(tileOpen() === c.id ? null : c.id)">
-                    @if (img(c.sampleImageUrl); as u) {
+                  <button type="button" class="tile" [class.tile--open]="tileOpen() === c.id" [class.tile--none]="!tilePhoto(c)" [attr.aria-expanded]="tileOpen() === c.id" (click)="tileOpen.set(tileOpen() === c.id ? null : c.id)">
+                    @if (img(tilePhoto(c)); as u) {
                       <img [src]="u" alt="" loading="lazy" />
                     } @else {
-                      <span class="tile-plain">Plain tile</span>
+                      <dk-cat-icon class="tile-ic" [icon]="catIcon(c)" [size]="34" />
                     }
                     <span class="tile-l">{{ c.name }}</span>
-                    <span class="tile-edit">{{ c.sampleImageUrl ? 'Change' : 'Pick a photo' }}</span>
+                    <span class="tile-edit">{{ !countIn(c) ? 'No products yet' : c.sampleImageUrl ? 'Your choice' : tilePhoto(c) ? 'Automatic' : 'No photo yet' }}</span>
                   </button>
                 </div>
               }
@@ -502,20 +502,34 @@
             @for (c of group.list; track c.id) {
               @if (tileOpen() === c.id) {
                 <div class="tile-pick cu-a">
-                  <p><b>{{ c.name }}</b>: pick a photo from its products</p>
+                  @let list = tileCandidates(c);
+                  @if (list.length) {
+                    <p><b>{{ c.name }}</b>: tap the photo it should show</p>
+                  } @else if (countIn(c)) {
+                    <p><b>{{ c.name }}</b>: its products have no photo yet. Add one and it appears here by itself.</p>
+                  } @else {
+                    <p><b>{{ c.name }}</b> has no products yet, so the shop doesn’t show it. Add one to it and the photo appears by itself.</p>
+                  }
                   <div class="tp-grid">
-                    @for (p of tileCandidates(c); track p.id) {
-                      <button type="button" class="tp" [class.tp--on]="img(p.primaryImageUrl) === img(c.sampleImageUrl)" (click)="pickTile(c, p)">
+                    @if (list.length) {
+                      <button type="button" class="tp tp--auto" [class.tp--on]="!c.sampleImageUrl" [attr.aria-pressed]="!c.sampleImageUrl" (click)="c.sampleImageUrl ? pickTile(c, null) : tileOpen.set(null)">
+                        <span class="tp-ph">
+                          @if (img(autoPhoto(c)); as u) {<img [src]="u" alt="" loading="lazy" />}
+                          <span class="tp-tag">Automatic</span>
+                        </span>
+                        <span class="tp-n">The shop picks a gift from this category</span>
+                      </button>
+                    }
+                    @for (p of list; track p.id) {
+                      <button type="button" class="tp" [class.tp--on]="!!c.sampleImageUrl && img(p.primaryImageUrl) === img(c.sampleImageUrl)" (click)="pickTile(c, p)">
                         <span class="tp-ph"><img [src]="img(p.primaryImageUrl)" alt="" loading="lazy" /></span>
                         <span class="tp-n">{{ p.name }}</span>
                       </button>
-                    } @empty {
-                      <p class="ad-muted">No products with a photo in “{{ c.name }}” yet.</p>
                     }
                   </div>
                   <div class="tp-acts">
-                    @if (c.sampleImageUrl) {
-                      <button type="button" class="ad-b ad-b--sm" (click)="pickTile(c, null)">Use a plain tile</button>
+                    @if (!list.length) {
+                      <a class="ad-b ad-b--primary ad-b--sm" [routerLink]="countIn(c) ? '/products' : '/products/new'">{{ countIn(c) ? 'Go to products' : '+ Add a product' }}</a>
                     }
                     <button type="button" class="ad-b ad-b--sm" (click)="tileOpen.set(null)">Close</button>
                   </div>
@@ -532,7 +546,7 @@
           <div class="sec-head">
             <div class="sec-t">
               <h2>Menu <i>categories</i></h2>
-              <p>What the phone menu, the computer menu and the home page pills offer. The featured one goes first with its own design. Hidden ones still work in the shop.</p>
+              <p>What the phone menu, the computer menu and the home page pills offer. The featured one goes first with its own design. Hidden ones still work in the shop. Tap an icon to change it: icons are saved straight away.</p>
             </div>
           </div>
 
@@ -549,6 +563,7 @@
             <ol class="mlist">
               @for (c of menuGroup(group.type); track c.id; let first = $first; let last = $last) {
                 <li class="mrow" [class.mrow--off]="isHidden(c)" [class.mrow--feat]="menu().featuredId === c.id">
+                  <app-category-icon-button [category]="c" (changed)="onIcon(c, $event)" (message)="flash($event)" />
                   <span class="m-n">{{ c.name }}@if (menu().featuredId === c.id) { <small>featured</small>} @else if (isHidden(c)) { <small>hidden</small>}</span>
                   <span class="pk-acts">
                     <button type="button" aria-label="Move up" [disabled]="first" (click)="moveCat(c, -1)">↑</button>
@@ -559,6 +574,7 @@
               }
             </ol>
           }
+          <a class="ad-b ad-b--sm m-new" routerLink="/products" [queryParams]="{ categories: 1 }">+ Add, rename or delete a category</a>
         </section>
         }
       </div>
@@ -655,7 +671,7 @@
               <span class="p-tgrid">
                 @for (c of categories().slice(0, 6); track c.id) {
                   <span class="p-tile">
-                    @if (img(c.sampleImageUrl); as u) {<img [src]="u" alt="" />}
+                    @if (img(tilePhoto(c)); as u) {<img [src]="u" alt="" />}
                     <span>{{ c.name }}</span>
                   </span>
                 }
@@ -680,12 +696,12 @@
               }
               <span class="pm-grid">
                 @for (c of menuPreview().types; track c.id) {
-                  <span class="pm-cell">{{ c.name }}</span>
+                  <span class="pm-cell"><dk-cat-icon [icon]="catIcon(c)" [size]="18" />{{ c.name }}</span>
                 }
               </span>
               <span class="pm-occ">
                 @for (c of menuPreview().occasions; track c.id) {
-                  <span class="pm-chip">{{ c.name }}</span>
+                  <span class="pm-chip"><dk-cat-icon [icon]="catIcon(c)" [size]="14" />{{ c.name }}</span>
                 }
               </span>
             </button>

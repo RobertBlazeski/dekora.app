@@ -1,6 +1,6 @@
 import { HttpClient, HttpParams } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
-import { Observable } from 'rxjs';
+import { Observable, catchError, of } from 'rxjs';
 import { AddonSuggestion, ProductCategory, ProductDetail, ProductListItem, GiftVersion, SwapGroup } from '@dekora/shared';
 import { environment } from '../../../environments/environment';
 
@@ -29,6 +29,11 @@ export class ProductsApi {
     return this.http.get<ProductDetail>(
       isId ? `${environment.apiUrl}/products/${idOrSlug}` : `${environment.apiUrl}/products/by-slug/${encodeURIComponent(idOrSlug)}`,
     );
+  }
+
+  /** The occasions coming up (the API's gifting calendar), closest first. */
+  season(): Observable<{ category: string; daysLeft: number }[]> {
+    return this.http.get<{ category: string; daysLeft: number }[]>(`${environment.apiUrl}/season`).pipe(catchError(() => of([])));
   }
 
   getTrending(take = 12): Observable<ProductListItem[]> {

@@ -146,6 +146,10 @@ namespace Dekora.Api.Data.Migrations
                         .ValueGeneratedOnAdd()
                         .HasColumnType("uuid");
 
+                    b.Property<string>("Icon")
+                        .HasMaxLength(40)
+                        .HasColumnType("character varying(40)");
+
                     b.Property<bool>("IsFeatured")
                         .HasColumnType("boolean");
 
@@ -1050,6 +1054,9 @@ namespace Dekora.Api.Data.Migrations
                     b.Property<decimal>("BasePrice")
                         .HasPrecision(18, 2)
                         .HasColumnType("numeric(18,2)");
+
+                    b.Property<string>("BoxLook")
+                        .HasColumnType("text");
 
                     b.Property<bool>("CardEnabled")
                         .HasColumnType("boolean");

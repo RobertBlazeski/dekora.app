@@ -1,3 +1,4 @@
+using System.Text.RegularExpressions;
 using Dekora.Api.Services;
 using Dekora.Api.Constants;
 using Dekora.Api.Data;
@@ -14,7 +15,7 @@ namespace Dekora.Api.Controllers;
 // silently vanish from them, and the owner can just stop using one going forward.
 [ApiController]
 [Route("api/categories")]
-public class CategoriesController(DekoraDbContext db, ITextTranslator translator) : ControllerBase
+public partial class CategoriesController(DekoraDbContext db, ITextTranslator translator) : ControllerBase
 {
     [HttpGet]
     [AllowAnonymous]
@@ -53,6 +54,8 @@ public class CategoriesController(DekoraDbContext db, ITextTranslator translator
         var name = request.Name.Trim();
         if (name.Length == 0)
             return Problem("A category name is required.", statusCode: 400);
+        if (!IsIconId(request.Icon))
+            return Problem(BadIcon, statusCode: 400);
 
         var existing = await db.Categories.FirstOrDefaultAsync(c => c.Name.ToLower() == name.ToLower());
         if (existing is not null)
@@ -68,6 +71,7 @@ public class CategoriesController(DekoraDbContext db, ITextTranslator translator
             NameSq = request.NameSq,
             SortOrder = sortOrder,
             IsProductType = request.IsProductType,
+            Icon = request.Icon,
         };
         db.Categories.Add(category);
         await db.SaveChangesAsync();
@@ -175,6 +179,23 @@ public class CategoriesController(DekoraDbContext db, ITextTranslator translator
         return Ok(ToDto(category, sampleImageUrl));
     }
 
+    // The category's icon in the menu. Its own endpoint, so saving a name from an older admin (which
+    // doesn't know about icons) can never wipe the icon.
+    [HttpPut("{id:guid}/icon")]
+    [Authorize(Roles = Roles.Admin)]
+    public async Task<ActionResult<CategoryDto>> SetIcon(Guid id, SetCategoryIconRequest request)
+    {
+        if (!IsIconId(request.Icon))
+            return Problem(BadIcon, statusCode: 400);
+
+        var category = await db.Categories.FirstOrDefaultAsync(c => c.Id == id);
+        if (category is null) return NotFound();
+
+        category.Icon = request.Icon;
+        await db.SaveChangesAsync();
+        return Ok(ToDto(category, null));
+    }
+
     // Storefront › Menu: order, visibility and the featured category, saved in one go.
     [HttpPut("menu")]
     [Authorize(Roles = Roles.Admin)]
@@ -195,5 +216,14 @@ public class CategoriesController(DekoraDbContext db, ITextTranslator translator
     }
 
     private static CategoryDto ToDto(Category c, string? sampleImageUrl) =>
-        new(c.Id, c.Name, c.NameEn, c.NameSq, c.SortOrder, c.IsProductType, sampleImageUrl, c.ShowInMenu, c.IsFeatured, -1, c.PinnedProductIds);
+        new(c.Id, c.Name, c.NameEn, c.NameSq, c.SortOrder, c.IsProductType, sampleImageUrl, c.ShowInMenu, c.IsFeatured, -1, c.PinnedProductIds, c.Icon);
+
+    private const string BadIcon = "That isn't an icon name: use small letters, digits and dashes, at most 40.";
+
+    /// <summary>Null (automatic) or an id like "gift" or "balloon-arch". The pack itself lives in the
+    /// frontend, so a new icon there needs no change here.</summary>
+    public static bool IsIconId(string? icon) => icon is null || IconId().IsMatch(icon);
+
+    [GeneratedRegex(@"^[a-z0-9-]{1,40}\z")]
+    private static partial Regex IconId();
 }

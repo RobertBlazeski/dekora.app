@@ -1,3 +1,4 @@
+using Dekora.Api.DTOs;
 using Dekora.Api.Entities;
 
 namespace Dekora.Api.Services;
@@ -34,6 +35,19 @@ public static class ProductPricing
 
         return [(Regular: p.BasePrice, Discounted: ActiveSale.EffectiveDiscount(p.BasePrice, p.DiscountedPrice, p, sale))];
     }
+
+    /// <summary>The fixed sizes with their prices now, the smallest price first; null when there is nothing to choose.</summary>
+    public static IReadOnlyList<ListSizeDto>? ListSizes(Product p, ActiveSale? sale = null) =>
+        !p.SizesEnabled || p.Sizes.Count < 2
+            ? null
+            : p.Sizes
+                .Select(s => new ListSizeDto(s.Name, s.NameEn, s.NameSq,
+                    ActiveSale.EffectiveDiscount(s.Price, s.DiscountedPrice, p, s.NoShopSale ? null : sale) ?? s.Price,
+                    ProductTraits.RoseCountOf(s, p), s.Description, s.DescriptionEn, s.DescriptionSq))
+                .OrderBy(s => s.Price).ToList();
+
+    /// <summary>Which of n sizes (cheapest first) a gift starts as: the middle of three or more, the smaller of two. Same as the shop.</summary>
+    public static int StartSize(int n) => n >= 3 ? (n - 1) / 2 : 0;
 
     // `sale` = the shop-wide sale for customer-facing prices; null for the owner's own views.
     public static PricingSummary Summarize(Product p, ActiveSale? sale = null)

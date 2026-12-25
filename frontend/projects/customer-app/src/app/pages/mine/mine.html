@@ -1,0 +1,66 @@
+<div class="wrap me">
+  <h1 class="ttl"><dk-em [text]="t().title" /></h1>
+  <p class="lead">@if (first()) {{{ fill(t().hello, { name: first() }) }} }{{ cards().length ? t().sub : t().none0 }}</p>
+
+  <div class="pg">
+    @for (c of cards(); track c.p.id) {
+      <article class="pp">
+        <div class="top">
+          @if (c.p.day) {<span class="cal" aria-hidden="true"><b>{{ c.p.day }}</b>{{ months()[c.p.month! - 1].slice(0, 3) }}</span>}
+          <div class="pt"><h2>{{ c.p.name }}</h2><p>{{ c.p.day ? kind(c.p) + ', ' + inDays(c.days!) : t().noDate }}</p></div>
+          <button type="button" class="lnk" [attr.aria-label]="(c.p.day ? t().edit : t().addDate) + ': ' + c.p.name" (click)="who.ask(c.p, true)">{{ c.p.day ? t().edit : t().addDate }}</button>
+        </div>
+        @if (c.gave) {<p class="gv">{{ t().gave }} {{ c.gave }}</p>}
+        @if (c.idea; as g) {
+          <a class="idea" [routerLink]="nav.link('product', g.slug || g.id)" (click)="people.choose(c.p.id); carry($event)"><img [src]="picks.img(g.primaryImageUrl, 320)" alt="" loading="lazy" /><span><small>{{ t().idea }}</small><b>{{ picks.name(g) }}</b><span class="price">{{ picks.den(g.lowestPrice) }}</span></span></a>
+        }
+        <a class="all" [routerLink]="nav.link('shop')" (click)="people.choose(c.p.id)">{{ fill(t().gifts, { name: c.p.name }) }}<fr-i n="next" [s]="18" /></a>
+      </article>
+    }
+    <button type="button" class="new" (click)="who.ask(null, true)"><fr-i n="plus" [s]="22" [w]="1.7" />{{ t().add }}</button>
+  </div>
+
+  <div class="cols">
+    <section>
+      <h2 class="h">{{ t().orders }}</h2>
+      @for (o of orders(); track o.number) {
+        <a class="ord" [routerLink]="nav.link(o.own ? 'profile' : 'track')" [queryParams]="o.own ? {} : { number: o.number }">
+          @if (o.img) {<img [src]="picks.img(o.img, 320)" alt="" loading="lazy" />} @else {<span class="noi"><fr-i n="gifts" [s]="24" [w]="1.5" /></span>}
+          <span class="ot"><b>{{ o.name || fill(t().no, { n: o.number }) }}@if (o.more) {<small>&ngsp;{{ fill(t().more, { n: o.more }) }}</small>}</b>@if (o.name) {<span>{{ fill(t().no, { n: o.number }) }}</span>}<span class="st">{{ o.status ? (o.status | translate) : t().track }}</span></span>
+          <fr-i n="next" [s]="20" />
+        </a>
+      } @empty {<p class="lead">{{ t().none }}</p>}
+      @if (auth.isLoggedIn() && orders().length) {<a class="lnk" [routerLink]="nav.link('profile')">{{ t().all }}</a>} @else {<a class="lnk" [routerLink]="nav.link('track')">{{ t().find }}</a>}
+
+      @if (decor().length) {
+        <h2 class="h h--2">{{ t().decor }}</h2>
+        @for (d of decor(); track d.ref) {
+          <div class="ord ord--d"><span class="noi"><fr-i n="balloon" [s]="24" [w]="1.5" /></span><span class="ot"><b>{{ d.title || fill(t().ask, { n: d.ref }) }}</b>@if (d.title) {<span>{{ fill(t().ask, { n: d.ref }) }}</span>}@if (d.when) {<span>{{ d.when }}</span>}</span></div>
+        }
+      }
+    </section>
+
+    <section>
+      <h2 class="h">{{ t().account }}</h2>
+      @if (auth.currentUser(); as u) {
+        <div class="box"><dk-coin [size]="34" /><p><b>{{ fill(t().coins, { n: u.points }) }}</b>{{ fill(t().coinsWorth, { d: picks.den(u.points * rules().value) }) }} {{ u.points >= rules().min ? t().coinsReady : fill(t().coinsLeft, { n: rules().min - u.points }) }}</p></div>
+      } @else {
+        <div class="box"><dk-coin [size]="34" /><p>{{ fill(t().guestS, { n: rules().signup }) }}</p></div>
+        <div class="two"><a class="b" [routerLink]="nav.link('signup')">{{ t().up }}</a><a class="b b--white" [routerLink]="nav.link('login')">{{ t().signIn }}</a></div>
+      }
+      <nav class="ls">
+        @if (auth.isLoggedIn()) {<a [routerLink]="nav.link('profile')">{{ t().profile }}<fr-i n="next" [s]="18" /></a>}
+        <a [routerLink]="nav.link('track')">{{ t().track }}<fr-i n="next" [s]="18" /></a>
+        <a [routerLink]="nav.link('faq')">{{ t().help }}<fr-i n="next" [s]="18" /></a>
+        <a [href]="dm" target="_blank" rel="noopener">{{ t().ig }}<fr-i n="next" [s]="18" /></a>
+        @if (auth.isLoggedIn()) {<button type="button" (click)="auth.logout()">{{ t().out }}</button>}
+      </nav>
+    </section>
+  </div>
+
+  @if (saved().length) {
+    <app-gift-row [items]="saved()" [text]="t().saved" />
+    <a class="lnk" [routerLink]="nav.link('wishlist')">{{ t().savedAll }}</a>
+  }
+  <p class="here">{{ t().here }}</p>
+</div>

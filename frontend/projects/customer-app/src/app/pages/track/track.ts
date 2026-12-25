@@ -1,4 +1,6 @@
-import { Component, computed, inject, signal } from '@angular/core';
+import { isPlatformBrowser } from '@angular/common';
+import { Component, PLATFORM_ID, computed, inject, signal } from '@angular/core';
+import { MyOrdersService } from '../../core/my-orders.service';
 import { SeoService } from '../../core/seo.service';
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import { OrderStatus, TrackedOrder, resolveAssetUrl } from '@dekora/shared';
@@ -8,7 +10,10 @@ import { OrdersApi } from '../../core/api/orders.api';
 import { TranslatePipe } from '../../i18n/translate.pipe';
 import { TranslationService } from '../../i18n/translation.service';
 import { formatDay } from '../../core/dates';
-import { formatDen } from '../home/home';
+import { formatDen } from '../../core/money';
+import { texts } from '../../core/texts';
+import { productNames } from '../../core/product-name';
+import { Icon } from '../../ui/icon';
 
 const STEP: Record<OrderStatus, number> = {
   PendingConfirmation: 0,
@@ -22,7 +27,7 @@ const STEP: Record<OrderStatus, number> = {
 /** Track order without an account (prototype Track.dc.html). */
 @Component({
   selector: 'app-track',
-  imports: [RouterLink, TranslatePipe, EmText],
+  imports: [RouterLink, TranslatePipe, EmText, Icon],
   templateUrl: './track.html',
   styleUrl: './track.scss',
 })
@@ -34,6 +39,7 @@ export class Track {
   })();
 
   private readonly api = inject(OrdersApi);
+  private readonly browser = isPlatformBrowser(inject(PLATFORM_ID));
   protected readonly translation = inject(TranslationService);
   protected readonly number = signal(inject(ActivatedRoute).snapshot.queryParamMap.get('number') ?? '');
   protected readonly phone = signal('');
@@ -76,6 +82,26 @@ export class Track {
     return resolveAssetUrl(environment.apiUrl, u, 320);
   }
 
+  // ---------- orders looked up or placed on this device (nothing is sent anywhere) ----------
+  private readonly orders = inject(MyOrdersService);
+  protected readonly nameOf = productNames();
+  protected readonly mine = this.orders.list;
+  protected readonly others = computed(() => this.mine().filter((m) => m.number !== this.order()?.orderNumber));
+  protected readonly t = texts({ mk: { another: 'Друга нарачка' }, en: { another: 'Another order' }, sq: { another: 'Porosi tjetër' } });
+  protected open(m: { number: string; phone: string }): void {
+    this.number.set(m.number);
+    this.phone.set(m.phone);
+    this.find();
+  }
+  /** Where the box is on the road, in % of the drawing. */
+  protected readonly spot = computed(() => [{ x: 11, y: 52 }, { x: 40, y: 20 }, { x: 72, y: 56 }, { x: 88, y: 24 }][Math.max(0, this.step())]);
+
+  constructor() {
+    // Straight from "order received": their own order opens by itself.
+    const m = this.mine().find((x) => x.number === this.number());
+    if (this.browser && m) queueMicrotask(() => this.open(m));
+  }
+
   protected find(): void {
     if (!this.number().trim() || !this.phone().trim()) {
       this.notFound.set(true);
@@ -86,7 +112,9 @@ export class Track {
     this.api.track(this.number().trim(), this.phone().trim()).subscribe({
       next: (o) => {
         this.order.set(o);
+        this.orders.remember({ number: o.orderNumber, phone: this.phone().trim() });
         this.loading.set(false);
+        if (this.browser) scrollTo({ top: 0, behavior: 'smooth' });
       },
       error: () => {
         this.order.set(null);

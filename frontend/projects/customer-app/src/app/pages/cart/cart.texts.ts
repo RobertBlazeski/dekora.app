@@ -1,0 +1,32 @@
+export const CART = {
+  mk: {
+    arrive: 'Нарачано денес, стигнува {a}–{b}.',
+    empty: 'Тука нема ништо засега.', ph: 'Напишете име',
+    forN: 'Предлози за {name}', forAny: 'Наш избор', browse: 'Разгледај ги сите подароци', seen: 'Веќе ги разгледавте',
+    gone: 'Нешто од кошничката штотуку се распродаде. Отстранете го за да продолжите, останатото останува.', goneDo: 'Отстрани го распродаденото',
+    gifts: 'Производи', courier: 'Достава со курир', tetovo: 'Во Тетово се договараме за преземање, без трошок.', free: 'Бесплатна', total: 'Вкупно', totalShort: 'Со достава', go: 'Кон нарачка', cash: 'Плаќате во готово кога ќе стигне.',
+    removed: 'Отстрането од кошничката', undo: 'Врати',
+    who: 'За кого барате подарок?',
+    forLine: 'Подарок за {name}.',
+  },
+  en: {
+    arrive: 'Ordered today, arrives {a}–{b}.',
+    empty: 'Nothing here yet.', ph: 'Write a name',
+    forN: 'Ideas for {name}', forAny: 'Our picks', browse: 'Browse all gifts', seen: 'You looked at these',
+    gone: 'Something in your bag has just sold out. Remove it to go on; the rest stays.', goneDo: 'Remove what sold out',
+    gifts: 'Products', courier: 'Courier delivery', tetovo: 'In Tetovo we arrange a pickup, at no cost.', free: 'Free', total: 'Total', totalShort: 'With delivery', go: 'Checkout', cash: 'You pay in cash when it arrives.',
+    removed: 'Removed from the bag', undo: 'Undo',
+    who: 'Who are you looking for a gift for?',
+    forLine: 'A gift for {name}.',
+  },
+  sq: {
+    arrive: 'E porositur sot, arrin {a}–{b}.',
+    empty: 'Asgjë këtu ende.', ph: 'Shkruani emrin',
+    forN: 'Ide për {name+}', forAny: 'Zgjedhja jonë', browse: 'Shihni të gjitha dhuratat', seen: 'Këto i keni parë',
+    gone: 'Diçka nga shporta sapo u shit. Hiqeni për të vazhduar, pjesa tjetër mbetet.', goneDo: 'Hiqe atë që u shit',
+    gifts: 'Produkte', courier: 'Dërgesa me korrier', tetovo: 'Në Tetovë merremi vesh për marrjen, pa kosto.', free: 'Falas', total: 'Gjithsej', totalShort: 'Me dërgesë', go: 'Te porosia', cash: 'Paguani me para në dorë kur të arrijë.',
+    removed: 'U hoq nga shporta', undo: 'Ktheje',
+    who: 'Për kë kërkoni dhuratë?',
+    forLine: 'Dhuratë për {name+}.',
+  },
+};

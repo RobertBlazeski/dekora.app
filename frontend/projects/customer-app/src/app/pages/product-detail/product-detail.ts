@@ -4,7 +4,7 @@ import { DOCUMENT, Location, NgTemplateOutlet, isPlatformBrowser } from '@angula
 import { RecentlyViewedService } from '../../core/recently-viewed.service';
 import { Component, DestroyRef, ElementRef, PLATFORM_ID, computed, effect, inject, signal, untracked, viewChild } from '@angular/core';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
-import {
+import { boxScale,
   AddonSuggestion,
   Category,
   GiftVersion,
@@ -23,7 +23,15 @@ import {
   customPrice,
   customFee,
 } from '@dekora/shared';
-import { BalloonPreview, BottomSheet, FreeDelivery, Coin, EmText, Marquee, ProductCard, RibbonPreview, SaveHeart } from '@dekora/ui';
+import { BalloonPreview, BottomSheet, BoxLookPic, FreeDelivery, Coin, EmText, ProductCard, RibbonPreview, RoseCount, SaveHeart, TiedRibbon } from '@dekora/ui';
+import { Why, makesIt, orderBy, whyTogether } from '@dekora/shared';
+import { WhyLine } from '../../components/why/why';
+import { QuickAddService } from '../../core/cart/quick-add.service';
+import { CatalogueStore } from '../../core/catalogue.store';
+import { MONTHS_LONG } from '../../shell/who.service';
+import { PeopleService } from '../../core/people.service';
+import { fill, texts } from '../../core/texts';
+import { cardIdeas, ribbonIdeas } from '../../core/words';
 import { environment } from '../../../environments/environment';
 import { BusinessRulesApi } from '../../core/api/business-rules.api';
 import { ShopSettingsStore } from '../../core/shop-settings.store';
@@ -38,6 +46,8 @@ import { ReviewsApi } from '../../core/api/reviews.api';
 import { AuthService } from '../../core/auth/auth.service';
 import { INSTAGRAM_DM_URL } from '../../core/brand';
 import { CartService } from '../../core/cart/cart.service';
+import { FlyToCartService } from '../../core/cart/fly-to-cart.service';
+import { Handoff, TappedCard } from '../../core/tapped-card.service';
 import { WishlistService } from '../../core/wishlist/wishlist.service';
 import {
   LetteringType,
@@ -47,7 +57,7 @@ import {
 import { TranslatePipe } from '../../i18n/translate.pipe';
 import { TranslationService } from '../../i18n/translation.service';
 import { formatDay } from '../../core/dates';
-import { formatDen } from '../home/home';
+import { formatDen } from '../../core/money';
 
 type SizeMode = 'none' | 'fixed' | 'custom';
 type ReviewStep = 'form' | 'sending' | 'done';
@@ -59,7 +69,7 @@ const STAR_WORDS = ['', 'ui.pd.star1', 'ui.pd.star2', 'ui.pd.star3', 'ui.pd.star
 /** Product page (prototype Main.dc.html). */
 @Component({
   selector: 'app-product-detail',
-  imports: [TranslatePipe, RouterLink, NgTemplateOutlet, Coin, EmText, Marquee, ProductCard, SaveHeart, BottomSheet, RibbonPreview, BalloonPreview, FreeDelivery, CoinProgress, CallLine, GiftAddons, AddonQuickView],
+  imports: [TranslatePipe, RouterLink, NgTemplateOutlet, Coin, EmText, ProductCard, SaveHeart, BottomSheet, RibbonPreview, BalloonPreview, FreeDelivery, CoinProgress, CallLine, GiftAddons, AddonQuickView, BoxLookPic, RoseCount, TiedRibbon, WhyLine],
   templateUrl: './product-detail.html',
   styleUrls: ['./product-detail.scss', './product-detail-sales.scss'],
 })
@@ -111,7 +121,36 @@ export class ProductDetail {
 
   // ---------- add-to-bag choreography ----------
   protected readonly flying = signal(false);
-  protected readonly flyVector = signal({ x: 171, y: -494, left: 159, top: 640 });
+  protected readonly people = inject(PeopleService);
+  protected readonly fill = fill;
+  /** This very gift was already ordered for the person of this visit: a friendly word, not a stop. */
+  protected readonly gave = computed(() => {
+    const p = this.product(), d = p && this.isBrowser ? this.people.gaveAt(p.id) : null;
+    return d ? `${d.getDate()} ${MONTHS_LONG[this.locale()][d.getMonth()]} ${d.getFullYear()}` : null;
+  });
+  /** What people usually write, with the name of whoever this visit is for. */
+  protected readonly ideas = computed(() => ribbonIdeas(this.locale(), this.people.name(), this.people.rel(), this.letterMax()).slice(0, 6));
+  protected readonly cardLines = computed(() => cardIdeas(this.locale(), this.people.rel()).slice(0, 3));
+  /** The bouquet made with the customer's own photos: how they get to us must not be a footnote. */
+  protected readonly ownPhotos = computed(() => !!this.product()?.customTextEnabled && /фотограф|photo/i.test(`${this.product()?.name} ${this.product()?.nameEn ?? ''}`));
+  protected readonly x = texts({
+    mk: { gave: 'Веќе подарено за {name}: нарачано на {d}.', other: 'Погледнете нешто ново', photos: 'Фотографиите ни ги праќате на Instagram штом ќе нарачате. Ќе ве потсетиме на потврдата.' },
+    en: { gave: 'Already given to {name}: ordered on {d}.', other: 'See something new', photos: 'You send us the photos on Instagram once you have ordered. We will remind you on the confirmation.' },
+    sq: { gave: 'Tashmë e dhuruar për {name+}: porositur më {d}.', other: 'Shihni diçka të re', photos: 'Fotot na i dërgoni në Instagram sapo të porosisni. Do t’jua kujtojmë te konfirmimi.' },
+  });
+  /** Long names stay whole on the ribbon of a small phone. */
+  protected readonly ribbonSize = computed(() => {
+    const n = this.lettering().trim().length;
+    return n > 26 ? 12 : n > 21 ? 14 : n > 16 ? 16 : null;
+  });
+  private ownName = '';
+  protected write(w: string): void {
+    this.lettering.set(w.slice(0, this.letterMax()));
+  }
+  private readonly fly = inject(FlyToCartService);
+  private readonly tapped = inject(TappedCard);
+  /** The tapped card's photo, name and price: shown at once while the gift itself is loading. */
+  protected readonly early = signal<Handoff | null>(null);
   protected readonly bagSheet = signal(false);
   /** The bag lines there before the last "add": the sheet shows the new ones as photos, the rest as a list. */
   private readonly bagBefore = signal<Set<string>>(new Set());
@@ -334,22 +373,60 @@ export class ProductDetail {
     return 'ui.pd.size';
   });
 
-  // ---------- three facts by the button ----------
-  protected readonly arrival = computed(() => {
-    this.shop.settings();
-    const w = this.shop.arrivalWindow();
-    // Written out here: phones without Macedonian/Albanian date names would show English.
-    const M: Record<string, string[]> = {
-      mk: ['јан', 'фев', 'мар', 'апр', 'мај', 'јун', 'јул', 'авг', 'сеп', 'окт', 'ное', 'дек'],
-      en: ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'],
-      sq: ['jan', 'shk', 'mar', 'pri', 'maj', 'qer', 'kor', 'gus', 'sht', 'tet', 'nën', 'dhj'],
-    };
-    const m = M[this.locale()] ?? M['mk'];
-    const day = (d: Date) => `${d.getDate()} ${m[d.getMonth()]}`;
-    const a = w.from.getMonth() === w.to.getMonth() ? String(w.from.getDate()) : day(w.from);
-    const b = day(w.to);
-    return { a, b };
+  /** The owner's drawing of this size of the box, bigger when more is inside. */
+  private readonly boxes = computed(() => {
+    const l = this.product()?.boxLook;
+    return new Map((l?.sizes ?? []).map((s) => [s.name, { ...s, scale: boxScale(l!, s.r, s.s, l!.sizes) }]));
   });
+  /** The box and the roses in the colours chosen below, so the drawing is the gift being ordered. */
+  private chosenHex(what: RegExp): string | null {
+    const g = this.product()?.colorGroups.find((x) => what.test(x.name.toLowerCase())), c = g && this.selectedColorByGroup()[g.name];
+    return (c && g.colors.find((x) => x.name === c)?.hexValue) || null;
+  }
+  protected readonly boxHex = computed(() => this.chosenHex(/кути|box|kuti/));
+  protected readonly roseHex = computed(() => this.chosenHex(/роз|цве|rose/));
+  protected boxOf(name: string) {
+    return this.boxes().get(name) ?? null;
+  }
+  protected readonly maxRoses = computed(() => Math.max(1, ...(this.product()?.sizes ?? []).map((s) => s.roseCount ?? 0)));
+  protected readonly tone = computed(() => this.catalogue.byId().get(this.product()?.id ?? '')?.colorFamily ?? this.product()?.traits?.colorFamily ?? this.product()?.traits?.autoColorFamily ?? 'red');
+  /** The next bigger size, said as what it adds: "+10 рози за 670 ден". */
+  protected readonly nextSize = computed(() => {
+    const p = this.product();
+    if (this.sizeMode() !== 'fixed' || !p || p.sizes.length < 2) return null;
+    const price = (s: { discountedPrice: number | null; price: number }) => s.discountedPrice ?? s.price;
+    const sorted = [...p.sizes].sort((a, b) => price(a) - price(b));
+    const i = sorted.findIndex((s) => s.name === this.selectedSizeName());
+    const now = sorted[i];
+    const next = sorted[i + 1];
+    if (!now || !next) return null;
+    const roses = this.sizeLabel() === 'ui.pd.howManyRoses' ? (next.roseCount ?? 0) - (now.roseCount ?? 0) : 0;
+    return { name: next.name, label: this.sizeName(next), extra: price(next) - price(now), roses };
+  });
+
+  // ---------- why it goes together ----------
+  protected readonly catalogue = inject(CatalogueStore);
+  protected readonly quick = inject(QuickAddService);
+  protected readonly stageWhy = computed<Why[]>(() => {
+    const all = this.catalogue.byId();
+    const main = all.get(this.product()?.id ?? '');
+    const other = all.get(this.pickedItems()[0]?.id ?? '');
+    return main && other ? whyTogether(main, other) : [];
+  });
+  /** Is it there before the occasion coming up (when this gift is for it)? */
+  protected readonly inTime = computed(() => {
+    const s = this.seasonNext();
+    if (!s || !this.product()?.categories.includes(s.category)) return null;
+    const now = new Date();
+    const day = new Date(now.getFullYear(), now.getMonth(), now.getDate() + s.daysLeft);
+    const by = orderBy(day, now, this.shop.deliveryRules());
+    const c = this.categories().find((x) => x.name === s.category);
+    return { state: makesIt(day, now, this.shop.deliveryRules()), by: by ? this.shop.dayMonth(by) : '', name: c ? resolveProductName(this.locale(), c) : s.category };
+  });
+  private readonly seasonNext = signal<{ category: string; daysLeft: number } | null>(null);
+
+  // ---------- three facts by the button ----------
+  protected readonly arrival = computed(() => this.shop.arrivalWords());
   /** Free delivery reached / close / the coins line, for what's being added now. */
   protected readonly nudge = computed(() => this.shop.deliveryNudge(this.unitPrice() + this.picksTotal()));
 
@@ -700,6 +777,8 @@ export class ProductDetail {
   });
 
   constructor() {
+    this.catalogue.load();
+    this.productsApi.season().subscribe((s) => this.seasonNext.set(s[0] ?? null));
     // The photo track follows the photo chosen elsewhere (thumbs, a colour) and a teddy switch.
     effect(() => {
       const i = this.currentSlide();
@@ -709,7 +788,7 @@ export class ProductDetail {
           const el = this.track()?.nativeElement;
           if (!el) return;
           this.slideAt.set(i);
-          if (Math.round(el.scrollLeft / Math.max(1, el.clientWidth)) !== i) el.scrollTo({ left: i * el.clientWidth, behavior: 'auto' });
+          if (this.isBrowser && Math.round(el.scrollLeft / Math.max(1, el.clientWidth)) !== i) el.scrollTo({ left: i * el.clientWidth, behavior: 'auto' });
           this.preloadAround(i);
         });
       });
@@ -832,7 +911,10 @@ export class ProductDetail {
    * gift already added stays, nothing flashes: only this teddy's name, price and options change.
    */
   private load(id: string, soft?: ProductDetailModel): void {
-    if (!soft) this.product.set(null);
+    if (!soft) {
+      this.early.set(this.tapped.take(id));
+      this.product.set(null);
+    }
     this.photoIndex.set(0);
     this.sizeMode.set('none');
     this.selectedSizeName.set(null);
@@ -859,6 +941,9 @@ export class ProductDetail {
     (soft ? of(soft) : this.productsApi.getById(id)).subscribe({
       next: (p) => {
         this.product.set(p);
+        // The name saved for this visit is in the field already, while the lettering is free.
+        this.ownName = this.isBrowser && this.letteringType() !== 'none' && this.personalFree() ? this.people.name().slice(0, this.letterMax()) : '';
+        this.lettering.set(this.ownName);
         if (this.isBrowser) this.marketing.viewItem({ id: p.id, name: p.name, price: p.discountedPrice ?? p.basePrice });
         this.viewed.add(p.id);
         // By the real id: the address may be the readable slug.
@@ -1067,7 +1152,7 @@ export class ProductDetail {
     if (p && saved !== this.wishlist.has(p.id)) this.wishlist.toggle(p.id);
   }
 
-  // ---------- add to bag: the parcel ----------
+  // ---------- add to bag: the gift wraps itself ----------
   protected add(): void {
     const p = this.product();
     if (!p || !this.canAdd() || this.flying()) return;
@@ -1083,28 +1168,16 @@ export class ProductDetail {
       return;
     }
 
-    const btn = this.addBtn()?.nativeElement.getBoundingClientRect();
-    const bag = this.doc.querySelector('app-header .bag')?.getBoundingClientRect();
-    if (btn && bag) {
-      const left = btn.left + btn.width / 2 - 36;
-      const top = btn.top - 88;
-      // Measured at runtime from the button to the bag icon (prototype: 171px, −494px on 390×844).
-      this.flyVector.set({ left, top, x: bag.left + bag.width / 2 - (left + 36), y: bag.top + bag.height / 2 - (top + 44) - 120 });
-    }
-
-    const reduce = this.isBrowser && this.doc.defaultView?.matchMedia('(prefers-reduced-motion: reduce)').matches;
-    this.flying.set(!reduce);
-    const commit = () => {
+    // In the bag first; then the photos are wrapped on top of the page and the drawer opens when
+    // the box leaves (at once with "reduce motion"). A tap anywhere ends the wrapping.
+    const photos = [this.photoUrl(), ...this.pickedItems().map((a) => this.img(a.primaryImageUrl))];
+    const from = this.doc.querySelector('.pd .photo') as HTMLElement | null;
+    this.commitToBag(p);
+    this.flying.set(true);
+    this.fly.wrap(from, photos, () => {
       this.flying.set(false);
-      this.commitToBag(p);
-    };
-    if (reduce) {
-      commit();
       this.bagSheet.set(true);
-    } else {
-      setTimeout(commit, 1560);
-      setTimeout(() => this.bagSheet.set(true), 1900);
-    }
+    });
   }
 
   private commitToBag(p: ProductDetailModel): void {

@@ -62,6 +62,7 @@
           <div class="gs-body">
             <h3 class="gs-name">{{ setName(s) }}@if (edited(s)) {<span class="gs-edited">{{ 'ui.sets.changed' | translate }}</span>}</h3>
             <p class="gs-what">{{ whatsIn(s) }}</p>
+            @if (sizeRow(s); as z) {<fr-size-row class="gs-sz" [slim]="true" [options]="z.options" (picked)="takeSize(s, z.at, $event)" />}
             <div class="gs-foot">
               <b class="gs-price">{{ den(s.total) }} {{ 'ui.cur' | translate }}</b>
               <button type="button" class="gs-change" (click)="openChange(s)">{{ 'ui.sets.change' | translate }}</button>

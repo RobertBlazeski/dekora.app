@@ -29,6 +29,11 @@ import { SaveHeart } from './save-heart';
               [labelSave]="saveLabel()" [labelSaved]="savedLabel()" (toggled)="savedChange.emit($event)" />
           </span>
         }
+        @if (addLabel() && !soldOut()) {
+          <button type="button" class="qa" [class.qa--busy]="adding()" [attr.aria-label]="addLabel() + ': ' + name()" (click)="onAdd($event)">
+            <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.700" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 8.500h14l-1 11.500H6z" /><path d="M9 8.500V6.300a3 3 0 0 1 6 0v2.200M12 11.800v4.800M9.600 14.200h4.800" /></svg>
+          </button>
+        }
       </div>
       <p class="name">{{ name() }}</p>
       @if (swatches().length > 1) {
@@ -52,7 +57,8 @@ import { SaveHeart } from './save-heart';
   `,
   styles: `
     :host { display: block; min-width: 0; }
-    .card { display: block; text-decoration: none; color: #2B1E21; }
+    .card { position: relative; display: block; text-decoration: none; color: #2B1E21; -webkit-tap-highlight-color: transparent; transition: transform .25s cubic-bezier(.2,.8,.2,1); }
+    .card:active { transform: scale(.975); }
     .card.rail { width: 168px; }
     .photo { position: relative; aspect-ratio: 4 / 5; overflow: hidden; border-radius: 20px; background: #F3E3DE; }
     .photo img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
@@ -70,13 +76,23 @@ import { SaveHeart } from './save-heart';
       background: #FFFDF9; color: #6E5F61;
     }
     .heart { position: absolute; right: 8px; top: 8px; }
+    .qa {
+      position: absolute; right: 8px; bottom: 8px; width: 46px; height: 46px; border: 0; border-radius: 50%; cursor: pointer; display: grid; place-items: center;
+      background: rgba(255,253,249,.95); color: #8E1330; box-shadow: 0 4px 14px rgba(43,30,33,.2); -webkit-tap-highlight-color: transparent;
+      transition: transform .3s cubic-bezier(.3,1.5,.5,1), background .2s, color .2s;
+    }
+    .qa:hover, .qa:focus-visible { background: #8E1330; color: #FFFDF9; }
+    .qa:active { transform: scale(.86); }
+    .qa--busy { animation: qaWait .8s ease-in-out infinite alternate; }
+    @keyframes qaWait { to { transform: scale(.88) rotate(8deg); } }
+    @media (prefers-reduced-motion: reduce) { .qa--busy { animation: none; } }
     .name { margin: 10px 0 2px; font-family: var(--font-display); font-size: 17px; line-height: 1.2; }
     .rail .name { margin: 10px 2px 2px; font-size: 16px; }
     .price { margin: 0; font-size: 14px; color: #6E5F61; }
     .rail .price { margin: 0 2px; }
     .now { color: #8E1330; font-weight: 600; }
     @media (min-width: 900px) {
-      .card.rail { width: 232px; }
+      .card.rail { width: var(--rail-card, 232px); }
       .rail .name, .name { font-size: 19px; }
       .price { font-size: 15px; }
       .photo { border-radius: 24px; }
@@ -105,6 +121,16 @@ export class ProductCard {
   readonly saveLabel = input('Save');
   readonly savedLabel = input('Saved');
   readonly savedChange = output<boolean>();
+  /** With a label the card gets a bag button: one tap adds it as shown. */
+  readonly addLabel = input<string | null>(null);
+  readonly adding = input(false);
+  /** The photo it was tapped on (the wrapping starts there). */
+  readonly add = output<HTMLElement>();
+  protected onAdd(e: Event): void {
+    e.preventDefault();
+    e.stopPropagation();
+    this.add.emit((e.currentTarget as HTMLElement).closest('.photo') as HTMLElement);
+  }
   /** A family of colours (the 40 cm teddies): small dots under the name, and "6 бои". */
   readonly swatches = input<string[]>([]);
   readonly note = input<string | null>(null);

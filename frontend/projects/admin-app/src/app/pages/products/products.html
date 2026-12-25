@@ -18,7 +18,7 @@
     <section class="ad-card cats ad-in-anim">
       <div class="cats-head">
         <p class="ad-h2">Manage <i>categories</i></p>
-        <p class="ad-muted small">Write in Macedonian — English and Albanian are translated automatically. Renaming updates every product.</p>
+        <p class="ad-muted small">Write in Macedonian — English and Albanian are translated automatically. Renaming updates every product. Tap an icon to change it.</p>
       </div>
       <div class="cat-cols">
         @for (col of [{ kind: 'type', title: 'Shop by type', list: types() }, { kind: 'occasion', title: 'Shop by occasion', list: occasions() }]; track col.kind) {
@@ -39,6 +39,7 @@
                 </div>
               } @else {
                 <div class="cat-row">
+                  <app-category-icon-button [category]="c" (changed)="onIcon(c, $event)" (message)="flash($event)" />
                   <span class="cat-name">
                     <b>{{ c.name }}</b>
                     <small>
@@ -63,6 +64,7 @@
             @if (adding() === col.kind) {
               <div class="cat-row cat-row--edit cu-a">
                 <input class="ad-in" [placeholder]="col.kind === 'type' ? 'e.g. Балони' : 'e.g. 8 Март'" [ngModel]="newName()" (ngModelChange)="newName.set($event)" (keydown.enter)="add()" aria-label="New category name (Macedonian)" />
+                <app-icon-choice [name]="newName()" [(icon)]="newIcon" />
                 <div class="row-acts">
                   <button type="button" class="ad-b ad-b--primary ad-b--sm" [disabled]="catBusy() || !newName().trim()" (click)="add()">{{ catBusy() ? 'Creating…' : 'Create' }}</button>
                   <button type="button" class="ad-b ad-b--sm" (click)="adding.set(null)">Cancel</button>

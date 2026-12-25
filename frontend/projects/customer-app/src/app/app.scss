@@ -1,5 +1,6 @@
 // Pages own their widths now (phone-first, max 1240px on computer) — the shell adds none.
 .site-main {
   display: block;
-  min-height: 60vh;
+  // The footer starts below the first screen: nothing jumps while a page is loading.
+  min-height: calc(100svh - 96px);
 }

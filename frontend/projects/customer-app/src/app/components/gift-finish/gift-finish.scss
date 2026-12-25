@@ -1,0 +1,31 @@
+.gf {
+  position: relative;
+  display: grid;
+  grid-template-columns: 200px minmax(0, 1fr);
+  gap: 16px;
+  align-items: center;
+  margin-top: 20px;
+  padding: 18px 16px;
+  border: 1px solid var(--color-line);
+  border-radius: 20px;
+  background: var(--color-card);
+}
+.gf--done { display: block; text-align: center; }
+.gf-pics { position: relative; display: grid; grid-template-columns: 1fr 1fr; gap: 6px; align-items: center; img { display: block; width: 100%; aspect-ratio: 4 / 5; object-fit: cover; border-radius: 12px; background: var(--color-blush); } .pb { animation: gfIn 0.4s ease both; } }
+@keyframes gfIn { from { opacity: 0; transform: translateX(12px); } }
+.gf-pics--up { grid-template-columns: 2fr 3fr; }
+.plus { position: absolute; z-index: 2; left: 50%; top: 50%; width: 28px; height: 28px; margin: -14px; border-radius: 50%; display: grid; place-items: center; background: var(--color-card); color: var(--wine); border: 1px solid var(--color-line); font-size: 17px; line-height: 1; }
+.gf-pics--up .plus { left: 40%; }
+.gf-h { margin: 0 0 6px; font: 400 21px/1.15 var(--font-display); }
+.gf-n { margin: 0 0 4px; font-weight: 600; font-size: 16px; line-height: 1.3; }
+.gf-sum { margin: 6px 0 0; font-size: 15px; color: #4e4042; }
+.gf-act { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 12px; margin-top: 12px; }
+.gf-add { min-height: 48px; padding: 0 18px; font-size: 15px; }
+.gf-other { min-height: 44px; padding: 0 4px; border: 0; background: none; color: #5a1a2a; font: 500 15px var(--font-body); text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
+.gf-ribbon { grid-column: 1 / -1; margin: 4px -16px -4px; }
+.gf-t--done { display: grid; gap: 2px; padding-bottom: 10px; b { font: 500 20px var(--font-display); } span { font-size: 15px; color: var(--color-muted); } }
+@media (min-width: 900px) { .gf { grid-template-columns: 230px minmax(0, 1fr); gap: 24px; padding: 20px; } }
+@media (prefers-reduced-motion: reduce) { .gf-pics .pb { animation: none; } }
+
+// Phones: the two photos above, the words and the button across the whole card.
+@media (max-width: 599.98px) { .gf { grid-template-columns: 1fr; gap: 14px; padding: 16px; } .gf-pics { max-width: 250px; } .gf-add { flex: 1 1 200px; padding: 6px 12px; } }

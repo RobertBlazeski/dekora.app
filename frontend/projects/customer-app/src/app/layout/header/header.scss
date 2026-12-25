@@ -323,7 +323,10 @@
   gap: 6px;
 }
 .pop-chip {
-  min-height: 40px;
+  border: 0;
+  cursor: pointer;
+  font-family: inherit;
+  min-height: 44px;
   display: flex;
   align-items: center;
   padding: 0 14px;
@@ -621,6 +624,11 @@
   min-height: 40px;
   display: inline-flex;
   align-items: center;
+  gap: 7px;
+  dk-cat-icon {
+    margin-left: -2px;
+    color: #8e1330;
+  }
   padding: 0 14px;
   border-radius: 999px;
   background: #efe5db;
@@ -907,3 +915,38 @@
     color: #8e1330;
   }
 }
+
+// ---------- search: what was searched, how it was read, results stepping in ----------
+.rec {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+.rec-x {
+  min-height: 44px;
+  padding: 0 4px;
+  border: 0;
+  background: none;
+  color: #6e5f61;
+  font: 500 15px var(--font-body);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  cursor: pointer;
+}
+.pop--hints {
+  margin-top: 12px;
+  .pop-chip {
+    background: #f3e3de;
+    color: #5a1a2a;
+  }
+}
+.read {
+  margin: 12px 2px 0;
+  font-size: 16px;
+  color: #4e4042;
+  b {
+    color: #8e1330;
+  }
+}
+
+.tgrid--own { margin-top: 10px; }
