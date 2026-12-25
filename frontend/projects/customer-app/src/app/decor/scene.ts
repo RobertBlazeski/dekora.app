@@ -4,12 +4,13 @@ import { Design } from './designs';
 import * as E from './engine';
 import { lettering } from './fonts';
 
-export type Part = 'balls' | 'text' | 'text2' | 'base' | 'drape' | 'bow' | 'flowers' | 'peds' | 'num' | 'neon' | 'mirror' | 'props' | 'room';
+export type Part = 'balls' | 'text' | 'text2' | 'base' | 'pbig' | 'psmall' | 'drape' | 'bow' | 'flowers' | 'peds' | 'num' | 'neon' | 'mirror' | 'props' | 'room';
 export interface Tap { part: Part; x: number; y: number }
 /** A finger on a picture or on the number: units of the drawing, and how much two fingers spread. */
 export interface Drag { dx: number; dy: number; ds: number; end?: boolean }
 
 /** A line drawn on the scene, in the units of the drawing. */
+export interface Pull { what: 'ped' | 'num' | 'prop'; i: number; dx: number; dy: number; end?: boolean }
 export interface Stroke { x: number; y: number; at: 'start' | 'move' | 'end' }
 interface Bit extends Look { id: number; tx: number; ty: number; tr: number; vx: number; vy: number; vr: number; wait: number; go: boolean; speed: number }
 
@@ -59,6 +60,8 @@ export class DecorScene {
   readonly drew = output<Stroke>();
   protected readonly tipR = computed(() => { this.size(); return (this.pen() ?? 0) * this.k; });
   readonly tapped = output<Tap>();
+  /** Something pulled with a finger (a pedestal, the number, an own figure): how far it went since the finger came down, in units. */
+  readonly moved = output<Pull>();
   readonly swiped = output<1 | -1>();
   readonly dragged = output<Drag>();
   readonly ready = output<void>();
@@ -308,6 +311,7 @@ export class DecorScene {
   private from = { x: 0, y: 0, t: 0 };
   private going = false;
   private gap = 0;
+  private pull: { what: Pull['what']; i: number; x: number; y: number } | null = null;
   protected down(e: PointerEvent): void {
     if (e.pointerType === 'mouse' && e.button) return;
     if (this.pen() !== null) {
@@ -320,6 +324,16 @@ export class DecorScene {
       return;
     }
     this.at.set(e.pointerId, { x: e.clientX, y: e.clientY });
+    if (this.at.size === 1) {
+      const under = document.elementsFromPoint(e.clientX, e.clientY).filter((n) => this.front().nativeElement.contains(n));
+      const grab = under.map((n): [Pull['what'], number] | null => {
+        const p = n.closest('[data-p="peds"] [data-i]'), k = n.closest('[data-p="props"] [data-k]');
+        return p ? ['ped', +p.getAttribute('data-i')!] : k ? ['prop', +k.getAttribute('data-k')!] : n.closest('[data-p="num"]') ? ['num', 0] : null;
+      }).find((x) => x);
+      const u = this.unit(e);
+      this.pull = grab ? { what: grab[0], i: grab[1], x: u.x, y: u.y } : null;
+      if (this.pull) { e.preventDefault(); this.st().nativeElement.setPointerCapture?.(e.pointerId); }
+    } else this.pull = null;
     if (this.at.size === 1) { this.from = { x: e.clientX, y: e.clientY, t: performance.now() }; this.going = false; }
     if (this.at.size === 2) this.gap = this.spread();
     if (this.locked() || this.hold()) this.st().nativeElement.setPointerCapture?.(e.pointerId);
@@ -337,6 +351,7 @@ export class DecorScene {
     const X = e.clientX - this.from.x, Y = e.clientY - this.from.y;
     if (!this.going && Math.hypot(X, Y) > 9) this.going = true;
     if (!this.going) return;
+    if (this.pull) { const u = this.unit(e); return this.moved.emit({ what: this.pull.what, i: this.pull.i, dx: Math.round(u.x - this.pull.x), dy: Math.round(u.y - this.pull.y) }); }
     if (this.hold()) {
       let ds = 1;
       if (all === 2) { const g = this.spread(); ds = this.gap ? g / this.gap : 1; this.gap = g; }
@@ -353,6 +368,7 @@ export class DecorScene {
     }
     const X = e.clientX - this.from.x, ms = performance.now() - this.from.t;
     if (!this.going && !lost) return this.tap(e);
+    if (this.pull) { const p = this.pull, u = this.unit(e); this.pull = null; return this.moved.emit({ what: p.what, i: p.i, dx: Math.round(u.x - p.x), dy: Math.round(u.y - p.y), end: true }); }
     if (this.hold()) return this.dragged.emit({ dx: 0, dy: 0, ds: 1, end: true });
     if (!lost && this.swipes() && (Math.abs(X) > 64 || (Math.abs(X) > 26 && ms < 260))) {
       const d = X < 0 ? 1 : -1;

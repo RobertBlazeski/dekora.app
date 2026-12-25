@@ -14,7 +14,7 @@ import { dataUrl, fill } from '../../decor/fonts';
 import { mini } from '../../decor/minis';
 import { OwnColours } from '../../decor/own-colours';
 import { AskForm, DecorRequests } from '../../decor/request';
-import { DecorScene, Stroke, Tap } from '../../decor/scene';
+import { DecorScene, Pull, Stroke, Tap } from '../../decor/scene';
 import { DecorStore, Extra, PEN, Work, inShape, pack, suits, unpack } from '../../decor/store';
 import { Swatch } from '../../decor/swatch';
 import { DECOR, LAYOUTS, OCCS, SHAPES } from '../../decor/words';
@@ -59,6 +59,17 @@ export class DecorDesigner {
   protected readonly dens = ['light', 'full', 'lush'] as const;
   protected readonly fonts: Font[] = ['script', 'hand', 'serif', 'modern'];
   protected readonly kinds = ['mix', 'tulip', 'rose'] as const;
+  /** Small roses tucked between the balloons. */
+  protected readonly roses = ['none', 'match', 'white', 'pink', 'peach'] as const;
+  protected readonly sprayed = computed(() => !!this.s.design().fstrokes[this.s.design().base]?.length);
+  protected spotOn(k: 'main' | 'vin2' | 'mirror'): boolean { const s = this.s.surface(); return k === 'main' ? s !== 'vin2' && !(s === 'mirror' && this.s.spots().includes('mirror')) : s === k; }
+  protected spotName(k: 'main' | 'vin2' | 'mirror'): string {
+    const t = this.t(), b = this.s.design().base;
+    if (k === 'vin2') return t.smallPanel;
+    if (k === 'mirror') return t.mirrorSpot;
+    return b === 'arch2' ? t.bigPanel : b === 'sign' ? t.boardSpot : b === 'ring' ? t.printSpot : t.panelSpot;
+  }
+  protected printOn(): string { const b = this.s.design().base, t = this.t(); return b === 'sign' ? t.printSign : b === 'ring' ? t.printRing : b === 'arch2' && this.s.surface() === 'vin2' ? t.printSmall : t.printPanel; }
   protected readonly neons = ['Happy Birthday', 'Just Married'];
   protected readonly tab = signal<Tab>('form');
   protected readonly sel = signal<Extra | null>(null);
@@ -71,6 +82,7 @@ export class DecorDesigner {
   protected readonly biz = computed(() => E.isBiz(this.s.design().base) as boolean);
   /** The occasion is a shop's, whatever shape was chosen. */
   protected readonly firm = computed(() => this.s.ask().occ === 'biz');
+  private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
   private readonly dock = viewChild<ElementRef<HTMLElement>>('dock');
   private readonly tabsEl = viewChild<ElementRef<HTMLElement>>('tabs');
   private readonly scene = viewChild(DecorScene);
@@ -256,23 +268,107 @@ export class DecorDesigner {
   // ---------- fingers on the scene ----------
   protected tap(e: Tap): void {
     switch (e.part) {
-      case 'balls': this.show('col'); return this.s.nextColours();
-      case 'room': return this.show('col');
-      case 'text': case 'text2': return this.show('text');
-      case 'base': return this.show('form');
-      case 'mirror': return this.s.design().base === 'mirror' || this.s.surface() === 'mirror' ? this.show('text') : this.pickExtra('mirror');
-      case 'props': return this.toFull();
+      case 'balls': case 'room': return this.show('col');
+      case 'text': case 'pbig': this.s.aim.set('main'); return this.show('text');
+      case 'text2': case 'psmall': this.s.aim.set('vin2'); return this.show('text');
+      case 'base': if (this.s.surface() === 'sign') { this.s.aim.set('main'); return this.show('text'); } return this.show('form');
+      case 'mirror': {
+        const d = this.s.design();
+        if (d.base === 'mirror') { this.s.aim.set('main'); return this.show('text'); }
+        if (this.s.spots().includes('mirror')) { this.s.aim.set('mirror'); return this.show('text'); }
+        return this.pickExtra('mirror');
+      }
+      case 'props': return this.pickExtra('photo');
       default: return this.pickExtra(e.part);
     }
+  }
+  /** What was pulled, as it stood when the finger came down. */
+  private grip: { ped?: number[]; num?: { dx: number; dy: number }; prop?: { x: number; h: number } } | null = null;
+  private pulled = false;
+  /** A pedestal, the number or an own figure pulled with a finger stays where it is let go (one undo step for the whole pull). */
+  protected pull(e: Pull): void {
+    this.pulled = true;
+    const d = this.s.design();
+    if (!this.grip) this.grip = { ped: E.pedPlaces(d) as number[], num: { ...d.numPos }, prop: d.props[e.i] ? { x: d.props[e.i].x, h: d.props[e.i].h } : undefined };
+    const st = this.grip;
+    this.s.change((w) => {
+      if (e.what === 'ped' && st.ped) { const at = d.peds.at?.length === st.ped.length ? [...st.ped] : [...st.ped]; at[e.i] = Math.max(20, Math.min(380, st.ped[e.i] + e.dx)); w.d.peds.at = at; }
+      if (e.what === 'num' && st.num) w.d.numPos = { dx: Math.max(-330, Math.min(330, st.num.dx + e.dx)), dy: Math.max(-260, Math.min(0, st.num.dy + e.dy)), s: 1 };
+      if (e.what === 'prop' && st.prop && w.d.props[e.i]) w.d.props[e.i] = { ...w.d.props[e.i], x: Math.max(20, Math.min(380, st.prop.x + e.dx)) };
+    }, 'pull');
+    if (e.end) {
+      this.grip = null;
+      this.s.rest();
+      if (e.what === 'prop') this.prop.set(e.i);
+      this.pickExtra(e.what === 'ped' ? 'peds' : e.what === 'num' ? 'num' : 'photo');
+    }
+  }
+  // ---------- own pictures ----------
+  /** The figure the size buttons work on. */
+  protected readonly prop = signal(0);
+  protected readonly busy = signal(false);
+  /** A photo the customer chose: printed on the panel / board, or cut out and stood in front as a figure. */
+  protected async photo(ev: Event, as: 'panel' | 'figure'): Promise<void> {
+    const input = ev.target as HTMLInputElement, f = input.files?.[0];
+    input.value = '';
+    if (!f || !f.type.startsWith('image/')) return;
+    this.busy.set(true);
+    try {
+      const bmp = await createImageBitmap(f), max = as === 'panel' ? 1100 : 800, k = Math.min(1, max / Math.max(bmp.width, bmp.height));
+      const W = Math.max(1, Math.round(bmp.width * k)), H = Math.max(1, Math.round(bmp.height * k));
+      const c = document.createElement('canvas'); c.width = W; c.height = H;
+      const g = c.getContext('2d')!; g.drawImage(bmp, 0, 0, W, H); bmp.close?.();
+      if (as === 'panel') {
+        const url = c.toDataURL('image/jpeg', 0.86), small = this.s.surface() === 'vin2';
+        this.s.change((w) => {
+          const d = w.d;
+          if (d.base === 'sign') { d.sign.bg = 'img'; d.sign.img = url; d.sign.tf = { s: 1, x: 0, y: 0 }; }
+          else if (d.base === 'ring') { d.ringBack = 'print'; d.ringPrint.img = url; d.ringPrint.tf = { s: 1, x: 0, y: 0 }; }
+          else { const P = small && d.base === 'arch2' ? d.panel.small : d.panel.big; P.art = 'img'; P.img = url; P.tf = { s: 1, x: 0, y: 0 }; }
+        });
+      } else {
+        const cut = E.trimURL(E.removeBg(g.getImageData(0, 0, W, H), W, H), W, H) as { url: string; ar: number };
+        this.s.change((w) => {
+          const l = w.d.props ?? [], h = 150, x = l.length ? Math.min(360, l[l.length - 1].x + 70) : 300;
+          w.d.props = [...l, { id: Date.now(), img: cut.url, ar: cut.ar || 1, h, x }].slice(-3);
+          this.prop.set(w.d.props.length - 1);
+        });
+      }
+      this.pickExtra('photo');
+    } catch { /* not a picture the browser can read */ }
+    finally { this.busy.set(false); }
+  }
+  protected propBy(k: number): void {
+    const i = this.prop();
+    this.s.change((w) => { const p = w.d.props[i]; if (p) w.d.props[i] = { ...p, h: Math.max(50, Math.min(300, Math.round(p.h * k))) }; }, 'size');
+  }
+  protected propFlip(): void {
+    const i = this.prop();
+    this.s.change((w) => { const p = w.d.props[i]; if (p) w.d.props[i] = { ...p, flip: !p.flip }; });
+  }
+  protected propOut(): void {
+    const i = this.prop();
+    this.s.change((w) => { w.d.props = w.d.props.filter((_, j) => j !== i); });
+    this.prop.set(0);
+  }
+  protected readonly printed = computed(() => { const d = this.s.design(); return !!(d.panel.big.img || d.panel.small.img || d.sign.img || d.ringPrint.img); });
+  protected unprint(): void {
+    this.s.change((w) => { const d = w.d; for (const P of [d.panel.big, d.panel.small]) { P.img = null; if (P.art === 'img') P.art = 'plain'; } if (d.sign.bg === 'img') d.sign.bg = 'white'; d.sign.img = null; d.ringPrint.img = null; });
   }
   private pickExtra(k: Extra): void {
     this.sel.set(k);
     this.show('add');
+    this.toOptions();
+  }
+  /** The options of what was just picked come into sight (they sit under the cards). */
+  private toOptions(): void {
+    if (this.browser) setTimeout(() => this.host.nativeElement.querySelector('.opts')?.scrollIntoView({ block: 'nearest', behavior: 'smooth' }), 60);
   }
   /** A finger that drags over the picture probably wants to draw: the button for it answers. */
   protected from: PointerEvent | null = null;
   protected readonly nudge = signal(false);
   protected dragged(e: PointerEvent): void {
+    if (this.pulled) { this.pulled = false; return; }
     if (this.pen() || !this.from || Math.hypot(e.clientX - this.from.clientX, e.clientY - this.from.clientY) < 34) return;
     this.nudge.set(true);
     setTimeout(() => this.nudge.set(false), 1600);
@@ -443,6 +539,7 @@ export class DecorDesigner {
     this.s.change((w) => fn(w.d));
   }
   protected add(k: Extra): void {
+    if (k === 'photo') { this.sel.set(k); return this.toOptions(); }
     if (this.s.has(k) && this.sel() === k) { this.s.extra(k, false); return this.sel.set(null); }
     if (!this.s.has(k)) this.s.extra(k, true);
     this.sel.set(k);

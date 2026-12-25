@@ -2,14 +2,16 @@ import { isPlatformBrowser } from '@angular/common';
 import { Injectable, PLATFORM_ID, computed, effect, inject, signal, untracked } from '@angular/core';
 import { PeopleService, Rel } from '../core/people.service';
 import { TranslationService } from '../i18n/translation.service';
-import { Ask, Base, Design, Font, Kid, Line, LOOKS, Occ, PALETTES, Palette, ownPalette, palOf, dress, ideas, looksFor, mainSurface, make, neon, number, opening, palettesFor, placeNumber, rewrite, setLines, settle, softBow, spray, surprise } from './designs';
+import { Ask, Base, Design, Font, Kid, Line, LOOKS, Occ, PALETTES, Palette, ownPalette, palOf, dress, ideas, looksFor, mainSurface, make, smallIdeas, neon, number, opening, palettesFor, placeNumber, rewrite, setLines, settle, softBow, spray, surprise } from './designs';
 import * as E from './engine';
 import { LAYOUTS } from './words';
 
 /** A decoration somebody is putting together: the design object of the editor and how it came about. */
 export interface Work { d: Design; ask: Ask; look: string; pal: string; seed: number; date: string; /** the name was typed here, so the ribbon's name no longer changes it */ own: boolean }
-export type Extra = 'flowers' | 'num' | 'bow' | 'drape' | 'peds' | 'mirror' | 'neon';
-export const EXTRAS: readonly Extra[] = ['flowers', 'num', 'bow', 'drape', 'peds', 'mirror', 'neon'];
+export type Extra = 'flowers' | 'num' | 'bow' | 'drape' | 'peds' | 'mirror' | 'neon' | 'photo';
+export const EXTRAS: readonly Extra[] = ['flowers', 'num', 'bow', 'drape', 'peds', 'mirror', 'neon', 'photo'];
+/** Where words can be written: the main surface, the small panel of a double arch, a mirror next to it. */
+export type Spot = 'main' | 'vin2' | 'mirror';
 
 const KEY = 'dekora.decor';
 const GIRLS: Rel[] = ['gf', 'wife', 'mom', 'friend', 'sis'];
@@ -36,7 +38,20 @@ export class DecorStore {
   readonly canUndo = computed(() => this.past().length > 0);
   readonly palettes = computed(() => palettesFor(this.ask()));
   readonly palette = computed<Palette | null>(() => palOf(this.work().pal, this.work().d));
-  readonly surface = computed(() => mainSurface(this.design()));
+  /** The words tab writes where the customer last pointed: the main surface, the small panel or the mirror. */
+  readonly aim = signal<Spot>('main');
+  /** Every place on this decoration that can carry words (more than one: the words tab shows a switch). */
+  readonly spots = computed<Spot[]>(() => {
+    const d = this.design(), m = mainSurface(d), o: Spot[] = m ? ['main'] : [];
+    if (d.base === 'arch2') o.push('vin2');
+    if (d.mirror.on && hasExtra(d, 'mirror') && m !== 'mirror') o.push('mirror');
+    return o;
+  });
+  readonly surface = computed(() => {
+    const a = this.aim(), d = this.design();
+    if (a !== 'main' && this.spots().includes(a)) return a;
+    return mainSurface(d);
+  });
 
   constructor() {
     // The name on the shop's ribbon and the language of the page are on the decoration too.
@@ -165,18 +180,24 @@ export class DecorStore {
   /** The ready sentences for the surface this decoration is written on. */
   readonly ideas = computed<Line[][]>(() => {
     const s = this.surface();
+    if (s === 'vin2') return smallIdeas(this.ask(), this.work().date);
     return s ? ideas(this.ask(), s === 'sign' ? 'board' : 'panel', this.work().date) : [];
   });
-  readonly idea = computed(() => { const s = this.surface(); return s ? this.design()[s].auto : -1; });
+  readonly idea = computed(() => {
+    const s = this.surface();
+    if (s !== 'vin2') return s ? this.design()[s].auto : -1;
+    const now = this.design().vin2.lines.map((l) => l.t).join(' ');
+    return this.ideas().findIndex((l) => l.map((x) => x.t).join(' ') === now);
+  });
   readonly font = computed<Font>(() => { const s = this.surface(); return s ? this.design()[s].font : 'script'; });
   readonly lines = computed<Line[]>(() => { const s = this.surface(); return s ? this.design()[s].lines : []; });
   say(i: number): void {
-    this.change((w) => { const s = mainSurface(w.d); if (s) setLines(w.d, s, this.ideas()[i], i); });
+    this.change((w) => { const s = this.surface(); if (s) setLines(w.d, s, this.ideas()[i], s === 'vin2' && i > 0 ? -1 : i); });
   }
   write(text: string): void {
     const l = text.replace(/\r/g, '').split('\n').map((t) => t.trim().slice(0, 40)).slice(0, 4);
     this.change((w) => {
-      const s = mainSurface(w.d);
+      const s = this.surface();
       if (s) setLines(w.d, s, l.filter((t) => t).map((t) => ({ k: /^\d{1,3}$/.test(t) ? 'big' : 'name', t })), -1);
     }, 'own');
   }
@@ -291,7 +312,8 @@ export function inShape(w: Work, b: Base): Design {
 
 export function hasExtra(d: Design, k: Extra): boolean {
   switch (k) {
-    case 'flowers': return !!d.fstrokes[d.base]?.length;
+    case 'flowers': return !!d.fstrokes[d.base]?.length || (!!d.flowers && d.flowers !== 'none');
+    case 'photo': return !!(d.panel.big.img || d.panel.small.img || d.sign.img || d.ringPrint.img || d.props?.length);
     case 'num': return !!d.num;
     case 'bow': return d.base === 'door' ? d.biz.bow : d.base === 'sign' ? d.sign.bg === 'sbow' : (d.base === 'arch1' || d.base === 'arch2') && d.panel.big.art === 'sbow';
     case 'drape': return d.base === 'ring' && d.ringBack === 'drape';
@@ -304,6 +326,7 @@ function fitsExtra(w: Work, k: Extra): boolean {
   const b = w.d.base, panel = b === 'arch1' || b === 'arch2';
   switch (k) {
     case 'flowers': case 'peds': return !E.isBiz(b);
+    case 'photo': return true;
     case 'num': return !E.isBiz(b);
     case 'bow': return panel || b === 'door' || (b === 'sign' && softBow(palOf(w.pal, w.d) ?? PALETTES[0]));
     case 'drape': return b === 'ring';
@@ -318,7 +341,7 @@ export function setExtra(w: Work, k: Extra, on: boolean): void {
   switch (k) {
     case 'flowers':
       if (on) spray(d, p, 'mix');
-      else { d.fstrokes[d.base] = []; d.hand = false; }
+      else { d.fstrokes[d.base] = []; d.hand = false; d.flowers = 'none'; }
       break;
     case 'num':
       if (on) { d.num = (w.ask.occ === 'first' ? '1' : w.ask.age.replace(/\D/g, '')) || (w.ask.occ === 'bday' ? '18' : '10'); d.numKind = 'balloon'; d.numCol = 'auto'; } else d.num = '';
@@ -333,7 +356,10 @@ export function setExtra(w: Work, k: Extra, on: boolean): void {
       d.drape.col = p.drape;
       if (!on) { d.ringPrint.fill = '#F7F2EC'; d.neon.on = false; d.vin.pos = 'mid'; }
       break;
-    case 'peds': d.peds = { n: on ? 1 : 0, kind: 'gold', top: 'mix' }; break;
+    case 'photo':
+      if (!on) { for (const P of [d.panel.big, d.panel.small]) { P.img = null; if (P.art === 'img') P.art = 'plain'; } if (d.sign.bg === 'img') d.sign.bg = 'white'; d.sign.img = null; d.ringPrint.img = null; d.props = []; }
+      break;
+    case 'peds': d.peds = { n: on ? 2 : 0, kind: 'gold', top: 'mix', at: [] }; break;
     case 'mirror': d.mirror.on = on; d.mirror.bal = true; if (on && d.mirror.auto < 0) d.mirror.auto = 0; rewrite(d, w.ask, w.date); break;
     case 'neon':
       d.neon.on = false;

@@ -132,7 +132,7 @@ const DEFAULT=()=>({base:'sign',style:{arch1:'columns',arch2:'corner',ring:'casc
  sign:{bg:'white',img:null,tf:{s:1,x:0,y:0},lines:[],font:'script',tcol:'auto',auto:-1},
  vin:{lines:[],font:'script',col:'auto',pos:'mid',auto:-1},
  drape:{col:'#EBC2C5'},numBase:false,numPos:{dx:0,dy:0,s:1},ringBal:true,numKind:'foil',floPreI:-1,ringCol:'white',fstrokes:{},flo:{pal:'match',kind:'mix'},penKind:'bal',neon:{on:false,t:'Happy Birthday',col:'#FFF1D6',sz:1},vin2:{lines:[],font:'script',col:'auto',pos:'mid',auto:-1},curtain:null,ringBack:'none',ringPrint:{fill:'#DCE3D2',img:null,tf:{s:1,x:0,y:0}},biz:{h:2,topper:true,bow:false,bowcol:'#EADBC8'},props:[],propSel:-1,propEdge:true,flowers:'none',ribbons:false,rcol:'auto',num:'',numCol:'#C9A36A',scene:'paper',wall:'#D3ECCB',
- peds:{n:0,kind:'gold',top:'mix'},
+ peds:{n:0,kind:'gold',top:'mix',at:[]},
  mirror:{side:'auto',on:false,bal:true,lines:[],l4:'',font:'script',col:'#FFFFFF',auto:-1},pen:false,prevStyle:{},
  txt:{ev:'bday',name:'',num:'',date:'',lang:'mk',sup:'script'},
  strokes:{arch1:[],arch2:[],ring:[],sign:[],mirror:[],door:[],pillars:[]},step:0,
@@ -195,7 +195,7 @@ function baseSpines(st=S){const b=st.base,k=st.style[b];
  if(b==='arch1'){const O=archOutline(AR.arch1.big),a=AR.arch1.big,h=a.bot-a.top,P=q=>withNormals(smooth(q,10));
   return{columns:[{pts:P([[a.x0+18,a.top+8],[a.x0-6,a.top+h*.14],[a.x0-12,a.top+h*.42],[a.x0-14,FLOOR-70],[a.x0-6,FLOOR-18],[a.x0+22,FLOOR-8]]),w:[1,1.3,1.45,1.6,1.9,1.7],bias:0},{pts:P([[a.x1+6,a.top+h*.5],[a.x1+12,a.top+h*.68],[a.x1+10,FLOOR-34],[a.x1-14,FLOOR-8]]),w:[1,1.4,1.8,1.7],bias:0}],corner:[{pts:sub(O,0,.62),w:[2.2,1.8,1.4,.95],bias:.35}],sides:[{pts:sub(O,0,.3),w:[2.2,1.6,1],bias:.35},{pts:sub(O,.6,.88),w:[1,1.5,1],bias:.35}],base:[{pts:sub(O,0,.16),w:[2.4,1.6],bias:.3},{pts:sub(O,.84,1),w:[1.6,2.4],bias:.3}],full:[{pts:O,w:[2.1,1.5,1.25,1.5,2.1],bias:.3}]}[k]}
  if(b==='arch2'){const O=archOutline(AR.arch2.big),Q=archOutline(AR.arch2.small);
-  return{corner:[{pts:sub(O,0,.6),w:[2.2,1.8,1.35,.95],bias:.35},{pts:sub(Q,.8,1),w:[1,2.2],bias:.35}],sides:[{pts:sub(O,.18,.48),w:[1,1.6,1],bias:.35},{pts:sub(Q,.7,1),w:[1,2.3],bias:.35}],base:[{pts:sub(O,0,.17),w:[2.4,1.6],bias:.3},{pts:sub(Q,.82,1),w:[1.6,2.3],bias:.3}],full:[{pts:O,w:[2.1,1.4,1.15,1.4,1.8],bias:.3},{pts:sub(Q,.86,1),w:[1.3,2.2],bias:.3}]}[k]}
+  return{corner:[{pts:sub(O,0,.6),w:[2.2,1.8,1.35,.95],bias:.35},{pts:sub(Q,.8,1),w:[1,2.2],bias:.35}],sides:[{pts:sub(O,.18,.48),w:[1,1.6,1],bias:.35},{pts:sub(Q,.7,1),w:[1,2.3],bias:.35}],base:[{pts:sub(O,0,.17),w:[2.4,1.6],bias:.3},{pts:sub(Q,.82,1),w:[1.6,2.3],bias:.3}],full:[{pts:sub(O,0,.74),w:[2.1,1.4,1.15,1.3,.9],bias:.3},{pts:sub(Q,.84,1),w:[1.3,2.3],bias:.3}]}[k]}
  if(b==='ring'){const{cx,cy,r}=RING,P=q=>withNormals(smooth(q,10));return{cascade:[{pts:ringArc(150,282),w:[1.9,1.6,1.35,1.1,.85],bias:.1},{pts:P([[cx+r*Math.cos(2.62),cy+r*Math.sin(2.62)],[cx-r*1.0,FLOOR-70],[cx-r*.9,FLOOR-16],[cx-r*.45,FLOOR-10]]),w:[1.6,1.9,2.2,1.5],bias:0}],bottom:[{pts:ringArc(18,162),w:[1,2.3,2.6,2.3,1],bias:.15}],side:[{pts:ringArc(105,250),w:[1,2.2,2.2,1],bias:.15}],crescent:[{pts:ringArc(60,250),w:[1,2.4,2.6,2,1],bias:.15}],full:[{pts:ringArc(0,360),w:[2,2,2,2],bias:.15}]}[k]}
  if(b==='door'){const D=DOOR,P=q=>withNormals(smooth(q,10));
   if(k==='organic')return[{pts:P([[D.x0-4,FLOOR-8],[D.x0-8,D.top+120],[D.x0-2,D.top+20],[D.x0+40,D.top-8],[200,D.top-10],[D.x1-40,D.top-8],[D.x1+2,D.top+20],[D.x1+8,D.top+120],[D.x1+4,FLOOR-8]]),w:[1.7,1.3,1.25,1.2,1.15,1.2,1.25,1.3,1.7],bias:0}];
@@ -444,7 +444,7 @@ function vinylSvg(st){const V=st.vin;if(!hasLines(V))return'';if(st.base==='ring
  const s=linesSvg(V.lines,tx,y0,w,V.font,col,{name:46,big:58,small:15,italic:18,date:14}).s;
  return s}
 function vin2Box(st){const a=AR.arch2.small,V=st.vin2,y=V.pos==='top'?a.top+(a.x1-a.x0)*.55:V.pos==='low'?a.bot-74:a.top+(a.bot-a.top)*.42;return{a,y}}
-function vin2Svg(st){if(st.base!=='arch2'||!hasLines(st.vin2))return'';const V=st.vin2,{a,y}=vin2Box(st),P=st.panel.small,bg=P.img?'#FFFFFF':P.fill;return linesSvg(V.lines,(a.x0+a.x1)/2,y,(a.x1-a.x0)*.8,V.font,textCol(V.col,P.img?'#555555':bg),{name:32,big:42,small:11,italic:13,date:10}).s}
+function vin2Svg(st){if(st.base!=='arch2'||!hasLines(st.vin2))return'';const V=st.vin2,{a,y}=vin2Box(st),P=st.panel.small,bg=P.img?'#FFFFFF':P.fill;const x0=a.x0+12,x1=a.x1-12;return linesSvg(V.lines,(x0+x1)/2,y,x1-x0,V.font,textCol(V.col,P.img?'#555555':bg),{name:32,big:64,small:11,italic:13,date:10}).s}
 function ringPrintSvg(st){const{cx,cy,r}=RING,P=st.ringPrint;let s=floorShadow(200,120)+ringLegs();
  s+=`<circle cx="${cx+3}" cy="${cy-1.2}" r="${r}" fill="${shade(P.fill,-.28)}"/><clipPath id="clrp"><circle cx="${cx}" cy="${cy}" r="${r}"/></clipPath><g clip-path="url(#clrp)"><circle cx="${cx}" cy="${cy}" r="${r}" fill="${P.fill}"/>`;
  if(P.img){const t=P.tf;s+=`<image href="${P.img}" x="${cx-r}" y="${cy-r}" width="${2*r}" height="${2*r}" preserveAspectRatio="xMidYMid slice" transform="translate(${f1(cx+t.x)} ${f1(cy+t.y)}) scale(${t.s}) translate(${-cx} ${-cy})"/>`}
@@ -528,16 +528,18 @@ function pedSlots(st){if(isBiz(st.base))return[];const n=(st.base==='mirror'||st
  const mirBlock=M=>{const h=M.bot-M.top,m=st.mirror;blocks.push([M.x0+4,M.x1-4,m.l4?M.top+h*.7:hasLines(m)?M.top+h*.5:M.top+h*.2])};
  if(hasAddon(st)||st.base==='mirror')mirBlock(mirrorGeom(st));
  if(['arch1','arch2'].includes(st.base)&&hasLines(st.vin)){const a=AR[st.base].big,sm=AR[st.base].small,V=st.vin,y0=V.pos==='top'?a.top+(a.x1-a.x0)*.62:V.pos==='low'?a.bot-96:a.top+(a.bot-a.top)*.46;blocks.push([a.x0+18,(sm?Math.min(a.x1,sm.x0):a.x1)-18,y0+st.vin.lines.length*24])}
+ if(st.base==='arch2'&&hasLines(st.vin2)){const{x0,x1,y}=vin2Box(st);blocks.push([x0-6,x1+6,y+56])}
  const topH=st.peds.top==='none'?4:w*.95;
  const cost=(x,h)=>{let c=0;const yt=FLOOR-h-topH;for(const b of G){const ov=Math.min(b.x+b.r*.7,x+w/2)-Math.max(b.x-b.r*.7,x-w/2);if(ov>0&&b.y+b.r>FLOOR-h-w*.6)c+=ov*(b.y<FLOOR-h?2.5:1)}for(const[a0,a1,yp]of blocks)if(x+w/2>a0&&x-w/2<a1&&yt<yp)c+=400;return c+Math.max(0,Math.abs(x-200)-118)*.32};
+ const at=Array.isArray(st.peds.at)?st.peds.at:[];if(at.length===n&&at.every(x=>typeof x==='number')){const pat=n===2?[1,.66]:n===3?[.8,1,.64]:[1];return at.map((x,i)=>({x:Math.max(w/2+4,Math.min(400-w/2-4,x)),h:pat[i]*hs[0]*p,w,i}))}
  // try the planned heights; if a tall one finds no clean spot, a shorter pedestal may still fit in front of the lower part
  const out=[],lim=w*1.6;for(let i=0;i<n;i++){let best=null;
   for(const hh of[hs[i],hs[Math.min(i+1,2)]*.9,.45]){const h=hh*p;for(let x=w/2+6;x<=400-w/2-6;x+=4){if(out.some(q=>Math.abs(q.x-x)<w*1.25))continue;const c=cost(x,h);if(!best||c<best.c)best={x,c,h}}if(best&&best.c<lim)break}
-  if(!best||best.c>=lim)break;out.push({x:best.x,h:best.h,w})}
- out.sort((a,b)=>a.x-b.x);const pat=out.length===2?[1,.66]:out.length===3?[.8,1,.64]:[1];out.forEach((q,i)=>{q.h=Math.min(q.h,pat[i]*hs[0]*p)});
+  if(!best||best.c>=400)break;out.push({x:best.x,h:best.h,w})}
+ out.sort((a,b)=>a.x-b.x);const pat=out.length===2?[1,.66]:out.length===3?[.8,1,.64]:[1];out.forEach((q,i)=>{q.h=Math.min(q.h,pat[i]*hs[0]*p);q.i=i});
  return out}
 function pedestalsSvg(st){const P=st.peds;if(!P.n)return'';let s='';const sl=pedSlots(st);
- sl.forEach((q,i)=>{const{x,w}=q,h=q.h,y=FLOOR-h,top=P.top==='none'?null:P.top==='cake'?'cake':P.top==='flowers'?'flw':(i===sl.reduce((bi,z,j)=>z.h>sl[bi].h?j:bi,0)?'cake':'flw');s+=floorShadow(x,w*.7);
+ sl.forEach((q,i)=>{const{x,w}=q,h=q.h,y=FLOOR-h,top=P.top==='none'?null:P.top==='cake'?'cake':P.top==='flowers'?'flw':(i===sl.reduce((bi,z,j)=>z.h>sl[bi].h?j:bi,0)?'cake':'flw');s+=`<g data-i="${q.i??i}" data-x="${f1(x)}"><rect x="${f1(x-w/2-4)}" y="${f1(y-w)}" width="${f1(w+8)}" height="${f1(h+w)}" fill="transparent"/>`;s+=floorShadow(x,w*.7);
   if(P.kind==='white'){s+=`<rect x="${f1(x-w/2)}" y="${f1(y)}" width="${f1(w)}" height="${f1(h)}" fill="url(#plinth)"/><ellipse cx="${f1(x)}" cy="${f1(y)}" rx="${f1(w/2)}" ry="${f1(w*.11)}" fill="#FBF7F2" stroke="url(#goldv)" stroke-width="1.4"/>`}
   else{const b=Math.max(1.6,w*.04),d=w*.18,g='#C9A36A',gd='#9C7A43';
    s+=`<rect x="${f1(x-w/2+d)}" y="${f1(y-d*.55)}" width="${f1(b*.8)}" height="${f1(h)}" fill="${gd}"/><rect x="${f1(x+w/2+d-b)}" y="${f1(y-d*.55)}" width="${f1(b*.8)}" height="${f1(h)}" fill="${gd}"/>`;
@@ -545,7 +547,7 @@ function pedestalsSvg(st){const P=st.peds;if(!P.n)return'';let s='';const sl=ped
    s+=`<path d="M${f1(x-w/2)} ${f1(y)} L${f1(x-w/2+d)} ${f1(y-d*.55)} L${f1(x+w/2+d)} ${f1(y-d*.55)} L${f1(x+w/2)} ${f1(y)}Z" fill="#fff" fill-opacity=".45" stroke="${g}" stroke-width="${f1(b)}"/>`;
    s+=`<rect x="${f1(x-w/2-b/2)}" y="${f1(y)}" width="${f1(b)}" height="${f1(h)}" fill="url(#goldv)"/><rect x="${f1(x+w/2-b/2)}" y="${f1(y)}" width="${f1(b)}" height="${f1(h)}" fill="url(#goldv)"/><rect x="${f1(x-w/2)}" y="${FLOOR-b-1}" width="${f1(w)}" height="${f1(b)}" fill="url(#goldv)"/>`}
   const ty=y-(P.kind==='white'?0:w*.05);
-  if(top==='cake')s+=cakeSvg(x,ty,w,st);if(top==='flw')s+=flowerDome(x,ty,w,st,i)});return s}
+  if(top==='cake')s+=cakeSvg(x,ty,w,st);if(top==='flw')s+=flowerDome(x,ty,w,st,i);s+='</g>'});return s}
 function cakeSvg(x,y,w,st){const base=st.cols.find(c=>!METAL.includes(c)&&lum(c)>.12&&lum(c)<.84)||st.cols.find(c=>lum(c)>=.84)||'#F2C1CB',c=shade(base,.55),e=shade(base,-.05),R=w*.42,R2=w*.3,h1=w*.42,h2=w*.34;
  let s=`<g><rect x="${f1(x-R)}" y="${f1(y-h1)}" width="${f1(R*2)}" height="${f1(h1)}" rx="3" fill="${c}" stroke="${shade(c,-.1)}" stroke-width=".6"/><rect x="${f1(x-R2)}" y="${f1(y-h1-h2)}" width="${f1(R2*2)}" height="${f1(h2)}" rx="3" fill="${c}" stroke="${shade(c,-.1)}" stroke-width=".6"/>`;
  s+=`<path d="M${f1(x-R)} ${f1(y-h1+4)} q${f1(R/4)} 5 ${f1(R/2)} 0 q${f1(R/4)} 5 ${f1(R/2)} 0 q${f1(R/4)} 5 ${f1(R/2)} 0 q${f1(R/4)} 5 ${f1(R/2)} 0" fill="none" stroke="${e}" stroke-width="1.4"/>`;
@@ -599,24 +601,36 @@ function digitPaths(ch,ox,oy,DW,H){const M=(u,v)=>[ox+u*DW,oy+v*H],E=(cx,cy,rx,r
 // giant number balloon (foil, ~80 cm): fat rounded digit strokes lit by an SVG lighting filter, so it reads as an inflated balloon.
 // gold / silver / rose gold / blue chrome get a mirror-like chrome finish (banded gradient + hard specular); other colours a soft satin finish
 const NUMCHROME={'#C9A36A':['Злато хром',['#6B4B16','#E5BD63','#A57A2C','#FFE3A0','#8C6420','#D2A64C']],'#C3C6CB':['Сребро хром',['#5E6268','#F2F4F7','#8C9096','#FFFFFF','#73777D','#D9DCE0']],'#D8A39A':['Розево злато хром',['#7A4A42','#F6CFC5','#B27A6F','#FFE6DF','#91594F','#E8B3A8']],'#4F7DB8':['Сина хром',['#1C355E','#A9CBF2','#3E6AA6','#E3F0FF','#28497A','#7FA7DA']]};
+// Manrope 800 digits as outlines (size 100, baseline 0): the number is a shape, so every copy of the picture shows it the same
+const DIG={"0":[67.4,"M33.7 1.5Q25.7 1.5 19.7 -1.9Q13.7 -5.2 10.4 -11.2Q7 -17.2 7 -25.2V-46.8Q7 -54.8 10.4 -60.8Q13.7 -66.8 19.7 -70.2Q25.7 -73.5 33.7 -73.5Q41.7 -73.5 47.7 -70.2Q53.7 -66.8 57.1 -60.8Q60.4 -54.8 60.4 -46.8V-25.2Q60.4 -17.2 57.1 -11.2Q53.7 -5.2 47.7 -1.9Q41.7 1.5 33.7 1.5ZM33.7 -11.4Q37.3 -11.4 40.2 -13.1Q43.1 -14.8 44.8 -17.7Q46.5 -20.6 46.5 -24.2V-47.9Q46.5 -51.5 44.8 -54.4Q43.1 -57.3 40.2 -59Q37.3 -60.7 33.7 -60.7Q30.1 -60.7 27.2 -59Q24.3 -57.3 22.6 -54.4Q20.9 -51.5 20.9 -47.9V-24.2Q20.9 -20.6 22.6 -17.7Q24.3 -14.8 27.2 -13.1Q30.1 -11.4 33.7 -11.4Z"],"1":[45.4,"M19.5 0V-57.2L6 -48.9V-63.9L19.5 -72H33.4V0Z"],"2":[60.4,"M5 -0.1V-11.9L35.2 -38.7Q38.6 -41.7 40 -44.4Q41.4 -47 41.4 -49.3Q41.4 -52.6 40.1 -55.2Q38.7 -57.8 36.2 -59.2Q33.8 -60.7 30.5 -60.7Q27.1 -60.7 24.4 -59.1Q21.8 -57.6 20.4 -55Q18.9 -52.4 19 -49.4H5Q5 -56.8 8.2 -62.2Q11.5 -67.6 17.3 -70.6Q23.1 -73.5 30.8 -73.5Q37.9 -73.5 43.4 -70.4Q49 -67.4 52.2 -61.9Q55.4 -56.4 55.4 -49.1Q55.4 -43.8 53.9 -40.2Q52.4 -36.7 49.5 -33.7Q46.5 -30.8 42.2 -27L22.7 -9.9L21.6 -12.9H55.4V-0.1Z"],"3":[59.1,"M28 1.3Q22.6 1.3 17.7 -0.9Q12.8 -3.1 9.2 -7Q5.6 -11 4 -16.3L17.2 -19.8Q18.2 -15.9 21.3 -13.7Q24.4 -11.5 28 -11.5Q31.1 -11.5 33.7 -13Q36.2 -14.5 37.8 -17.1Q39.3 -19.6 39.3 -22.7Q39.3 -27.4 36.1 -30.7Q33 -34 28 -34Q26.5 -34 25.1 -33.6Q23.7 -33.1 22.4 -32.4L16.3 -43.1L39.2 -62.1L40.2 -59.2H6.8V-72H51.8V-59.2L34 -42L33.9 -45.8Q40.1 -44.9 44.4 -41.5Q48.7 -38.1 50.9 -33.2Q53.1 -28.2 53.1 -22.7Q53.1 -15.9 49.7 -10.5Q46.2 -5.1 40.5 -1.9Q34.8 1.3 28 1.3Z"],"4":[61.5,"M36.3 0V-11.2H5V-23.9L27.7 -72H43.3L20.6 -23.9H36.3V-41.9H50.1V-23.9H56.5V-11.2H50.1V0Z"],"5":[58.9,"M28.4 1.5Q23 1.5 18.2 -0.8Q13.4 -3 9.9 -7Q6.5 -11 5 -16.3L18.1 -19.8Q18.8 -17.2 20.4 -15.4Q22.1 -13.6 24.3 -12.5Q26.6 -11.5 28.9 -11.5Q32 -11.5 34.6 -13Q37.1 -14.5 38.7 -17.1Q40.2 -19.6 40.2 -22.7Q40.2 -25.8 38.7 -28.4Q37.1 -30.9 34.6 -32.4Q32 -33.9 28.9 -33.9Q25.1 -33.9 22.7 -32.6Q20.3 -31.4 19.1 -30.2L7.6 -33.7L9.8 -72H49.1V-59.3H17.3L22.1 -63.8L20.6 -39.1L18.3 -41.9Q21 -44.1 24.5 -45.1Q27.9 -46.1 30.9 -46.1Q37.7 -46.1 42.9 -43.1Q48.1 -40.1 51 -34.8Q53.9 -29.5 53.9 -22.7Q53.9 -15.9 50.4 -10.4Q46.8 -5 41 -1.7Q35.2 1.5 28.4 1.5Z"],"6":[62.2,"M32.1 1.5Q25 1.5 19.3 -1.9Q13.6 -5.2 10.3 -11.2Q7 -17.2 7 -25V-45.9Q7 -54.4 10.3 -60.6Q13.6 -66.8 19.6 -70.1Q25.6 -73.4 33.7 -73.4Q39 -73.4 43.7 -71.8Q48.5 -70.3 52.4 -66.6L42.7 -56.9Q40.9 -58.7 38.6 -59.7Q36.2 -60.7 33.7 -60.7Q29.8 -60.7 26.9 -58.9Q24.1 -57.1 22.5 -54.1Q20.9 -51.2 20.9 -47.9V-37.2L18.6 -39.7Q21.7 -42.9 25.8 -44.5Q29.9 -46.2 34.2 -46.2Q41 -46.2 46.2 -43.2Q51.4 -40.1 54.3 -34.8Q57.2 -29.5 57.2 -22.7Q57.2 -15.9 53.8 -10.4Q50.3 -5 44.6 -1.7Q38.9 1.5 32.1 1.5ZM32.1 -11.5Q35.2 -11.5 37.8 -13Q40.4 -14.5 41.9 -17.1Q43.4 -19.6 43.4 -22.7Q43.4 -25.8 41.9 -28.4Q40.4 -31 37.9 -32.5Q35.3 -34 32.2 -34Q29.1 -34 26.5 -32.5Q24 -31 22.4 -28.4Q20.9 -25.8 20.9 -22.7Q20.9 -19.7 22.4 -17.2Q23.9 -14.6 26.5 -13.1Q29 -11.5 32.1 -11.5Z"],"7":[54.4,"M10.6 0 34.8 -59.2H4V-72H49.4V-59.2L25.3 0Z"],"8":[62.3,"M31.1 1.5Q23.8 1.5 18.1 -1.5Q12.5 -4.5 9.2 -9.7Q6 -14.9 6 -21.6Q6 -27.3 8.6 -32.4Q11.2 -37.4 16 -40.6L15.7 -36.4Q12.1 -40 10 -43.9Q7.9 -47.9 7.9 -52.8Q7.9 -59.1 10.9 -63.7Q13.9 -68.4 19.1 -70.9Q24.3 -73.5 31.1 -73.5Q37.9 -73.5 43.1 -70.9Q48.4 -68.4 51.3 -63.7Q54.3 -59.1 54.3 -52.8Q54.3 -47.9 52.4 -43.9Q50.4 -40 46.4 -36.3V-40.5Q51.2 -37.5 53.7 -32.4Q56.3 -27.3 56.3 -21.6Q56.3 -14.9 53.1 -9.7Q49.8 -4.5 44.1 -1.5Q38.4 1.5 31.1 1.5ZM31.1 -11.3Q35.9 -11.3 38.9 -13.9Q41.9 -16.5 41.9 -21.6Q41.9 -26.7 38.9 -29.3Q35.9 -32 31.1 -32Q26.3 -32 23.4 -29.3Q20.4 -26.7 20.4 -21.6Q20.4 -16.5 23.4 -13.9Q26.3 -11.3 31.1 -11.3ZM31.1 -44.9Q35 -44.9 37.5 -46.8Q39.9 -48.8 39.9 -52.8Q39.9 -56.9 37.5 -58.8Q35 -60.8 31.1 -60.8Q27.2 -60.8 24.8 -58.8Q22.3 -56.9 22.3 -52.8Q22.3 -48.8 24.8 -46.8Q27.2 -44.9 31.1 -44.9Z"],"9":[62.2,"M30.1 -73.4Q37.2 -73.4 42.9 -70.1Q48.6 -66.7 51.9 -60.7Q55.2 -54.8 55.2 -46.9V-26Q55.2 -17.5 51.9 -11.3Q48.6 -5.2 42.6 -1.8Q36.6 1.5 28.5 1.5Q23.2 1.5 18.5 -0.1Q13.8 -1.7 9.8 -5.3L19.5 -15Q21.3 -13.2 23.7 -12.2Q26.1 -11.2 28.5 -11.2Q32.4 -11.2 35.3 -13Q38.1 -14.9 39.7 -17.8Q41.3 -20.7 41.3 -24V-34.7L43.6 -32.2Q40.6 -29.1 36.5 -27.4Q32.4 -25.7 28 -25.7Q21.2 -25.7 16 -28.8Q10.9 -31.8 7.9 -37.1Q5 -42.4 5 -49.2Q5 -56 8.4 -61.5Q11.9 -67 17.6 -70.2Q23.3 -73.4 30.1 -73.4ZM30.1 -60.4Q27 -60.4 24.4 -58.9Q21.9 -57.4 20.3 -54.9Q18.8 -52.3 18.8 -49.2Q18.8 -46.1 20.3 -43.5Q21.8 -41 24.4 -39.4Q26.9 -37.9 30 -37.9Q33.1 -37.9 35.7 -39.4Q38.2 -41 39.8 -43.5Q41.3 -46.1 41.3 -49.2Q41.3 -52.2 39.8 -54.8Q38.3 -57.3 35.8 -58.9Q33.2 -60.4 30.1 -60.4Z"]};
+/** A digit outline moved to x,y and scaled by k (absolute M L H V Q C Z only, as the font tools write it). */
+function digPath(d,k,x,y){let c='',i=0;return d.replace(/[A-Za-z]|-?[\d.]+/g,t=>{if(/[A-Za-z]/.test(t)){c=t;i=0;return t}const v=+t,ox=c==='V'?false:c==='H'?true:i%2===0;i++;return ' '+f1(ox?x+v*k:y+v*k)})}
 function foilNumSvg(st,n){const ppm=PPM[st.base]||160,base=st.numBase===true,r10=Math.min(10*.0254*ppm/2,19),tierH=r10*1.55,standH=base?tierH*3+r10*.4:0;
- const H=Math.min(.8*ppm,FLOOR-40-standH,n.length>1?112:128),lw=H*.3,DW=H*.6,gap=H*.05,W=n.length*DW+(n.length-1)*gap;
+ // The real digit (Manrope 800, the shape printed on foil numbers), puffed by a thick round stroke of the same colour,
+ // lit as a pillow, with the welded seam along its edge and the little valve at the bottom: a ~80 cm foil number balloon.
+ const H=Math.min(.8*ppm,FLOOR-48-standH,n.length>1?108:124),fs=H/.72,sw=fs*.13,ls=-fs*.03,k=fs/100,ch=[...n].filter(c=>DIG[c]),W=ch.reduce((a,c)=>a+DIG[c][0]*k,0)+(ch.length-1)*ls;
  const cs=st.cols.filter(c=>!METAL.includes(c)),ms=st.cols.find(c=>METAL.includes(c));let col=st.numCol==='auto'||!st.numCol?(ms||cs[0]||'#C9A36A'):st.numCol;if(col==='#DCC9A4')col='#C9A36A';
  const CH=NUMCHROME[col];
- const cx=st.base==='mirror'?30+Math.max(W+lw,r10*5)/2:10+Math.max(W+lw,base?r10*5.2:0)/2,yb=FLOOR-standH,ox0=cx-W/2,oy=yb-H-lw*.3;{const hw=Math.max(W+lw,base?r10*5.2:0)/2;NB={x0:cx-hw,x1:cx+hw,y0:oy-lw*.1,y1:FLOOR}}
- let ps=[];[...n].forEach((ch,i)=>{ps=ps.concat(digitPaths(ch,ox0+i*(DW+gap),oy+lw*.5,DW,H-lw*.2))});
- const P=(w,c,ex='')=>ps.map(d=>`<path d="${d}" fill="none" stroke="${c}" stroke-width="${f1(w)}" stroke-linecap="round" stroke-linejoin="round" ${ex}/>`).join('');
- const sd=f1(lw*.2),ss=f1(lw*.34);let defs=`<filter id="puffN" filterUnits="userSpaceOnUse" x="${f1(ox0-lw)}" y="${f1(oy-lw)}" width="${f1(W+lw*2)}" height="${f1(H+lw*2)}" color-interpolation-filters="sRGB"><feGaussianBlur in="SourceAlpha" stdDeviation="${sd}" result="b"/>`+
-  `<feDiffuseLighting in="b" surfaceScale="${ss}" diffuseConstant="1" lighting-color="#fff" result="d"><feDistantLight azimuth="235" elevation="${CH?42:55}"/></feDiffuseLighting>`+
-  `<feSpecularLighting in="b" surfaceScale="${ss}" specularConstant="${CH?1.25:.5}" specularExponent="${CH?26:12}" lighting-color="#fff" result="sp"><feDistantLight azimuth="235" elevation="${CH?52:62}"/></feSpecularLighting>`+
-  `<feComposite in="SourceGraphic" in2="d" operator="arithmetic" k1="${CH?1.05:1.12}" k2="${CH?.18:.1}" result="lit"/><feComposite in="sp" in2="SourceAlpha" operator="in" result="sp2"/><feComposite in="lit" in2="sp2" operator="arithmetic" k2="1" k3="${CH?1:.75}" result="o"/><feComposite in="o" in2="SourceAlpha" operator="in"/></filter>`;
- let fill=col;if(CH){const g=CH[1];defs+=`<linearGradient id="chromeN" gradientUnits="userSpaceOnUse" x1="${f1(ox0)}" y1="${f1(oy)}" x2="${f1(ox0+W*.55)}" y2="${f1(oy+H*1.05)}">${g.map((c,i)=>`<stop offset="${f1(i/(g.length-1))}" stop-color="${c}"/>`).join('')}</linearGradient>`;fill='url(#chromeN)'}
- const edge=CH?CH[1][0]:shade(col,-.28);
- let s=`${defs}<g>${P(lw+1.4,edge,'opacity=".7"')}<g filter="url(#puffN)">${P(lw,fill)}</g></g>`;
+ const hw=Math.max(W/2+sw,base?r10*2.6:0),cx=st.base==='mirror'?30+hw:10+hw,yb=FLOOR-standH,bl=yb-sw*.55-7,top=bl-H;NB={x0:cx-hw,x1:cx+hw,y0:top-sw,y1:FLOOR};
+ let gx=cx-W/2;const glyph=ch.map(c=>{const t=`<path d="${digPath(DIG[c][1],k,gx,bl)}"/>`;gx+=DIG[c][0]*k+ls;return t}).join('');
+  const T=a=>`<g stroke-linejoin="round" ${a}>${glyph}</g>`;
+ const fx=f1(cx-W/2-sw*2),fy=f1(top-sw*2),fw=f1(W+sw*4),fh=f1(H+sw*4);
+ // Smooth, no texture: an edge, the colour and a lighter middle stacked as strokes, blended by one blur that is
+ // kept inside the shape, plus a soft shine up-left. Chrome colours get their banded mirror gradient.
+ let defs=`<filter id="softN" filterUnits="userSpaceOnUse" x="${fx}" y="${fy}" width="${fw}" height="${fh}" color-interpolation-filters="sRGB"><feGaussianBlur in="SourceGraphic" stdDeviation="${f1(sw*.2)}" result="bl"/><feComposite in="bl" in2="SourceAlpha" operator="in"/></filter>`+
+  `<filter id="glowN" filterUnits="userSpaceOnUse" x="${fx}" y="${fy}" width="${fw}" height="${fh}"><feGaussianBlur stdDeviation="${f1(sw*.12)}"/></filter>`;
+ const g=CH?CH[1]:[shade(col,.36),shade(col,.1),col,shade(col,-.12),shade(col,.14),shade(col,-.2)];
+ defs+=`<linearGradient id="foilN" gradientUnits="userSpaceOnUse" x1="${f1(cx-W/2)}" y1="${f1(top)}" x2="${f1(cx+W*.3)}" y2="${f1(bl+sw)}">${g.map((c,i)=>`<stop offset="${f1(i/(g.length-1))}" stop-color="${c}"/>`).join('')}</linearGradient>`;
+ const edge=CH?CH[1][0]:shade(col,-.4),core=CH?CH[1][3]:shade(col,.3);
+ let s=defs+
+  `<g>`+T(`fill="${edge}" stroke="${edge}" stroke-width="${f1(sw)}"`)+T(`fill="url(#foilN)" stroke="url(#foilN)" stroke-width="${f1(sw*.8)}" opacity=".7"`)+T(`fill="url(#foilN)" stroke="url(#foilN)" stroke-width="${f1(sw*.6)}"`)+T(`fill="${core}" stroke="${core}" stroke-width="${f1(sw*.2)}" opacity="${CH?.3:.28}"`)+T(`fill="${core}" stroke="none" opacity="${CH?.25:.22}"`)+
+   `<clipPath id="clipN"><g>${glyph}</g></clipPath><g clip-path="url(#clipN)"><g filter="url(#glowN)" transform="translate(${f1(-sw*.22)} ${f1(-sw*.3)})">${T(`fill="none" stroke="#fff" stroke-opacity="${CH?.8:.6}" stroke-width="${f1(sw*.34)}"`)}</g></g>`+
+  `</g>`+
+  `<rect x="${f1(cx-3.5)}" y="${f1(bl+sw*.42)}" width="7" height="${f1(Math.min(7,yb-bl-sw*.42))}" rx="1.6" fill="${edge}" opacity=".85"/>`;
  if(base){const all=st.cols.length?st.cols:['#F7F2EC'],tc=[all[0],all[1]||all[0],all[2]||all[1]||all[0]];let b='';const tiers=[[3,0],[3,1],[2,2]];
   tiers.forEach(([k,t],ti)=>{const y=FLOOR-r10*.95-ti*tierH,c=tc[ti],ix=Math.max(0,st.cols.indexOf(c));
    for(let j=0;j<k;j++){const x=cx+(j-(k-1)/2)*r10*1.62;b+=`<ellipse cx="${f1(x)}" cy="${f1(y)}" rx="${f1(r10)}" ry="${f1(r10*1.04)}" fill="url(#b${ix})"/>`}});
-  s=b+s}else s=floorShadow(cx,W*.4)+s;
+  s=b+s}else s=floorShadow(cx,W*.45)+s;
  return s}
 let NUMBOX=null,NB=null;
 function numbersSvg(st,edit){NUMBOX=null;NB=null;const raw=numbersRaw(st);if(!raw||!NB)return raw;const P=st.numPos||{dx:0,dy:0,s:1},ax=(NB.x0+NB.x1)/2,ay=NB.y1,s=P.s||1;
@@ -665,7 +679,7 @@ function flowerPreset(st){const C=flowerCands(st);if(!C.length)return[];const G=
  const score=set=>{let sc=0;for(const pts of set)for(const[x,y]of pts){for(const b of G.list)if(Math.hypot(b.x-x,b.y-y)<b.r+8)sc+=b.r>12?1.2:.6;for(const k of KO)if(x>k.x0-10&&x<k.x1+10&&y>k.y0-10&&y<k.y1+10)sc+=3}return sc};
  const order=C.map((c,i)=>[score(c)+i*.01,i]).sort((p,q)=>p[0]-q[0]);st.floPreI=((st.floPreI??-1)+1)%order.length;return C[order[st.floPreI][1]].map(p=>p.map(q=>[...q]))}
 function propsSvg(st,edit){let s='';(st.props||[]).forEach((p,i)=>{if(!p.img)return;const h=p.h,w=h*p.ar,x=p.x-w/2,y=FLOOR+3-h-(p.lift||0);
-  if(!p.lift)s+=floorShadow(p.x,w*.46);s+=`<g${p.flip?` transform="translate(${f1(2*p.x)} 0) scale(-1 1)"`:''}><image href="${p.img}" x="${f1(x)}" y="${f1(y)}" width="${f1(w)}" height="${f1(h)}" preserveAspectRatio="xMidYMax meet"${st.propEdge?' filter="url(#cutedge)"':''}/></g>`;
+  if(!p.lift)s+=floorShadow(p.x,w*.46);s+=`<g data-k="${i}"${p.flip?` transform="translate(${f1(2*p.x)} 0) scale(-1 1)"`:''}><image href="${p.img}" x="${f1(x)}" y="${f1(y)}" width="${f1(w)}" height="${f1(h)}" preserveAspectRatio="xMidYMax meet"${st.propEdge?' filter="url(#cutedge)"':''}/></g>`;
   if(edit&&i===st.propSel)s+=`<rect x="${f1(x-6)}" y="${f1(y-6)}" width="${f1(w+12)}" height="${f1(h+12)}" rx="8" fill="none" stroke="#8E1330" stroke-width="1.6" stroke-dasharray="5 4"/>`});return s}
 function doorBow(st){if(st.base!=='door'||!st.biz.bow)return'';const cx=200,cy=208,k=.95;return satinBow(cx,cy,k,st.biz.bowcol,'sbdoor',[[[cx-5,cy+8],[cx-18,cy+70],[cx-34,FLOOR-80],[cx-56,FLOOR-4]],[[cx+5,cy+8],[cx+20,cy+72],[cx+34,FLOOR-70],[cx+58,FLOOR-2]]])}
 const DEFS=`<radialGradient id="shadow"><stop offset="0" stop-color="#3A2A20" stop-opacity=".28"/><stop offset="1" stop-color="#3A2A20" stop-opacity="0"/></radialGradient>
@@ -690,7 +704,7 @@ function layers(st,opt={}){const G=opt.bare?{list:[],cnt:{18:0,12:0,10:0,5:0},r5
  else if(st.base==='sign')base=easelSvg(st);
  else if(st.base==='mirror')base=mirrorSvg(mirrorGeom(st),st,mini);
  else if(isBiz(st.base))base='';
- else{const A=AR[st.base];base=archPanel('big',A.big,st,mini)+(mini?'':part('text',vinylSvg(st)))+(A.small?archPanel('small',A.small,st,mini)+(mini?'':part('text2',vin2Svg(st))):'')}
+ else{const A=AR[st.base];base=part('pbig',archPanel('big',A.big,st,mini))+(mini?'':part('text',vinylSvg(st)))+(A.small?part('psmall',archPanel('small',A.small,st,mini))+(mini?'':part('text2',vin2Svg(st))):'')}
  const balls=G.list.map((b,i)=>({x:b.x,y:b.y,r:b.r,z:b.z,c:colourOf(i,b,st),rot:(((b.n??i)*47)%60)-30,i:b.n??i}));
  const bows=['arch1','arch2'].includes(st.base)?panelBow('big',AR[st.base].big,st)+(AR[st.base].small?panelBow('small',AR[st.base].small,st):''):'';
  const back=part('base',base)+(mini?'':part('neon',neonSvg(st)))+(!mini&&hasAddon(st)?part('mirror',mirrorSvg(mirrorGeom(st),st)):'');
@@ -732,6 +746,8 @@ export const ideasFor=(st,surf)=>withS(st,()=>textIdeas(surf,st.txt));
 export const rawNumber=st=>withS(st,()=>{numbersRaw(st);return NB});
 export const freeSideOf=st=>withS(st,()=>freeSide(st));
 export const boardOf=st=>board(st);
+/** Where each pedestal stands now (x in units), one number per pedestal. */
+export const pedPlaces=st=>withS(st,()=>{const n=(st.base==='mirror'||st.base==='sign')?Math.min(st.peds.n,2):st.peds.n,x=pedSlots(st).map(q=>q.x);while(x.length<n)x.push(Math.min(380,(x[x.length-1]??170)+60));return x.slice(0,n)});
 export const mirrorOf=st=>mirrorGeom(st);
 export const petals=(c,x,y,r)=>roseSvg(x,y,r,c,20);
 export{FLOOR,AR,RING,COLGROUPS,COLS,METAL,MIXES,BOWCOLS,DRAPECOLS,PRINTFILLS,CLOTHS,FONTS,TEXTCOL,BASES,STYLES,SIZES,ARTS,NEONC,NUMCHROME,PEDKINDS,PEDTOPS,FLOKINDS,FLOPAL,FLOWERS,EVS,hasLines,isBiz,hasAddon,lum,shade,hex2rgb,rnd,hash,fmtDate,ordMk,ordEn,possEn,satinBow,removeBg,trimURL,stripImgs};

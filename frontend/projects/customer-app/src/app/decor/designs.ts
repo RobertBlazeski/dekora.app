@@ -38,7 +38,7 @@ export interface Design {
   numCol: string;
   numPos: { dx: number; dy: number; s: number };
   numBase: boolean;
-  peds: { n: number; kind: 'gold' | 'white'; top: 'mix' | 'flowers' | 'cake' | 'none' };
+  peds: { n: number; kind: 'gold' | 'white'; top: 'mix' | 'flowers' | 'cake' | 'none'; /** places moved by hand (x of each, in units); empty: placed by themselves */ at?: number[] };
   flowers: string;
   flo: { pal: string; kind: 'mix' | 'tulip' | 'rose' };
   fstrokes: Partial<Record<Base, number[][][]>>;
@@ -49,7 +49,8 @@ export interface Design {
   strokes: Record<Base, number[][][]>;
   floPreI: number;
   biz: { h: number; topper: boolean; bow: boolean; bowcol: string };
-  props: { id: number; img: string | null }[];
+  /** Own pictures standing in front (a figure, a photo cut out): x of the middle and height in units, width = h × ar. */
+  props: { id: number; img: string | null; ar: number; h: number; x: number; flip?: boolean; lift?: number }[];
   scene: 'paper' | 'garden' | 'night';
   wall: string;
   txt: { ev: string; name: string; num: string; date: string; lang: Locale; sup: string };
@@ -230,6 +231,13 @@ export function rewrite(d: Design, a: Ask, date = ''): void {
   t.lang = a.lang;
 }
 /** The small panel of the pair says one short thing. */
+/** Short words for the small panel of a double arch: the age first (what is written there by itself). */
+export function smallIdeas(a: Ask, date = ''): Line[][] {
+  const o = [second(a)], n = a.name.trim().split(/\s+/)[0];
+  if (n) o.push([L('name', n)]);
+  if (date) o.push([L('date', E.fmtDate(date))]);
+  return o.filter((l) => l.length);
+}
 function second(a: Ask): Line[] {
   const age = a.occ === 'first' ? '1' : a.occ === 'bday' ? a.age : '';
   if (age) return [L('big', age)];
@@ -245,7 +253,7 @@ const pick = <T>(r: R, l: readonly T[]): T => l[Math.floor(r() * l.length) % l.l
 /** Satin and watercolour bows read as girly: not for a boy, a neutral baby, a prom or a business. */
 const bowOk = (a: Ask) => a.kid !== 'boy' && a.occ !== 'grad' && !((a.occ === 'first' || a.occ === 'christ' || a.occ === 'baby') && !a.kid);
 export const spray = (d: Design, p: Palette, kind: Design['flo']['kind'], pal = p.flo) => { d.flo = { pal, kind }; d.hand = false; d.fstrokes[d.base] = [[]]; };
-export const stand = (d: Design, n: number, top: Design['peds']['top'] = 'mix') => { d.peds = { n, kind: 'gold', top }; };
+export const stand = (d: Design, n: number, top: Design['peds']['top'] = 'mix') => { d.peds = { n, kind: 'gold', top, at: [] }; };
 export const number = (d: Design, a: Ask) => {
   const n = a.occ === 'first' ? '1' : a.occ === 'bday' ? a.age.replace(/\D/g, '').slice(0, 2) : '';
   if (n) { d.num = n; d.numKind = 'balloon'; d.numCol = 'auto'; }
@@ -257,19 +265,19 @@ export const neon = (d: Design, a: Ask) => {
 export const LOOKS: Record<string, Look> = {
   bowArch: {
     ok: bowOk,
-    make(d, a, p, r) { d.base = 'arch1'; d.style.arch1 = pick(r, ['columns', 'columns', 'base']); d.panel.big.art = 'sbow'; d.panel.big.acol = p.bow; d.vin.pos = 'mid'; stand(d, r() < 0.45 ? 1 : 0); },
+    make(d, a, p, r) { d.base = 'arch1'; d.style.arch1 = pick(r, ['columns', 'columns', 'base']); d.panel.big.art = 'sbow'; d.panel.big.acol = p.bow; d.vin.pos = 'mid'; stand(d, r() < 0.45 ? 2 : 0); },
   },
   cleanArch: {
     ok: () => true,
-    make(d, a, p, r) { d.base = 'arch1'; d.style.arch1 = pick(r, ['corner', 'corner', 'sides', 'columns']); if (r() < 0.75) spray(d, p, pick(r, ['tulip', 'mix', 'rose'])); if (r() < 0.6) number(d, a); else stand(d, 1); },
+    make(d, a, p, r) { d.base = 'arch1'; d.style.arch1 = pick(r, ['corner', 'corner', 'sides', 'columns']); if (r() < 0.75) spray(d, p, pick(r, ['tulip', 'mix', 'rose'])); if (r() < 0.6) number(d, a); else stand(d, 2); },
   },
   tintArch: {
     ok: () => true,
-    make(d, a, p, r) { d.base = 'arch1'; d.panel.big.fill = p.small; d.style.arch1 = pick(r, ['corner', 'columns', 'full']); stand(d, pick(r, [0, 1, 2])); if (r() < 0.5) spray(d, p, 'rose', 'white'); },
+    make(d, a, p, r) { d.base = 'arch1'; d.panel.big.fill = p.small; d.style.arch1 = pick(r, ['corner', 'columns', 'full']); stand(d, pick(r, [0, 2, 2])); if (r() < 0.5) spray(d, p, 'rose', 'white'); },
   },
   greenArch: {
     ok: (a) => a.occ !== 'grad',
-    make(d, a, p, r) { d.base = 'arch1'; d.style.arch1 = pick(r, ['columns', 'base', 'sides']); d.panel.big.art = 'green'; d.flowers = 'white'; stand(d, r() < 0.5 ? 1 : 0); },
+    make(d, a, p, r) { d.base = 'arch1'; d.style.arch1 = pick(r, ['columns', 'base', 'sides']); d.panel.big.art = 'green'; d.flowers = 'white'; stand(d, r() < 0.5 ? 2 : 0); },
   },
   twin: {
     ok: () => true,
@@ -281,7 +289,7 @@ export const LOOKS: Record<string, Look> = {
   },
   hoopDrape: {
     ok: () => true,
-    make(d, a, p, r) { d.base = 'ring'; d.style.ring = pick(r, ['cascade', 'cascade', 'side']); d.ringBack = 'drape'; d.drape.col = p.drape; spray(d, p, pick(r, ['tulip', 'rose', 'mix'])); if (d.style.ring === 'cascade' && a.name && r() < 0.5) { d.mirror.on = true; d.mirror.bal = r() < 0.5; } else if (r() < 0.55) number(d, a); else stand(d, 1); },
+    make(d, a, p, r) { d.base = 'ring'; d.style.ring = pick(r, ['cascade', 'cascade', 'side']); d.ringBack = 'drape'; d.drape.col = p.drape; spray(d, p, pick(r, ['tulip', 'rose', 'mix'])); if (d.style.ring === 'cascade' && a.name && r() < 0.5) { d.mirror.on = true; d.mirror.bal = r() < 0.5; } else if (r() < 0.55) number(d, a); else stand(d, 2); },
   },
   hoopPrint: {
     ok: () => true,
@@ -289,11 +297,11 @@ export const LOOKS: Record<string, Look> = {
   },
   hoopNeon: {
     ok: (a) => (a.occ === 'bday' || a.occ === 'first' || a.occ === 'wed') && !a.out,
-    make(d, a, p, r) { d.base = 'ring'; d.style.ring = pick(r, ['cascade', 'crescent', 'full']); neon(d, a); if (r() < 0.6) spray(d, p, 'rose'); if (r() < 0.6) number(d, a); else stand(d, 1); },
+    make(d, a, p, r) { d.base = 'ring'; d.style.ring = pick(r, ['cascade', 'crescent', 'full']); neon(d, a); if (r() < 0.6) spray(d, p, 'rose'); if (r() < 0.6) number(d, a); else stand(d, 2); },
   },
   mirror: {
     ok: (a) => a.occ !== 'biz',
-    make(d, a, p, r) { d.base = 'mirror'; d.style.mirror = pick(r, ['side', 'corner', 'corner']); d.mirror.auto = 0; if (r() < 0.6) spray(d, p, pick(r, ['tulip', 'rose'])); stand(d, r() < 0.5 ? 1 : 0); },
+    make(d, a, p, r) { d.base = 'mirror'; d.style.mirror = pick(r, ['side', 'corner', 'corner']); d.mirror.auto = 0; if (r() < 0.6) spray(d, p, pick(r, ['tulip', 'rose'])); stand(d, r() < 0.5 ? 2 : 0); },
   },
   boardBow: {
     ok: bowOk,
