@@ -53,6 +53,10 @@ services:
       # and where it reaches the API inside the Docker network.
       SITE_URL: "https://${CUSTOMER_DOMAIN}"
       API_URL: "http://api:8080/api"
+      # Caddy sits in front and forwards the visitor's address and https; without this the
+      # server refuses to render the page itself and the browser has to (no titles for Google).
+      NG_TRUST_PROXY_HEADERS: "x-forwarded-for,x-forwarded-host,x-forwarded-proto"
+      NG_ALLOWED_HOSTS: "${CUSTOMER_DOMAIN},www.${CUSTOMER_DOMAIN},localhost"
     depends_on: [api]
     networks: [internal]
 
