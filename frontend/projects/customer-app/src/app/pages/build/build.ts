@@ -47,17 +47,17 @@ export class Build {
   protected readonly t = texts({
     mk: {
       h: 'Составете *подарок*', hn: 'Подарок за *{name}*', s: 'Допрете дел од подарокот и изберете подолу.',
-      pers: 'Ваши *зборови*', rib: 'Натпис на лентата', write: 'На пр. Ана', norib: 'Овој подарок е без лента со натпис. Можете да напишете картичка.', card: 'Картичка, ја пишуваме на рака', ph: 'Напишете неколку зборови', free: 'Натписот и картичката се бесплатни до {date}.',
+      pers: 'Ваши *зборови*', rib: 'Натпис на лентата', write: 'На пр. Ана', norib: 'Овој подарок е без лента со натпис. Можете да напишете картичка.', card: 'Картичката ја пишуваме рачно', ph: 'Напишете неколку зборови', free: 'Натписот и картичката се бесплатни до {date}.',
       total: 'Вкупно', add: 'Додај во кошничка', title: 'Мојот подарок', wait: 'Ги вчитуваме подароците…', seo: 'Составете подарок',
     },
     en: {
       h: 'Put a *gift* together', hn: 'A gift for *{name}*', s: 'Tap a part of the gift and choose below.',
-      pers: 'Your *words*', rib: 'Words on the ribbon', write: 'E.g. Ana', norib: 'This gift has no lettered ribbon. You can write a card.', card: 'A card, we write it by hand', ph: 'Write a few words', free: 'The lettering and the card are free until {date}.',
+      pers: 'Your *words*', rib: 'Words on the ribbon', write: 'E.g. Ana', norib: 'This gift has no lettered ribbon. You can write a card.', card: 'We write the card by hand', ph: 'Write a few words', free: 'The lettering and the card are free until {date}.',
       total: 'Total', add: 'Add to bag', title: 'My gift', wait: 'Loading the gifts…', seo: 'Put a gift together',
     },
     sq: {
       h: 'Krijoni një *dhuratë*', hn: 'Dhuratë për *{name+}*', s: 'Prekni një pjesë të dhuratës dhe zgjidhni më poshtë.',
-      pers: 'Fjalët *tuaja*', rib: 'Mbishkrimi në fjongo', write: 'P.sh. Ana', norib: 'Kjo dhuratë është pa fjongo me mbishkrim. Mund të shkruani një kartelë.', card: 'Kartelë, e shkruajmë me dorë', ph: 'Shkruani disa fjalë', free: 'Mbishkrimi dhe kartela janë falas deri më {date}.',
+      pers: 'Fjalët *tuaja*', rib: 'Mbishkrimi në fjongo', write: 'P.sh. Ana', norib: 'Kjo dhuratë është pa fjongo me mbishkrim. Mund të shkruani një kartelë.', card: 'Kartelën e shkruajmë me dorë', ph: 'Shkruani disa fjalë', free: 'Mbishkrimi dhe kartela janë falas deri më {date}.',
       total: 'Gjithsej', add: 'Shto në shportë', title: 'Dhurata ime', wait: 'Po ngarkojmë dhuratat…', seo: 'Krijoni një dhuratë',
     },
   });
