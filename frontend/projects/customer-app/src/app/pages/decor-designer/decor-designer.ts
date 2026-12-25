@@ -362,7 +362,7 @@ export class DecorDesigner {
   }
   /** The options of what was just picked come into sight (they sit under the cards). */
   private toOptions(): void {
-    if (this.browser) setTimeout(() => this.host.nativeElement.querySelector('.opts')?.scrollIntoView({ block: 'nearest', behavior: 'smooth' }), 60);
+    if (this.browser) setTimeout(() => this.host.nativeElement.querySelector('.more-opts')?.scrollIntoView({ block: 'nearest', behavior: 'smooth' }), 60);
   }
   /** A finger that drags over the picture probably wants to draw: the button for it answers. */
   protected from: PointerEvent | null = null;

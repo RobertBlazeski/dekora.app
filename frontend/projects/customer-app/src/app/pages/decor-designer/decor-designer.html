@@ -156,7 +156,7 @@
                   </button>
                 }
               </div>
-              <div class="row opts">
+              <div class="row more-opts">
                 @if (sel(); as k) {
                   @if (k === 'photo') {
                     @if (s.design().base !== 'mirror') {<label class="ch up" [class.dis]="busy()"><fr-i n="plus" [s]="20" />{{ printOn() }}<input type="file" accept="image/*" hidden (change)="photo($event, 'panel')" /></label>}
@@ -165,7 +165,7 @@
                   }
                   @if (k === 'num' || k === 'peds') {<p class="hint">{{ t().pullHint }}</p>}
                   @if (s.has(k)) {
-                    <button type="button" class="ch rm" (click)="s.extra(k, false)"><fr-i n="close" [s]="20" />{{ t().remove }}</button>
+                    @if (k !== 'photo') {<button type="button" class="ch rm" (click)="s.extra(k, false)"><fr-i n="close" [s]="20" />{{ t().remove }}</button>}
                     @switch (k) {
                       @case ('flowers') {
                         <button type="button" class="ch" (click)="startDrawing('flo')"><fr-i n="pen" [s]="20" />{{ t().drawFl }}</button>
