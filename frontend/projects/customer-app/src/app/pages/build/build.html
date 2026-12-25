@@ -8,9 +8,17 @@
         <label class="lb" for="bw">{{ t().rib }}</label>
         <input id="bw" class="fld hand" type="text" [value]="words()" [attr.maxlength]="shop.personal().ribbonMaxLetters" [placeholder]="t().write" autocomplete="off" (input)="words.set($any($event.target).value)" (blur)="signed()" />
         <div class="ids">@for (w of ideas(); track w) {<button type="button" class="ch" [class.on]="words().trim() === w" (click)="words.set(w)">{{ w }}</button>}</div>
+        <!-- The ribbon as it will look, live while typing. -->
+        <div class="rib-stage" aria-hidden="true">
+          <dk-ribbon-preview [text]="words().trim() || t().write" [height]="48" [fontSize]="ribbonSize()" />
+        </div>
       } @else {<p class="lead">{{ t().norib }}</p>}
       <label class="lb" for="bc">{{ t().card }}</label>
-      <textarea id="bc" class="fld" rows="3" maxlength="300" [value]="card()" [placeholder]="t().ph" (input)="card.set($any($event.target).value)"></textarea>
+      <!-- The card on paper, in handwriting, as we will write it. -->
+      <div class="paper">
+        <textarea id="bc" rows="3" maxlength="300" [value]="card()" [placeholder]="t().ph" (input)="card.set($any($event.target).value)"></textarea>
+        <span class="paper-foot"><span class="paper-sign">Dekora</span><span>{{ card().length }}/300</span></span>
+      </div>
       <div class="ids">@for (l of lines(); track l) {<button type="button" class="ch ch--l" [class.on]="card() === l" (click)="card.set(l)">{{ l }}</button>}</div>
       @if (shop.personalFree()) {<p class="lead">{{ fill(t().free, { date: shop.freeUntilLong() }) }}</p>}
     </section>

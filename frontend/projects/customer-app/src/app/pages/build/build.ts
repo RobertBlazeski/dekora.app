@@ -1,5 +1,5 @@
 import { Component, ElementRef, computed, inject, linkedSignal, signal } from '@angular/core';
-import { EmText } from '@dekora/ui';
+import { EmText, RibbonPreview } from '@dekora/ui';
 import { GiftMaker } from '../../components/gift-maker/gift-maker';
 import { BuilderService } from '../../core/builder.service';
 import { QuickAddService } from '../../core/cart/quick-add.service';
@@ -15,7 +15,7 @@ import { TranslationService } from '../../i18n/translation.service';
 /** "Составете подарок": tap a part, tap a photo. What's offered next always matches in colour. */
 @Component({
   selector: 'app-build',
-  imports: [GiftMaker, EmText],
+  imports: [GiftMaker, EmText, RibbonPreview],
   templateUrl: './build.html',
   styleUrl: './build.scss',
 })
@@ -32,6 +32,11 @@ export class Build {
 
   protected readonly words = linkedSignal(() => this.people.name());
   protected readonly card = signal('');
+  /** Longer words get smaller letters on the ribbon, the same as on the product page. */
+  protected readonly ribbonSize = computed(() => {
+    const n = this.words().trim().length;
+    return n > 26 ? 12 : n > 21 ? 14 : n > 16 ? 16 : null;
+  });
   protected readonly ribbon = computed(() => !!this.b.main() && this.picks.hasRibbon(this.b.main()!));
   protected readonly ideas = computed(() => ribbonIdeas(this.loc(), this.people.name(), this.people.rel(), this.shop.personal().ribbonMaxLetters).slice(0, 5));
   protected readonly lines = computed(() => cardIdeas(this.loc(), this.people.rel()).slice(0, 3));
