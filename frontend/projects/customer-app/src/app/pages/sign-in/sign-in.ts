@@ -132,7 +132,8 @@ export class SignIn {
       size: 'large',
       shape: 'pill',
       text: this.mode() === 'new' ? 'signup_with' : 'continue_with',
-      width: Math.max(200, Math.min(400, Math.floor(el.clientWidth) || 300)),
+      // Google draws its frame about 20px wider than asked (its own margin): ask for less so it fits.
+      width: Math.max(200, Math.min(400, Math.floor(el.clientWidth - 24) || 280)),
       locale: locale === 'sq' ? 'sq' : locale === 'en' ? 'en' : 'mk',
     });
   }
