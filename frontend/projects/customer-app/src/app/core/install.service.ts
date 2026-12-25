@@ -40,12 +40,15 @@ export class InstallService {
     this.ios.set(/iPhone|iPad|iPod/.test(ua) || (nav.platform === 'MacIntel' && nav.maxTouchPoints > 1));
     this.phone.set(this.ios() || /Android|Mobi/i.test(ua));
     this.installed.set(matchMedia('(display-mode: standalone)').matches || nav.standalone === true);
-    window.addEventListener('beforeinstallprompt', (e) => {
-      // our own, gentler offer is shown at the right moment instead of the browser's bar
-      e.preventDefault();
-      this.prompt = e as InstallPrompt;
+    // caught by the small script in index.html (it can come before the shop has started)
+    const take = () => {
+      const e = (window as Window & { __dkInstall?: InstallPrompt }).__dkInstall;
+      if (!e) return;
+      this.prompt = e;
       this.native.set(true);
-    });
+    };
+    take();
+    window.addEventListener('dk-install', take);
     window.addEventListener('appinstalled', () => {
       this.installed.set(true);
       this.native.set(false);

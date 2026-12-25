@@ -23,6 +23,8 @@
     <link rel="manifest" href="manifest.webmanifest" />
     <meta name="mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-title" content="Dekora" />
+    <!-- the browser can say "this can be installed" before the shop has started: keep that moment for the install offer -->
+    <script>addEventListener('beforeinstallprompt',function(e){e.preventDefault();window.__dkInstall=e;dispatchEvent(new Event('dk-install'))});</script>
   </head>
   <body>
     <app-root></app-root>
