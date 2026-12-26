@@ -89,7 +89,7 @@
             <div class="ted-two">
               <div class="ted-bx" [class.hug]="hugging()">
                 @if (x.photo) {
-                  <img class="im" [src]="x.photo" [alt]="t('teddyOf', { name: x.name, size: label(x.cm) })" draggable="false" (pointerdown)="hugDown($event)" (pointermove)="hugMove($event)" (pointerup)="hugUp()" (pointercancel)="hugUp()" (pointerleave)="hugUp()" (contextmenu)="$event.preventDefault()" />
+                  <img class="im" [src]="x.photo" [alt]="t('teddyOf', { name: x.name, size: label(x.cm) })" draggable="false" (pointerdown)="hugDown($event)" (pointermove)="hugMove($event)" (pointerup)="hugUp()" (pointercancel)="hugCancel()" (pointerleave)="hugLeave($event)" (contextmenu)="$event.preventDefault()" />
                 }
                 <span class="ted-hint" [class.off]="!hint()">{{ hint() }}</span>
                 <div class="ted-hs" aria-hidden="true"></div>

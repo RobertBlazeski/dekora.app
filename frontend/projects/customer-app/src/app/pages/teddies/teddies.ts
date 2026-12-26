@@ -221,6 +221,9 @@ export class Teddies {
     afterNextRender(() => this.doc.addEventListener('visibilitychange', vis));
     inject(DestroyRef).onDestroy(() => {
       clearTimeout(this.wait);
+      clearTimeout(this.ht);
+      clearTimeout(this.tm);
+      clearInterval(this.hi);
       this.doc.body.classList.remove('ted-bar');
       if (!this.browser) return;
       cancelAnimationFrame(this.raf);
@@ -349,22 +352,53 @@ export class Teddies {
   protected hugDown(e: PointerEvent): void {
     this.px = e.clientX;
     this.py = e.clientY;
+    if (this.hugging()) return;
     clearTimeout(this.ht);
+    clearTimeout(this.tm);
     this.ht = setTimeout(() => {
-      this.hugging.set(true);
-      this.hint.set(null);
-      navigator.vibrate?.([30, 120, 30]);
-      const box = this.host.nativeElement.querySelector('.ted-hs') as HTMLElement, b = box.getBoundingClientRect();
-      const f = () => this.heart(box, this.px - b.left + (Math.random() - 0.5) * 60, this.py - b.top);
-      f(); f(); f();
-      this.zone.runOutsideAngular(() => (this.hi = setInterval(f, this.rm ? 900 : 130)));
+      this.ht = undefined;
+      this.hugStart();
     }, 260);
   }
+  private hugStart(): void {
+    this.hugging.set(true);
+    this.hint.set(null);
+    navigator.vibrate?.([30, 120, 30]);
+    const box = this.host.nativeElement.querySelector('.ted-hs') as HTMLElement, b = box.getBoundingClientRect();
+    const f = () => this.heart(box, this.px - b.left + (Math.random() - 0.5) * 60, this.py - b.top);
+    f(); f(); f();
+    clearInterval(this.hi);
+    this.zone.runOutsideAngular(() => (this.hi = setInterval(f, this.rm ? 900 : 130)));
+  }
   protected hugMove(e: PointerEvent): void {
-    if (Math.hypot(e.clientX - this.px, e.clientY - this.py) > 12 && !this.hugging()) clearTimeout(this.ht);
+    // Scrolling the page past the teddy is not a hug.
+    if (this.ht !== undefined && Math.hypot(e.clientX - this.px, e.clientY - this.py) > 12) {
+      clearTimeout(this.ht);
+      this.ht = undefined;
+    }
+  }
+  /** Only a mouse leaving counts: a phone says 'left' after every tap, which would end the tap hug. */
+  protected hugLeave(e: PointerEvent): void {
+    if (e.pointerType === 'mouse') this.hugCancel();
+  }
+  /** The mouse left the photo, or the browser took the touch for scrolling. */
+  protected hugCancel(): void {
+    clearTimeout(this.ht);
+    this.ht = undefined;
+    if (this.hugging()) this.hugUp();
   }
   protected hugUp(): void {
+    // A quick tap (or click on a computer) is a short hug too, not nothing.
+    if (this.ht !== undefined && !this.hugging()) {
+      clearTimeout(this.ht);
+      this.ht = undefined;
+      this.hugStart();
+      clearTimeout(this.tm);
+      this.tm = setTimeout(() => this.hugUp(), 900);
+      return;
+    }
     clearTimeout(this.ht);
+    this.ht = undefined;
     clearInterval(this.hi);
     if (!this.hugging()) return;
     this.hugging.set(false);

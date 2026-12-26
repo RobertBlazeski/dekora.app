@@ -8,7 +8,10 @@
   <div class="qv-photos-wrap" [class.aw-press]="pressed()">
     <div class="qv-photos no-scrollbar" (scroll)="onPhotos($event)">
       @for (im of d.images; track im.id; let i = $index) {
-        <img class="qv-photo" [src]="img(im.url)" [alt]="i === 0 ? name(d) : ''" [attr.loading]="i === 0 ? null : 'lazy'" />
+        <span class="qv-slide">
+          <img class="qv-bg" [src]="img(im.url)" alt="" aria-hidden="true" [attr.loading]="i === 0 ? null : 'lazy'" />
+          <img class="qv-photo" [src]="img(im.url)" [alt]="i === 0 ? name(d) : ''" [attr.loading]="i === 0 ? null : 'lazy'" />
+        </span>
       }
     </div>
     @if (added()) {

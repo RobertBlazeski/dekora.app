@@ -91,7 +91,7 @@ body.ted-bar app-footer { display: none; }
   // 3 · the card
   .ted-two { display: grid; gap: 0; }
   .ted-bx { position: relative; width: min(58%, 300px); margin: 16px auto 66px; }
-  .ted-bx .im { width: 100%; aspect-ratio: 4/5; object-fit: cover; border-radius: 24px; -webkit-touch-callout: none; user-select: none; -webkit-user-select: none; transition: transform .45s cubic-bezier(.3, 1.5, .5, 1); touch-action: pan-y; }
+  .ted-bx .im { width: 100%; aspect-ratio: 4/5; object-fit: cover; border-radius: 24px; -webkit-touch-callout: none; cursor: pointer; user-select: none; -webkit-user-select: none; transition: transform .45s cubic-bezier(.3, 1.5, .5, 1); touch-action: pan-y; }
   .ted-bx.hug .im { transform: scale(1.035, .955); animation: ted-hb .62s .3s ease-in-out infinite; }
   .ted-hs { position: absolute; inset: 0; z-index: 3; pointer-events: none; svg { position: absolute; width: 26px; height: 24px; } }
   .ted-hint { position: absolute; left: 50%; top: 12px; transform: translateX(-50%); background: rgba(255, 253, 249, .95); color: var(--color-burgundy); font-size: 14px; font-weight: 600; padding: 6px 14px; border-radius: 20px; white-space: nowrap; transition: opacity .4s; pointer-events: none; }
