@@ -83,6 +83,10 @@
   display: flex;
   gap: 10px;
   overflow-x: auto;
+  // Sideways only: on iPhone a row that can also move a fraction of a pixel up or down keeps
+  // an up-down swipe for itself, and the page does not scroll.
+  overflow-y: hidden;
+  overscroll-behavior-x: contain;
 }
 .arch {
   flex: none;

@@ -73,7 +73,7 @@ button, input, textarea, select { font-family: var(--text); }
   &::placeholder { color: #8f8083; font-weight: 400; }
   &:focus { border-color: var(--wine); box-shadow: var(--shadow-focus); }
 }
-.rail:not(.card) { display: flex; gap: 12px; margin: 0 calc(-1 * var(--side)); padding: 2px var(--side) 6px; overflow-x: auto; scroll-snap-type: x proximity; scroll-padding: 0 var(--side); scrollbar-width: none; overscroll-behavior-x: contain; &::-webkit-scrollbar { display: none; } > * { scroll-snap-align: start; flex: none; } }
+.rail:not(.card) { display: flex; gap: 12px; margin: 0 calc(-1 * var(--side)); padding: 2px var(--side) 6px; overflow-x: auto; overflow-y: hidden; scroll-snap-type: x proximity; scroll-padding: 0 var(--side); scrollbar-width: none; overscroll-behavior-x: contain; &::-webkit-scrollbar { display: none; } > * { scroll-snap-align: start; flex: none; } }
 .wrap { width: 100%; max-width: 1180px; margin: 0 auto; padding-left: var(--side); padding-right: var(--side); }
 .vh { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 

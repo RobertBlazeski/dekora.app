@@ -1,6 +1,6 @@
 # Render Blueprint for the Dekora API (free test hosting). Render › New › Blueprint › this repo.
 # The database is separate (Neon, free): paste its connection URL into DATABASE_URL.
-# See DEPLOYMENT.md › "Free test deployment".
+# See docs/DEPLOYMENT.md › "Free test deployment".
 services:
   - type: web
     name: dekora-api

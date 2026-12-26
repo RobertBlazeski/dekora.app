@@ -15,7 +15,19 @@ a trilingual storefront customers order from, and a dashboard the owner runs the
 - **Languages:** Macedonian (default), English and Albanian, with locale-prefixed routes; the owner
   writes in Macedonian and everything is translated automatically on save
 - **Hosting:** Docker Compose behind Caddy (HTTPS, compression, security headers), or a free test
-  setup on Netlify + Render + Neon. See [DEPLOYMENT.md](./DEPLOYMENT.md).
+  setup on Netlify + Render + Neon. See [DEPLOYMENT.md](./docs/DEPLOYMENT.md).
+
+## Folders
+
+| Folder / file | What is in it |
+|---|---|
+| `backend/` | The API (`Dekora.Api`) and its tests (`Dekora.Api.Tests`) |
+| `frontend/` | The Angular workspace: `projects/customer-app`, `projects/admin-app`, `shared` |
+| `design-handoff/` | The approved design: prototype pages, tokens, screenshots, motion and docs |
+| `docs/` | Deployment guide and the earlier product and UI specs |
+| `scripts/` | One-off helper scripts (database copy, designer translations) |
+| `docker-compose.yml`, `Caddyfile` | The production server setup |
+| `render.yaml`, `neon.ts` | The earlier free test hosting |
 
 ## Storefront
 
@@ -75,5 +87,5 @@ npx ng serve admin-app --port 4201
 
 ## Deployment
 
-See [DEPLOYMENT.md](./DEPLOYMENT.md): a free test deployment (Netlify + Render + Neon) and the
+See [DEPLOYMENT.md](./docs/DEPLOYMENT.md): a free test deployment (Netlify + Render + Neon) and the
 production Docker setup.
