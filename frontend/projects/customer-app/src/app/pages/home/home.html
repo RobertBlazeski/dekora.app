@@ -65,7 +65,7 @@
       <h2 class="sr-only">{{ 'ui.home.shopByType' | translate }}</h2>
       <div class="types" [style.--n]="types().length">
         @for (c of types(); track c.id) {
-          <a class="type-tile hm-tile" [routerLink]="link('shop')" [queryParams]="catQuery(c)">
+          <a class="type-tile hm-tile" [routerLink]="c.name === 'Мечиња' ? link('teddies') : link('shop')" [queryParams]="c.name === 'Мечиња' ? {} : catQuery(c)">
             <span class="type-photo">@if (cover(c); as src) {<img [src]="src" alt="" loading="lazy" />}</span>
             <span class="type-name">{{ catName(c) }}</span>
           </a>

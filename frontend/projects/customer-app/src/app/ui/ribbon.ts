@@ -21,9 +21,9 @@ export type RibbonTone = 'wine' | 'red' | 'pink' | 'gold' | 'cream' | 'lilac' | 
   `,
   styles: `
     :host { display: block; position: relative; }
-    input { display: block; width: 100%; height: 56px; padding: 0 46px 0 18px; border: 1px solid var(--color-line-strong); border-radius: 14px; background: var(--card); color: var(--wine); font: 400 25px/1 var(--hand); outline: 0; transition: border-color .2s, box-shadow .2s; -webkit-appearance: none; &::placeholder { color: #a08f91; opacity: 1; } &:focus { border-color: var(--wine); box-shadow: var(--shadow-focus); } }
+    input { display: block; width: 100%; height: 56px; padding: 0 46px 0 18px; border: 1px solid var(--color-line-strong); border-radius: 14px; background: var(--card); color: var(--wine); font: 400 25px/1 var(--hand-ribbon); outline: 0; transition: border-color .2s, box-shadow .2s; -webkit-appearance: none; &::placeholder { color: #a08f91; opacity: 1; } &:focus { border-color: var(--wine); box-shadow: var(--shadow-focus); } }
     svg { position: absolute; right: 16px; top: 50%; margin-top: -9px; color: var(--ink2); pointer-events: none; }
-    .w { color: var(--wine); font: 400 23px/1.2 var(--hand); }
+    .w { color: var(--wine); font: 400 23px/1.2 var(--hand-ribbon); }
   `,
 })
 export class Ribbon {

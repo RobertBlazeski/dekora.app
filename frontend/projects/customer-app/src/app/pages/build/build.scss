@@ -14,8 +14,8 @@
   textarea {
     display: block; width: 100%; padding: 0; border: 0; resize: none; outline: none; color: #5a1a2a;
     background: repeating-linear-gradient(to bottom, transparent 0, transparent 27px, #efe2d6 27px, #efe2d6 28px) local;
-    font-family: 'Marck Script', var(--font-display); font-size: 21px; line-height: 28px;
-    &::placeholder { font-family: 'Marck Script', var(--font-display); color: #a8979a; }
+    font-family: var(--hand); font-size: 21px; line-height: 28px;
+    &::placeholder { font-family: var(--hand); color: #a8979a; }
   }
 }
 .paper-foot { display: flex; justify-content: space-between; align-items: center; margin-top: 6px; font-size: 14px; color: #776a6c; }

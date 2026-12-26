@@ -1,0 +1,178 @@
+<div class="ted" [style.--dir]="dir()" (keydown.escape)="escape()">
+  @if (step() > 1) {
+    <div class="ted-nav ted-w">
+      <button type="button" class="ted-back" (click)="back()">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14.5 5.5L8 12l6.5 6.5" /></svg>{{ t('back') }}
+      </button>
+      <div class="ted-pw" role="img" [attr.aria-label]="t('stepOf', { n: step() })">
+        @for (i of [1, 2, 3, 4]; track i) {
+          <svg [class.on]="i <= step()" [class.now]="i === step()" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 11.2c3.3 0 6.2 2.7 6.2 5.7 0 2.6-2.2 3.7-6.2 3.7s-6.2-1.1-6.2-3.7c0-3 2.9-5.7 6.2-5.7z" /><circle cx="4.5" cy="10.5" r="2.4" /><circle cx="9.2" cy="6" r="2.5" /><circle cx="14.8" cy="6" r="2.5" /><circle cx="19.5" cy="10.5" r="2.4" /></svg>
+        }
+      </div>
+    </div>
+  }
+
+  <main class="ted-w">
+    @switch (step()) {
+      @case (1) {
+        <!-- 1 · size -->
+        <section class="ted-step" id="ts1">
+          <h1 tabindex="-1">{{ t('q1') }}</h1>
+          <div class="ted-sz">
+            @for (s of sizeInfo(); track s.cm) {
+              <a [routerLink]="link()" [queryParams]="{ size: s.cm }" [class.pk]="pk() === 'z' + s.cm" [class.out]="s.out" (click)="choose($event, 'z' + s.cm, { size: s.cm })">
+                <div class="sg" aria-hidden="true">
+                  <svg class="m" viewBox="0 0 60 170"><path fill="currentColor" d="M30 1c8 0 12 6 12 13s-1 17 2 22c-4 2-7 1-9-1v5c9 1 14 5 15 13l5 40c1 5-5 6-6 1l-6-31-1 22 4 30c-3 2-6 2-8 2l-1 46c0 5-7 5-7 0l0-45 0 45c0 5-7 5-7 0l-1-46c-2 0-5 0-8-2l4-30-1-22-6 31c-1 5-7 4-6-1l5-40c1-8 6-12 15-13v-5c-2 2-5 3-9 1 3-5 2-15 2-22S22 1 30 1z" /></svg>
+                  <img class="b" src="teddies/bear.svg" alt="" [style.--h]="s.cm" />
+                </div>
+                <b>{{ t('s' + s.cm) }}</b>
+                @if (s.out) {
+                  <span class="ted-out">{{ 'product.soldOut' | translate }}</span>
+                } @else {
+                  <strong>{{ label(s.cm) }}, {{ s.from ? t('from', { price: den(s.price) }) : den(s.price) }} ден</strong>
+                }
+                <span>{{ t('h' + s.cm) }}</span>
+              </a>
+            }
+          </div>
+          @if (teddies().length) {
+            <a class="ted-all" [routerLink]="link()" [queryParams]="{ size: 'all' }" (click)="choose($event, 'all', { size: 'all' })">
+              <div aria-hidden="true">@for (src of peek(); track $index) {@if (src) {<img [src]="src" alt="" />}}</div>
+              <span>{{ teddies().length === 1 ? t('allOne') : t('all', { n: teddies().length }) }}</span>
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6" /></svg>
+            </a>
+          }
+        </section>
+      }
+      @case (2) {
+        <!-- 2 · teddy -->
+        <section class="ted-step" id="ts2">
+          <h1 tabindex="-1">{{ size() === 'all' ? t('allT') : t('q2') }}</h1>
+          <p class="ted-sub">{{ sub2() }}</p>
+          <ul class="ted-gr" [class.many]="shown().length > 4">
+            @for (x of shown(); track x.p.id; let k = $index) {
+              <li [style.--i]="k">
+                @if (x.p.soldOut) {
+                  <div class="ted-g out">
+                    @if (x.photo) {<img [src]="x.photo" alt="" />}
+                    <span class="ted-badge">{{ 'product.soldOut' | translate }}</span>
+                    <b>{{ x.name }}</b>
+                  </div>
+                } @else {
+                  <a class="ted-g" [class.pk]="pk() === x.p.slug" [routerLink]="link()" [queryParams]="{ size: size(), bear: x.p.slug }" (click)="choose($event, x.p.slug ?? '', { size: size(), bear: x.p.slug ?? null })">
+                    @if (x.photo) {<img [src]="x.photo" [alt]="t('teddyOf', { name: x.name, size: label(x.cm) })" />}
+                    <i aria-hidden="true"><svg viewBox="-12 -12 24 22" fill="#fffdf9"><path d="M0 9C-7 3.500-11 0-11-4.500-11-8-8.500-10.500-5.500-10.500-3-10.500-1-9 0-7 1-9 3-10.500 5.500-10.500 8.500-10.500 11-8 11-4.500 11 0 7 3.500 0 9Z" /></svg></i>
+                    <b>{{ x.name }}</b>
+                    @if (varied()) {<span>{{ size() === 'all' ? label(x.cm) + ', ' : '' }}{{ den(x.p.lowestPrice) }} ден</span>}
+                  </a>
+                }
+              </li>
+            }
+          </ul>
+          <h2 class="ted-h3">{{ size() === 'all' ? t('bySize') : t('other') }}</h2>
+          <div class="ted-sq">
+            @for (s of sizeInfo(); track s.cm) {
+              <a [routerLink]="link()" [queryParams]="{ size: s.cm }" [class.pk]="size() === s.cm || pk() === 'q' + s.cm" [attr.aria-current]="size() === s.cm ? 'true' : null" (click)="choose($event, 'q' + s.cm, { size: s.cm })">
+                <div aria-hidden="true"><img class="b" src="teddies/bear.svg" alt="" [style.--h]="s.cm" /></div>
+                <b>{{ t('k' + s.cm) }}</b><span>{{ label(s.cm) }}</span>
+                @if (s.out) {<span class="ted-out">{{ 'product.soldOut' | translate }}</span>} @else {<strong>{{ s.from ? t('from', { price: den(s.price) }) : den(s.price) }} ден</strong>}
+              </a>
+            }
+          </div>
+        </section>
+      }
+      @case (3) {
+        <!-- 3 · who it is for, and the card -->
+        @if (teddy(); as x) {
+          <section class="ted-step" id="ts3">
+            <h1 tabindex="-1">{{ t('q3') }}</h1>
+            <div class="ted-two">
+              <div class="ted-bx" [class.hug]="hugging()">
+                @if (x.photo) {
+                  <img class="im" [src]="x.photo" [alt]="t('teddyOf', { name: x.name, size: label(x.cm) })" draggable="false" (pointerdown)="hugDown($event)" (pointermove)="hugMove($event)" (pointerup)="hugUp()" (pointercancel)="hugUp()" (pointerleave)="hugUp()" (contextmenu)="$event.preventDefault()" />
+                }
+                <span class="ted-hint" [class.off]="!hint()">{{ hint() }}</span>
+                <div class="ted-hs" aria-hidden="true"></div>
+                <div class="ted-cd" [class.no]="!hasCard()" aria-live="polite">
+                  <div class="a">{{ cardFor() }}</div>
+                  <div class="b">
+                    @for (c of ink().chars; track ink().v + '-' + $index) {<i [style.animation-delay]="ink().slow ? ($index * 0.032).toFixed(2) + 's' : '0s'" [class.now]="!ink().slow">{{ c }}</i>}
+                  </div>
+                </div>
+              </div>
+              <div class="ted-fd">
+                <label for="ted-who" class="ted-vh">{{ t('nameL') }}</label>
+                <input id="ted-who" [attr.maxlength]="nameMax" [placeholder]="t('name')" autocomplete="off" enterkeyhint="done" [value]="name()" (input)="typeName($any($event.target).value)" (keydown.enter)="$any($event.target).blur()" />
+                <p class="lb">{{ t('cardQ') }}</p>
+                <div class="ted-ms" role="group" [attr.aria-label]="t('msgs')">
+                  @for (m of messages(); track $index; let i = $index) {
+                    <button type="button" [attr.aria-pressed]="pick() === i" (click)="choosePick(i)"><span>{{ m }}</span><em aria-hidden="true"><svg viewBox="0 0 14 14" fill="none" stroke="#fff" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M2.5 7.5l3 3 6-7" /></svg></em></button>
+                  }
+                  <button type="button" class="own" [attr.aria-pressed]="pick() === own" (click)="choosePick(own)"><span>{{ t('own') }}</span><em aria-hidden="true"><svg viewBox="0 0 14 14" fill="none" stroke="#fff" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M2.5 7.5l3 3 6-7" /></svg></em></button>
+                </div>
+                @if (pick() === own) {
+                  <textarea id="ted-msg" rows="3" [attr.maxlength]="msgMax" [attr.aria-label]="t('ownL')" [placeholder]="t('ownPh')" [value]="ownText()" (input)="typeOwn($any($event.target).value)"></textarea>
+                }
+                <p class="fr">{{ note() }}</p>
+              </div>
+            </div>
+          </section>
+        }
+      }
+      @case (4) {
+        <!-- 4 · something for his paws -->
+        <section class="ted-step" id="ts4">
+          <h1 tabindex="-1">{{ t('q4') }}</h1>
+          <p class="ted-sub">{{ who() ? t('sub4', { name: who() }) : t('sub4No') }}</p>
+          <div class="ted-two">
+            <div class="ted-hold" aria-hidden="true"><svg #ho viewBox="-100 -221 200 231"></svg></div>
+            @if (gifts().length) {
+              <ul class="ted-ex">
+                @for (g of gifts(); track g.p.id) {
+                  <li>
+                    <label>
+                      @if (g.photo) {<img [src]="g.photo" alt="" />} @else {<span></span>}
+                      <div><b>{{ g.name }}</b><span>+ {{ den(g.p.lowestPrice) }} ден</span></div>
+                      <input type="checkbox" [checked]="on().includes(g.p.slug ?? '')" (change)="toggle(g.p.slug ?? '', $any($event.target).checked)" />
+                    </label>
+                  </li>
+                }
+              </ul>
+            }
+          </div>
+        </section>
+      }
+    }
+  </main>
+
+  @if (step() <= 2 && bundles().length) {
+    <section class="ted-gf">
+      <div class="ted-w"><h2>{{ t('rowT') }}</h2><p class="ted-sub">{{ t('rowS') }}</p></div>
+      <app-product-carousel [products]="bundles()" />
+    </section>
+  }
+
+  @if (step() >= 3 && teddy()) {
+    <div class="ted-sp"></div>
+    <div class="ted-barx">
+      @if (failed()) {<p class="ted-fail ted-w" role="alert">{{ t('fail') }}</p>}
+      <div class="ted-w">
+        <div class="tk" aria-hidden="true">@for (s of thumbs(); track s) {<img [src]="s" alt="" />}</div>
+        <div class="i"><div class="bt">{{ barText() }}</div><div class="bp">{{ den(total()) }} ден</div></div>
+        <button type="button" class="go" [disabled]="busy()" (click)="next()">{{ step() === 3 ? t('next') : t('add') }}</button>
+      </div>
+    </div>
+  }
+
+  @if (ending()) {
+    <div class="ted-ov" [class.rd]="endReady()" role="dialog" aria-modal="true" aria-labelledby="ted-oh">
+      <div class="sc" #ws aria-hidden="true"><svg #gs viewBox="0 0 340 380" preserveAspectRatio="xMidYMax meet"></svg></div>
+      <div class="en">
+        <h2 id="ted-oh">{{ endTitle() }}</h2>
+        <p>{{ endText() }}</p>
+        <button type="button" #o1 (click)="toCart()">{{ t('toCart') }}</button>
+        <button type="button" (click)="again()">{{ t('again') }}</button>
+      </div>
+    </div>
+  }
+</div>

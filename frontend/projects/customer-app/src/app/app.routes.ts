@@ -22,6 +22,7 @@ export const routes: Routes = [
         path: 'product/:id',
         loadComponent: () => import('./pages/product-detail/product-detail').then((m) => m.ProductDetail),
       },
+      { path: 'teddies', loadComponent: () => import('./pages/teddies/teddies').then((m) => m.Teddies) },
       { path: 'build', loadComponent: () => import('./pages/build/build').then((m) => m.Build) },
       { path: 'mine', loadComponent: () => import('./pages/mine/mine').then((m) => m.Mine), data: { private: 'ui.seo.account' } },
       { path: 'cart', loadComponent: () => import('./pages/cart/cart').then((m) => m.Cart), data: { private: 'ui.seo.bag' } },

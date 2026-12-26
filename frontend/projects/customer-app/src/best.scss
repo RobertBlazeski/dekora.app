@@ -23,7 +23,10 @@
   --peach: #f3e6dc;
   --show: var(--font-display);
   --text: var(--font-body);
-  --hand: 'Marck Script', cursive;
+  /* the one handwriting font (cards, messages): easy to read in Cyrillic and Albanian */
+  --hand: Pangolin, 'Marck Script', cursive;
+  /* the ribbon preview shows the lettering as it is really printed */
+  --hand-ribbon: 'Marck Script', cursive;
   --spring: cubic-bezier(0.25, 0.9, 0.3, 1);
   --glide: cubic-bezier(0.22, 0.9, 0.24, 1);
   --side: 18px;

@@ -43,6 +43,9 @@ import { INSTAGRAM_DM_URL } from '../../core/brand';
 import { ShopSettingsStore } from '../../core/shop-settings.store';
 import { formatDen } from '../../core/money';
 
+/** The category with its own step-by-step page. */
+const TEDDIES = 'Мечиња';
+
 /**
  * Site header (prototype Home.dc.html): sticky cream bar with menu + search, centred wordmark,
  * saved-gifts heart and bag. On Home the category pills stick with it. The menu is a drawer from
@@ -268,6 +271,8 @@ export class Header {
   }
 
   protected shopLink(c: Category): { path: (string | number)[]; query: Record<string, string> } {
+    // Мечиња has its own page (one question per screen); its old shop address still works.
+    if (c.name === TEDDIES) return { path: this.link('teddies'), query: {} };
     return { path: this.link('shop'), query: { category: c.name } };
   }
 

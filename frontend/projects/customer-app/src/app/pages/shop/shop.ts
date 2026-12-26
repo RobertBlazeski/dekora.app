@@ -499,6 +499,11 @@ export class Shop {
     this.router.navigate([], { relativeTo: this.route, queryParams: params, queryParamsHandling: 'merge', replaceUrl: true });
   }
   protected pickType(c: Category | null): void {
+    // Мечиња has its own page; /shop?type=Мечиња still works when it is opened directly.
+    if (c?.name === 'Мечиња') {
+      this.router.navigate(['/', this.translation.currentLocale(), 'teddies']);
+      return;
+    }
     // ?category= now only holds an occasion; an old type in it moves to ?type=.
     this.go({ type: c?.name ?? null, category: this.occasion() || null, q: null });
   }

@@ -841,7 +841,7 @@ $line: rgba(43, 30, 33, 0.14);
   cursor: pointer;
 }
 // The card shows the customer's words the way they will look: written by hand.
-.gcard-paper textarea { font-family: 'Marck Script', var(--font-display); font-size: 21px; line-height: 28px; &::placeholder { font-family: 'Marck Script', var(--font-display); } }
+.gcard-paper textarea { font-family: var(--hand); font-size: 21px; line-height: 28px; &::placeholder { font-family: var(--hand); } }
 .dv-time { margin: 0; padding: 10px 14px; border-radius: 12px; background: #eef2e8; color: #405632; font-size: 15px; line-height: 1.4; }
 .dv-time--ask { background: #f8ede8; color: #5a1a2a; }
 .add { position: relative; }
