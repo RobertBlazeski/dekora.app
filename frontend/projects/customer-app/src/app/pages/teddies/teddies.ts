@@ -169,7 +169,7 @@ export class Teddies {
     const seo = inject(SeoService);
     effect(() => {
       this.locale();
-      seo.set({ title: this.tr.translate('teddies.seoTitle'), fullTitle: true, description: this.tr.translate('teddies.seoDesc'), path: 'teddies' });
+      seo.set({ title: this.tr.translate('teddies.seoTitle'), fullTitle: true, description: this.tr.translate('teddies.seoDesc'), path: 'teddies', share: 'teddies' });
     });
 
     // An unknown size or teddy falls back to step 1.

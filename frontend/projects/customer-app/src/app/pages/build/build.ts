@@ -63,7 +63,7 @@ export class Build {
   });
 
   constructor() {
-    inject(SeoService).set({ title: this.t().seo, description: this.t().s, path: 'build' });
+    inject(SeoService).set({ title: this.t().seo, description: this.t().s, path: 'build', share: 'build' });
   }
   protected signed(): void {
     const w = this.words().trim();

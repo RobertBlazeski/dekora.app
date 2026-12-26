@@ -853,7 +853,9 @@ export class ProductDetail {
         title: cat ? `${name} · ${cat}` : name,
         description: desc,
         path: `product/${slug}`,
-        image: images[0] ?? null,
+        // the wide link picture made from the product's own photo; Google's product data keeps the photos
+        image: p.images[0] ? `/api/og/product/${encodeURIComponent(slug)}.jpg?lang=${this.locale()}&v=${encodeURIComponent((p.images[0].url.split('/').pop() ?? '').replace(/\.\w+$/, ''))}` : null,
+        imageAlt: name,
         type: 'product',
         jsonLd: [
           {

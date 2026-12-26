@@ -94,7 +94,7 @@ export class Decoration {
         title: this.title(it),
         description: desc,
         path: `decorations/${it.slug}`,
-        image: this.img(it.images[0]),
+        share: 'decorations',
         jsonLd: {
           '@context': 'https://schema.org',
           '@type': 'Service',

@@ -57,8 +57,8 @@ export class Decorations {
     inject(DecorItemsApi).list().subscribe({ next: (l) => { this.items.set(l); this.loaded.set(true); }, error: () => this.loaded.set(true) });
     const seo = inject(SeoService);
     effect(() => {
-      const first = this.items()[0];
-      seo.set({ title: this.tr.translate('ui.dg.seoTitle'), description: this.tr.translate('ui.dg.seoDesc'), path: 'decorations', image: first ? this.img(first.images[0]) : null });
+      this.tr.currentLocale();
+      seo.set({ title: this.tr.translate('ui.dg.seoTitle'), description: this.tr.translate('ui.dg.seoDesc'), path: 'decorations', share: 'decorations' });
     });
   }
   protected pic(b: 'door' | 'pillars'): string {

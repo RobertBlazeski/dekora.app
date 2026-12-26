@@ -22,4 +22,9 @@
     <PackageReference Include="MailKit" Version="4.17.0" />
   </ItemGroup>
 
+  <ItemGroup>
+    <!-- Lora (OFL) and the wordmark for the link pictures (OgController) -->
+    <None Update="Assets\**\*" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+
 </Project>

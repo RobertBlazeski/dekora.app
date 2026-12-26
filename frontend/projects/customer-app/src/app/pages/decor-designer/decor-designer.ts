@@ -192,7 +192,7 @@ export class DecorDesigner {
     if (this.browser) this.arrive(q.get('d'), q.get('base'), q.get('style'), q.get('occ'), q.get('pal'));
     effect(() => { if (this.browser && !this.full()) untracked(() => this.returned()); });
     const seo = inject(SeoService);
-    effect(() => seo.set({ title: this.t().seo, description: this.t().seoD, path: 'decor-designer', image: '/brand/decor/decor-ena.jpg' }));
+    effect(() => seo.set({ title: this.t().seo, description: this.t().seoD, path: 'decor-designer', share: 'decorations' }));
 
     const about = computed(() => JSON.stringify([this.s.ask(), this.s.work().date]));
     const group = computed(() => this.s.ask().occ + this.s.ask().kid);

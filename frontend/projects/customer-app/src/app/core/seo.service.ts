@@ -12,7 +12,9 @@ import { ShopSettingsStore } from './shop-settings.store';
 export const SITE_URL = (environment.siteUrl.startsWith('http') ? environment.siteUrl : 'https://dekora.mk').replace(/\/$/, '');
 
 const OG_LOCALE: Record<string, string> = { mk: 'mk_MK', en: 'en_US', sq: 'sq_AL' };
-const DEFAULT_IMAGE = '/brand/hero-valentine.jpg';
+/** Link pictures (1200 × 630), one per page and language: /brand/og/{page}-{lang}.jpg. Raise the version when one is replaced. */
+export type SharePicture = 'home' | 'shop' | 'teddies' | 'build' | 'bouquets' | 'valentines' | 'decorations';
+const SHARE_VERSION = 1;
 
 export interface SeoPage {
   /** Page title without the brand; the home page passes its full title with `fullTitle`. */
@@ -23,7 +25,12 @@ export interface SeoPage {
   path: string;
   /** Extra query that makes this a different page for Google, e.g. '?category=Букети'. */
   query?: string;
+  /** The ready link picture for this page (default: home). */
+  share?: SharePicture;
+  /** A made-to-measure 1200 × 630 link picture instead (product pages). */
   image?: string | null;
+  /** Words for the picture (default: the page title). */
+  imageAlt?: string;
   type?: 'website' | 'product' | 'article';
   noindex?: boolean;
   /** Structured data for Google (schema.org JSON-LD). */
@@ -65,7 +72,8 @@ export class SeoService {
     const description = clip(page.description, 158);
     const path = page.path ? `/${page.path}` : '';
     const url = `${SITE_URL}/${locale}${path}${page.query ?? ''}`;
-    const image = absolute(page.image || DEFAULT_IMAGE);
+    const image = page.image ? absolute(page.image) : `${SITE_URL}/brand/og/${page.share ?? 'home'}-${locale}.jpg?v=${SHARE_VERSION}`;
+    const alt = page.imageAlt ?? fullTitle;
 
     this.title.setTitle(fullTitle);
     this.tag('name', 'description', description);
@@ -77,11 +85,16 @@ export class SeoService {
     this.tag('property', 'og:url', url);
     this.tag('property', 'og:type', page.type === 'product' ? 'product' : 'website');
     this.tag('property', 'og:image', image);
+    this.tag('property', 'og:image:width', '1200');
+    this.tag('property', 'og:image:height', '630');
+    this.tag('property', 'og:image:type', 'image/jpeg');
+    this.tag('property', 'og:image:alt', alt);
     this.tag('property', 'og:locale', OG_LOCALE[locale] ?? 'mk_MK');
     this.tag('name', 'twitter:card', 'summary_large_image');
     this.tag('name', 'twitter:title', fullTitle);
     this.tag('name', 'twitter:description', description);
     this.tag('name', 'twitter:image', image);
+    this.tag('name', 'twitter:image:alt', alt);
 
     this.link('canonical', url);
     this.clearAlternates();
@@ -107,7 +120,7 @@ export class SeoService {
       name: 'Dekora',
       url: SITE_URL,
       logo: `${SITE_URL}/brand/dekora_emblem.png`,
-      image: absolute(DEFAULT_IMAGE),
+      image: absolute('/brand/hero-valentine.jpg'),
       description: 'Рачно изработени букети, подарочни кутии и вечни рози од Тетово. Достава низ цела Македонија.',
       telephone: phones[0] ? `+389${phones[0].replace(/\D/g, '').replace(/^0/, '')}` : undefined,
       email: email || undefined,

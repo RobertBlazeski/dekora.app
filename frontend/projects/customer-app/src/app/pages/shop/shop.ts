@@ -450,6 +450,7 @@ export class Shop {
         title: name ?? t('ui.seo.shopTitle'),
         description: name ? t('ui.seo.categoryDesc', { cat: name }) : t('ui.seo.shopDesc'),
         path: 'shop',
+        share: c?.name === 'Мечиња' ? 'teddies' : c?.name === 'Букети' ? 'bouquets' : c?.name === 'Ден на вљубените' ? 'valentines' : 'shop',
         query: c ? `?${param}=${encodeURIComponent(c.name)}` : '',
         noindex: !!this.q() || !!this.price() || this.sort() !== 'rec' || !!(this.typeCat() && this.occCat()),
         jsonLd: this.seo.breadcrumbLd([
