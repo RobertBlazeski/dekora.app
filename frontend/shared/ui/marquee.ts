@@ -43,6 +43,7 @@ import {
       (pointerenter)="onEnter($event)"
       (pointerleave)="onLeave($event)"
       (pointerdown)="onDown($event)"
+      (dragstart)="$event.preventDefault()"
       (touchstart)="hold()"
       (touchend)="release()"
       (touchcancel)="release()"
@@ -270,6 +271,7 @@ export class Marquee<T> {
     const up = () => {
       window.removeEventListener('pointermove', move);
       window.removeEventListener('pointerup', up);
+      window.removeEventListener('pointercancel', up);
       el.classList.remove('dragging');
       this.release();
       if (moved) {
@@ -284,6 +286,7 @@ export class Marquee<T> {
     };
     window.addEventListener('pointermove', move);
     window.addEventListener('pointerup', up);
+    window.addEventListener('pointercancel', up, { once: true });
   }
 
   /** ‹ › : one card back or forward. */

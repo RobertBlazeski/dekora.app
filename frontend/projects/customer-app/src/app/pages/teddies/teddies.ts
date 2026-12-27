@@ -6,7 +6,8 @@ import { forkJoin } from 'rxjs';
 import { ProductDetail, ProductListItem, resolveAssetUrl, resolveProductName } from '@dekora/shared';
 import { environment } from '../../../environments/environment';
 import { asPhotoGroups, defaultChoice } from '../../components/gift-addons/addon-quick-view';
-import { ProductCarousel } from '../../components/product-carousel/product-carousel';
+import { Marquee } from '@dekora/ui';
+import { ProductCard } from '../../components/product-card/product-card';
 import { ProductsApi } from '../../core/api/products.api';
 import { CartService } from '../../core/cart/cart.service';
 import { MarketingTagsService } from '../../core/marketing-tags.service';
@@ -32,7 +33,7 @@ const NAME_MAX = 18, MSG_MAX = 110, OWN = 3;
  */
 @Component({
   selector: 'app-teddies',
-  imports: [RouterLink, TranslatePipe, ProductCarousel],
+  imports: [RouterLink, TranslatePipe, Marquee, ProductCard],
   templateUrl: './teddies.html',
   styleUrl: './teddies.scss',
   encapsulation: ViewEncapsulation.None,

@@ -1,4 +1,5 @@
 import { Routes } from '@angular/router';
+import { teddyGuard } from './core/teddy.guard';
 import { DEFAULT_LOCALE } from './i18n/locale';
 import { localeGuard } from './i18n/locale.guard';
 import { environment } from '../environments/environment';
@@ -20,6 +21,7 @@ export const routes: Routes = [
       { path: 'shop', loadComponent: () => import('./pages/shop/shop').then((m) => m.Shop) },
       {
         path: 'product/:id',
+        canActivate: [teddyGuard],
         loadComponent: () => import('./pages/product-detail/product-detail').then((m) => m.ProductDetail),
       },
       { path: 'teddies', loadComponent: () => import('./pages/teddies/teddies').then((m) => m.Teddies) },

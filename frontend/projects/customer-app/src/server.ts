@@ -46,7 +46,7 @@ async function buildSitemap(): Promise<string> {
     }
   };
   const [products, categories, decor] = await Promise.all([
-    get<{ id: string; slug?: string | null; primaryImageUrl?: string | null; name: string }>('/products'),
+    get<{ id: string; slug?: string | null; primaryImageUrl?: string | null; name: string; kind?: string | null; soldOut?: boolean }>('/products'),
     get<{ name: string }>('/categories'),
     get<{ slug: string; title: string; images: string[] }>('/decor-items'),
   ]);
@@ -55,7 +55,8 @@ async function buildSitemap(): Promise<string> {
     { path: '', priority: '1.0', changefreq: 'daily' },
     { path: '/shop', priority: '0.9', changefreq: 'daily' },
     ...categories.map((c) => ({ path: `/shop?category=${encodeURIComponent(c.name)}`, priority: '0.8', changefreq: 'weekly' })),
-    ...products.map((p) => ({
+    // Teddies open on the teddy page (core/teddy.guard.ts), so their own addresses only redirect.
+    ...products.filter((p) => p.kind !== 'bear' || p.soldOut).map((p) => ({
       path: `/product/${p.slug || p.id}`,
       priority: '0.8',
       changefreq: 'weekly',

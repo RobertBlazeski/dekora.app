@@ -134,6 +134,8 @@ body.ted-bar app-footer { display: none; }
 
   // „Мече во букет или кутија“
   .ted-gf { padding: 20px 0 34px; h2 { font-size: clamp(24px, 6vw, 32px); } }
+  .ted-mq { margin-top: 14px; --arrows-top: 30%; }
+  .ted-mc { width: 200px; }
 
   // the bar on steps 3 and 4
   .ted-sp { height: 96px; }

@@ -148,7 +148,9 @@
   @if (step() <= 2 && bundles().length) {
     <section class="ted-gf">
       <div class="ted-w"><h2>{{ t('rowT') }}</h2><p class="ted-sub">{{ t('rowS') }}</p></div>
-      <app-product-carousel [products]="bundles()" />
+      <dk-marquee class="ted-mq" [items]="bundles()" variant="home" [prevLabel]="'ui.common.prev' | translate" [nextLabel]="'ui.common.next' | translate">
+        <ng-template let-p><div class="ted-mc"><app-product-card [product]="p" /></div></ng-template>
+      </dk-marquee>
     </section>
   }
 
