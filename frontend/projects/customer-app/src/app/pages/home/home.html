@@ -28,6 +28,9 @@
             <span class="h2-dm-l">{{ 'ui.home.dmUs' | translate }}</span>
           </a>
         </div>
+        @if (valBy(); as by) {
+          <p class="h2-by">{{ 'ui.home.valBy' | translate: { date: by } }}</p>
+        }
         <!-- Computer only: what makes Dekora easy to trust -->
         <ul class="h2-trust">
           <li><span aria-hidden="true">✿</span>{{ 'ui.footer.badgeHandmade' | translate }}</li>
@@ -95,14 +98,14 @@
     </section>
   }
 
-  <!-- 10 · Countdown (owner-edited: Valentine's, Mother's Day…): one line, the sets above are about the same day -->
-  @if (campaign(); as cp) {
-    <a class="cd" [routerLink]="cp.path" [queryParams]="cp.query" [style]="cp.style">
-      <span class="cd-n"><b>{{ clock()[0].v }}</b>{{ 'ui.home.days' | translate }}</span>
-      <span class="cd-t"><dk-em [text]="cp.title" /></span>
-      <span class="cd-go" aria-hidden="true">→</span>
-    </a>
-  }
+  <!-- 10 · Teddies: how big? (the owner's countdown strip stays in Storefront, off the home page for now) -->
+  <a class="td" [routerLink]="link('teddies')">
+    @if (teddyPhotos().length) {
+      <span class="td-ph" aria-hidden="true">@for (src of teddyPhotos(); track src) {<img [src]="src" alt="" loading="lazy" />}</span>
+    }
+    <span class="td-t"><b>{{ 'ui.home.tedT' | translate }}</b>{{ 'ui.home.tedS' | translate }}</span>
+    <span class="dk-btn td-go">{{ 'ui.home.tedB' | translate }}</span>
+  </a>
 
   <!-- 5b · Still deciding? What this visitor looked at lately (this device only) -->
   @if (stillDeciding().length) {

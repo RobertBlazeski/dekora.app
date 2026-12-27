@@ -1,4 +1,5 @@
-import { Component, computed, effect, inject, signal } from '@angular/core';
+import { DOCUMENT, isPlatformBrowser } from '@angular/common';
+import { Component, DestroyRef, PLATFORM_ID, computed, effect, inject, signal } from '@angular/core';
 import { InstallOffer } from '../../components/install-offer/install-offer';
 import { RouterLink } from '@angular/router';
 import {
@@ -7,6 +8,7 @@ import {
   ProductListItem,
   ReviewAdmin,
   campaignStyle,
+  orderBy,
   resolveAssetUrl,
   resolveLocalizedText,
   resolveProductName,
@@ -35,7 +37,9 @@ import { Yours } from '../../components/yours/yours';
 import { DecorHome } from '../../components/decor-home/decor-home';
 import { TranslatePipe } from '../../i18n/translate.pipe';
 import { TranslationService } from '../../i18n/translation.service';
+import { orderOf, sizeOf } from '../teddies/teddies.data';
 
+const VALENTINES = 'Ден на вљубените';
 
 /** Home (prototype Home.dc.html) — all sections, in the prototype's order. */
 @Component({
@@ -89,7 +93,31 @@ export class Home {
     const c = this.content();
     return c?.bannerCtaLabel ? resolveLocalizedText(this.locale(), c.bannerCtaLabel, c.bannerCtaLabelEn, c.bannerCtaLabelSq) : this.t('ui.home.heroCta');
   });
-  protected readonly heroCtaLink = computed(() => this.localPath(this.content()?.bannerCtaLink?.trim() || '/shop'));
+  /** Until the owner sets another link, the Valentine's button opens the Valentine's category. */
+  protected readonly heroCtaLink = computed(() => this.localPath(this.content()?.bannerCtaLink?.trim() || `/shop?category=${encodeURIComponent(VALENTINES)}`));
+
+  /** „За Денот на вљубените: нарачајте до 5 февруари.“ The same date as the product page (delivery
+   *  days, Sundays, closed days); gone once that day has passed. */
+  private readonly season = signal<{ category: string; daysLeft: number }[]>([]);
+  protected readonly valBy = computed(() => {
+    const s = this.season().find((x) => x.category === VALENTINES);
+    if (!s) return null;
+    const now = new Date();
+    const day = new Date(now.getFullYear(), now.getMonth(), now.getDate() + s.daysLeft);
+    const by = orderBy(day, now, this.shop.deliveryRules());
+    // "5 февруари" never splits over two lines
+    return by ? this.shop.dayMonth(by).replace(' ', '\u00a0') : null;
+  });
+
+  /** „Колку големо мече сакате?“: three real teddies, small to big. */
+  protected readonly teddyPhotos = computed(() => {
+    const bears = this.allProducts()
+      .filter((p) => p.kind === 'bear' && !p.soldOut && !!p.primaryImageUrl && !!sizeOf(p))
+      .sort((a, b) => sizeOf(a)! - sizeOf(b)! || orderOf(a) - orderOf(b));
+    const one = (cm: number) => bears.find((p) => sizeOf(p) === cm);
+    const pick = [one(30) ?? bears[0], one(100) ?? bears[1], one(160) ?? bears[2]].filter((p, i, a): p is ProductListItem => !!p && a.indexOf(p) === i);
+    return pick.map((p) => resolveAssetUrl(environment.apiUrl, p.primaryImageUrl, 320)!);
+  });
   protected readonly ctaParts = computed(() => splitLink(this.heroCtaLink()));
   /** Storefront banner photo if the owner set one, else the Valentine's hero. */
   protected readonly heroImage = computed(() => resolveAssetUrl(environment.apiUrl, this.content()?.bannerImageUrl ?? null, 1600) ?? 'brand/hero-valentine.jpg');
@@ -119,8 +147,9 @@ export class Home {
   protected readonly occasions = computed(() => this.categories().filter((c) => !c.isProductType));
 
   private readonly covers = computed(() => covers([...this.types(), ...this.occasions()], this.allProducts()));
+  /** The round tiles are about 116px wide (up to 190 on a computer): 320px copies are plenty. */
   protected cover(c: Category): string | null {
-    return this.img(this.covers().get(c.id) ?? null);
+    return resolveAssetUrl(environment.apiUrl, this.covers().get(c.id) ?? null, 320);
   }
 
   // ---------- Countdown section (Storefront › Countdown section) ----------
@@ -156,7 +185,6 @@ export class Home {
   private readonly contactInfo = signal<ContactInfo | null>(null);
 
   constructor() {
-    inject(ContactInfoApi).get().subscribe({ next: (c) => this.contactInfo.set(c), error: () => {} });
     const seo = inject(SeoService);
     effect(() => {
       this.locale();
@@ -170,21 +198,44 @@ export class Home {
         jsonLd: [seo.storeLd(c?.phoneNumbers ?? [], c?.email ?? '', c?.instagramHandle ?? 'dekora.mk'), seo.websiteLd()],
       });
     });
-    inject(HomepageContentApi).get().subscribe({ next: (c) => this.content.set(c), error: () => {} });
-    this.productsApi.getTrending(12).subscribe({ next: (p) => this.picks.set(p), error: () => {} });
-    this.productsApi.getAll().subscribe({ next: (p) => this.allProducts.set(p), error: () => {} });
-    inject(CategoriesApi).getAll().subscribe({
-      next: (c) => this.categories.set([...c].sort((a, b) => a.sortOrder - b.sortOrder)),
-      error: () => {},
-    });
-    inject(ReviewsApi).getRecent(8).subscribe({ next: (r) => this.reviews.set(r), error: () => {} });
-    inject(BusinessRulesApi).get().subscribe({
-      next: (r) => {
-        this.coinMinimum.set(r.pointsRedemptionMinimum);
-        this.coinValue.set(r.pointsRedemptionValue);
-      },
-      error: () => {},
-    });
+    this.load();
+    // Back on the tab with something still missing (the API was away): ask again.
+    if (isPlatformBrowser(inject(PLATFORM_ID))) {
+      const doc = inject(DOCUMENT);
+      const back = () => {
+        if (doc.visibilityState === 'visible' && (!this.content() || !this.allProducts().length || !this.categories().length)) this.load(true);
+      };
+      doc.addEventListener('visibilitychange', back);
+      inject(DestroyRef).onDestroy(() => doc.removeEventListener('visibilitychange', back));
+    }
+  }
+
+  private readonly contactApi = inject(ContactInfoApi);
+  private readonly contentApi = inject(HomepageContentApi);
+  private readonly categoriesApi = inject(CategoriesApi);
+  private readonly reviewsApi = inject(ReviewsApi);
+  private readonly rulesApi = inject(BusinessRulesApi);
+  /** Everything the page shows; `missing` = only what hasn't come yet. */
+  private load(missing = false): void {
+    if (!missing || !this.contactInfo()) this.contactApi.get().subscribe({ next: (c) => this.contactInfo.set(c), error: () => {} });
+    if (!missing || !this.content()) this.contentApi.get().subscribe({ next: (c) => this.content.set(c), error: () => {} });
+    if (!missing || !this.picks().length) this.productsApi.getTrending(12).subscribe({ next: (p) => this.picks.set(p), error: () => {} });
+    if (!missing || !this.allProducts().length) this.productsApi.getAll().subscribe({ next: (p) => this.allProducts.set(p), error: () => {} });
+    if (!missing || !this.season().length) this.productsApi.season().subscribe((s) => this.season.set(s));
+    if (!missing || !this.categories().length)
+      this.categoriesApi.getAll().subscribe({
+        next: (c) => this.categories.set([...c].sort((a, b) => a.sortOrder - b.sortOrder)),
+        error: () => {},
+      });
+    if (!missing || !this.reviews().length) this.reviewsApi.getRecent(8).subscribe({ next: (r) => this.reviews.set(r), error: () => {} });
+    if (!missing)
+      this.rulesApi.get().subscribe({
+        next: (r) => {
+          this.coinMinimum.set(r.pointsRedemptionMinimum);
+          this.coinValue.set(r.pointsRedemptionValue);
+        },
+        error: () => {},
+      });
   }
 
   protected t(key: string, params?: Record<string, string | number>): string {

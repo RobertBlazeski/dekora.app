@@ -180,6 +180,77 @@
   }
 }
 
+// ---------- Teddies: how big? (the coins card's look, with three teddies and a button) ----------
+.td {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  align-items: center;
+  gap: 12px 14px;
+  margin: 40px 12px 0;
+  padding: 16px;
+  border: 1px solid #eaddd3;
+  border-radius: 20px;
+  background: #fffdf9;
+  color: #6e5f61;
+  text-decoration: none;
+  &:hover .td-go {
+    background: var(--color-burgundy-deep, #6f0e25);
+  }
+}
+.td-ph {
+  display: flex;
+  img {
+    width: 52px;
+    height: 52px;
+    margin-left: -16px;
+    border: 3px solid #fffdf9;
+    border-radius: 50%;
+    object-fit: cover;
+    background: #f1e6de;
+    &:first-child {
+      margin-left: 0;
+    }
+  }
+}
+.td-t {
+  min-width: 0;
+  font-size: 15px;
+  line-height: 1.35;
+  b {
+    display: block;
+    margin-bottom: 2px;
+    font: 400 19px/1.2 var(--font-display);
+    color: #2b1e21;
+    text-wrap: balance;
+  }
+}
+.td-go {
+  grid-column: 1 / -1;
+  height: 48px;
+  font-size: 15px;
+}
+@media (min-width: 900px) {
+  .td {
+    grid-template-columns: auto 1fr auto;
+    gap: 26px;
+    margin: 64px 32px 0;
+    padding: 18px 30px;
+  }
+  .td-ph img {
+    width: 64px;
+    height: 64px;
+    margin-left: -20px;
+  }
+  .td-t b {
+    font-size: 24px;
+  }
+  .td-go {
+    grid-column: auto;
+    min-width: 200px;
+    height: 52px;
+  }
+}
+
 // ---------- Kind words ----------
 .kind-title {
   margin: 0 22px 14px;
@@ -394,6 +465,14 @@ $hero-cream: #f4e5da;
   height: 52px;
   padding: 0 16px;
   background: rgba(255, 253, 249, 0.7);
+}
+// „За Денот на вљубените: нарачајте до 5 февруари.“ One small line under the buttons.
+.h2-by {
+  margin: 10px 0 0;
+  font-size: 14px;
+  line-height: 1.4;
+  color: #6e5f61;
+  text-wrap: balance;
 }
 
 @media (min-width: 900px) {

@@ -198,9 +198,11 @@ export class Teddies {
     });
 
     // A new step: the old one is gone, the page starts at the top; the steps are counted once a visit.
+    // A size tapped on the size step stays on step 2, so the size and teddy count as a new place too.
+    const place = computed(() => `${this.step()}|${this.size()}|${this.teddy()?.p.slug ?? ''}`);
     effect(() => {
-      const s = this.step();
-      untracked(() => this.entered(s));
+      place();
+      untracked(() => this.entered(this.step()));
     });
 
     // The card writes itself when the message changes.

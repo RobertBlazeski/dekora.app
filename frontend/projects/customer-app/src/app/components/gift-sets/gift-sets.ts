@@ -345,8 +345,9 @@ export class GiftSets {
     const c = this.categories().find((x) => x.name === name);
     return c ? resolveProductName(this.locale(), c) : name;
   }
+  /** About 160px wide on a phone (3x screens): the 640px copies, never the original. */
   protected img(url: string | null | undefined): string | null {
-    return resolveAssetUrl(environment.apiUrl, url ?? null);
+    return resolveAssetUrl(environment.apiUrl, url ?? null, 640);
   }
   protected den(n: number): string {
     return formatDen(n);
