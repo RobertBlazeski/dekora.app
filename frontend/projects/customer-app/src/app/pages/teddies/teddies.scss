@@ -63,6 +63,8 @@ body.ted-bar app-footer { display: none; }
 
   // 2 · the teddies, and the sizes again
   .ted-h3 { font: 500 23px/1.25 var(--font-display); margin: 34px 0 0; }
+  .ted-cm { max-width: 640px; margin: 8px auto 0; text-align: center; }
+  .ted-cm .ted-sq { text-align: left; }
   .ted-sq { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 9px; margin: 14px 0 6px; }
   .ted-sq a { display: flex; flex-direction: column; align-items: center; text-align: center; background: var(--color-card); border-radius: 18px; padding: 0 0 11px; overflow: hidden; box-shadow: 0 0 0 1.5px var(--color-line); transition: box-shadow .2s, transform .2s; }
   .ted-sq a:active { transform: scale(.96); }

@@ -116,6 +116,26 @@
                 <p class="fr">{{ note() }}</p>
               </div>
             </div>
+            <!-- Came straight to this teddy (a link, the shop)? The others are one tap away. -->
+            <div class="ted-cm">
+              <h2 class="ted-h3">{{ t('change') }}</h2>
+              <div class="ted-sq">
+                @for (s of sizeInfo(); track s.cm) {
+                  <a [routerLink]="link()" [queryParams]="{ size: s.cm }" [class.pk]="pk() === 'c' + s.cm" [attr.aria-current]="x.cm === s.cm ? 'true' : null" (click)="choose($event, 'c' + s.cm, { size: s.cm })">
+                    <div aria-hidden="true"><img class="b" src="teddies/bear.svg" alt="" [style.--h]="s.cm" /></div>
+                    <b>{{ t('k' + s.cm) }}</b><span>{{ label(s.cm) }}</span>
+                    @if (s.out) {<span class="ted-out">{{ 'product.soldOut' | translate }}</span>} @else {<strong>{{ s.from ? t('from', { price: den(s.price) }) : den(s.price) }} ден</strong>}
+                  </a>
+                }
+              </div>
+              @if (teddies().length > 1) {
+                <a class="ted-all" [routerLink]="link()" [queryParams]="{ size: 'all' }" (click)="choose($event, 'all', { size: 'all' })">
+                  <div aria-hidden="true">@for (src of peek(); track $index) {@if (src) {<img [src]="src" alt="" />}}</div>
+                  <span>{{ t('all', { n: teddies().length }) }}</span>
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6" /></svg>
+                </a>
+              }
+            </div>
           </section>
         }
       }

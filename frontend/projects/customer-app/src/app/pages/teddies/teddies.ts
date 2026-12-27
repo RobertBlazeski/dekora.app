@@ -173,6 +173,23 @@ export class Teddies {
       seo.set({ title: this.tr.translate('teddies.seoTitle'), fullTitle: true, description: this.tr.translate('teddies.seoDesc'), path: 'teddies', share: 'teddies' });
     });
 
+    // Opened straight on a teddy (a link, the shop, a teddy's old address): put its size step
+    // underneath in the history, so the phone's Back shows the other teddies instead of leaving.
+    let seeded = false;
+    effect(() => {
+      if (!this.loaded() || !this.browser || seeded) return;
+      seeded = true;
+      untracked(() => {
+        const x = this.teddy();
+        if (this.step() !== 3 || !x || this.depth > 0) return;
+        const under = this.router.serializeUrl(this.router.createUrlTree([], { relativeTo: this.route, queryParams: { size: this.q().get('size') ?? x.cm } }));
+        const here = location.pathname + location.search;
+        history.replaceState(history.state, '', under);
+        history.pushState(history.state, '', here);
+        this.depth = 1;
+      });
+    });
+
     // An unknown size or teddy falls back to step 1.
     effect(() => {
       if (!this.loaded() || !this.browser) return;
