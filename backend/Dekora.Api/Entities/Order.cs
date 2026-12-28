@@ -40,6 +40,12 @@ public class Order
     public decimal PointsDiscount { get; set; }
     public decimal Total { get; set; }
 
+    /// <summary>What the order itself costs: <see cref="Total"/> without the delivery fee, which the
+    /// customer pays to ELS and is never the shop's money. The figure the owner and ELS see.
+    /// Not stored; in database queries write <c>o.Total - o.DeliveryFee</c>.</summary>
+    [System.ComponentModel.DataAnnotations.Schema.NotMapped]
+    public decimal OrderPrice => Math.Max(0, Total - DeliveryFee);
+
     public int PointsEarned { get; set; }
     public int PointsSpent { get; set; }
 

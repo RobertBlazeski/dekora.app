@@ -26,6 +26,10 @@ export class OrderToastStack {
     { initialValue: false },
   );
 
+  protected den(n: number): string {
+    return Math.round(n).toLocaleString('de-DE');
+  }
+
   protected open(orderId: string): void {
     this.notifications.markViewedLocally(orderId);
     this.router.navigate(['/orders'], { queryParams: { open: orderId } });

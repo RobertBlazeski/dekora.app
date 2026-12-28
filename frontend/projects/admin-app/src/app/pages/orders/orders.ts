@@ -286,6 +286,10 @@ export class Orders {
   protected den(n: number): string {
     return Math.round(n).toLocaleString('de-DE');
   }
+  /** What the order costs, without the delivery fee (the customer pays that to ELS). */
+  protected price(o: { total: number; deliveryFee?: number; orderPrice?: number }): number {
+    return o.orderPrice ?? Math.max(0, o.total - (o.deliveryFee ?? 0));
+  }
   protected statusLabel(s: OrderStatus, tetovo?: boolean): string {
     switch (s) {
       case 'PendingConfirmation':
@@ -418,7 +422,7 @@ export class Orders {
     if (!o) return;
     let text = '';
     if (kind === 'els') {
-      text = [o.customerName, o.phone, `${o.deliveryAddress}, ${o.deliveryCity}`, `Наплата: ${this.den(o.total)} ден`, `Нарачка ${o.orderNumber}`].join('\n');
+      text = [o.customerName, o.phone, `${o.deliveryAddress}, ${o.deliveryCity}`, `Наплата: ${this.den(this.price(o))} ден`, `Нарачка ${o.orderNumber}`].join('\n');
     } else {
       const first = o.customerName.split(/\s+/)[0];
       const url = `${environment.shopUrl}/product/${o.items[0]?.productId}?review=5`;

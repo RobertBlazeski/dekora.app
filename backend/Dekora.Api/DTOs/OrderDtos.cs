@@ -109,7 +109,9 @@ public record OrderDto(
     Dictionary<string, bool>? MakeChecklist = null,
     string? PromoCode = null,
     decimal PromoDiscount = 0,
-    decimal PersonalisationFee = 0);
+    decimal PersonalisationFee = 0,
+    // Total without the delivery fee: what the owner reads and the courier collects for the shop.
+    decimal OrderPrice = 0);
 
 public record OrderSummaryDto(
     Guid Id,
@@ -132,7 +134,9 @@ public record OrderSummaryDto(
     bool IsTetovo = false,
     string FirstItemName = "",
     int ItemCount = 0,
-    string Phone = "");
+    string Phone = "",
+    // Total without the delivery fee (after promo code and coins): the order's price.
+    decimal OrderPrice = 0);
 
 public record UpdateChecklistRequest(Dictionary<string, bool> Checklist);
 

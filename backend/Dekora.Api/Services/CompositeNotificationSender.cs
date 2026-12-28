@@ -1,6 +1,7 @@
 using System.Text;
 using Dekora.Api.Data;
 using Dekora.Api.Entities;
+using Dekora.Api.Enums;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Options;
 
@@ -33,7 +34,7 @@ public class CompositeNotificationSender(
         {
             await emailSender.SendAsync(
                 settings.EmailAddress,
-                $"New order {order.OrderNumber} — {order.Total} ден",
+                $"New order {order.OrderNumber} — {Den(order.OrderPrice)} ден",
                 BuildHtmlSummary(order, imageUrls, adminLoginUrl),
                 cancellationToken);
         }
@@ -155,12 +156,46 @@ public class CompositeNotificationSender(
         return parts;
     }
 
+    private static readonly System.Globalization.NumberFormatInfo DenFormat = new() { NumberGroupSeparator = ".", NumberDecimalSeparator = "," };
+    /// <summary>"1.450", the way prices read everywhere else in the shop.</summary>
+    private static string Den(decimal d) => Math.Round(d, MidpointRounding.AwayFromZero).ToString("#,0", DenFormat);
+
+    /// <summary>"ELS · 3–7 days", "ELS · for Fri 12.02", "ELS office pickup · Sat 13.02", "Tetovo pickup · arrange by phone".</summary>
+    private static string HowItGoes(Order o)
+    {
+        if (o.IsTetovo) return "Tetovo pickup · arrange by phone";
+        var day = o.PreferredDate is { } d ? $"{d.DayOfWeek.ToString()[..3]} {d:dd.MM}" : null;
+        return o.DeliveryMethod switch
+        {
+            DeliveryMethod.ElsOfficePickup => $"ELS office pickup · {day}",
+            DeliveryMethod.ElsPreferredDate when day is not null => $"ELS · for {day}",
+            _ => "ELS · 3–7 days",
+        };
+    }
+    private static string Address(Order o) =>
+        o.IsTetovo ? "" : string.Join(", ", new[] { o.DeliveryAddress, o.DeliveryCity }.Where(s => !string.IsNullOrWhiteSpace(s)));
+
+    /// <summary>The money lines: what the order costs, and what happens with delivery (never added in).</summary>
+    private static IReadOnlyList<string> MoneyLines(Order o)
+    {
+        var lines = new List<string>();
+        if (o.PromoDiscount > 0) lines.Add($"Promo code {o.PromoCode}: −{Den(o.PromoDiscount)} ден");
+        if (o.PointsDiscount > 0) lines.Add($"Dekora coins ({o.PointsSpent}): −{Den(o.PointsDiscount)} ден");
+        lines.Add($"Order price: {Den(o.OrderPrice)} ден · {(o.IsTetovo ? "cash at pickup" : "the courier collects it")}");
+        if (!o.IsTetovo)
+            lines.Add(o.DeliveryFee > 0
+                ? $"Delivery {Den(o.DeliveryFee)} ден is not included: the customer pays it to ELS"
+                : "Free delivery for the customer");
+        return lines;
+    }
+
     private static string BuildSummary(Order order, string adminLoginUrl)
     {
         var sb = new StringBuilder();
-        sb.AppendLine($"New order {order.OrderNumber} — {order.Total} ден");
+        sb.AppendLine($"New order {order.OrderNumber} — {Den(order.OrderPrice)} ден");
         sb.AppendLine($"{order.CustomerName} · {order.Phone}");
-        sb.AppendLine($"Deliver to: {order.DeliveryAddress}");
+        sb.AppendLine(HowItGoes(order));
+        if (Address(order) is { Length: > 0 } address) sb.AppendLine($"Deliver to: {address}");
         foreach (var item in order.Items)
         {
             sb.AppendLine($"• {item.ProductNameSnapshot} × {item.Quantity}");
@@ -170,6 +205,8 @@ public class CompositeNotificationSender(
         }
         if (!string.IsNullOrWhiteSpace(order.Note))
             sb.AppendLine($"Note: {order.Note}");
+        sb.AppendLine();
+        foreach (var line in MoneyLines(order)) sb.AppendLine(line);
         sb.AppendLine();
         sb.AppendLine($"Open in admin: {adminLoginUrl}");
         return sb.ToString();
@@ -189,11 +226,16 @@ public class CompositeNotificationSender(
                 : $"""<div style="font-size:12px;color:#888;margin-left:58px;">{System.Net.WebUtility.HtmlEncode(string.Join(" · ", options))}</div>""";
             return $"""
                 <li style="list-style:none;margin-bottom:8px;">
-                    <div style="display:flex;align-items:center;">{thumb}{System.Net.WebUtility.HtmlEncode(i.ProductNameSnapshot)} × {i.Quantity} — {i.LineTotal} ден</div>
+                    <div style="display:flex;align-items:center;">{thumb}{System.Net.WebUtility.HtmlEncode(i.ProductNameSnapshot)} × {i.Quantity} — {Den(i.LineTotal)} ден</div>
                     {optionsLine}
                 </li>
                 """;
         }));
+        // The order price stands out; promo, coins and the delivery note sit around it in grey.
+        var money = string.Join("", MoneyLines(order).Select(l => l.StartsWith("Order price")
+            ? $"<p style=\"font-size:18px;\"><strong>{System.Net.WebUtility.HtmlEncode(l)}</strong></p>"
+            : $"<p style=\"color:#666;\">{System.Net.WebUtility.HtmlEncode(l)}</p>"));
+        var address = Address(order) is { Length: > 0 } a ? $"<p>Deliver to: {System.Net.WebUtility.HtmlEncode(a)}</p>" : "";
         var note = string.IsNullOrWhiteSpace(order.Note)
             ? ""
             : $"<p><strong>Note:</strong> {System.Net.WebUtility.HtmlEncode(order.Note)}</p>";
@@ -201,12 +243,12 @@ public class CompositeNotificationSender(
         return $"""
             <h2>New order {System.Net.WebUtility.HtmlEncode(order.OrderNumber)}</h2>
             <p><strong>{System.Net.WebUtility.HtmlEncode(order.CustomerName)}</strong> · {System.Net.WebUtility.HtmlEncode(order.Phone)} · {System.Net.WebUtility.HtmlEncode(order.Email)}</p>
-            <p>Deliver to: {System.Net.WebUtility.HtmlEncode(order.DeliveryAddress)}</p>
-            <p>Payment: {order.PaymentMethod}</p>
+            <p><strong>{System.Net.WebUtility.HtmlEncode(HowItGoes(order))}</strong></p>
+            {address}
             <ul style="padding-left:0;margin:0;">{items}</ul>
             {note}
-            <p><strong>Total: {order.Total} ден</strong></p>
-            <p><a href="{adminLoginUrl}" style="display:inline-block;padding:10px 18px;background:#3D2A3B;color:#fff;border-radius:999px;text-decoration:none;">Open admin dashboard</a></p>
+            {money}
+            <p><a href="{adminLoginUrl}" style="display:inline-block;padding:10px 18px;background:#8E1330;color:#fff;border-radius:999px;text-decoration:none;">Open admin dashboard</a></p>
             """;
     }
 }

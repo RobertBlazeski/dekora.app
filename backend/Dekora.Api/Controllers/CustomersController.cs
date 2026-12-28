@@ -34,7 +34,7 @@ public class CustomersController(DekoraDbContext db) : ControllerBase
         var orderStats = await db.Orders
             .Where(o => o.CustomerId != null && userIds.Contains(o.CustomerId.Value))
             .GroupBy(o => o.CustomerId!.Value)
-            .Select(g => new { CustomerId = g.Key, Count = g.Count(), Total = g.Sum(o => o.Total) })
+            .Select(g => new { CustomerId = g.Key, Count = g.Count(), Total = g.Sum(o => o.Status == OrderStatus.Cancelled ? 0 : o.Total - o.DeliveryFee) })
             .ToDictionaryAsync(g => g.CustomerId);
 
         var customers = users.Select(u =>
@@ -64,9 +64,9 @@ public class CustomersController(DekoraDbContext db) : ControllerBase
         var pending = orders.Where(o => o.Status != OrderStatus.Delivered && o.Status != OrderStatus.Cancelled).Sum(o => o.PointsEarned);
 
         return Ok(new CustomerDetailDto(
-            user.Id, user.FullName, user.Email!, user.PhoneNumber, user.Points, user.CreatedAt, orders.Count, orders.Sum(o => o.Total),
+            user.Id, user.FullName, user.Email!, user.PhoneNumber, user.Points, user.CreatedAt, orders.Count, orders.Where(o => o.Status != OrderStatus.Cancelled).Sum(o => o.OrderPrice),
             orders.Select(o => new CustomerOrderDto(
-                o.Id, o.OrderNumber, o.CreatedAt, o.Status.ToString(), o.Total,
+                o.Id, o.OrderNumber, o.CreatedAt, o.Status.ToString(), o.OrderPrice,
                 o.Items.Select(i => i.ProductNameSnapshot).FirstOrDefault() ?? "", o.Items.Sum(i => i.Quantity), o.PointsEarned, o.PointsSpent)).ToList(),
             history,
             pending));

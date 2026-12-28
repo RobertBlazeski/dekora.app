@@ -73,7 +73,7 @@ public class DashboardController(DekoraDbContext db) : ControllerBase
             .Where(o => o.Status != OrderStatus.Delivered && o.Status != OrderStatus.Cancelled)
             .Select(o => new
             {
-                o.Id, o.OrderNumber, o.CustomerName, o.Phone, o.Total, o.Status, o.IsTetovo, o.DeliveryMethod, o.PreferredDate,
+                o.Id, o.OrderNumber, o.CustomerName, o.Phone, Price = o.Total - o.DeliveryFee, o.Status, o.IsTetovo, o.DeliveryMethod, o.PreferredDate,
                 o.CreatedAt, o.StatusUpdatedAt, Viewed = o.ViewedByAdminAt != null,
                 First = o.Items.OrderBy(i => i.Id).Select(i => i.ProductNameSnapshot).FirstOrDefault(),
                 Count = o.Items.Sum(i => (int?)i.Quantity) ?? 0,
@@ -99,7 +99,7 @@ public class DashboardController(DekoraDbContext db) : ControllerBase
             _ => "",
         };
 
-        var rows = open.Select(o => new TodayOrderDto(o.Id, o.OrderNumber, o.CustomerName, o.Phone, o.First, o.Count, o.Total,
+        var rows = open.Select(o => new TodayOrderDto(o.Id, o.OrderNumber, o.CustomerName, o.Phone, o.First, o.Count, Math.Max(0, o.Price),
             o.Status.ToString(), o.IsTetovo, o.DeliveryMethod.ToString(), o.PreferredDate, SendBy(o.DeliveryMethod, o.PreferredDate, o.IsTetovo),
             o.CreatedAt, o.StatusUpdatedAt, o.Viewed, TaskOf(o.Status, o.IsTetovo))).ToList();
 

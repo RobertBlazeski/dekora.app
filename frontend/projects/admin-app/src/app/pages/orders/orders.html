@@ -37,10 +37,10 @@
             <small class="s-only">{{ when(o) }} · {{ o.isTetovo ? 'Tetovo' : o.deliveryCity }}</small>
           </span>
           <span class="del ad-hide-s">{{ when(o) }}<small>{{ o.isTetovo ? 'Tetovo · arrange by phone' : o.deliveryCity }}</small></span>
-          <span class="amt ad-hide-s">{{ den(o.total) }} ден<small>{{ source(o) }}</small></span>
+          <span class="amt ad-hide-s">{{ den(price(o)) }} ден<small>{{ source(o) }}</small></span>
           <span class="st">
             <span class="ad-pill" [class]="'ad-pill ad-pill--' + statusCls(o.status)">{{ statusLabel(o.status, o.isTetovo) }}</span>
-            <b class="s-only s-amt">{{ den(o.total) }} ден</b>
+            <b class="s-only s-amt">{{ den(price(o)) }} ден</b>
             <small class="age" [class.age--late]="late(o)" [attr.title]="o.createdAt | date: 'd MMM yyyy, HH:mm'">{{ ago(o) }}</small>
           </span>
         </button>
@@ -142,12 +142,16 @@
 
         <div class="money">
           <div><span>Products</span><span>{{ den(o.subtotal) }} ден</span></div>
-          <div><span>Delivery fee</span><span>{{ o.deliveryFee ? den(o.deliveryFee) + ' ден' : 'None (pickup)' }}</span></div>
+          @if (o.promoDiscount) {
+            <div><span>Promo code {{ o.promoCode }}</span><span>−{{ den(o.promoDiscount) }} ден</span></div>
+          }
           @if (o.pointsDiscount) {
             <div><span>Coins used ({{ o.pointsSpent }})</span><span>−{{ den(o.pointsDiscount) }} ден</span></div>
           }
-          <div><span>Payment</span><span>Cash</span></div>
-          <div class="money-total"><span>{{ o.isTetovo ? 'Collect at pickup' : 'Courier collects' }}</span><b>{{ den(o.total) }} ден</b></div>
+          <div class="money-total"><span>Order price · {{ o.isTetovo ? 'cash at pickup' : 'courier collects, cash' }}</span><b>{{ den(price(o)) }} ден</b></div>
+          @if (!o.isTetovo) {
+            <p class="money-note">{{ o.deliveryFee ? 'Delivery ' + den(o.deliveryFee) + ' ден is not included: the customer pays it to ELS.' : 'Free delivery for the customer.' }}</p>
+          }
         </div>
 
         @if (o.status !== 'Cancelled') {
@@ -209,7 +213,7 @@
               @if (parse(it.customText).card; as c) { <p class="slip-big">Card: “{{ c }}”</p> }
             </div>
           }
-          <p class="slip-total">{{ o.isTetovo ? 'Collect at pickup' : 'Courier collects' }}: {{ den(o.total) }} ден</p>
+          <p class="slip-total">{{ o.isTetovo ? 'Collect at pickup' : 'Courier collects' }}: {{ den(price(o)) }} ден</p>
         </div>
       </aside>
     }

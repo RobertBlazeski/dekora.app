@@ -266,7 +266,7 @@ public class OrdersController(
             .OrderByDescending(o => o.CreatedAt)
             .Select(o => new OrderSummaryDto(
                 o.Id, o.OrderNumber, o.CustomerName, o.Subtotal, o.Total, o.Status, o.IsManualEntry, o.ViewedByAdminAt != null, o.CreatedAt,
-                o.DeliveryCity, o.DeliveryMethod, o.PreferredDate, o.IsTetovo, o.Items.OrderBy(i => i.Id).Select(i => i.ProductNameSnapshot).FirstOrDefault() ?? "", o.Items.Sum(i => i.Quantity), o.Phone))
+                o.DeliveryCity, o.DeliveryMethod, o.PreferredDate, o.IsTetovo, o.Items.OrderBy(i => i.Id).Select(i => i.ProductNameSnapshot).FirstOrDefault() ?? "", o.Items.Sum(i => i.Quantity), o.Phone, o.Total > o.DeliveryFee ? o.Total - o.DeliveryFee : 0))
             .ToListAsync();
 
         return Ok(orders);
@@ -285,7 +285,7 @@ public class OrdersController(
             .OrderByDescending(o => o.CreatedAt)
             .Select(o => new OrderSummaryDto(
                 o.Id, o.OrderNumber, o.CustomerName, o.Subtotal, o.Total, o.Status, o.IsManualEntry, false, o.CreatedAt,
-                o.DeliveryCity, o.DeliveryMethod, o.PreferredDate, o.IsTetovo, o.Items.OrderBy(i => i.Id).Select(i => i.ProductNameSnapshot).FirstOrDefault() ?? "", o.Items.Sum(i => i.Quantity), o.Phone))
+                o.DeliveryCity, o.DeliveryMethod, o.PreferredDate, o.IsTetovo, o.Items.OrderBy(i => i.Id).Select(i => i.ProductNameSnapshot).FirstOrDefault() ?? "", o.Items.Sum(i => i.Quantity), o.Phone, o.Total > o.DeliveryFee ? o.Total - o.DeliveryFee : 0))
             .ToListAsync();
 
         return Ok(orders);
@@ -566,7 +566,7 @@ public class OrdersController(
             i.Id, i.ProductId, i.ProductNameSnapshot, i.SelectedImageUrl ?? images.GetValueOrDefault(i.ProductId), i.Quantity, i.SelectedSize, i.SelectedSizeDetail,
             i.SelectedColors, i.CustomText, i.SelectedExtras, i.ExtraCustomTexts, i.UnitPrice, i.LineTotal)).ToList(),
         o.DeliveryMethod, o.PreferredDate, o.IsTetovo, ReadChecklist(o.MakeChecklistJson),
-        o.PromoCode, o.PromoDiscount, o.PersonalisationFee);
+        o.PromoCode, o.PromoDiscount, o.PersonalisationFee, o.OrderPrice);
 
     private static Dictionary<string, bool> ReadChecklist(string? json)
     {

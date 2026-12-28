@@ -107,6 +107,8 @@ export interface Order {
   promoCode?: string | null;
   promoDiscount?: number;
   personalisationFee?: number;
+  /** `total` without the delivery fee (the customer pays that to ELS): what the order costs. */
+  orderPrice?: number;
 }
 
 export interface OrderSummary {
@@ -128,6 +130,8 @@ export interface OrderSummary {
   firstItemName?: string;
   itemCount?: number;
   phone?: string;
+  /** `total` without the delivery fee, after promo code and coins: what the order costs. */
+  orderPrice?: number;
 }
 
 // Public "Where's my gift?" lookup (GET /api/orders/track).

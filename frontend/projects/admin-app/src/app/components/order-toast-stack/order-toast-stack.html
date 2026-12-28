@@ -4,7 +4,7 @@
     <div class="ot ad-in-anim" role="button" tabindex="0" (click)="open(q[0].id)" (keydown.enter)="open(q[0].id)">
       <span class="dot ad-pulse"></span>
       <span class="body">
-        <b>New order {{ q[0].orderNumber }}</b> · {{ q[0].customerName }} · {{ q[0].total }} ден
+        <b>New order {{ q[0].orderNumber }}</b> · {{ q[0].customerName }} · {{ den(q[0].orderPrice ?? q[0].total) }} ден
         <small>Tap to open</small>
       </span>
       <button type="button" class="x" (click)="dismiss($event, q[0].id)" aria-label="Dismiss">×</button>
