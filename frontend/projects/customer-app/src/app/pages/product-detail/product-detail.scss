@@ -1191,7 +1191,8 @@
     top: 84px;
   }
   .photo {
-    max-height: none;
+    // Photo and thumbnails stay in view together while the options scroll (landscape tablets too).
+    max-height: max(420px, calc(100vh - 84px - 150px));
     border-radius: 32px;
   }
   .thumbs {

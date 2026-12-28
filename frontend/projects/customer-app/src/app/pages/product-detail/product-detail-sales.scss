@@ -817,7 +817,8 @@ $line: rgba(43, 30, 33, 0.14);
 .stage-ribbon { margin: 16px 0 4px; }
 
 // ---------- their words, round the frame ----------
-.photo-wrap { position: relative; }
+// Below 900 the frame is the anchor for the ribbon; from 900 it is sticky (also an anchor), see product-detail.scss.
+@media (max-width: 899.98px) { .photo-wrap { position: relative; } }
 .photo-ribbon {
   position: relative;
   z-index: 2;
