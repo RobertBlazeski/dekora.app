@@ -5,10 +5,11 @@
       <div class="h2-photo">
         <img [src]="heroImage()" alt="" fetchpriority="high" />
         <span class="h2-fade"></span>
+        <!-- In the photo, so it always ends just above the words, however many lines they take. -->
+        <svg class="hm-draw h2-ribbon h2-ribbon--phone" viewBox="0 0 362 120" fill="none" aria-hidden="true">
+          <path pathLength="900" d="M-10 90 C60 20 110 110 170 60 C195 38 205 20 222 40 C236 58 212 72 200 58 C188 42 226 22 262 46 C300 70 340 50 372 40" stroke="#8E1330" stroke-width="2.2" stroke-linecap="round" opacity=".7" />
+        </svg>
       </div>
-      <svg class="hm-draw h2-ribbon h2-ribbon--phone" viewBox="0 0 362 120" fill="none" aria-hidden="true">
-        <path pathLength="900" d="M-10 90 C60 20 110 110 170 60 C195 38 205 20 222 40 C236 58 212 72 200 58 C188 42 226 22 262 46 C300 70 340 50 372 40" stroke="#8E1330" stroke-width="2.2" stroke-linecap="round" opacity=".7" />
-      </svg>
       <div class="h2-copy hm-rise">
         <p class="h2-eyebrow">{{ 'ui.home.heroEyebrow' | translate }}</p>
         <h1 class="h2-title"><dk-em [text]="heroTitle()" /></h1>

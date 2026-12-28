@@ -542,8 +542,10 @@ $hero-cream: #f4e5da;
 // Phone hero: ribbon stays in the photo; DM is a compact Instagram button so the long
 // localized CTA keeps the full width.
 @media (max-width: 899px) {
+  // The words start 150px above the photo's bottom edge; the line ends just above them.
   .h2-ribbon--phone {
-    top: 34%;
+    top: auto;
+    bottom: 154px;
   }
   .h2-copy {
     margin-top: -150px;
