@@ -105,6 +105,7 @@ builder.Services.AddAuthorization();
 
 builder.Services.AddScoped<IJwtTokenService, JwtTokenService>();
 builder.Services.AddScoped<ShopSettingsService>();
+builder.Services.AddSingleton<ReviewPhotoLinks>();
 builder.Services.AddSingleton<GoogleSignIn>();
 builder.Services.AddScoped<CustomerEmails>();
 builder.Services.AddHostedService<ReviewReminderService>();

@@ -1376,6 +1376,9 @@ namespace Dekora.Api.Data.Migrations
                     b.Property<DateTimeOffset?>("ApprovedAt")
                         .HasColumnType("timestamp with time zone");
 
+                    b.Property<int>("CoinsAmount")
+                        .HasColumnType("integer");
+
                     b.Property<bool>("CoinsAwarded")
                         .HasColumnType("boolean");
 
@@ -1409,6 +1412,39 @@ namespace Dekora.Api.Data.Migrations
                     b.HasIndex("ProductId");
 
                     b.ToTable("Reviews");
+                });
+
+            modelBuilder.Entity("Dekora.Api.Entities.ReviewPhoto", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("FileName")
+                        .IsRequired()
+                        .HasMaxLength(80)
+                        .HasColumnType("character varying(80)");
+
+                    b.Property<Guid>("ReviewId")
+                        .HasColumnType("uuid");
+
+                    b.Property<int>("SortOrder")
+                        .HasColumnType("integer");
+
+                    b.Property<int>("Status")
+                        .HasColumnType("integer");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("FileName")
+                        .IsUnique();
+
+                    b.HasIndex("ReviewId");
+
+                    b.ToTable("ReviewPhotos");
                 });
 
             modelBuilder.Entity("Dekora.Api.Entities.SavedColor", b =>
@@ -1454,6 +1490,9 @@ namespace Dekora.Api.Data.Migrations
 
                     b.Property<decimal>("CoinValueDen")
                         .HasColumnType("numeric");
+
+                    b.Property<int>("CoinsForPhotoReview")
+                        .HasColumnType("integer");
 
                     b.Property<int>("CoinsForReview")
                         .HasColumnType("integer");
@@ -1865,6 +1904,17 @@ namespace Dekora.Api.Data.Migrations
                     b.Navigation("Product");
                 });
 
+            modelBuilder.Entity("Dekora.Api.Entities.ReviewPhoto", b =>
+                {
+                    b.HasOne("Dekora.Api.Entities.Review", "Review")
+                        .WithMany("Photos")
+                        .HasForeignKey("ReviewId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Review");
+                });
+
             modelBuilder.Entity("Microsoft.AspNetCore.Identity.IdentityRoleClaim<System.Guid>", b =>
                 {
                     b.HasOne("Microsoft.AspNetCore.Identity.IdentityRole<System.Guid>", null)
@@ -1937,6 +1987,11 @@ namespace Dekora.Api.Data.Migrations
             modelBuilder.Entity("Dekora.Api.Entities.ProductColorGroup", b =>
                 {
                     b.Navigation("Colors");
+                });
+
+            modelBuilder.Entity("Dekora.Api.Entities.Review", b =>
+                {
+                    b.Navigation("Photos");
                 });
 #pragma warning restore 612, 618
         }

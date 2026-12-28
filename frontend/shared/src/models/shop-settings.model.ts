@@ -11,6 +11,8 @@ export interface ShopSettings {
   coinsPer100Den: number;
   coinValueDen: number;
   coinsForReview: number;
+  /** A review with an approved photo: this many in total. */
+  coinsForPhotoReview?: number;
   coinsMinimumToSpend: number;
   /** Welcome coins for creating an account. */
   signupBonusCoins?: number;

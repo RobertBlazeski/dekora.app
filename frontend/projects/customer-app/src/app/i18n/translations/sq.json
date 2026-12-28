@@ -658,7 +658,7 @@
       "dmHello": "Përshëndetje Dekora! Dëshiroj të porosis:",
       "howWas": "Si *ishte?*",
       "earnFor1": "Fitoni",
-      "earnFor2": "për vlerësimin tuaj",
+      "earnFor2": "për vlerësimin e një dhurate që e porositët",
       "signInToEarn": "Hyni për të fituar +{{n}} monedha për vlerësimin",
       "rating": "Vlerësimi juaj",
       "star1": "Jo shumë mirë",
@@ -750,7 +750,11 @@
       "sheetMore": "+ edhe {{n}} në shportë",
       "moreRoses": "Edhe {{n}} trëndafila për {{p}} den",
       "moreSize": "{{size}} për {{p}} den më shumë",
-      "useTried": "Vendos „{{t}}“ nga faqja kryesore"
+      "useTried": "Vendos „{{t}}“ nga faqja kryesore",
+      "pickStar": "Prekni një yll",
+      "coinsAfterDelivery": "Vijnë në llogarinë tuaj sapo dhurata të dorëzohet dhe vlerësimi të publikohet.",
+      "photoTopUp": "Me foton bëhen {{n}} kur ta miratojmë.",
+      "coinsLandDelivery": "+{{n}} monedha vijnë në llogari kur dhurata të dorëzohet."
     },
     "bag": {
       "title": "Shporta *juaj*",

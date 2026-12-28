@@ -48,7 +48,7 @@
         @if (toReview().length) {
           <section class="waiting cu-a">
             <p class="w-title"><dk-em [text]="'ui.ac.waitingTitle' | translate: { n: toReview().length }" /></p>
-            <p class="w-sub">{{ 'ui.ac.waitingSub' | translate: { n: reviewCoins } }}</p>
+            <p class="w-sub">{{ 'ui.ac.waitingSub' | translate: { n: reviewCoins() } }}</p>
             @for (r of toReview(); track r.item.productId) {
               <div class="w-row">
                 <span class="w-ph">
@@ -93,7 +93,7 @@
                     <span class="past-acts">
                       <a [routerLink]="link('product', it.productId)">{{ 'ui.ac.orderAgain' | translate }}</a>
                       @if (o.status === 'Delivered') {
-                        <a [routerLink]="link('product', it.productId)" [queryParams]="reviewQuery(5)">{{ 'ui.ac.leaveReview' | translate: { n: reviewCoins } }}</a>
+                        <a [routerLink]="link('product', it.productId)" [queryParams]="reviewQuery()">{{ 'ui.ac.leaveReview' | translate: { n: reviewCoins() } }}</a>
                       }
                     </span>
                   </span>

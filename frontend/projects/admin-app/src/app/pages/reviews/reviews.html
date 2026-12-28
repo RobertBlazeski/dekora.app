@@ -55,9 +55,36 @@
         } @else {
           <p class="text text--none">No text, just stars.</p>
         }
-        <p class="by"><b>{{ r.reviewerName }}</b> · {{ r.productName }} · <span class="date">{{ r.createdAt | date: 'd MMM y' }}</span></p>
-        @if (r.status === 'waiting' && r.hasAccount && !r.coinsAwarded) {
-          <p class="coins"><img src="brand/dekora-coin.svg" alt="" width="16" height="16" /> Approving gives them +{{ coinsForReview() }} coins</p>
+        <p class="by"><b>{{ r.reviewerName }}</b> · {{ r.productName }} · <span class="date">{{ r.createdAt | date: 'd MMM y' }}</span>
+          <span class="buy" [class.buy--yes]="r.bought">{{ r.bought ? 'Купено' : 'Без нарачка' }}</span></p>
+        @if (r.photos?.length) {
+          <div class="ph">
+            @for (p of r.photos; track p.id) {
+              <figure class="ph-it" [class.ph-it--hidden]="p.status === 'hidden'">
+                <a [href]="photoSrc(p)" target="_blank" rel="noopener"><img [src]="photoSrc(p)" alt="Customer photo" loading="lazy" /></a>
+                <figcaption>
+                  @if (p.status === 'approved') {
+                    <span class="ph-st">In the shop</span>
+                    <button type="button" class="ad-b ad-b--sm" [disabled]="busyId() === r.id" (click)="setPhotoStatus(r, p, 'hidden')">Hide</button>
+                  } @else {
+                    <button type="button" class="ad-b ad-b--primary ad-b--sm" [disabled]="busyId() === r.id" (click)="setPhotoStatus(r, p, 'approved')">✓ Photo</button>
+                    @if (p.status === 'waiting') {
+                      <button type="button" class="ad-b ad-b--sm" [disabled]="busyId() === r.id" (click)="setPhotoStatus(r, p, 'hidden')">Hide</button>
+                    } @else {
+                      <span class="ph-st">Hidden</span>
+                    }
+                  }
+                </figcaption>
+              </figure>
+            }
+          </div>
+        }
+        @if (r.coins) {
+          <p class="coins"><img src="brand/dekora-coin.svg" alt="" width="16" height="16" /> Got {{ r.coins }} coins for this review</p>
+        } @else if (r.bought && r.status !== 'hidden') {
+          <p class="coins"><img src="brand/dekora-coin.svg" alt="" width="16" height="16" /> Approving gives them +{{ coinsForReview() }} coins@if (r.photos?.length) {, +{{ coinsForPhotoReview() }} in total with a photo}</p>
+        } @else if (r.hasAccount && !r.bought) {
+          <p class="coins coins--none">No coins: no delivered order of this product yet. They come by themselves if one is delivered.</p>
         }
         @if (confirmId() === r.id) {
           <div class="confirm cu-a">

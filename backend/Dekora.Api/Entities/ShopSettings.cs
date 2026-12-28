@@ -22,7 +22,9 @@ public class ShopSettings
     // +20 for creating an account, +30 for an approved review.
     public int CoinsPer100Den { get; set; } = 10;
     public decimal CoinValueDen { get; set; } = 0.5m;
-    public int CoinsForReview { get; set; } = 30;
+    public int CoinsForReview { get; set; } = 50;
+    // A review with an approved photo: this many in total (not added to CoinsForReview).
+    public int CoinsForPhotoReview { get; set; } = 100;
     public int CoinsMinimumToSpend { get; set; } = 300;
     public int SignupBonusCoins { get; set; } = 20;
 

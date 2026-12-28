@@ -658,7 +658,7 @@
       "dmHello": "Hi Dekora! I'd like to order:",
       "howWas": "How was *it?*",
       "earnFor1": "Earn",
-      "earnFor2": "for your review",
+      "earnFor2": "for reviewing a gift you ordered",
       "signInToEarn": "Sign in to earn +{{n}} coins for your review",
       "rating": "Your rating",
       "star1": "Not great",
@@ -750,7 +750,11 @@
       "sheetMore": "+ {{n}} more in your bag",
       "moreRoses": "{{n}} more roses for {{p}} MKD",
       "moreSize": "{{size}} for {{p}} MKD more",
-      "useTried": "Use \"{{t}}\" from the home page"
+      "useTried": "Use \"{{t}}\" from the home page",
+      "pickStar": "Tap a star",
+      "coinsAfterDelivery": "They land in your account once the gift is delivered and the review is published.",
+      "photoTopUp": "With the photo they become {{n}} once we approve it.",
+      "coinsLandDelivery": "+{{n}} coins land in your account once the gift is delivered."
     },
     "bag": {
       "title": "Your *bag*",

@@ -12,7 +12,8 @@ export const PERSONALISATION = {
 } as const;
 
 /** Coins for a review (Settings › Coins in Phase 2). */
-export const REVIEW_COINS = 20;
+export const REVIEW_COINS = 50;
+export const REVIEW_PHOTO_COINS = 100;
 
 export type LetteringType = 'ribbon' | 'balloon' | 'none';
 

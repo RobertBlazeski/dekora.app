@@ -50,7 +50,7 @@
       @if (o.pointsEarned > 0) {
         <div class="coins">
           <span class="ok-pill"><dk-coin [size]="34" /></span>
-          <p><b><span class="ok-num">{{ fill(t().coins, { n: o.pointsEarned }) }}</span></b>{{ fill(t().coinsS, { n: placed()?.reviewCoins ?? 20 }) }}</p>
+          <p><b><span class="ok-num">{{ fill(t().coins, { n: o.pointsEarned }) }}</span></b>{{ fill(t().coinsS, { n: placed()?.reviewCoins ?? shop.reviewCoins() }) }}</p>
         </div>
       } @else if (!auth.isLoggedIn()) {
         <a class="coins" [routerLink]="link('signup')"><span><dk-coin [size]="34" /></span><p><b>{{ t().account }}</b>{{ t().accountS }}</p></a>

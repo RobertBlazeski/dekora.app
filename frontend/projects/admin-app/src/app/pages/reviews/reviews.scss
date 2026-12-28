@@ -276,3 +276,57 @@
   text-align: center;
   color: #6e5f61;
 }
+
+// "Купено" / "Без нарачка": did this account get the product delivered?
+.buy {
+  display: inline-block;
+  margin-left: 6px;
+  padding: 2px 9px;
+  border-radius: 999px;
+  font-size: 12px;
+  font-weight: 600;
+  background: #efe5db;
+  color: #6e5f61;
+  white-space: nowrap;
+}
+.buy--yes {
+  background: #e7efe3;
+  color: #34502c;
+}
+.coins--none {
+  color: #6e5f61;
+}
+// The customer's photos, each approved on its own
+.ph {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin: 2px 0 4px;
+}
+.ph-it {
+  margin: 0;
+  width: 132px;
+  a,
+  img {
+    display: block;
+    width: 132px;
+    height: 132px;
+    border-radius: 12px;
+    object-fit: cover;
+    background: #efe5db;
+  }
+  figcaption {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 6px;
+    margin-top: 6px;
+  }
+}
+.ph-it--hidden img {
+  opacity: 0.45;
+}
+.ph-st {
+  font-size: 12px;
+  color: #6e5f61;
+}

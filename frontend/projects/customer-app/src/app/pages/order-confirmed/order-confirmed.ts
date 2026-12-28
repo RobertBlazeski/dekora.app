@@ -28,7 +28,7 @@ import { SaveDate } from './save-date';
   styleUrl: './order-confirmed.scss',
 })
 export class OrderConfirmed {
-  private readonly shop = inject(ShopSettingsStore);
+  protected readonly shop = inject(ShopSettingsStore);
   protected readonly people = inject(PeopleService);
   protected readonly fill = fill;
   protected readonly icons = ['phone', 'hand', 'van'];

@@ -6,7 +6,7 @@ import { environment } from '../../../environments/environment';
 import { BusinessRulesApi } from '../../core/api/business-rules.api';
 import { OrdersApi } from '../../core/api/orders.api';
 import { AuthService } from '../../core/auth/auth.service';
-import { REVIEW_COINS } from '../../core/personalisation';
+import { ShopSettingsStore } from '../../core/shop-settings.store';
 import { Locale, SUPPORTED_LOCALES } from '../../i18n/locale';
 import { TranslatePipe } from '../../i18n/translate.pipe';
 import { TranslationService } from '../../i18n/translation.service';
@@ -30,7 +30,8 @@ export class Profile {
   protected readonly nameOf = productNames();
   protected readonly t = texts({ mk: { people: 'Моите луѓе и датуми' }, en: { people: 'My people and dates' }, sq: { people: 'Njerëzit dhe datat e mia' } });
   private readonly router = inject(Router);
-  protected readonly reviewCoins = REVIEW_COINS;
+  /** From Settings: what a review of a gift they got is worth. */
+  protected readonly reviewCoins = inject(ShopSettingsStore).reviewCoins;
   protected readonly locales = SUPPORTED_LOCALES;
   protected readonly localeLabel: Record<Locale, string> = { mk: 'MK', en: 'EN', sq: 'AL' };
 
@@ -131,8 +132,9 @@ export class Profile {
     }
     return this.translation.translate('ui.ac.aimAsap');
   }
-  protected reviewQuery(stars: number): Record<string, number> {
-    return { review: stars };
+  /** Their own tap on a star keeps that star; "Leave a review" opens the form with none chosen. */
+  protected reviewQuery(stars?: number): Record<string, number | string> {
+    return { review: stars ?? 'write' };
   }
   protected switchLanguage(l: Locale): void {
     this.router.navigate(['/', l, 'profile']);

@@ -375,6 +375,10 @@ public class OrdersController(
 
         // Customer email for each step (in their language): making / sent or ready / delivered
         // (with the review link) / cancelled. Never repeated for the same status.
+        // Reviews they wrote before it arrived now get their coins.
+        if (request.Status == OrderStatus.Delivered && wasStatus != OrderStatus.Delivered)
+            await ReviewCoins.SettleForDeliveredOrderAsync(db, order, await shopSettings.GetAsync());
+
         if (wasStatus != request.Status)
             await customerEmails.StatusChangedAsync(order, request.Status);
 

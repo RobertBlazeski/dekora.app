@@ -1,5 +1,6 @@
 using Dekora.Api.Data;
 using Dekora.Api.Entities;
+using Dekora.Api.Services;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
@@ -14,16 +15,30 @@ namespace Dekora.Api.Controllers;
 // 2048px original). Each copy is made the first time it's asked for and stored next to the
 // original, so photos uploaded before this existed get their copies too.
 [ApiController]
-public class ImagesController(DekoraDbContext db, ILogger<ImagesController> logger) : ControllerBase
+public class ImagesController(DekoraDbContext db, ReviewPhotoLinks reviewLinks, ILogger<ImagesController> logger) : ControllerBase
 {
     public static readonly int[] Widths = [320, 640, 1080, 1600];
 
     [HttpGet("/uploads/{fileName}")]
     [AllowAnonymous]
-    public async Task<IActionResult> Get(string fileName, [FromQuery] int? w, CancellationToken ct)
+    public async Task<IActionResult> Get(string fileName, [FromQuery] int? w, [FromQuery] string? k, CancellationToken ct)
     {
         if (fileName.Length > 80 || fileName.Contains('/') || fileName.Contains('\\')) return NotFound();
         Response.Headers.CacheControl = "public, max-age=31536000, immutable";
+
+        // A customer's review photo: in the shop only once the owner approved it and its review.
+        if (fileName.StartsWith(ReviewPhotoLinks.Prefix, StringComparison.Ordinal))
+        {
+            var shown = await db.ReviewPhotos.AsNoTracking().AnyAsync(p => p.FileName == fileName
+                && p.Status == Enums.ReviewStatus.Approved && p.Review!.Status == Enums.ReviewStatus.Approved, ct);
+            if (!shown)
+            {
+                if (!reviewLinks.Valid(fileName, k)) return NotFound();
+                Response.Headers.CacheControl = "private, no-store";
+            }
+            else Response.Headers.CacheControl = "public, max-age=86400";
+            Response.Headers["X-Robots-Tag"] = "noindex";
+        }
 
         if (w is > 0 && Path.GetExtension(fileName) is ".jpg" or ".jpeg" or ".png" or ".webp")
         {

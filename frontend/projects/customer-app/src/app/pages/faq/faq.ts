@@ -4,6 +4,7 @@ import { RouterLink } from '@angular/router';
 import { ContactInfo, FaqEntry, resolveLocalizedText } from '@dekora/shared';
 import { EmText } from '@dekora/ui';
 import { ContactInfoApi, FaqApi } from '../../core/api/faq.api';
+import { ShopSettingsStore } from '../../core/shop-settings.store';
 import { INSTAGRAM_DM_URL } from '../../core/brand';
 import { WhenArrives } from '../../components/when-arrives/when-arrives';
 import { TranslatePipe } from '../../i18n/translate.pipe';
@@ -18,6 +19,7 @@ import { TranslationService } from '../../i18n/translation.service';
 })
 export class Faq {
   protected readonly translation = inject(TranslationService);
+  private readonly shop = inject(ShopSettingsStore);
   protected readonly entries = signal<FaqEntry[]>([]);
   protected readonly contact = signal<ContactInfo | null>(null);
   protected readonly open = signal<string | null>(null);
@@ -58,8 +60,15 @@ export class Faq {
   protected q(e: FaqEntry): string {
     return resolveLocalizedText(this.translation.currentLocale(), e.question, e.questionEn, e.questionSq);
   }
+  /** Answers may say {reviewCoins}, {photoReviewCoins} or {signupCoins}: the numbers come from Settings. */
   protected a(e: FaqEntry): string {
-    return resolveLocalizedText(this.translation.currentLocale(), e.answer, e.answerEn, e.answerSq);
+    const fill: Record<string, number> = {
+      reviewCoins: this.shop.reviewCoins(),
+      photoReviewCoins: this.shop.reviewPhotoCoins(),
+      signupCoins: this.shop.signupCoins(),
+    };
+    return resolveLocalizedText(this.translation.currentLocale(), e.answer, e.answerEn, e.answerSq)
+      .replace(/\{(reviewCoins|photoReviewCoins|signupCoins)\}/g, (_, k: string) => String(fill[k]));
   }
   protected toggle(id: string): void {
     this.open.set(this.open() === id ? null : id);

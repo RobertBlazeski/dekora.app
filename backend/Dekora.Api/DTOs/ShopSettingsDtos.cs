@@ -39,6 +39,7 @@ public record ShopSettingsDto(
     string? GoogleSiteVerification = null,
     int SignupBonusCoins = 20,
     decimal CardPrice = 50,
-    string? GoogleReviewUrl = null);
+    string? GoogleReviewUrl = null,
+    int CoinsForPhotoReview = 100);
 
 public record CreateDmLeadRequest(Guid ProductId);

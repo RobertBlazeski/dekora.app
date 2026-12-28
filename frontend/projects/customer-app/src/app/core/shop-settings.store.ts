@@ -4,7 +4,7 @@ import { BagRules, DeliveryRules, PromoResult, ShopSettings, isHoliday, resolveL
 import { Observable } from 'rxjs';
 import { environment } from '../../environments/environment';
 import { TranslationService } from '../i18n/translation.service';
-import { PERSONALISATION, REVIEW_COINS } from './personalisation';
+import { PERSONALISATION, REVIEW_COINS, REVIEW_PHOTO_COINS } from './personalisation';
 
 /**
  * The owner's shop settings (Storefront + Settings): sale, personalisation price, delivery days,
@@ -51,6 +51,8 @@ export class ShopSettingsStore {
   /** The owner's Google review link, or null: then nothing about Google reviews is shown anywhere. */
   readonly googleReviewUrl = computed(() => this.settings()?.googleReviewUrl?.trim() || null);
   readonly reviewCoins = computed(() => this.settings()?.coinsForReview ?? REVIEW_COINS);
+  readonly reviewPhotoCoins = computed(() => this.settings()?.coinsForPhotoReview ?? REVIEW_PHOTO_COINS);
+  readonly signupCoins = computed(() => this.settings()?.signupBonusCoins ?? 20);
   /** Coin rules for the copy: 1 coin per `per` ден, 1 coin = `value` ден, spend from `min`. */
   readonly coinRules = computed(() => {
     const s = this.settings();

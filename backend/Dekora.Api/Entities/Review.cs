@@ -33,4 +33,10 @@ public class Review
     public ReviewStatus Status { get; set; } = ReviewStatus.Waiting;
     public DateTimeOffset? ApprovedAt { get; set; }
     public bool CoinsAwarded { get; set; }
+
+    // Coins given for this review so far (50 for the review, topped up to 100 once a photo is
+    // approved). Only for an account with a delivered order of this product: see ReviewCoins.
+    public int CoinsAmount { get; set; }
+
+    public List<ReviewPhoto> Photos { get; set; } = new();
 }

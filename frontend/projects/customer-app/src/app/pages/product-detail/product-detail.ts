@@ -60,6 +60,7 @@ import { formatDay } from '../../core/dates';
 import { formatDen } from '../../core/money';
 import { isMissing, loadFailure } from '../../core/load-failure';
 import { GoogleReview } from '../../components/google-review/google-review';
+import { PickedPhoto, ReviewPhotoPicker, ReviewPhotoStrip } from '../../components/review-photos/review-photos';
 import { TryAgain } from '../../components/try-again/try-again';
 
 type SizeMode = 'none' | 'fixed' | 'custom';
@@ -67,12 +68,12 @@ type ReviewStep = 'form' | 'sending' | 'done';
 
 const TINTS = ['#D9C3B8', '#E6D6CC', '#CFB5AA', '#EADDD3', '#D3BCB1', '#E2CFC6', '#CDB3A8', '#E9DCD3'];
 const REVIEW_TAGS = ['ui.pd.tagWrapping', 'ui.pd.tagOnTime', 'ui.pd.tagLoved', 'ui.pd.tagLettering'];
-const STAR_WORDS = ['', 'ui.pd.star1', 'ui.pd.star2', 'ui.pd.star3', 'ui.pd.star4', 'ui.pd.star5'];
+const STAR_WORDS = ['ui.pd.pickStar', 'ui.pd.star1', 'ui.pd.star2', 'ui.pd.star3', 'ui.pd.star4', 'ui.pd.star5'];
 
 /** Product page (prototype Main.dc.html). */
 @Component({
   selector: 'app-product-detail',
-  imports: [TranslatePipe, RouterLink, NgTemplateOutlet, Coin, EmText, ProductCard, SaveHeart, BottomSheet, RibbonPreview, BalloonPreview, FreeDelivery, CoinProgress, CallLine, GiftAddons, AddonQuickView, BoxLookPic, RoseCount, TiedRibbon, WhyLine, TryAgain, GoogleReview],
+  imports: [TranslatePipe, RouterLink, NgTemplateOutlet, Coin, EmText, ProductCard, SaveHeart, BottomSheet, RibbonPreview, BalloonPreview, FreeDelivery, CoinProgress, CallLine, GiftAddons, AddonQuickView, BoxLookPic, RoseCount, TiedRibbon, WhyLine, TryAgain, GoogleReview, ReviewPhotoPicker, ReviewPhotoStrip],
   templateUrl: './product-detail.html',
   styleUrls: ['./product-detail.scss', './product-detail-sales.scss'],
 })
@@ -97,6 +98,7 @@ export class ProductDetail {
   protected readonly shop = inject(ShopSettingsStore);
   private readonly marketing = inject(MarketingTagsService);
   protected readonly reviewCoins = this.shop.reviewCoins;
+  protected readonly reviewPhotoCoins = this.shop.reviewPhotoCoins;
   /** Personalisation price and limits from the owner's Storefront settings. */
   protected readonly personal = this.shop.personal;
 
@@ -481,13 +483,17 @@ export class ProductDetail {
   // ---------- reviews ----------
   protected readonly reviewOpen = signal(false);
   protected readonly reviewStep = signal<ReviewStep>('form');
-  protected readonly stars = signal(5);
+  // No stars chosen until they tap one: the same coins for any number of stars.
+  protected readonly stars = signal(0);
+  protected readonly reviewPhotos = signal<PickedPhoto[]>([]);
+  /** The answer to their review: coins it brings (0 = none), and when. */
+  protected readonly sent = signal<Review | null>(null);
   protected readonly starAnim = signal(0);
   protected readonly reviewText = signal('');
   protected readonly reviewTags = signal<string[]>([]);
   protected readonly reviewName = signal('');
   protected readonly reviewError = signal(false);
-  protected readonly mine = signal<{ stars: number; text: string; tags: string[] } | null>(null);
+  protected readonly mine = signal<{ stars: number; text: string; tags: string[]; photos: string[] } | null>(null);
   protected readonly starList = [1, 2, 3, 4, 5];
   protected readonly tagKeys = REVIEW_TAGS;
   protected readonly sparks = Array.from({ length: 10 }, (_, i) => ({ a: i * 36 + 'deg', d: 0.8 + (i % 3) * 0.03 + 's', gold: i % 2 === 0 }));
@@ -951,6 +957,9 @@ export class ProductDetail {
     this.cardMessage.set('');
     this.note.set('');
     this.mine.set(null);
+    this.sent.set(null);
+    this.stars.set(0);
+    this.reviewPhotos.set([]);
     this.bagSheet.set(false);
     this.addonPeek.set(false);
     if (!soft) {
@@ -1005,10 +1014,12 @@ export class ProductDetail {
         this.colourMissing.set(new Set());
         if (!soft) this.applyDeepLink(p);
         if (this.isBrowser && !soft) this.doc.defaultView?.scrollTo({ top: 0 });
-        // From Account › "Gifts waiting for your words": open the review sheet with that rating.
-        const preset = Number(this.route.snapshot.queryParamMap.get('review'));
-        if (this.isBrowser && preset >= 1 && preset <= 5) {
-          this.stars.set(preset);
+        // ?review opens the review sheet: with the star they tapped in Account (?review=4),
+        // otherwise (the email, "Leave a review") with no stars chosen.
+        const ask = this.route.snapshot.queryParamMap.get('review');
+        if (this.isBrowser && ask !== null) {
+          const preset = Number(ask);
+          this.stars.set(preset >= 1 && preset <= 5 ? preset : 0);
           setTimeout(() => this.openReview(), 400);
         }
       },
@@ -1430,17 +1441,22 @@ export class ProductDetail {
   }
   protected submitReview(): void {
     const p = this.product();
-    if (!p || this.reviewStep() !== 'form') return;
+    if (!p || this.reviewStep() !== 'form' || !this.stars()) return;
     const tags = this.reviewTags().map((k) => this.t(k));
     const text = [this.reviewText().trim(), tags.length ? tags.join(' · ') : ''].filter(Boolean).join('\n');
     const first = (this.reviewName().trim() || this.auth.currentUser()?.fullName || '').split(/\s+/)[0] || null;
     this.reviewStep.set('sending');
     this.reviewError.set(false);
-    this.reviewsApi.create({ productId: p.id, rating: this.stars(), text, reviewerName: first }).subscribe({
-      next: () => {
+    const request = { productId: p.id, rating: this.stars(), text, reviewerName: first };
+    const photos = this.reviewPhotos();
+    const call = photos.length ? this.reviewsApi.createWithPhotos(request, photos.map((x) => x.blob)) : this.reviewsApi.create(request);
+    call.subscribe({
+      next: (r) => {
         // Hold "Sending…" a beat so the thank-you lands as a moment, not a flicker.
         setTimeout(() => {
-          this.mine.set({ stars: this.stars(), text: this.reviewText().trim(), tags });
+          this.sent.set(r);
+          this.mine.set({ stars: this.stars(), text: this.reviewText().trim(), tags, photos: photos.map((x) => x.url) });
+          this.reviewPhotos.set([]);
           this.reviewStep.set('done');
         }, 500);
       },

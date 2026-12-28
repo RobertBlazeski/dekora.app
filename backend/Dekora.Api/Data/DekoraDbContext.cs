@@ -17,6 +17,7 @@ public class DekoraDbContext(DbContextOptions<DekoraDbContext> options)
     public DbSet<Order> Orders => Set<Order>();
     public DbSet<OrderItem> OrderItems => Set<OrderItem>();
     public DbSet<Review> Reviews => Set<Review>();
+    public DbSet<ReviewPhoto> ReviewPhotos => Set<ReviewPhoto>();
     public DbSet<DailyMetric> DailyMetrics => Set<DailyMetric>();
     public DbSet<SuggestionStat> SuggestionStats => Set<SuggestionStat>();
     public DbSet<GiftSet> GiftSets => Set<GiftSet>();
@@ -130,6 +131,12 @@ public class DekoraDbContext(DbContextOptions<DekoraDbContext> options)
             e.Property(i => i.ExtraCustomTexts).HasDefaultValueSql("'{}'");
         });
 
+        builder.Entity<ReviewPhoto>(e =>
+        {
+            e.HasOne(p => p.Review).WithMany(r => r.Photos).HasForeignKey(p => p.ReviewId).OnDelete(DeleteBehavior.Cascade);
+            e.HasIndex(p => p.FileName).IsUnique();
+            e.Property(p => p.FileName).HasMaxLength(80);
+        });
         builder.Entity<Review>(e =>
         {
             e.HasOne(r => r.Product).WithMany(p => p.Reviews).HasForeignKey(r => r.ProductId).OnDelete(DeleteBehavior.Cascade);

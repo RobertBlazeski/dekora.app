@@ -566,8 +566,9 @@
           @if (m.tags.length) {
             <p class="mine-tags">{{ m.tags.join(' · ') }}</p>
           }
-          @if (auth.isLoggedIn()) {
-            <p class="mine-coins"><dk-coin [size]="18" /> {{ 'ui.pd.coinsLand' | translate: { n: reviewCoins() } }}</p>
+          <dk-review-photo-strip [urls]="m.photos" />
+          @if (auth.isLoggedIn() && sent()?.coins) {
+            <p class="mine-coins"><dk-coin [size]="18" /> {{ (sent()?.coinsAfterDelivery ? 'ui.pd.coinsLandDelivery' : 'ui.pd.coinsLand') | translate: { n: sent()?.coins ?? 0 } }}</p>
           }
         </div>
       }
@@ -577,6 +578,7 @@
         <div class="rv-top"><b>{{ r.reviewerName }}</b><span>{{ when(r) }}</span></div>
         <p class="rv-stars">{{ starString(r.rating) }}</p>
         <p class="rv-text">{{ r.text }}</p>
+        <dk-review-photo-strip [urls]="r.photos ?? []" />
       </div>
     }
   </section>
@@ -785,10 +787,11 @@
           <button type="button" class="chip" [class.chip--on]="reviewTags().includes(k)" [attr.aria-pressed]="reviewTags().includes(k)" (click)="toggleTag(k)">{{ reviewTags().includes(k) ? '✓' : '+' }} {{ k | translate }}</button>
         }
       </div>
+      <dk-review-photo-picker [photos]="reviewPhotos()" (photosChange)="reviewPhotos.set($event)" [photoCoins]="auth.isLoggedIn() ? reviewPhotoCoins() : 0" />
       @if (reviewError()) {
         <p class="dk-field-error">{{ 'ui.pd.reviewError' | translate }}</p>
       }
-      <button type="button" class="dk-btn dk-btn--block dk-btn--cta send" (click)="submitReview()" [disabled]="reviewStep() === 'sending'">
+      <button type="button" class="dk-btn dk-btn--block dk-btn--cta send" (click)="submitReview()" [disabled]="reviewStep() === 'sending' || !stars()">
         @if (reviewStep() === 'sending') {
           {{ 'ui.pd.sending' | translate }}<span class="rv-dot">.</span><span class="rv-dot" style="animation-delay: 0.2s">.</span><span class="rv-dot" style="animation-delay: 0.4s">.</span>
         } @else {
@@ -817,15 +820,18 @@
         </div>
         <p class="rv-t1 thanks-title"><dk-em [text]="'ui.pd.thanksTitle' | translate" /></p>
         <p class="rv-t2 thanks-sub">{{ 'ui.pd.thanksSub' | translate }}</p>
-        @if (auth.isLoggedIn()) {
+        @if (auth.isLoggedIn() && sent()?.coins) {
           <div class="rv-pill coin-pill">
             @for (c of fallingCoins; track c.d) {
               <span class="rv-coin" [style.--x]="c.x" [style.animation-delay]="c.d"><dk-coin [size]="22" /></span>
             }
             <dk-coin [size]="30" motion="drop" />
-            <span class="pill-txt"><span class="rv-num pill-num">+{{ reviewCoins() }}</span> <span class="pill-unit">{{ 'ui.pd.dekoraCoins' | translate }}</span></span>
+            <span class="pill-txt"><span class="rv-num pill-num">+{{ sent()?.coins }}</span> <span class="pill-unit">{{ 'ui.pd.dekoraCoins' | translate }}</span></span>
           </div>
-          <p class="rv-t3 thanks-fine">{{ 'ui.pd.thanksFine' | translate }}</p>
+          <p class="rv-t3 thanks-fine">
+            {{ (sent()?.coinsAfterDelivery ? 'ui.pd.coinsAfterDelivery' : 'ui.pd.thanksFine') | translate }}
+            @if (sent()?.photosWaiting) { {{ 'ui.pd.photoTopUp' | translate: { n: reviewPhotoCoins() } }} }
+          </p>
         }
         <button type="button" class="rv-t4 dk-btn dk-btn--outline dk-btn--block dk-btn--cta see-mine" (click)="seeMine()">{{ 'ui.pd.seeMine' | translate }}</button>
         <dk-google-review class="rv-t4 thanks-google" place="review_thanks" look="ask" [copy]="mine()?.text" />

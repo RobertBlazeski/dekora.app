@@ -1,7 +1,8 @@
 import { PeopleTabs } from '../../components/people-tabs/people-tabs';
 import { DatePipe, DecimalPipe } from '@angular/common';
 import { Component, computed, inject, signal } from '@angular/core';
-import { ReviewAdmin, ReviewStats, ReviewStatus, ShopSettings } from '@dekora/shared';
+import { ReviewAdmin, ReviewPhotoAdmin, ReviewStats, ReviewStatus, ShopSettings, resolveAssetUrl } from '@dekora/shared';
+import { environment } from '../../../environments/environment';
 import { ReviewsApi } from '../../core/api/reviews.api';
 import { ShopSettingsApi } from '../../core/api/shop-settings.api';
 
@@ -9,7 +10,8 @@ type View = 'waiting' | 'approved' | 'hidden' | 'all';
 
 /**
  * Reviews (docs/06 › Customers & reviews): new reviews wait here until the owner approves them;
- * approving gives a signed-in reviewer their review coins.
+ * approving gives their coins to a reviewer whose account has a delivered order of the product
+ * ("Купено"). Each photo is approved on its own; an approved photo makes it the photo amount.
  */
 @Component({
   selector: 'app-reviews',
@@ -38,7 +40,7 @@ export class Reviews {
   protected readonly counts = computed(() => {
     const list = this.reviews();
     return {
-      waiting: list.filter((r) => r.status === 'waiting').length,
+      waiting: list.filter((r) => this.needsYou(r)).length,
       approved: list.filter((r) => r.status === 'approved').length,
       hidden: list.filter((r) => r.status === 'hidden').length,
       all: list.length,
@@ -49,12 +51,38 @@ export class Reviews {
 
   protected readonly filteredReviews = computed(() => {
     const v = this.activeView();
-    return this.reviews().filter((r) => r.rating >= this.minRating() && (v === 'all' || r.status === v));
+    return this.reviews().filter((r) => r.rating >= this.minRating() && (v === 'all' || (v === 'waiting' ? this.needsYou(r) : r.status === v)));
   });
 
   protected readonly maxBreakdownCount = computed(() => Math.max(1, ...(this.stats()?.breakdown.map((b) => b.count) ?? [1])));
   protected readonly roundedAverage = computed(() => Math.round(this.stats()?.averageRating ?? 0));
-  protected readonly coinsForReview = computed(() => this.settings()?.coinsForReview ?? 20);
+  protected readonly coinsForReview = computed(() => this.settings()?.coinsForReview ?? 50);
+  protected readonly coinsForPhotoReview = computed(() => this.settings()?.coinsForPhotoReview ?? 100);
+
+  /** The review or one of its photos waits for her. */
+  protected needsYou(r: ReviewAdmin): boolean {
+    return r.status === 'waiting' || !!r.photos?.some((p) => p.status === 'waiting');
+  }
+  protected photoSrc(p: ReviewPhotoAdmin): string {
+    return resolveAssetUrl(environment.apiUrl, p.url) ?? p.url;
+  }
+
+  protected setPhotoStatus(r: ReviewAdmin, p: ReviewPhotoAdmin, status: ReviewStatus): void {
+    this.busyId.set(r.id);
+    this.reviewsApi.setPhotoStatus(p.id, status).subscribe({
+      next: (updated) => {
+        this.busyId.set(null);
+        this.reviews.update((l) => l.map((x) => (x.id === updated.id ? updated : x)));
+        this.reviewsApi.getStats().subscribe((stats) => this.stats.set(stats));
+        const more = (updated.coins ?? 0) - (r.coins ?? 0);
+        this.flash(status === 'approved' ? (more > 0 ? `Photo approved. ${r.reviewerName} got +${more} coins.` : 'Photo approved. It shows in the shop now.') : 'Photo hidden.');
+      },
+      error: () => {
+        this.busyId.set(null);
+        this.flash('Could not change it. Try again.');
+      },
+    });
+  }
 
   constructor() {
     this.reload();
@@ -77,11 +105,11 @@ export class Reviews {
         this.busyId.set(null);
         this.reviews.update((l) => l.map((x) => (x.id === updated.id ? updated : x)));
         this.reviewsApi.getStats().subscribe((stats) => this.stats.set(stats));
-        const coins = status === 'approved' && updated.coinsAwarded && !r.coinsAwarded;
+        const coins = (updated.coins ?? 0) - (r.coins ?? 0);
         this.flash(
           status === 'approved'
-            ? coins
-              ? `Approved. ${r.reviewerName} got +${this.coinsForReview()} coins.`
+            ? coins > 0
+              ? `Approved. ${r.reviewerName} got +${coins} coins.`
               : 'Approved. It shows in the shop now.'
             : status === 'hidden'
               ? 'Hidden from the shop.'

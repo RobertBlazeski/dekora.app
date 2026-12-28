@@ -19,4 +19,15 @@ export class ReviewsApi {
   create(request: CreateReviewRequest): Observable<Review> {
     return this.http.post<Review>(`${environment.apiUrl}/reviews`, request);
   }
+
+  /** The same with up to 3 photos (already made smaller in the browser). */
+  createWithPhotos(request: CreateReviewRequest, photos: Blob[]): Observable<Review> {
+    const form = new FormData();
+    form.append('productId', request.productId);
+    form.append('rating', String(request.rating));
+    form.append('text', request.text);
+    if (request.reviewerName) form.append('reviewerName', request.reviewerName);
+    photos.forEach((p, i) => form.append('photos', p, `photo-${i + 1}.jpg`));
+    return this.http.post<Review>(`${environment.apiUrl}/reviews/with-photos`, form);
+  }
 }

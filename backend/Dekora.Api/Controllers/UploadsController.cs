@@ -74,7 +74,22 @@ public class UploadsController(Data.DekoraDbContext db, IOptions<ImageStorageOpt
         return Ok(new { url = $"/uploads/{fileName}" });
     }
 
-    private enum DecodeStatus { Success, Invalid, TooManyPixels }
+    public enum DecodeStatus { Success, Invalid, TooManyPixels }
+
+    /// <summary>
+    /// Decode, turn upright, shrink to <paramref name="maxDimension"/> and save as a plain JPEG.
+    /// The new file has no metadata at all, so a phone photo's location (GPS) and camera data are gone.
+    /// </summary>
+    public static (DecodeStatus Status, byte[]? Jpeg) ToCleanJpeg(Stream stream, int maxDimension, int quality, long maxDecodedPixels)
+    {
+        var (status, decoded) = DecodeWithOrientation(stream, maxDecodedPixels);
+        if (status != DecodeStatus.Success) return (status, null);
+        using var oriented = decoded!;
+        using var toEncode = ResizeIfNeeded(oriented, maxDimension);
+        using var image = SKImage.FromBitmap(toEncode);
+        using var data = image.Encode(SKEncodedImageFormat.Jpeg, quality);
+        return (DecodeStatus.Success, data.ToArray());
+    }
 
     // Phone cameras nearly always save pixels in the sensor's native (often sideways) layout
     // and record how to display them upright in the EXIF orientation tag — SKBitmap.Decode

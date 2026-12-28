@@ -31,7 +31,7 @@ public class CustomerEmails(IEmailSender sender, IOptions<FrontendOptions> front
             ["shippedPickupS"] = "Подарокот е спремен ({0})",
             ["shippedPickupB"] = "Подарокот е спремен за преземање во Тетово. Ќе ве повикаме за да договориме кога и каде.",
             ["deliveredS"] = "Како ви се допадна? ({0})",
-            ["deliveredB"] = "Се надеваме дека подарокот донесе насмевка! Ако имате минута, оставете ни неколку зборови. Со профил добивате и {1} Dekora монети.",
+            ["deliveredB"] = "Се надеваме дека подарокот донесе насмевка! Ако имате минута, оставете ни неколку зборови. Со профил добивате {1} Dekora монети, а со фотографија {2}.",
             ["deliveredBtn"] = "Оставете оценка",
             ["googleB"] = "Вашето мислење на Google им помага и на други да нè најдат.",
             ["googleBtn"] = "Оставете мислење на Google",
@@ -58,7 +58,7 @@ public class CustomerEmails(IEmailSender sender, IOptions<FrontendOptions> front
             ["shippedPickupS"] = "Your gift is ready ({0})",
             ["shippedPickupB"] = "Your gift is ready to pick up in Tetovo. We'll call you to agree when and where.",
             ["deliveredS"] = "How did they like it? ({0})",
-            ["deliveredB"] = "We hope your gift brought a smile! If you have a minute, leave us a few words. With an account you also get {1} Dekora coins.",
+            ["deliveredB"] = "We hope your gift brought a smile! If you have a minute, leave us a few words. With an account you get {1} Dekora coins, or {2} with a photo.",
             ["deliveredBtn"] = "Leave a review",
             ["googleB"] = "Your opinion on Google helps others find us too.",
             ["googleBtn"] = "Leave a review on Google",
@@ -85,7 +85,7 @@ public class CustomerEmails(IEmailSender sender, IOptions<FrontendOptions> front
             ["shippedPickupS"] = "Dhurata është gati ({0})",
             ["shippedPickupB"] = "Dhurata është gati për t'u marrë në Tetovë. Do t'ju telefonojmë për të caktuar kur dhe ku.",
             ["deliveredS"] = "Si ju pëlqeu? ({0})",
-            ["deliveredB"] = "Shpresojmë që dhurata solli një buzëqeshje! Nëse keni një minutë, na lini disa fjalë. Me llogari merrni edhe {1} monedha Dekora.",
+            ["deliveredB"] = "Shpresojmë që dhurata solli një buzëqeshje! Nëse keni një minutë, na lini disa fjalë. Me llogari merrni {1} monedha Dekora, ose {2} me një foto.",
             ["deliveredBtn"] = "Lini një vlerësim",
             ["googleB"] = "Mendimi juaj në Google i ndihmon edhe të tjerët të na gjejnë.",
             ["googleBtn"] = "Lini një mendim në Google",
@@ -184,8 +184,8 @@ public class CustomerEmails(IEmailSender sender, IOptions<FrontendOptions> front
         var settings = await db.ShopSettings.AsNoTracking().FirstOrDefaultAsync();
         var first = o.Items.FirstOrDefault();
         var slug = first is null ? null : await db.Products.Where(p => p.Id == first.ProductId).Select(p => p.Slug ?? p.Id.ToString()).FirstOrDefaultAsync();
-        var body = string.Format(t["deliveredB"], "", settings?.CoinsForReview ?? 30);
-        var url = slug is null ? $"{Site}/{l}/shop" : $"{Site}/{l}/product/{slug}?review=5";
+        var body = string.Format(t["deliveredB"], "", settings?.CoinsForReview ?? 50, settings?.CoinsForPhotoReview ?? 100);
+        var url = slug is null ? $"{Site}/{l}/shop" : $"{Site}/{l}/product/{slug}?review=write";
         await sender.SendAsync(o.Email, string.Format(t["deliveredS"], o.OrderNumber), Layout(l, o.CustomerName, body, t["deliveredBtn"], url, null, GoogleBlock(t, settings?.GoogleReviewUrl)));
     }
 

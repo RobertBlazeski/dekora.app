@@ -20,6 +20,11 @@ export class ReviewsApi {
     return this.http.patch<ReviewAdmin>(`${environment.apiUrl}/reviews/${id}/status`, { status });
   }
 
+  /** One photo of a review: approved (shows in the shop) or hidden. Answers with the whole review. */
+  setPhotoStatus(photoId: string, status: ReviewStatus): Observable<ReviewAdmin> {
+    return this.http.patch<ReviewAdmin>(`${environment.apiUrl}/reviews/photos/${photoId}/status`, { status });
+  }
+
   delete(id: string): Observable<void> {
     return this.http.delete<void>(`${environment.apiUrl}/reviews/${id}`);
   }
