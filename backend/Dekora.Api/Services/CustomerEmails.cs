@@ -33,6 +33,8 @@ public class CustomerEmails(IEmailSender sender, IOptions<FrontendOptions> front
             ["deliveredS"] = "Како ви се допадна? ({0})",
             ["deliveredB"] = "Се надеваме дека подарокот донесе насмевка! Ако имате минута, оставете ни неколку зборови. Со профил добивате и {1} Dekora монети.",
             ["deliveredBtn"] = "Оставете оценка",
+            ["googleB"] = "Вашето мислење на Google им помага и на други да нè најдат.",
+            ["googleBtn"] = "Оставете мислење на Google",
             ["cancelledS"] = "Нарачката {0} е откажана",
             ["cancelledB"] = "Нарачката е откажана. Ако ова е грешка или имате прашање, пишете ни или јавете се.",
             ["backS"] = "{0} е повторно достапно",
@@ -58,6 +60,8 @@ public class CustomerEmails(IEmailSender sender, IOptions<FrontendOptions> front
             ["deliveredS"] = "How did they like it? ({0})",
             ["deliveredB"] = "We hope your gift brought a smile! If you have a minute, leave us a few words. With an account you also get {1} Dekora coins.",
             ["deliveredBtn"] = "Leave a review",
+            ["googleB"] = "Your opinion on Google helps others find us too.",
+            ["googleBtn"] = "Leave a review on Google",
             ["cancelledS"] = "Order {0} has been cancelled",
             ["cancelledB"] = "Your order has been cancelled. If this is a mistake or you have a question, message or call us.",
             ["backS"] = "{0} is back",
@@ -83,6 +87,8 @@ public class CustomerEmails(IEmailSender sender, IOptions<FrontendOptions> front
             ["deliveredS"] = "Si ju pëlqeu? ({0})",
             ["deliveredB"] = "Shpresojmë që dhurata solli një buzëqeshje! Nëse keni një minutë, na lini disa fjalë. Me llogari merrni edhe {1} monedha Dekora.",
             ["deliveredBtn"] = "Lini një vlerësim",
+            ["googleB"] = "Mendimi juaj në Google i ndihmon edhe të tjerët të na gjejnë.",
+            ["googleBtn"] = "Lini një mendim në Google",
             ["cancelledS"] = "Porosia {0} u anulua",
             ["cancelledB"] = "Porosia juaj u anulua. Nëse është gabim ose keni pyetje, na shkruani ose na telefononi.",
             ["backS"] = "{0} është përsëri në dispozicion",
@@ -97,7 +103,7 @@ public class CustomerEmails(IEmailSender sender, IOptions<FrontendOptions> front
 
     private static string Fmt(decimal d) => Math.Round(d).ToString("#,0").Replace(",", " ");
 
-    private string Layout(string locale, string name, string body, string? buttonText, string? buttonUrl, string? extraHtml = null)
+    private string Layout(string locale, string name, string body, string? buttonText, string? buttonUrl, string? extraHtml = null, string? afterHtml = null)
     {
         var t = T[locale];
         var button = buttonText is null || buttonUrl is null
@@ -112,6 +118,7 @@ public class CustomerEmails(IEmailSender sender, IOptions<FrontendOptions> front
                   <p style="margin:0">{H(body)}</p>
                   {extraHtml ?? ""}
                   {button}
+                  {afterHtml ?? ""}
                   <p style="margin:24px 0 0;font-family:Georgia,serif;font-style:italic;color:#8E1330">{H(t["sign"])}</p>
                 </div>
               </div>
@@ -179,8 +186,19 @@ public class CustomerEmails(IEmailSender sender, IOptions<FrontendOptions> front
         var slug = first is null ? null : await db.Products.Where(p => p.Id == first.ProductId).Select(p => p.Slug ?? p.Id.ToString()).FirstOrDefaultAsync();
         var body = string.Format(t["deliveredB"], "", settings?.CoinsForReview ?? 30);
         var url = slug is null ? $"{Site}/{l}/shop" : $"{Site}/{l}/product/{slug}?review=5";
-        await sender.SendAsync(o.Email, string.Format(t["deliveredS"], o.OrderNumber), Layout(l, o.CustomerName, body, t["deliveredBtn"], url));
+        await sender.SendAsync(o.Email, string.Format(t["deliveredS"], o.OrderNumber), Layout(l, o.CustomerName, body, t["deliveredBtn"], url, null, GoogleBlock(t, settings?.GoogleReviewUrl)));
     }
+
+    /// <summary>
+    /// "Leave a review on Google" in its own block, away from the coins text. The same for
+    /// everyone, never tied to coins or any reward (Google's rules); nothing until the owner sets the link.
+    /// </summary>
+    private static string? GoogleBlock(Dictionary<string, string> t, string? link) =>
+        string.IsNullOrWhiteSpace(link) ? null
+        : "<div style=\"margin:26px 0 0;padding:18px 0 0;border-top:1px solid #E8DCD2\">"
+          + $"<p style=\"margin:0 0 12px;color:#5E4E50\">{H(t["googleB"])}</p>"
+          + $"<a href=\"{H(link)}\" style=\"display:inline-block;padding:11px 20px;border-radius:12px;border:1px solid #8E1330;color:#8E1330;text-decoration:none;font-weight:600\">{H(t["googleBtn"])}</a>"
+          + "</div>";
 
     /// <summary>Tells everyone waiting for this product that it's back (once each).</summary>
     public async Task BackInStockAsync(Product p)

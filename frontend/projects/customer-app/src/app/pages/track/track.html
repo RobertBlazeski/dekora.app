@@ -32,6 +32,9 @@
           {{ 'ui.tr.lineAsap' | translate }} {{ 'ui.tr.payCourier' | translate }} <b>{{ den(o.total) }} {{ 'ui.cur' | translate }}</b> {{ 'ui.tr.inCash' | translate }}
         }
       </p>
+      @if (o.status === 'Delivered') {
+        <dk-google-review class="g" place="track" look="small" />
+      }
       <p class="help">{{ 'ui.tr.change' | translate }} <a class="lnk" [routerLink]="link('faq')">{{ 'ui.tr.contact' | translate }}</a></p>
     </section>
     <h2 class="again">{{ t().another }}</h2>

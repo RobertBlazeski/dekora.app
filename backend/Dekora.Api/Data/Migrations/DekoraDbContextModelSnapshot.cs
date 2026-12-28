@@ -1485,6 +1485,9 @@ namespace Dekora.Api.Data.Migrations
                     b.Property<string>("GoogleAnalyticsId")
                         .HasColumnType("text");
 
+                    b.Property<string>("GoogleReviewUrl")
+                        .HasColumnType("text");
+
                     b.Property<string>("GoogleSiteVerification")
                         .HasColumnType("text");
 

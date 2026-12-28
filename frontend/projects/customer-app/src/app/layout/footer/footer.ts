@@ -5,13 +5,14 @@ import { Router, RouterLink } from '@angular/router';
 import { INSTAGRAM_HANDLE, INSTAGRAM_URL } from '../../core/brand';
 import { texts } from '../../core/texts';
 import { Locale, SUPPORTED_LOCALES } from '../../i18n/locale';
+import { GoogleReview } from '../../components/google-review/google-review';
 import { TranslatePipe } from '../../i18n/translate.pipe';
 import { TranslationService } from '../../i18n/translation.service';
 
 /** Small and calm on purpose: how to reach us, two links people look for down here, the language and the legal pages. */
 @Component({
   selector: 'app-footer',
-  imports: [TranslatePipe, RouterLink],
+  imports: [TranslatePipe, RouterLink, GoogleReview],
   templateUrl: './footer.html',
   styleUrl: './footer.scss',
 })

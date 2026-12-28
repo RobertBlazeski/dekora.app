@@ -59,6 +59,7 @@ import { TranslationService } from '../../i18n/translation.service';
 import { formatDay } from '../../core/dates';
 import { formatDen } from '../../core/money';
 import { isMissing, loadFailure } from '../../core/load-failure';
+import { GoogleReview } from '../../components/google-review/google-review';
 import { TryAgain } from '../../components/try-again/try-again';
 
 type SizeMode = 'none' | 'fixed' | 'custom';
@@ -71,7 +72,7 @@ const STAR_WORDS = ['', 'ui.pd.star1', 'ui.pd.star2', 'ui.pd.star3', 'ui.pd.star
 /** Product page (prototype Main.dc.html). */
 @Component({
   selector: 'app-product-detail',
-  imports: [TranslatePipe, RouterLink, NgTemplateOutlet, Coin, EmText, ProductCard, SaveHeart, BottomSheet, RibbonPreview, BalloonPreview, FreeDelivery, CoinProgress, CallLine, GiftAddons, AddonQuickView, BoxLookPic, RoseCount, TiedRibbon, WhyLine, TryAgain],
+  imports: [TranslatePipe, RouterLink, NgTemplateOutlet, Coin, EmText, ProductCard, SaveHeart, BottomSheet, RibbonPreview, BalloonPreview, FreeDelivery, CoinProgress, CallLine, GiftAddons, AddonQuickView, BoxLookPic, RoseCount, TiedRibbon, WhyLine, TryAgain, GoogleReview],
   templateUrl: './product-detail.html',
   styleUrls: ['./product-detail.scss', './product-detail-sales.scss'],
 })

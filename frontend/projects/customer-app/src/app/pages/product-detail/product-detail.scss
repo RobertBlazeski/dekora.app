@@ -1148,6 +1148,12 @@
   margin-top: 16px;
   box-shadow: none;
 }
+// Google's ask sits apart from the coins, under a thin line
+.thanks-google:not(:empty) {
+  margin-top: 20px;
+  padding-top: 18px;
+  border-top: 1px solid #efe5db;
+}
 
 // ---------- Loading ----------
 .ghost {

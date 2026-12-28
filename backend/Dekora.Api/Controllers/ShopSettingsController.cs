@@ -42,6 +42,8 @@ public class ShopSettingsController(DekoraDbContext db, ShopSettingsService shop
             return Problem("Amounts can't be negative.", statusCode: 400);
         if (r.RibbonMaxLetters is < 1 or > 80 || r.BalloonMaxLetters is < 1 or > 80)
             return Problem("Maximum letters must be between 1 and 80.", statusCode: 400);
+        if (Clean(r.GoogleReviewUrl) is { } g && !(Uri.TryCreate(g, UriKind.Absolute, out var gu) && gu.Scheme == Uri.UriSchemeHttps))
+            return Problem("The Google review link must be a full https:// address.", statusCode: 400);
 
         var (saleEn, saleSq) = await AutoTranslate.FillAsync(translator, r.SaleName, r.SaleNameEn, r.SaleNameSq, ct);
         var (dmEn, dmSq) = await AutoTranslate.FillAsync(translator, r.DmGreeting, r.DmGreetingEn, r.DmGreetingSq, ct);
@@ -80,6 +82,7 @@ public class ShopSettingsController(DekoraDbContext db, ShopSettingsService shop
         s.MetaPixelId = Clean(r.MetaPixelId);
         s.GoogleAnalyticsId = Clean(r.GoogleAnalyticsId);
         s.GoogleSiteVerification = Clean(r.GoogleSiteVerification);
+        s.GoogleReviewUrl = Clean(r.GoogleReviewUrl);
         await db.SaveChangesAsync(ct);
 
         return Ok(ToDto(s));
@@ -114,7 +117,7 @@ public class ShopSettingsController(DekoraDbContext db, ShopSettingsService shop
         s.PromoEnabled, s.PromoCode, s.PromoPercent,
         ActiveSale.From(s) is not null,
         s.PromoEnabled && !string.IsNullOrWhiteSpace(s.PromoCode) && s.PromoPercent > 0,
-        s.DmGreeting, s.DmGreetingEn, s.DmGreetingSq, s.MetaPixelId, s.GoogleAnalyticsId, s.GoogleSiteVerification, s.SignupBonusCoins, s.CardPrice);
+        s.DmGreeting, s.DmGreetingEn, s.DmGreetingSq, s.MetaPixelId, s.GoogleAnalyticsId, s.GoogleSiteVerification, s.SignupBonusCoins, s.CardPrice, s.GoogleReviewUrl);
 
     private static string? Clean(string? v) => string.IsNullOrWhiteSpace(v) ? null : v.Trim();
 }

@@ -38,6 +38,7 @@ public record ShopSettingsDto(
     string? GoogleAnalyticsId = null,
     string? GoogleSiteVerification = null,
     int SignupBonusCoins = 20,
-    decimal CardPrice = 50);
+    decimal CardPrice = 50,
+    string? GoogleReviewUrl = null);
 
 public record CreateDmLeadRequest(Guid ProductId);

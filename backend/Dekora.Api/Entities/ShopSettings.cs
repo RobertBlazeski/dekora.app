@@ -60,6 +60,10 @@ public class ShopSettings
     public string? GoogleAnalyticsId { get; set; }
     public string? GoogleSiteVerification { get; set; }
 
+    // The business's Google review link (from Google Business Profile). Empty = nothing about
+    // Google reviews is shown anywhere. Never tied to coins or any reward (Google's rules).
+    public string? GoogleReviewUrl { get; set; }
+
     // Promo code: % off the products at checkout, on top of any sale.
     public bool PromoEnabled { get; set; }
     public string? PromoCode { get; set; }

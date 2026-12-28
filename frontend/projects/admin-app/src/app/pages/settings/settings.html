@@ -129,12 +129,17 @@
                   <label class="ad-lab" for="px">Meta Pixel ID</label>
                   <input id="px" class="ad-in" inputmode="numeric" placeholder="e.g. 123456789012345" [ngModel]="s.metaPixelId ?? ''" (ngModelChange)="patch({ metaPixelId: $event })" />
                 </div>
+                <div>
+                  <label class="ad-lab" for="grl">Google review link</label>
+                  <input id="grl" class="ad-in" type="url" inputmode="url" placeholder="https://g.page/r/…/review" [ngModel]="s.googleReviewUrl ?? ''" (ngModelChange)="patch({ googleReviewUrl: $event })" />
+                </div>
               </div>
               <ol class="steps">
                 <li><b>Search Console</b> (search.google.com/search-console): add <i>dekora.mk</i> as a URL-prefix property, choose “HTML tag”, copy only the <i>content="…"</i> code here and save, then press Verify. After that, submit <i>https://dekora.mk/sitemap.xml</i> under Sitemaps.</li>
                 <li><b>Google Business Profile</b>: create one for “Dekora · Tetovo” with the same phone and Instagram. It is the biggest single help for appearing in local searches like “букети Тетово”.</li>
                 <li><b>Analytics</b>: create a GA4 property, copy the Measurement ID (G-…). Orders are counted as purchases.</li>
                 <li><b>Meta Pixel</b>: from Meta Events Manager, for Instagram/Facebook ads. Orders are counted as purchases.</li>
+                <li><b>Google review link</b>: in your Business Profile press “Ask for reviews” and copy the link here. Then “Leave a review on Google” appears after a customer writes a review on the site, on a delivered order's tracking page, in the review email and in the footer. Leave it empty to hide all of them.</li>
               </ol>
             </section>
 

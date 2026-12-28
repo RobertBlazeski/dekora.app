@@ -38,6 +38,8 @@ export interface ShopSettings {
   metaPixelId?: string | null;
   googleAnalyticsId?: string | null;
   googleSiteVerification?: string | null;
+  /** The Google review link; empty = nothing about Google reviews is shown. */
+  googleReviewUrl?: string | null;
   saleActiveNow?: boolean;
   promoActiveNow?: boolean;
 }

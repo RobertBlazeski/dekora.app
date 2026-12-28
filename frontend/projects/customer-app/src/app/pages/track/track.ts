@@ -14,6 +14,7 @@ import { formatDen } from '../../core/money';
 import { texts } from '../../core/texts';
 import { productNames } from '../../core/product-name';
 import { Icon } from '../../ui/icon';
+import { GoogleReview } from '../../components/google-review/google-review';
 
 const STEP: Record<OrderStatus, number> = {
   PendingConfirmation: 0,
@@ -27,7 +28,7 @@ const STEP: Record<OrderStatus, number> = {
 /** Track order without an account (prototype Track.dc.html). */
 @Component({
   selector: 'app-track',
-  imports: [RouterLink, TranslatePipe, EmText, Icon],
+  imports: [RouterLink, TranslatePipe, EmText, Icon, GoogleReview],
   templateUrl: './track.html',
   styleUrl: './track.scss',
 })

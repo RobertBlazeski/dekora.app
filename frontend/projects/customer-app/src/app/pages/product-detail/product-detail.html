@@ -828,6 +828,7 @@
           <p class="rv-t3 thanks-fine">{{ 'ui.pd.thanksFine' | translate }}</p>
         }
         <button type="button" class="rv-t4 dk-btn dk-btn--outline dk-btn--block dk-btn--cta see-mine" (click)="seeMine()">{{ 'ui.pd.seeMine' | translate }}</button>
+        <dk-google-review class="rv-t4 thanks-google" place="review_thanks" look="ask" [copy]="mine()?.text" />
       </div>
     }
   </dk-bottom-sheet>

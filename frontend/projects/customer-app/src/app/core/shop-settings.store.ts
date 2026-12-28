@@ -48,6 +48,8 @@ export class ShopSettingsStore {
   readonly freeUntilShort = computed(() => this.formatDate(this.personal().freeUntil, 'short'));
   readonly freeUntilLong = computed(() => this.formatDate(this.personal().freeUntil, 'long'));
 
+  /** The owner's Google review link, or null: then nothing about Google reviews is shown anywhere. */
+  readonly googleReviewUrl = computed(() => this.settings()?.googleReviewUrl?.trim() || null);
   readonly reviewCoins = computed(() => this.settings()?.coinsForReview ?? REVIEW_COINS);
   /** Coin rules for the copy: 1 coin per `per` ден, 1 coin = `value` ден, spend from `min`. */
   readonly coinRules = computed(() => {
