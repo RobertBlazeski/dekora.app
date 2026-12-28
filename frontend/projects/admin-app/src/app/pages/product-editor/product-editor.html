@@ -359,6 +359,13 @@
                 @if (lettering() === null) {
                   <p class="let-hint">Picked for you from the category. Tap another to change it.</p>
                 }
+                <span class="ad-lab">Main colour <span class="ad-muted">· so the shop offers a teddy and add-ons that go with it</span></span>
+                <div class="chips">
+                  <button type="button" class="cchip" [class.cchip--on]="tone() === null" (click)="tone.set(null)">From the name ({{ toneLabel(autoTone()) }})</button>
+                  @for (t of tones; track t.key) {
+                    <button type="button" class="cchip" [class.cchip--on]="tone() === t.key" (click)="tone.set(t.key)"><i class="tone-dot" [style.background]="t.hex"></i>{{ t.label }}</button>
+                  }
+                </div>
                 <div class="switch-row">
                   <span><b>Offer a handwritten card</b><small>A card with the customer's message, written by hand</small></span>
                   <button type="button" class="ad-switch" [class.on]="cardEnabled()" role="switch" [attr.aria-checked]="cardEnabled()" (click)="cardEnabled.set(!cardEnabled())"></button>

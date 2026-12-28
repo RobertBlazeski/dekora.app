@@ -552,7 +552,7 @@ export class ProductDetail {
     const p = this.product();
     const row = this.familyColours().filter((f) => !f.soldOut || f.id === p?.id);
     if (!p || row.length < 2 || !row.some((f) => f.id === p.id)) return [] as ProductListItem[];
-    const order = ['red', 'pink', 'cream', 'beige', 'brown', 'gold', 'blue'];
+    const order = ['red', 'pink', 'purple', 'cream', 'beige', 'brown', 'gold', 'blue'];
     const rank = (f: ProductListItem) => (order.indexOf(f.colorFamily ?? '') + 1 || 99);
     return [...row].sort((a, b) => rank(a) - rank(b) || a.name.localeCompare(b.name));
   });

@@ -44,5 +44,5 @@ export class Ribbon {
 }
 /** The ribbon that suits a gift, from the shop's own colour families. */
 export function ribbonTone(t: string | null | undefined): RibbonTone {
-  return ({ red: 'wine', pink: 'pink', gold: 'gold', cream: 'cream', beige: 'beige', brown: 'brown', blue: 'blue' } as Record<string, RibbonTone>)[t ?? ''] ?? 'wine';
+  return ({ red: 'wine', pink: 'pink', purple: 'lilac', gold: 'gold', cream: 'cream', beige: 'beige', brown: 'brown', blue: 'blue' } as Record<string, RibbonTone>)[t ?? ''] ?? 'wine';
 }

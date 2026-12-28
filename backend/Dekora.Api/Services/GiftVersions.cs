@@ -34,11 +34,13 @@ public static class ProductTraits
         return (int)Math.Round(unit is "м" or "m" ? n * 100 : n);
     }
 
-    /// <summary>Colour family of a gift: red, pink, gold, beige, blue, brown, cream, or null.</summary>
+    /// <summary>Colour family of a gift: red, pink, purple, gold, beige, blue, brown, cream, or null.</summary>
     public static string? ColorFamily(Product p)
     {
         if (!string.IsNullOrWhiteSpace(p.ColorFamily)) return p.ColorFamily.Trim().ToLowerInvariant();
         var n = p.Name.ToLowerInvariant();
+        // Before the rest: "Виолетов букет" has roses but isn't red (it got a red teddy).
+        if (Has(n, "виолет", "лила", "љубичаст", "пурпур", "лаванд", "purple", "lilac")) return "purple";
         if (Has(n, "розе", "розов", "розев", "pink", "фуксија")) return "pink";
         if (Has(n, "кафен")) return "brown";
         if (Has(n, "крем", "бел", "слонова")) return "cream";
@@ -97,12 +99,15 @@ public static class GiftVersions
         ["cream"] = ["cream", "beige", "pink"],
         ["brown"] = ["brown", "beige", "cream"],
         ["blue"] = ["blue", "cream", "beige"],
+        ["purple"] = ["cream", "beige"],
     };
+    // A colour we don't know gets only the calm teddies.
+    private static readonly string[] CalmTeddies = ["cream", "beige"];
 
     /// <summary>How well a teddy's colour suits the gift: 3 best, 2, 1, 0 = doesn't suit.</summary>
     public static int TeddyFit(string giftFamily, string? teddyFamily)
     {
-        var l = TeddyColours.GetValueOrDefault(giftFamily, TeddyColours["red"]);
+        var l = TeddyColours.GetValueOrDefault(giftFamily, CalmTeddies);
         var i = Array.IndexOf(l, teddyFamily ?? "cream");
         return i < 0 ? 0 : 3 - i;
     }

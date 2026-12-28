@@ -1442,3 +1442,15 @@
     font-size: 11px;
   }
 }
+
+.tone-dot {
+  width: 24px;
+  height: 24px;
+  border-radius: 12px;
+  border: 1px solid rgba(43, 30, 33, 0.18);
+  flex: none;
+}
+.chips + .let-hint,
+.ad-lab + .chips .cchip:first-child {
+  padding-left: 16px;
+}

@@ -671,7 +671,7 @@ public class ProductsController(DekoraDbContext db, IWebHostEnvironment env, ILo
             NoShopSale = s.NoShopSale,
             RoseCount = s.RoseCount is > 0 and < 10000 ? s.RoseCount : null,
         }).ToList();
-        product.ColorFamily = request.ColorFamily is { Length: > 0 } cf && new[] { "red", "pink", "gold", "beige", "cream", "brown", "blue" }.Contains(cf) ? cf : null;
+        product.ColorFamily = request.ColorFamily is { Length: > 0 } cf && new[] { "red", "pink", "purple", "gold", "beige", "cream", "brown", "blue" }.Contains(cf) ? cf : null;
         product.HasRoses = request.HasRoses;
         product.HasBear = request.HasBear;
         product.HasSweets = request.HasSweets;

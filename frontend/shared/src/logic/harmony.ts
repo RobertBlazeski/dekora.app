@@ -1,14 +1,16 @@
 // Which colours belong together. One table for the product page, the bag, the sets and the search,
 // the same rules as GiftVersions.cs. Pink never goes with red.
-export type Tone = 'red' | 'pink' | 'gold' | 'beige' | 'cream' | 'brown' | 'blue';
+export type Tone = 'red' | 'pink' | 'purple' | 'gold' | 'beige' | 'cream' | 'brown' | 'blue';
 
 /** Best partner first. What isn't listed doesn't suit. */
 const SUITS: Record<Tone, Tone[]> = {
   red: ['red', 'cream', 'beige', 'gold', 'brown'],
-  pink: ['pink', 'beige', 'cream'],
+  pink: ['pink', 'beige', 'cream', 'purple'],
+  // Violet and lilac: with calm colours or pink, never red, gold or brown.
+  purple: ['purple', 'cream', 'beige', 'pink'],
   gold: ['gold', 'brown', 'beige', 'cream', 'red'],
-  beige: ['beige', 'cream', 'brown', 'red', 'pink', 'gold', 'blue'],
-  cream: ['cream', 'beige', 'pink', 'red', 'gold', 'brown', 'blue'],
+  beige: ['beige', 'cream', 'brown', 'red', 'pink', 'gold', 'blue', 'purple'],
+  cream: ['cream', 'beige', 'pink', 'red', 'gold', 'brown', 'blue', 'purple'],
   brown: ['brown', 'beige', 'cream', 'gold', 'red'],
   blue: ['blue', 'cream', 'beige'],
 };

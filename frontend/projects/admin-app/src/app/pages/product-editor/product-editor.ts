@@ -191,8 +191,23 @@ export class ProductEditor {
   // ---------- step 3 ----------
   protected readonly sizesEnabled = signal(false);
   protected readonly price = signal<number | null>(null);
+  /** Main colour: the owner's choice (null = read from the name) and what the name gives. */
+  protected readonly tone = signal<string | null>(null);
+  protected readonly autoTone = signal<string | null>(null);
+  private keptTraits: { hasRoses: boolean | null; hasBear: boolean | null; hasSweets: boolean | null } = { hasRoses: null, hasBear: null, hasSweets: null };
+  protected readonly tones = [
+    { key: 'red', label: 'Red', hex: '#B3122E' },
+    { key: 'pink', label: 'Pink', hex: '#E7A1B4' },
+    { key: 'purple', label: 'Purple', hex: '#8A5FB0' },
+    { key: 'blue', label: 'Blue', hex: '#6C93C9' },
+    { key: 'gold', label: 'Gold', hex: '#D4A64A' },
+    { key: 'cream', label: 'Cream', hex: '#F3E7D3' },
+    { key: 'beige', label: 'Beige', hex: '#D9BFA0' },
+    { key: 'brown', label: 'Brown', hex: '#7A4E35' },
+  ];
+  protected readonly toneLabel = (k: string | null) => this.tones.find((t) => t.key === k)?.label ?? 'not sure';
   /** The product's own rose colour, for the drawing. */
-  protected readonly boxTone = signal<string | null>(null);
+  protected readonly boxTone = computed(() => this.tone() ?? this.autoTone());
   /** The drawing of the box; null = off. */
   protected readonly boxLook = signal<BoxStyle | null>(null);
   protected readonly sizes = signal<SizeRow[]>([{ name: 'Мал', description: '', price: null, sale: null, noShopSale: false, roses: null, box: null }]);
@@ -401,7 +416,9 @@ export class ProductEditor {
     this.sizesEnabled.set(p.sizesEnabled);
     this.price.set(p.basePrice);
     if (p.sizes.length) this.sizes.set(p.sizes.map((s) => ({ name: s.name, description: s.description ?? '', price: s.price, sale: s.ownDiscountedPrice ?? s.discountedPrice, noShopSale: !!s.noShopSale, roses: s.roseCount ?? null, box: boxAt(p, s.name) })));
-    this.boxTone.set(p.traits?.colorFamily ?? p.traits?.autoColorFamily ?? null);
+    this.tone.set(p.traits?.colorFamily ?? null);
+    this.autoTone.set(p.traits?.autoColorFamily ?? null);
+    this.keptTraits = { hasRoses: p.traits?.hasRoses ?? null, hasBear: p.traits?.hasBear ?? null, hasSweets: p.traits?.hasSweets ?? null };
     this.boxLook.set(p.boxLook ? { shape: p.boxLook.shape, sweet: p.boxLook.sweet, pattern: p.boxLook.pattern, flip: p.boxLook.flip, box: p.boxLook.box, tone: p.boxLook.tone ?? null } : null);
     this.calcEnabled.set(p.customSizeEnabled);
     this.calcUnitPrice.set(p.customSizeUnitPrice);
@@ -809,6 +826,8 @@ export class ProductEditor {
       extrasEnabled: this.extras().some((x) => x.name.trim()),
       customTextEnabled: this.customText(),
       letteringType: this.lettering() ?? this.suggestedLettering(),
+      colorFamily: this.tone(),
+      ...this.keptTraits,
       cardEnabled: this.cardEnabled(),
       isAddon: this.isAddon(),
       addonProductIds: this.isAddon() ? [] : this.pinned(),

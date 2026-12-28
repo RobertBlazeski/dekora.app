@@ -279,6 +279,11 @@ export interface UpsertProductRequest {
   customSizeMin?: number | null;
   customSizeMax?: number | null;
   customSizeSteps?: CustomSizeStep[];
+  /** Main colour; null = read from the name. Used to match teddies and add-ons. */
+  colorFamily?: string | null;
+  hasRoses?: boolean | null;
+  hasBear?: boolean | null;
+  hasSweets?: boolean | null;
 }
 
 /** GET /products/authoring-hints: what the editor learns from the owner's own products. */
