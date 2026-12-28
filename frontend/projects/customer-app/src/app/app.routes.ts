@@ -51,6 +51,7 @@ export const routes: Routes = [
       { path: 'decorations/:slug', loadComponent: () => import('./pages/decoration/decoration').then((m) => m.Decoration) },
       { path: 'decor-designer', loadComponent: () => import('./pages/decor-designer/decor-designer').then((m) => m.DecorDesigner) },
       { path: 'faq', loadComponent: () => import('./pages/faq/faq').then((m) => m.Faq) },
+      { path: 'about', loadComponent: () => import('./pages/about/about').then((m) => m.About) },
       {
         path: 'terms',
         loadComponent: () => import('./pages/legal/legal-page/legal-page').then((m) => m.LegalPage),

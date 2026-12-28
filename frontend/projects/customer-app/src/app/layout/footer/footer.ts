@@ -16,7 +16,11 @@ import { TranslationService } from '../../i18n/translation.service';
   styleUrl: './footer.scss',
 })
 export class Footer {
-  protected readonly x = texts({ mk: { help: 'Помош и контакт' }, en: { help: 'Help and contact' }, sq: { help: 'Ndihmë dhe kontakt' } });
+  protected readonly x = texts({
+    mk: { help: 'Помош и контакт', about: 'За нас' },
+    en: { help: 'Help and contact', about: 'About us' },
+    sq: { help: 'Ndihmë dhe kontakt', about: 'Rreth nesh' },
+  });
   protected readonly tags = inject(MarketingTagsService);
   private readonly router = inject(Router);
   protected readonly translation = inject(TranslationService);

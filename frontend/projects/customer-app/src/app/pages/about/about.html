@@ -1,0 +1,45 @@
+@let x = t();
+<article class="ab">
+  <header class="ab-top">
+    <p class="ab-eye">{{ x.eyebrow }}</p>
+    <h1 class="ab-h1">{{ x.title }}</h1>
+    @if (photo.us; as src) {
+      <img class="ab-hero" [src]="'about/' + src" [alt]="x.alt.us" width="1200" height="900" fetchpriority="high" />
+    }
+  </header>
+
+  <section class="ab-story">
+    @for (p of x.story; track $index; let i = $index) {
+      <p>@for (s of pieces(p); track $index) {@if (s.b) {<b>{{ s.t }}</b>} @else {<span>{{ s.t }}</span>}}</p>
+      @if (i === 1 && (photo.hands || photo.first)) {
+        <div class="ab-pair">
+          @if (photo.hands; as src) {<img [src]="'about/' + src" [alt]="x.alt.hands" loading="lazy" width="600" height="750" />}
+          @if (photo.first; as src) {<img [src]="'about/' + src" [alt]="x.alt.first" loading="lazy" width="600" height="750" />}
+        </div>
+      }
+    }
+  </section>
+
+  <section class="ab-who" aria-labelledby="ab-who-h">
+    <h2 id="ab-who-h" class="ab-h2">{{ x.whoTitle }}</h2>
+    @if (photo.table; as src) {
+      <img class="ab-wide" [src]="'about/' + src" [alt]="x.alt.table" loading="lazy" width="1200" height="800" />
+    }
+    <div class="ab-cards">
+      @for (c of [x.marija, x.roki]; track $index) {
+        <div class="ab-card"><p>@for (s of pieces(c); track $index) {@if (s.b) {<b class="ab-name">{{ s.t }}</b>} @else {<span>{{ s.t }}</span>}}</p></div>
+      }
+    </div>
+  </section>
+
+  <section class="ab-end">
+    @if (photo.badnik; as src) {
+      <img class="ab-wide" [src]="'about/' + src" [alt]="x.alt.badnik" loading="lazy" width="1200" height="900" />
+    }
+    <p>@for (s of pieces(x.end); track $index) {@if (s.b) {<b>{{ s.t }}</b>} @else {<span>{{ s.t }}</span>}}</p>
+    <p class="ab-facts">
+      @for (f of x.facts; track f; let last = $last) {<span class="ab-f">{{ f }}@if (!last) {<span class="ab-dot" aria-hidden="true">·</span>}</span>}
+    </p>
+    <a class="dk-btn dk-btn--cta ab-cta" [routerLink]="nav.link('bouquets')">{{ x.cta }}</a>
+  </section>
+</article>

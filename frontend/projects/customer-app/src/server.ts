@@ -78,6 +78,7 @@ async function buildSitemap(): Promise<string> {
     { path: '/build', priority: '0.8', changefreq: 'weekly' },
     { path: '/teddies', priority: '0.8', changefreq: 'weekly' },
     { path: '/bouquets', priority: '0.9', changefreq: 'weekly' },
+    { path: '/about', priority: '0.6', changefreq: 'monthly' },
     { path: '/decorations', priority: '0.8', changefreq: 'weekly' },
     ...decor.map((d) => ({ path: `/decorations/${d.slug}`, priority: '0.7', changefreq: 'monthly', image: abs(d.images[0]), title: d.title })),
     { path: '/decor-designer', priority: '0.6', changefreq: 'monthly' },

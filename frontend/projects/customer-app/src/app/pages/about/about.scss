@@ -1,0 +1,133 @@
+:host {
+  display: block;
+}
+.ab {
+  max-width: 680px;
+  margin: 0 auto;
+  padding: 32px 22px 56px;
+  color: var(--color-ink);
+}
+.ab-eye {
+  margin: 0 0 10px;
+  font-size: 13px;
+  font-weight: 600;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--color-muted);
+}
+.ab-h1 {
+  margin: 0;
+  font-family: var(--font-display);
+  font-weight: 400;
+  font-size: clamp(34px, 8.5vw, 52px);
+  line-height: 1.08;
+  text-wrap: balance;
+}
+.ab-hero,
+.ab-wide {
+  display: block;
+  width: 100%;
+  height: auto;
+  margin-top: 24px;
+  border-radius: 24px;
+  object-fit: cover;
+  background: var(--color-paper-2);
+}
+.ab-story {
+  margin-top: 28px;
+  p {
+    margin: 0 0 18px;
+    font-size: 17px;
+    line-height: 1.65;
+  }
+  b {
+    font-weight: 600;
+    color: var(--color-burgundy);
+  }
+}
+.ab-pair {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+  margin: 6px 0 24px;
+  img {
+    display: block;
+    width: 100%;
+    height: auto;
+    aspect-ratio: 4 / 5;
+    object-fit: cover;
+    border-radius: 18px;
+  }
+}
+.ab-who {
+  margin-top: 40px;
+}
+.ab-h2 {
+  margin: 0;
+  font-family: var(--font-display);
+  font-weight: 400;
+  font-size: 32px;
+  line-height: 1.15;
+}
+.ab-cards {
+  display: grid;
+  gap: 12px;
+  margin-top: 18px;
+}
+.ab-card {
+  padding: 20px 20px 22px;
+  border-radius: 22px;
+  border: 1px solid var(--color-line);
+  background: var(--color-card);
+  p {
+    margin: 0;
+    font-size: 16px;
+    line-height: 1.6;
+  }
+}
+.ab-name {
+  font-weight: 600;
+  color: var(--color-burgundy);
+}
+.ab-end {
+  margin-top: 36px;
+  text-align: center;
+  > p:first-of-type {
+    margin: 0;
+    font-size: 17px;
+    line-height: 1.65;
+    text-align: left;
+  }
+  b {
+    font-weight: 600;
+    color: var(--color-burgundy);
+  }
+}
+.ab-facts {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 4px 10px;
+  margin: 30px 0 22px;
+  font-family: var(--font-display);
+  font-size: 19px;
+  color: var(--color-ink-2);
+}
+.ab-f {
+  white-space: nowrap;
+}
+.ab-dot {
+  margin-left: 10px;
+  color: var(--color-gold);
+}
+.ab-cta {
+  min-width: 240px;
+}
+@media (min-width: 720px) {
+  .ab {
+    padding-top: 48px;
+  }
+  .ab-cards {
+    grid-template-columns: 1fr 1fr;
+  }
+}
