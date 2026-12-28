@@ -166,7 +166,7 @@
       "customOrders": "Can I request a custom order?"
     },
     "a": {
-      "delivery": "Delivery is a flat 170 MKD across Tetovo. Once your order is marked as shipped, delivery can take up to 3 business days.",
+      "delivery": "We ship across North Macedonia with ELS Kargo in 3–7 days. Delivery costs 170 MKD and is free for orders over 3,000 MKD. In Tetovo there's no courier: we'll call you to arrange when and where to pick up your gift. No deliveries on Sundays.",
       "payment": "Pay at delivery is available now — we'll call to confirm your order before preparing it. Card payment is coming soon.",
       "points": "You earn 5% of your order subtotal (excluding delivery) as points whenever you're signed in at checkout. Once you have at least 300 points, you can redeem them for 0.6 MKD off per point.",
       "guestOrders": "Yes — guest checkout is always available. Guest orders don't earn points and can't be tracked afterward; sign in if you'd like to track your order.",
@@ -257,7 +257,7 @@
     "deliveryFee": "Delivery fee",
     "pointsDiscount": "Points discount",
     "total": "Total",
-    "deliveryNotice": "Once shipped, delivery can take up to 3 business days.",
+    "deliveryNotice": "Delivery usually takes 3 to 7 days from when we confirm your order. There are no deliveries on Sundays.",
     "placeOrder": "Place order",
     "emptyCart": "Your cart is empty — add something from the shop first.",
     "confirmationTitle": "Thank you! Order {{orderNumber}} received.",
@@ -356,8 +356,8 @@
       "ok": "Got it"
     },
     "brand": {
-      "where": "Tetovo · online only",
-      "whereShort": "Tetovo · online only · @dekora.mk"
+      "where": "Tetovo · delivery across North Macedonia",
+      "whereShort": "Tetovo · delivery across North Macedonia · @dekora.mk"
     },
     "header": {
       "menu": "Menu",
@@ -1000,7 +1000,7 @@
       "sub": "The quickest way to reach us is a message on Instagram.",
       "message": "Message us",
       "call": "Call",
-      "where": "Based in Tetovo · online only · we usually reply within a few hours",
+      "where": "From Tetovo · delivery across North Macedonia · pickup in person in Tetovo by arrangement",
       "track": "Track an order",
       "questions": "Good to *know*"
     },
@@ -1325,7 +1325,7 @@
     },
     "retry": {
       "title": "The page didn't load",
-      "text": "The connection to the shop dropped for a moment. Please try again.",
+      "text": "The connection dropped for a moment. Please try again.",
       "button": "Try again"
     }
   },

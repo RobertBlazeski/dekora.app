@@ -166,7 +166,7 @@
       "customOrders": "A mund të kërkoj një porosi të veçantë?"
     },
     "a": {
-      "delivery": "Dërgesa është fikse 170 den në të gjithë Tetovën. Pasi porosia të shënohet si e dërguar, dërgesa mund të zgjasë deri në 3 ditë pune.",
+      "delivery": "Dërgojmë në gjithë Maqedoninë e Veriut me ELS Kargo, për 3–7 ditë. Dërgesa kushton 170 den dhe është falas për porosi mbi 3.000 den. Në Tetovë nuk dërgojmë me korrier: do t’ju telefonojmë që të merremi vesh kur dhe ku ta merrni dhuratën. Të dielën nuk ka dërgesa.",
       "payment": "Pagesa në dorëzim është e disponueshme tani — do t'ju telefonojmë për konfirmim para se ta përgatisim porosinë. Pagesa me kartë vjen së shpejti.",
       "points": "Fitoni 5% të nëntotalit të porosisë (pa dërgesën) si pikë sa herë që jeni të identifikuar gjatë porosisë. Kur të keni së paku 300 pikë, mund t'i përdorni për 0.6 den ulje për pikë.",
       "guestOrders": "Po — porosia si vizitor është gjithmonë e disponueshme. Porositë si vizitor nuk fitojnë pikë dhe nuk mund të ndiqen më vonë; identifikohu nëse dëshiron ta ndjekësh porosinë.",
@@ -257,7 +257,7 @@
     "deliveryFee": "Tarifa e dërgesës",
     "pointsDiscount": "Zbritje nga pikët",
     "total": "Totali",
-    "deliveryNotice": "Pas nisjes, dërgesa mund të zgjasë deri në 3 ditë pune.",
+    "deliveryNotice": "Dërgesa zakonisht zgjat nga 3 deri në 7 ditë nga konfirmimi i porosisë. Të dielën nuk ka dërgesa.",
     "placeOrder": "Bëj porosinë",
     "emptyCart": "Shporta juaj është bosh — shto diçka nga dyqani së pari.",
     "confirmationTitle": "Faleminderit! Porosia {{orderNumber}} u pranua.",
@@ -356,8 +356,8 @@
       "ok": "Në rregull"
     },
     "brand": {
-      "where": "Tetovë · vetëm online",
-      "whereShort": "Tetovë · vetëm online · @dekora.mk"
+      "where": "Tetovë · dërgesa në gjithë Maqedoninë",
+      "whereShort": "Tetovë · dërgesa në gjithë Maqedoninë · @dekora.mk"
     },
     "header": {
       "menu": "Menyja",
@@ -1000,7 +1000,7 @@
       "sub": "Mënyra më e shpejtë është një mesazh në Instagram.",
       "message": "Na shkruani",
       "call": "Telefononi",
-      "where": "Nga Tetova · vetëm online · zakonisht përgjigjemi brenda pak orësh",
+      "where": "Nga Tetova · dërgesa në gjithë Maqedoninë · marrje personale në Tetovë me marrëveshje",
       "track": "Ndiq një porosi",
       "questions": "Mirë të *dini*"
     },
@@ -1325,7 +1325,7 @@
     },
     "retry": {
       "title": "Faqja nuk u hap",
-      "text": "Lidhja me dyqanin u ndërpre për një moment. Provoni përsëri.",
+      "text": "Lidhja u ndërpre për një moment. Provoni përsëri.",
       "button": "Provoni përsëri"
     }
   },

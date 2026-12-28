@@ -40,7 +40,7 @@ export const TERMS_CONTENT: Record<Locale, LegalDoc> = {
       {
         heading: '4. Delivery',
         paragraphs: [
-          'A flat delivery fee applies at checkout. Delivery normally takes up to 3 business days from confirmation.',
+          'A flat delivery fee applies at checkout. Delivery usually takes 3 to 7 days from when we confirm your order. There are no deliveries on Sundays.',
           "It's your responsibility to give us an accurate delivery address and a phone number we can reach you on — we can't guarantee delivery if either is wrong.",
         ],
       },
@@ -116,7 +116,7 @@ export const TERMS_CONTENT: Record<Locale, LegalDoc> = {
       {
         heading: '4. Достава',
         paragraphs: [
-          'При нарачка се наплатува фиксна давачка за достава. Доставата обично трае до 3 работни дена од потврдата.',
+          'При нарачка се наплатува фиксна давачка за достава. Доставата обично трае од 3 до 7 дена од потврдата на нарачката. Во недела не се доставува.',
           'Ваша одговорност е да наведете точна адреса за достава и телефонски број на кој можеме да ве контактираме — не можеме да гарантираме достава ако некој од овие податоци е погрешен.',
         ],
       },
@@ -192,7 +192,7 @@ export const TERMS_CONTENT: Record<Locale, LegalDoc> = {
       {
         heading: '4. Dërgesa',
         paragraphs: [
-          'Gjatë porosisë aplikohet një tarifë fikse dërgese. Dërgesa zakonisht zgjat deri në 3 ditë pune nga konfirmimi.',
+          'Gjatë porosisë aplikohet një tarifë fikse dërgese. Dërgesa zakonisht zgjat nga 3 deri në 7 ditë nga konfirmimi i porosisë. Të dielën nuk ka dërgesa.',
           'Është përgjegjësia juaj të na jepni një adresë dërgese të saktë dhe një numër telefoni ku mund t’ju kontaktojmë — nuk mund të garantojmë dërgesën nëse njëra prej tyre është e gabuar.',
         ],
       },

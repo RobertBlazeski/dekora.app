@@ -84,7 +84,7 @@ public static class DbSeeder
             {
                 InstagramHandle = "@dekora.mk",
                 Email = "dekora.mk.official@gmail.com",
-                Location = "Tetovo · online only",
+                Location = "Tetovo · delivery across North Macedonia · pickup in Tetovo by arrangement",
                 PhoneNumbers = ["078 296 443", "077 705 850"],
             });
             await db.SaveChangesAsync();
