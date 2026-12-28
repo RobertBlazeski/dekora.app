@@ -3,7 +3,7 @@ import { NgTemplateOutlet, isPlatformBrowser } from '@angular/common';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { HttpClient } from '@angular/common/http';
 import { ActivatedRoute, NavigationEnd, Router, RouterLink } from '@angular/router';
-import { Category, ProductListItem, SearchResult, completions, kindOf, overBudget, sizeName, sizeNote, makesIt, orderBy, recommend, resolveAssetUrl, resolveProductName, searchCatalogue } from '@dekora/shared';
+import { Category, ProductListItem, SearchResult, completions, fitsIn, fitsPrice, kindOf, pricesOf, overBudget, sizeName, sizeNote, makesIt, orderBy, recommend, resolveAssetUrl, resolveProductName, searchCatalogue } from '@dekora/shared';
 import { BottomSheet, EmText, ProductCard, canMove } from '@dekora/ui';
 import { PeopleService, likes, whoIn } from '../../core/people.service';
 import { Combos } from '../../components/combos/combos';
@@ -249,7 +249,7 @@ export class Shop {
       (p) =>
         (!t || p.categories.includes(t)) &&
         (!o || p.categories.includes(o)) &&
-        (!band || (p.lowestPrice >= band.min && p.lowestPrice <= band.max)),
+        (!band || fitsPrice(p, band.min, band.max)),
     );
   });
 
@@ -446,12 +446,14 @@ export class Shop {
       const name = c ? resolveProductName(loc, c) : null;
       const t = (k: string, p?: Record<string, string>) => this.translation.translate(k, p);
       const param = this.typeCat() ? 'type' : 'category';
+      const toBouquets = c?.name === 'Букети' && !this.occCat();
       this.seo.set({
         title: name ?? t('ui.seo.shopTitle'),
         description: name ? t('ui.seo.categoryDesc', { cat: name }) : t('ui.seo.shopDesc'),
-        path: 'shop',
+        // /shop?type=Букети still works, but Google is told the bouquets page is the one.
+        path: toBouquets ? 'bouquets' : 'shop',
         share: c?.name === 'Мечиња' ? 'teddies' : c?.name === 'Букети' ? 'bouquets' : c?.name === 'Ден на вљубените' ? 'valentines' : 'shop',
-        query: c ? `?${param}=${encodeURIComponent(c.name)}` : '',
+        query: c && !toBouquets ? `?${param}=${encodeURIComponent(c.name)}` : '',
         noindex: !!this.q() || !!this.price() || this.sort() !== 'rec' || !!(this.typeCat() && this.occCat()),
         jsonLd: this.seo.breadcrumbLd([
           { name: 'Dekora', path: '' },
@@ -505,6 +507,11 @@ export class Shop {
       this.router.navigate(['/', this.translation.currentLocale(), 'teddies']);
       return;
     }
+    // Букети too: the size helper, the pairs with a teddy, the name on the ribbon.
+    if (c?.name === 'Букети') {
+      this.router.navigate(['/', this.translation.currentLocale(), 'bouquets']);
+      return;
+    }
     // ?category= now only holds an occasion; an old type in it moves to ?type=.
     this.go({ type: c?.name ?? null, category: this.occasion() || null, q: null });
   }
@@ -556,7 +563,7 @@ export class Shop {
 
   // ---------- the customer's own price range ----------
   protected readonly span = computed(() => {
-    const n = this.all().map((p) => p.lowestPrice);
+    const n = this.all().flatMap((p) => pricesOf(p));
     return n.length ? { min: Math.floor(Math.min(...n) / 100) * 100, max: Math.ceil(Math.max(...n) / 100) * 100 } : { min: 0, max: 5000 };
   });
   protected readonly range = computed(() => {
@@ -569,7 +576,8 @@ export class Shop {
     const step = (s.max - s.min) / 18 || 1;
     const n = Array.from({ length: 18 }, () => 0);
     const cards = toCards(this.all().filter((p) => (!this.type() || p.categories.includes(this.type())) && (!this.occasion() || p.categories.includes(this.occasion()))), 'mk', true);
-    for (const c of cards) n[Math.min(17, Math.floor((c.price - s.min) / step))]++;
+    // A gift counts where any of its sizes costs (once per bar).
+    for (const c of cards) for (const b of new Set((c.members === 1 ? pricesOf(c.p) : [c.price]).map((x) => Math.max(0, Math.min(17, Math.floor((x - s.min) / step)))))) n[b]++;
     const top = Math.max(1, ...n);
     const r = this.range();
     return n.map((v, i) => ({ h: v ? 18 + (v / top) * 82 : 5, on: s.min + (i + 1) * step > r.from && s.min + i * step < r.to }));
@@ -620,6 +628,10 @@ export class Shop {
     return ['/', this.translation.currentLocale(), 'product', p.slug || p.id];
   }
   protected priceText(c: ShopCard): string {
+    // With a budget chosen, the price of the size that fits (not a smaller one outside it).
+    const band = c.members === 1 && this.price() ? this.bandOf(this.price()) : undefined;
+    const fit = band ? fitsIn(c.p, band.min, band.max) : [];
+    if (fit.length) return this.translation.translate(fit.length > 1 ? 'ui.common.fromPrice' : 'ui.common.price', { price: formatDen(fit[0].price) });
     return this.translation.translate(c.range ? 'ui.common.fromPrice' : 'ui.common.price', { price: formatDen(c.price) });
   }
   protected oldPrice(c: ShopCard): string | null {

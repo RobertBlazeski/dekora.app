@@ -2,7 +2,7 @@ import { Category } from '../models/category.model';
 import { ListSize, ProductListItem } from '../models/product.model';
 import { distance, fold, stem, words } from './fold';
 import { Tone } from './harmony';
-import { sizesOf } from './sizes';
+import { fitsPrice, sizesOf } from './sizes';
 import { Kind, isFlowers, kindOf, namesSweets } from './traits';
 
 /** What the shop understood from the words, shown back to the customer as chips. */
@@ -85,7 +85,7 @@ export function searchCatalogue(query: string, all: readonly ProductListItem[], 
   const understood: Understood = {};
   if (price.max) understood.max = price.max;
   if (price.min) understood.min = price.min;
-  const inPrice = (p: ProductListItem) => (!price.max || p.lowestPrice <= price.max) && (!price.min || p.lowestPrice >= price.min);
+  const inPrice = (p: ProductListItem) => fitsPrice(p, price.min ?? 0, price.max ?? Infinity);
   const justOver = (l: readonly ProductListItem[]) => (price.max ? overBudget(l, price.max) : []);
   const every = price.rest.split(/[^\p{L}\p{N}]+/u).filter((w) => fold(w) && !FILLER.has(fold(w)));
   const said = every.filter((w) => !COMBO.test(fold(w)));

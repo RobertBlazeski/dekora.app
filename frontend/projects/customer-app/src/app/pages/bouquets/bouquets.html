@@ -1,0 +1,251 @@
+<div class="bq">
+  <header class="bq-hd">
+    <p class="bq-eb">{{ t('eyebrow', { n: all().length }) }}</p>
+    <h1>{{ t('title') }}</h1>
+  </header>
+
+  <!-- Who it is for: the name goes on the ribbon, a chip puts what suits first -->
+  <section class="bq-who" aria-labelledby="bq-wh">
+    <h2 id="bq-wh"><dk-em [text]="t('whoQ')" /></h2>
+    <label class="bq-rw">
+      <span class="bq-vh">{{ t('nameLabel') }}</span>
+      <input class="bq-rb" [style]="satin('red')" [style.font-size.px]="ribbonSize()" maxlength="14" [placeholder]="t('typeName')" autocomplete="off" enterkeyhint="done"
+        [value]="ribbonText()" (focus)="focusName($event)" (input)="typeName($any($event.target).value)" (blur)="blurName()" (keydown.enter)="$any($event.target).blur()" />
+    </label>
+    <div class="bq-wc" role="group" [attr.aria-label]="t('whoQ').replace('*', '').replace('*', '')">
+      @for (r of rels; track r) {
+        <button type="button" [attr.aria-pressed]="people.rel() === r" (click)="chip(r)">{{ rt()[r] }}</button>
+      }
+    </div>
+    @if (name() || people.rel()) {
+      <div class="bq-wd">
+        <span>{{ people.rel() ? t('bestFirst') : t('onRibbon') }}</span>
+        <button type="button" (click)="who.ask(people.current(), true)">{{ t('addDate') }}</button>
+      </div>
+    }
+  </section>
+
+  <!-- Прилика · Големина · Цена -->
+  <div class="bq-fb">
+    <div class="bq-fbi">
+      @if (occ(); as o) {
+        <button type="button" class="on" (click)="sheet.set('o')">{{ occName(o) }}<span role="button" tabindex="0" [attr.aria-label]="t('remove', { v: occName(o) })" (click)="$event.stopPropagation(); pickOcc(null)" (keydown.enter)="$event.stopPropagation(); pickOcc(null)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" /></svg></span></button>
+      } @else {
+        <button type="button" (click)="sheet.set('o')">{{ 'ui.shop.occasion' | translate }}<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9.5l6 6 6-6" /></svg></button>
+      }
+      @if (z(); as k) {
+        <button type="button" class="on" (click)="sheet.set('z')">{{ zName(k) }}<span role="button" tabindex="0" [attr.aria-label]="t('remove', { v: zName(k) })" (click)="$event.stopPropagation(); go({ size: null }, 'size')" (keydown.enter)="$event.stopPropagation(); go({ size: null }, 'size')"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" /></svg></span></button>
+      } @else {
+        <button type="button" (click)="sheet.set('z')">{{ t('size') }}<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9.5l6 6 6-6" /></svg></button>
+      }
+      @if (band(); as b) {
+        <button type="button" class="on" (click)="sheet.set('p')">{{ bandName(b.key) }}<span role="button" tabindex="0" [attr.aria-label]="t('remove', { v: bandName(b.key) })" (click)="$event.stopPropagation(); pickBand(null)" (keydown.enter)="$event.stopPropagation(); pickBand(null)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" /></svg></span></button>
+      } @else {
+        <button type="button" (click)="sheet.set('p')">{{ 'ui.shop.priceLabel' | translate }}<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9.5l6 6 6-6" /></svg></button>
+      }
+    </div>
+  </div>
+
+  @if (soon(); as s) {
+    @if (!on()) {
+      <button type="button" class="bq-vd" (click)="pickOcc(s.category)">
+        <svg class="h" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20s-7-4.4-9-8.6C1.6 8.3 3.6 5 7 5c2 0 3.3 1.1 5 3 1.7-1.9 3-3 5-3 3.4 0 5.4 3.3 4 6.4C19 15.6 12 20 12 20z" /></svg>
+        <span class="t"><b>{{ occName(s.category) }}</b>{{ 'ui.shop.inDays' | translate: { n: s.daysLeft } }}</span>
+        <svg class="ar" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6" /></svg>
+      </button>
+    }
+  }
+
+  <h2 class="bq-lst" aria-live="polite"><dk-em [text]="heading()" /></h2>
+
+  <div class="bq-w">
+    <div class="bq-gr">
+      @if (!cards().length && loaded()) {
+        <div class="bq-ze">
+          <h2><dk-em [text]="t('toOrder')" /></h2>
+          <p>{{ t('toOrderText') }}</p>
+          @if (ownReady()) {
+            <a class="dk-btn dk-btn--lg" [routerLink]="['/', locale(), 'bouquets']" [queryParams]="{ own: 1 }">{{ t('makeOne') }}</a>
+          } @else {
+            <a class="dk-btn dk-btn--lg" [href]="dm" target="_blank" rel="noopener">{{ t('askUs') }}</a>
+          }
+        </div>
+        <ng-container *ngTemplateOutlet="pairsT" />
+      }
+      @for (c of cards(); track c.p.id; let i = $index) {
+        <dk-product-card
+          class="bq-it"
+          [class.bq-big]="big() && i === 0"
+          [style.--i]="i"
+          [name]="c.name"
+          [link]="link(c.p)"
+          [price]="c.price"
+          [oldPrice]="c.old"
+          [sub]="c.sub"
+          [imageUrl]="c.photo"
+          [srcset]="c.srcset"
+          [focus]="c.y"
+          [eager]="i < 2"
+          [sizes]="big() && i === 0 ? '(max-width: 760px) 100vw, 50vw' : '(max-width: 760px) 50vw, 25vw'"
+          [tag]="c.tag"
+          [tagTone]="c.p.isDiscounted ? 'sale' : 'plain'"
+          [soldOut]="c.p.soldOut"
+          [soldOutLabel]="'ui.common.soldOut' | translate"
+          [saved]="wishlist.has(c.p.id)"
+          [saveLabel]="'ui.common.save' | translate"
+          [savedLabel]="'ui.common.saved' | translate"
+          (savedChange)="wishlist.toggle(c.p.id)"
+          [addLabel]="'ui.moment.add' | translate"
+          [adding]="quick.busy() === c.p.id"
+          (add)="add(c, $event)"
+          [queryParams]="c.query"
+        >
+          @if (big() && i === 0 && name() && c.p.letteringType === 'ribbon') {
+            <span photo class="bq-rm bq-nm" [class.lt]="isLightRibbon(c.p)" [style]="ribbonStyle(c.p)">{{ firstSay() }}</span>
+          }
+        </dk-product-card>
+        @if (i === sizerAt()) {
+          <ng-container *ngTemplateOutlet="sizerT" />
+        }
+        @if (i === pairsAt()) {
+          <ng-container *ngTemplateOutlet="pairsT" />
+        }
+      }
+      @if (on() && z()) {
+        <ng-container *ngTemplateOutlet="sizerT" />
+      }
+    </div>
+  </div>
+
+  <section class="bq-hlp">
+    <h2>{{ t('missing') }}</h2>
+    <p>{{ t('missingText') }}</p>
+    <a [href]="dm" target="_blank" rel="noopener">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="3.5" width="17" height="17" rx="5" /><circle cx="12" cy="12" r="4" /><circle cx="17.2" cy="6.8" r="1" /></svg>{{ t('instagram') }}
+    </a>
+  </section>
+  <nav class="bq-ot" [attr.aria-label]="t('other')">
+    <p>{{ t('alsoSee') }}</p>
+    <div>
+      <a [routerLink]="['/', locale(), 'shop']" [queryParams]="{ type: 'Кутии' }">{{ occName('Кутии') }}</a>
+      <a [routerLink]="['/', locale(), 'shop']" [queryParams]="{ type: 'Слатки подароци' }">{{ occName('Слатки подароци') }}</a>
+      <a [routerLink]="['/', locale(), 'teddies']">{{ occName('Мечиња') }}</a>
+    </div>
+  </nav>
+</div>
+
+<!-- Колку голем? Four women of 170 cm -->
+<ng-template #sizerT>
+  <section class="bq-zm">
+    <h2><dk-em [text]="t('howBig')" /></h2>
+    <ng-container *ngTemplateOutlet="womenT" />
+    @if (ownReady()) {
+      <a class="bq-zo" [routerLink]="['/', locale(), 'bouquets']" [queryParams]="{ own: 1 }">
+        <span class="bq-zi" aria-hidden="true"></span>
+        <span><b><dk-em [text]="t('own')" /></b>{{ t('ownText') }}</span>
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6" /></svg>
+      </a>
+    }
+  </section>
+</ng-template>
+<ng-template #womenT>
+  <div class="bq-sz" [class.on]="!!z()" role="group" [attr.aria-label]="t('sizesAria')">
+    @for (k of zs; track k) {
+      <button type="button" [attr.aria-pressed]="z() === k" [attr.aria-label]="zAria(k)" (click)="pickZ(k)">
+        <canvas [attr.data-r]="sizeRoses[k]" aria-hidden="true"></canvas>
+        <b>{{ zName(k) }}</b>
+        @if (sizeFrom()[k] < 1e9) {
+          <span>{{ t('from', { price: den(sizeFrom()[k]) }) }}</span>
+        }
+      </button>
+    }
+  </div>
+</ng-template>
+
+<!-- Букет и мече -->
+<ng-template #pairsT>
+  @if (shownPairs().length) {
+    <section class="bq-se" [attr.aria-label]="t('pairsAria')">
+      <header class="bq-gh">
+        <p><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20s-7-4.4-9-8.6C1.6 8.3 3.6 5 7 5c2 0 3.3 1.1 5 3 1.7-1.9 3-3 5-3 3.4 0 5.4 3.3 4 6.4C19 15.6 12 20 12 20z" /></svg>{{ band() ? bandName(band()!.key) : t('matched') }}</p>
+        <div>
+          <span>{{ pairAt() + 1 }} / {{ shownPairs().length }}</span>
+          <button type="button" [attr.aria-label]="'ui.common.prev' | translate" [disabled]="pairAt() === 0" (click)="goPairs(-1, sl)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14.5 6l-6 6 6 6" /></svg></button>
+          <button type="button" [attr.aria-label]="'ui.common.next' | translate" [disabled]="pairAt() >= shownPairs().length - 1" (click)="goPairs(1, sl)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9.5 6l6 6-6 6" /></svg></button>
+        </div>
+        <h2><dk-em [text]="t('pairs')" /></h2>
+      </header>
+      <div class="bq-sl" #sl (scroll)="onPairs($event)">
+        @for (p of shownPairs(); track p.key) {
+          <a class="bq-cm" [style.--w.%]="p.w" [routerLink]="link(p.b)" [queryParams]="p.query" (click)="openPair(p)">
+            <span class="bq-cs">
+              @if (p.photo) {<img [src]="p.photo" alt="" loading="lazy" decoding="async" />}
+              @if (p.say) {<span class="bq-rm" [class.lt]="p.light" [style]="satin(p.tone)">{{ p.say }}</span>}
+              @if (p.bear) {<img class="bq-be" [src]="p.bear" alt="" loading="lazy" decoding="async" />}
+            </span>
+            <b>{{ p.name }}</b>
+            <small>{{ p.detail }}</small>
+            <span class="bq-pr">{{ price(p.total) }}</span>
+            <span class="bq-bt">{{ t('view') }}</span>
+          </a>
+        }
+      </div>
+    </section>
+  }
+</ng-template>
+
+<!-- The sheets -->
+<dk-bottom-sheet class="bq-s" [open]="sheet() === 'o'" [label]="'ui.shop.occasion' | translate" (closed)="sheet.set(null)">
+  <div class="sh-head">
+    <p class="sh-title"><dk-em [text]="'ui.shop.occasionTitle' | translate" /></p>
+    <button type="button" class="sh-x" (click)="sheet.set(null)" [attr.aria-label]="'ui.common.close' | translate">×</button>
+  </div>
+  <div class="occ-grid">
+    <button type="button" class="occ" [class.occ--on]="!occ()" [attr.aria-pressed]="!occ()" (click)="pickOcc(null)"><b>{{ 'ui.shop.anyOccasion' | translate }}</b></button>
+    @for (o of occasions(); track o.c.id) {
+      <button type="button" class="occ" [class.occ--on]="occ() === o.c.name" [attr.aria-pressed]="occ() === o.c.name" (click)="pickOcc(o.c.name)">
+        <b>{{ occName(o.c.name) }}</b>
+        <small>{{ many(o.n) }}</small>
+        @if (season()?.category === o.c.name) {
+          <span class="occ-soon">{{ 'ui.shop.inDays' | translate: { n: season()!.daysLeft } }}</span>
+        }
+      </button>
+    }
+  </div>
+</dk-bottom-sheet>
+
+<dk-bottom-sheet class="bq-s" [open]="sheet() === 'z'" [label]="t('size')" (closed)="sheet.set(null)">
+  <div class="sh-head">
+    <p class="sh-title"><dk-em [text]="t('howBig')" /></p>
+    <button type="button" class="sh-x" (click)="sheet.set(null)" [attr.aria-label]="'ui.common.close' | translate">×</button>
+  </div>
+  <div class="bq-zs">
+    <ng-container *ngTemplateOutlet="womenT" />
+  </div>
+</dk-bottom-sheet>
+
+<dk-bottom-sheet class="bq-s" [open]="sheet() === 'p'" [label]="'ui.shop.priceOrder' | translate" (closed)="sheet.set(null)">
+  <div class="sh-head">
+    <p class="sh-title"><dk-em [text]="'ui.shop.priceOrderTitle' | translate" /></p>
+    <button type="button" class="sh-x" (click)="sheet.set(null)" [attr.aria-label]="'ui.common.close' | translate">×</button>
+  </div>
+  <p class="sh-label">{{ 'ui.shop.priceLabel' | translate }}</p>
+  <div class="bands">
+    <button type="button" class="band" [class.band--on]="!band()" [attr.aria-pressed]="!band()" (click)="pickBand(null)">{{ t('allPrices') }}</button>
+    @for (b of bands; track b.key) {
+      <button type="button" class="band" [class.band--on]="band()?.key === b.key" [attr.aria-pressed]="band()?.key === b.key" (click)="pickBand(b.key)">{{ bandName(b.key) }}</button>
+    }
+  </div>
+  <p class="sh-label">{{ 'ui.shop.orderLabel' | translate }}</p>
+  <div class="sorts" role="radiogroup">
+    @for (k of ['rec', 'desc', 'asc']; track k) {
+      <button type="button" role="radio" class="sortb" [class.sortb--on]="sort() === k" [attr.aria-checked]="sort() === k" (click)="pickSort($any(k))">
+        <span class="radio" aria-hidden="true"></span>
+        <span><b>{{ 'ui.shop.sort.' + k | translate }}</b></span>
+      </button>
+    }
+  </div>
+  <button type="button" class="dk-btn dk-btn--block dk-btn--lg sh-done" (click)="sheet.set(null)">
+    {{ cards().length ? ('ui.shop.showN' | translate: { n: cards().length }) : t('noneShow') }}
+  </button>
+</dk-bottom-sheet>

@@ -1,4 +1,4 @@
-import { boxCells, boxRadii, recount, resettle, sizeNote, startSize, isHoliday, orthodoxEaster, combos, sizeName, isFlowers, namesSweets, formatMkPhone, matchCity, Category, ProductListItem, arrival, bagPlan, belongs, bestNext, dayKind, distance, fold, isoDay, kindOf, makesIt, namesTeddy, orderBy, recommend, searchCatalogue, setFit, toneFit, toneReason, upgrades, whyTogether,
+import { fitsIn, fitsPrice, pricesOf, boxCells, boxRadii, recount, resettle, sizeNote, startSize, isHoliday, orthodoxEaster, combos, sizeName, isFlowers, namesSweets, formatMkPhone, matchCity, Category, ProductListItem, arrival, bagPlan, belongs, bestNext, dayKind, distance, fold, isoDay, kindOf, makesIt, namesTeddy, orderBy, recommend, searchCatalogue, setFit, toneFit, toneReason, upgrades, whyTogether,
 } from '@dekora/shared';
 import fixture from './catalogue.fixture.json';
 
@@ -286,5 +286,24 @@ describe('the drawing of a box', () => {
     const c = boxCells(L, 7, 12), t = resettle(L, c.map((x, i) => (i ? x : [x[0], x[1], 1])));
     expect(count(t)).toEqual([6, 13]);
     expect(count(recount(L, t, 9, 10))).toEqual([9, 10]);
+  });
+});
+
+describe('price fits by any size', () => {
+  // The bouquets as they were on 27 Dec 2026: [slug, prices of its sizes].
+  const D: [string, number[]][] = [['srce', [1450]], ['kruna', [1250, 1700, 2250]], ['saten', [1450]], ['peperutka', [1170, 1700, 2250]], ['shminka', [2350]], ['stitch', [1500]], ['sto', [3600, 5850]], ['valentajn', [1170, 1580, 2250]], ['balea', [1350]], ['meche', [1170, 1700]], ['foto', [1350]], ['kinder', [720]], ['kitty', [900]], ['edna', [500]], ['mini', [230]], ['mbm', [500]], ['mbk', [500]], ['pink', [500]], ['mal', [650, 850]]];
+  const L = D.map(([slug, v]) => ({ slug, lowestPrice: Math.min(...v), sizes: v.length > 1 ? v.map((price, i) => ({ name: 'S' + i, price })) : null }));
+  const band = (min: number, max: number) => L.filter((p) => fitsPrice(p, min, max)).map((p) => p.slug);
+  it('над 2.500, 1.000 – 2.500 and до 1.000 give the bouquets they should', () => {
+    expect(band(2500.01, Infinity)).toEqual(['sto']);
+    expect(band(1000, 2500)).toEqual(['srce', 'kruna', 'saten', 'peperutka', 'shminka', 'stitch', 'valentajn', 'balea', 'meche', 'foto']);
+    expect(band(0, 999.99)).toEqual(['kinder', 'kitty', 'edna', 'mini', 'mbm', 'mbk', 'pink', 'mal']);
+  });
+  it('a bouquet with 1.170, 1.700 and 2.250 is found with 2.000 to spend, in the size that fits', () => {
+    const p = L.find((x) => x.slug === 'peperutka')!;
+    expect(fitsPrice(p, 1800, 2000)).toBe(false);
+    expect(fitsIn(p, 1500, 2000).map((x) => x.price)).toEqual([1700]);
+    expect(fitsIn(p, 1000, 2500).map((x) => x.price)).toEqual([1170, 1700, 2250]);
+    expect(pricesOf(L.find((x) => x.slug === 'srce')!)).toEqual([1450]);
   });
 });

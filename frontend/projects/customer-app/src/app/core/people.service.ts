@@ -2,8 +2,8 @@ import { isPlatformBrowser } from '@angular/common';
 import { Injectable, PLATFORM_ID, computed, inject, signal } from '@angular/core';
 import { ProductListItem } from '@dekora/shared';
 
-export type Rel = 'gf' | 'wife' | 'mom' | 'friend' | 'sis' | 'kid' | 'him' | 'other';
-export const RELS: readonly Rel[] = ['gf', 'wife', 'mom', 'friend', 'sis', 'kid', 'him', 'other'];
+export type Rel = 'gf' | 'wife' | 'mom' | 'daughter' | 'friend' | 'sis' | 'kid' | 'him' | 'other';
+export const RELS: readonly Rel[] = ['gf', 'wife', 'mom', 'daughter', 'friend', 'sis', 'kid', 'him', 'other'];
 export type DateKind = 'bday' | 'anniv' | 'other';
 
 /** Somebody who gets gifts. Kept only on this device; nothing is sent anywhere. */
@@ -120,7 +120,7 @@ export class PeopleService {
 /** "подарок за сопруга", "for my mum": who a search is about, and what else it says. */
 const WHO: [Rel, RegExp][] = [
   ['gf', /^(девојка(та)?|љубов(та)?|girlfriend|gf|dashura|dashur[aë]n)$/], ['wife', /^(сопруга(та)?|жена(та)?|wife|gruaj[aë]n?|gruan|grua)$/], ['mom', /^(мам[аои]|мајка(та)?|mum|mom|mother|mam[aië]n?|mami|mamin|n[eë]n[aeë]n?)$/],
-  ['friend', /^(другарка(та)?|пријателка(та)?|friend|shoq[jeëa]+n?)$/], ['sis', /^(сестра(та)?|sister|motr[aë]n?|mot[eë]r)$/], ['kid', /^(дете(то)?|ќерка(та)?|син(от)?|внук(а|от)?|бебе(то)?|child|kid|kids|daughter|son|baby|f[eë]mij[aeë]n?|vajz[aë]n?|djal[iëe]n?)$/], ['him', /^(маж(от)?|сопруг(от)?|дечко(то)?|татко(то)?|брат(от)?|другар(от)?|него|husband|boyfriend|dad|father|him|brother|burr[iëe]n?|bab[aië]n?|v[eë]lla(in)?)$/],
+  ['friend', /^(другарка(та)?|пријателка(та)?|friend|shoq[jeëa]+n?)$/], ['sis', /^(сестра(та)?|sister|motr[aë]n?|mot[eë]r)$/], ['daughter', /^(ќерка(та)?|ќерки(те)?|ќеркичка(та)?|daughter|vajz[aë]n?|bij[aë]n?)$/], ['kid', /^(дете(то)?|син(от)?|внук(а|от)?|бебе(то)?|child|kid|kids|son|baby|f[eë]mij[aeë]n?|djal[iëe]n?)$/], ['him', /^(маж(от)?|сопруг(от)?|дечко(то)?|татко(то)?|брат(от)?|другар(от)?|него|husband|boyfriend|dad|father|him|brother|burr[iëe]n?|bab[aië]n?|v[eë]lla(in)?)$/],
 ];
 const FILL = /^(за|мојата|мојот|моето|мојата|ми|мое|подарок|подароци|на|нешто|for|my|a|gift|gifts|the|per|p[eë]r|dhurat[aeë]|dhurat[eë]|tim|time|sime)$/;
 export function whoIn(q: string): { rel: Rel | null; rest: string } {
@@ -148,6 +148,7 @@ const LIKES: Record<Rel, Partial<Record<string, number>>> = {
   mom: { bouquet: 4, box: 3, sweets: 1, bear: -4 },
   friend: { bouquet: 2, box: 3, sweets: 3, bear: 0 },
   sis: { bouquet: 2, box: 2, sweets: 3, bear: 1 },
+  daughter: { bouquet: 2, box: 2, sweets: 3, bear: 1 },
   kid: { bear: 5, sweets: 3, box: 0, bouquet: -2 },
   him: { sweets: 4, box: 3, bear: 0, bouquet: -1 },
   other: {},
@@ -161,6 +162,8 @@ const TASTE: Record<Rel, [RegExp, number][]> = {
   mom: [[/круна|balea|пеперутка|купола|една роза/i, 5], [/срце|валентајн|stitch|kitty|киндер|kinder|меч|happy/i, -6]],
   friend: [[/шминка|raffaello|ferrero|киндер/i, 3], [/срце|валентајн|сакам/i, -4]],
   sis: [[/stitch|kitty|шминка|киндер/i, 4], [/валентајн|срце/i, -3]],
+  // A sister's taste, with Stitch and Kinder a little higher.
+  daughter: [[/stitch|kinder|киндер/i, 6], [/kitty|шминка/i, 4], [/валентајн|срце/i, -3]],
   kid: [[/stitch|kitty|киндер|kinder/i, 3]],
   him: [[/ferrero|raffaello|киндер|kinder/i, 4], [/kitty|stitch|розе|пеперутка/i, -5]],
   other: [],

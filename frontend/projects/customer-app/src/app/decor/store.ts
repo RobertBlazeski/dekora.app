@@ -14,7 +14,7 @@ export const EXTRAS: readonly Extra[] = ['flowers', 'num', 'bow', 'drape', 'peds
 export type Spot = 'main' | 'vin2' | 'mirror';
 
 const KEY = 'dekora.decor';
-const GIRLS: Rel[] = ['gf', 'wife', 'mom', 'friend', 'sis'];
+const GIRLS: Rel[] = ['gf', 'wife', 'mom', 'daughter', 'friend', 'sis'];
 
 /**
  * The one decoration of this visit. The home page, the decorations page and the designer show the

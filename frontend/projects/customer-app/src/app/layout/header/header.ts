@@ -45,6 +45,8 @@ import { formatDen } from '../../core/money';
 
 /** The category with its own step-by-step page. */
 const TEDDIES = 'Мечиња';
+/** Букети has its own page too. */
+const BOUQUETS = 'Букети';
 
 /**
  * Site header (prototype Home.dc.html): sticky cream bar with menu + search, centred wordmark,
@@ -273,6 +275,7 @@ export class Header {
   protected shopLink(c: Category): { path: (string | number)[]; query: Record<string, string> } {
     // Мечиња has its own page (one question per screen); its old shop address still works.
     if (c.name === TEDDIES) return { path: this.link('teddies'), query: {} };
+    if (c.name === BOUQUETS) return { path: this.link('bouquets'), query: {} };
     return { path: this.link('shop'), query: { category: c.name } };
   }
 

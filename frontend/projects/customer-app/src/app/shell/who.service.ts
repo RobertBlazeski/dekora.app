@@ -15,9 +15,9 @@ export class WhoService {
 }
 
 export const REL_TEXT = {
-  mk: { gf: 'Девојка', wife: 'Сопруга', mom: 'Мама', friend: 'Другарка', sis: 'Сестра', kid: 'Дете', him: 'За него', other: 'Некој друг' },
-  en: { gf: 'Girlfriend', wife: 'Wife', mom: 'Mum', friend: 'Friend', sis: 'Sister', kid: 'Child', him: 'For him', other: 'Someone else' },
-  sq: { gf: 'E dashura', wife: 'Gruaja', mom: 'Mami', friend: 'Shoqja', sis: 'Motra', kid: 'Fëmija', him: 'Për të (ai)', other: 'Dikush tjetër' },
+  mk: { gf: 'Девојка', wife: 'Сопруга', mom: 'Мама', daughter: 'Ќерка', friend: 'Другарка', sis: 'Сестра', kid: 'Дете', him: 'За него', other: 'Некој друг' },
+  en: { gf: 'Girlfriend', wife: 'Wife', mom: 'Mum', daughter: 'Daughter', friend: 'Friend', sis: 'Sister', kid: 'Child', him: 'For him', other: 'Someone else' },
+  sq: { gf: 'E dashura', wife: 'Gruaja', mom: 'Mami', daughter: 'Vajza', friend: 'Shoqja', sis: 'Motra', kid: 'Fëmija', him: 'Për të (ai)', other: 'Dikush tjetër' },
 } satisfies Record<string, Record<Rel, string>>;
 export const MONTHS_LONG = {
   mk: ['јануари', 'февруари', 'март', 'април', 'мај', 'јуни', 'јули', 'август', 'септември', 'октомври', 'ноември', 'декември'],

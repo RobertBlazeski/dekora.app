@@ -48,7 +48,7 @@ export class Yours {
   protected readonly nav = inject(NavService);
   protected readonly who = inject(WhoService);
   /** In two full rows on a small phone. */
-  protected readonly rels: readonly Rel[] = ['gf', 'wife', 'mom', 'kid', 'sis', 'friend', 'him'];
+  protected readonly rels: readonly Rel[] = ['gf', 'wife', 'mom', 'daughter', 'kid', 'sis', 'friend', 'him'];
   protected readonly rt = texts(REL_TEXT);
   protected readonly fill = fill;
   protected readonly t = texts({

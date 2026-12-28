@@ -12,10 +12,10 @@ import { SaveHeart } from './save-heart';
   imports: [RouterLink, SaveHeart],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
-    <a class="card" [class.rail]="variant() === 'rail'" [routerLink]="link()" [attr.aria-label]="name()">
+    <a class="card" [class.rail]="variant() === 'rail'" [routerLink]="link()" [queryParams]="queryParams()" [attr.aria-label]="name()">
       <div class="photo" [class.faded]="soldOut()">
         @if (imageUrl()) {
-          <img class="sh-img" [src]="imageUrl()" [attr.srcset]="srcset() || null" [attr.sizes]="sizes()" [alt]="name()" loading="lazy" decoding="async" />
+          <img class="sh-img" [src]="imageUrl()" [attr.srcset]="srcset() || null" [attr.sizes]="sizes()" [alt]="name()" [attr.loading]="eager() ? null : 'lazy'" [attr.fetchpriority]="eager() ? 'high' : null" decoding="async" [style.object-position]="focus() === null ? null : '50% ' + focus() + '%'" />
         }
         @if (tag()) {
           <span class="tag" [class.tag--sale]="tagTone() === 'sale'">{{ tag() }}</span>
@@ -34,8 +34,12 @@ import { SaveHeart } from './save-heart';
             <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.700" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 8.500h14l-1 11.500H6z" /><path d="M9 8.500V6.300a3 3 0 0 1 6 0v2.200M12 11.800v4.800M9.600 14.200h4.800" /></svg>
           </button>
         }
+        <ng-content select="[photo]" />
       </div>
       <p class="name">{{ name() }}</p>
+      @if (sub()) {
+        <p class="sub">{{ sub() }}</p>
+      }
       @if (swatches().length > 1) {
         <p class="sw" [attr.aria-label]="note()">
           @for (c of swatches().slice(0, 6); track $index) {
@@ -89,6 +93,7 @@ import { SaveHeart } from './save-heart';
     .name { margin: 10px 0 2px; font-family: var(--font-display); font-size: 17px; line-height: 1.2; }
     .rail .name { margin: 10px 2px 2px; font-size: 16px; }
     .price { margin: 0; font-size: 14px; color: #6E5F61; }
+    .sub { margin: 1px 0 2px; font-size: 14px; line-height: 1.3; color: #6E5F61; }
     .rail .price { margin: 0 2px; }
     .now { color: #8E1330; font-weight: 600; }
     @media (min-width: 900px) {
@@ -106,6 +111,8 @@ import { SaveHeart } from './save-heart';
 export class ProductCard {
   readonly name = input.required<string>();
   readonly link = input.required<string | unknown[]>();
+  /** Opens the product already chosen (`?size=`). */
+  readonly queryParams = input<Record<string, string> | null>(null);
   readonly price = input.required<string>();
   readonly oldPrice = input<string | null>(null);
   readonly imageUrl = input<string | null>(null);
@@ -133,5 +140,11 @@ export class ProductCard {
   }
   /** A family of colours (the 40 cm teddies): small dots under the name, and "6 бои". */
   readonly swatches = input<string[]>([]);
+  /** A line under the name ("15, 25 или 35 рози"). */
+  readonly sub = input<string | null>(null);
+  /** Which part of the photo stays visible, in % from the top; null = the middle. */
+  readonly focus = input<number | null>(null);
+  /** The first photos on a page: loaded at once. */
+  readonly eager = input(false);
   readonly note = input<string | null>(null);
 }

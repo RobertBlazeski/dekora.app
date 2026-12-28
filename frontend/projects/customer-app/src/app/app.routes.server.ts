@@ -9,6 +9,7 @@ export const serverRoutes: ServerRoute[] = [
   // phone (see legal-page.ts) instead of a fixed placeholder.
   { path: ':lang', renderMode: RenderMode.Server },
   { path: ':lang/shop', renderMode: RenderMode.Server },
+  { path: ':lang/bouquets', renderMode: RenderMode.Server },
   { path: ':lang/product/:id', renderMode: RenderMode.Server },
   { path: ':lang/faq', renderMode: RenderMode.Server },
   { path: ':lang/decorations', renderMode: RenderMode.Server },

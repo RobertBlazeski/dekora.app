@@ -54,7 +54,8 @@ async function buildSitemap(): Promise<string> {
   const pages: { path: string; priority: string; changefreq: string; image?: string; title?: string }[] = [
     { path: '', priority: '1.0', changefreq: 'daily' },
     { path: '/shop', priority: '0.9', changefreq: 'daily' },
-    ...categories.map((c) => ({ path: `/shop?category=${encodeURIComponent(c.name)}`, priority: '0.8', changefreq: 'weekly' })),
+    // Букети has its own page; its shop address only points there now.
+    ...categories.filter((c) => c.name !== 'Букети').map((c) => ({ path: `/shop?category=${encodeURIComponent(c.name)}`, priority: '0.8', changefreq: 'weekly' })),
     // Teddies open on the teddy page (core/teddy.guard.ts), so their own addresses only redirect.
     ...products.filter((p) => p.kind !== 'bear' || p.soldOut).map((p) => ({
       path: `/product/${p.slug || p.id}`,
@@ -66,6 +67,7 @@ async function buildSitemap(): Promise<string> {
     })),
     { path: '/build', priority: '0.8', changefreq: 'weekly' },
     { path: '/teddies', priority: '0.8', changefreq: 'weekly' },
+    { path: '/bouquets', priority: '0.9', changefreq: 'weekly' },
     { path: '/decorations', priority: '0.8', changefreq: 'weekly' },
     ...decor.map((d) => ({ path: `/decorations/${d.slug}`, priority: '0.7', changefreq: 'monthly', image: abs(d.images[0]), title: d.title })),
     { path: '/decor-designer', priority: '0.6', changefreq: 'monthly' },

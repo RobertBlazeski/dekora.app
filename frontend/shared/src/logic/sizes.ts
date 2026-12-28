@@ -17,3 +17,16 @@ export function sizeNote(s: ListSize, locale: string): string | null {
   if (own && /\p{L}{3}/u.test(own)) return own;
   return s.roseCount && !s.name.includes(String(s.roseCount)) ? `${s.roseCount} ${locale === 'en' ? 'roses' : locale === 'sq' ? 'trëndafila' : 'рози'}` : null;
 }
+/** Every price a gift comes in: each size's, or its one price. */
+export const pricesOf = (p: Sized): number[] => (sizesOf(p).length ? sizesOf(p).map((s) => s.price) : [p.lowestPrice]);
+/**
+ * The sizes that fit a budget, in their own order. A gift with sizes for 1.170, 1.700 and 2.250
+ * fits 2.000 because one of them does. Without sizes: the one price. Empty: it doesn't fit.
+ */
+export function fitsIn(p: Sized, min = 0, max = Infinity): { size: ListSize | null; price: number }[] {
+  const l = sizesOf(p);
+  if (!l.length) return p.lowestPrice >= min && p.lowestPrice <= max ? [{ size: null, price: p.lowestPrice }] : [];
+  return l.filter((s) => s.price >= min && s.price <= max).map((s) => ({ size: s, price: s.price }));
+}
+/** Any of its sizes is within the budget. */
+export const fitsPrice = (p: Sized, min = 0, max = Infinity): boolean => fitsIn(p, min, max).length > 0;
