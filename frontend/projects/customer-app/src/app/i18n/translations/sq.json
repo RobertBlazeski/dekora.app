@@ -1322,6 +1322,11 @@
       "sure": "Ka kohë mjaft. Porositni më së voni deri më {{by}}.",
       "likely": "Ka shumë gjasa të arrijë, por nuk mund ta premtojmë. Na telefononi para se të porositni.",
       "ask": "Është shumë afër për ta premtuar. Na telefononi, do të shohim çfarë mund të bëjmë."
+    },
+    "retry": {
+      "title": "Faqja nuk u hap",
+      "text": "Lidhja me dyqanin u ndërpre për një moment. Provoni përsëri.",
+      "button": "Provoni përsëri"
     }
   },
   "bouquets": {

@@ -831,6 +831,8 @@
       </div>
     }
   </dk-bottom-sheet>
+} @else if (failed()) {
+  <dk-try-again (again)="retry()" />
 } @else {
   <div class="pd pd--loading" aria-busy="true">
     @let e = early();

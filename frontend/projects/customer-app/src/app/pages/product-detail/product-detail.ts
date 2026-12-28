@@ -58,6 +58,8 @@ import { TranslatePipe } from '../../i18n/translate.pipe';
 import { TranslationService } from '../../i18n/translation.service';
 import { formatDay } from '../../core/dates';
 import { formatDen } from '../../core/money';
+import { isMissing, loadFailure } from '../../core/load-failure';
+import { TryAgain } from '../../components/try-again/try-again';
 
 type SizeMode = 'none' | 'fixed' | 'custom';
 type ReviewStep = 'form' | 'sending' | 'done';
@@ -69,7 +71,7 @@ const STAR_WORDS = ['', 'ui.pd.star1', 'ui.pd.star2', 'ui.pd.star3', 'ui.pd.star
 /** Product page (prototype Main.dc.html). */
 @Component({
   selector: 'app-product-detail',
-  imports: [TranslatePipe, RouterLink, NgTemplateOutlet, Coin, EmText, ProductCard, SaveHeart, BottomSheet, RibbonPreview, BalloonPreview, FreeDelivery, CoinProgress, CallLine, GiftAddons, AddonQuickView, BoxLookPic, RoseCount, TiedRibbon, WhyLine],
+  imports: [TranslatePipe, RouterLink, NgTemplateOutlet, Coin, EmText, ProductCard, SaveHeart, BottomSheet, RibbonPreview, BalloonPreview, FreeDelivery, CoinProgress, CallLine, GiftAddons, AddonQuickView, BoxLookPic, RoseCount, TiedRibbon, WhyLine, TryAgain],
   templateUrl: './product-detail.html',
   styleUrls: ['./product-detail.scss', './product-detail-sales.scss'],
 })
@@ -98,6 +100,10 @@ export class ProductDetail {
   protected readonly personal = this.shop.personal;
 
   protected readonly product = signal<ProductDetailModel | null>(null);
+  /** The product couldn't load (no connection, the shop restarting): a 'try again', never 'not found'. */
+  protected readonly failed = signal(false);
+  private readonly failure = loadFailure();
+  private loadingId = '';
   protected readonly categories = signal<Category[]>([]);
   protected readonly reviews = signal<Review[]>([]);
   protected readonly alsoOrdered = signal<ProductListItem[]>([]);
@@ -509,12 +515,25 @@ export class ProductDetail {
     const p = this.product();
     return p ? resolveLocalizedText(this.locale(), p.description, p.descriptionEn, p.descriptionSq) : '';
   });
-  protected readonly categoryLabel = computed(() => {
+  /** The product's type (Кутии, Букети…) if it has one, else its first category. */
+  private readonly mainCategory = computed(() => {
     const p = this.product();
-    if (!p) return '';
+    if (!p) return null;
     const cats = this.categories();
-    const first = p.categories.map((n) => cats.find((c) => c.name === n)).find((c) => c?.isProductType) ?? cats.find((c) => c.name === p.categories[0]);
-    return first ? resolveProductName(this.locale(), first) : p.categories[0] ?? '';
+    return p.categories.map((n) => cats.find((c) => c.name === n)).find((c) => c?.isProductType) ?? cats.find((c) => c.name === p.categories[0]) ?? null;
+  });
+  protected readonly categoryLabel = computed(() => {
+    const first = this.mainCategory();
+    return first ? resolveProductName(this.locale(), first) : this.product()?.categories[0] ?? '';
+  });
+  /** The breadcrumb's address, the same as that page's canonical: types are ?type=, with their own pages for teddies and bouquets. */
+  private readonly categoryPath = computed(() => {
+    const c = this.mainCategory();
+    if (!c) return null;
+    if (!c.isProductType) return `shop?category=${encodeURIComponent(c.name)}`;
+    if (c.name === 'Мечиња') return 'teddies';
+    if (c.name === 'Букети') return 'bouquets';
+    return `shop?type=${encodeURIComponent(c.name)}`;
   });
   protected readonly images = computed(() => this.product()?.images ?? []);
 
@@ -846,7 +865,7 @@ export class ProductDetail {
       const images = p.images.map((i) => resolveAssetUrl(environment.apiUrl, i.url, 1080)).filter((u): u is string => !!u);
       const reviews = this.reviews();
       const cat = this.categoryLabel();
-      const catRaw = p.categories[0];
+      const catPath = this.categoryPath();
       const url = `${SITE_URL}/${this.locale()}/product/${slug}`;
       const desc = this.description() || this.translation.translate('ui.seo.productDesc', { name });
       seo.set({
@@ -900,7 +919,7 @@ export class ProductDetail {
           },
           seo.breadcrumbLd([
             { name: 'Dekora', path: '' },
-            ...(catRaw && cat ? [{ name: cat, path: `shop?category=${encodeURIComponent(catRaw)}` }] : []),
+            ...(catPath && cat ? [{ name: cat, path: catPath }] : []),
             { name, path: `product/${slug}` },
           ]),
         ],
@@ -913,6 +932,8 @@ export class ProductDetail {
    * gift already added stays, nothing flashes: only this teddy's name, price and options change.
    */
   private load(id: string, soft?: ProductDetailModel): void {
+    this.loadingId = id;
+    this.failed.set(false);
     if (!soft) {
       this.early.set(this.tapped.take(id));
       this.product.set(null);
@@ -990,8 +1011,21 @@ export class ProductDetail {
           setTimeout(() => this.openReview(), 400);
         }
       },
-      error: () => this.router.navigate(['/', this.locale(), 'not-found'], { skipLocationChange: true }),
+      // Only a real 404 is 'not found'. Anything else (no connection, 429, 5xx, a timeout) is a
+      // 503 for Google, which comes back later, and a 'try again' for the visitor.
+      error: (e) => {
+        if (isMissing(e)) {
+          this.router.navigate(['/', this.locale(), 'not-found'], { skipLocationChange: true });
+          return;
+        }
+        this.failure.unavailable();
+        this.failed.set(true);
+      },
     });
+  }
+
+  protected retry(): void {
+    if (this.loadingId) this.load(this.loadingId);
   }
 
   private addFromSet(ids: string[]): void {

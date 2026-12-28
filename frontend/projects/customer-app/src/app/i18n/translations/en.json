@@ -1322,6 +1322,11 @@
       "sure": "There's enough time. Order by {{by}} at the latest.",
       "likely": "It will most likely arrive, but we can't promise. Call us before you order.",
       "ask": "That's too close to promise. Call us and we'll see what we can do."
+    },
+    "retry": {
+      "title": "The page didn't load",
+      "text": "The connection to the shop dropped for a moment. Please try again.",
+      "button": "Try again"
     }
   },
   "bouquets": {

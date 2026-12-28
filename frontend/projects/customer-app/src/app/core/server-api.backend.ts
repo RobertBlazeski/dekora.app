@@ -19,8 +19,9 @@ import { environment } from '../../environments/environment';
 
 const PUBLIC = environment.apiUrl.replace(/\/$/, '');
 const INTERNAL = (process.env['API_URL'] || PUBLIC).replace(/\/$/, '');
+// Lists, and one product or decoration by id or slug: a short API failure then uses the last good answer.
 const SHARED =
-  /^\/(homepage-content|products|products\/trending|products\/addons|season|categories|reviews\/recent|business-rules|contact-info|shop-settings|gift-sets|delivery-cities|faq|decor-items)(\?|$)/;
+  /^\/(homepage-content|products|products\/trending|products\/addons|products\/(by-slug\/)?[^/?]+|season|categories|reviews\/recent|business-rules|contact-info|shop-settings|gift-sets|delivery-cities|faq|decor-items|decor-items\/[^/?]+)(\?|$)/;
 const FRESH_MS = 60_000;
 const STALE_MS = 10 * 60_000;
 
@@ -70,7 +71,8 @@ export class ServerApiBackend implements HttpBackend {
     try {
       return copy(await ask);
     } catch (e) {
-      if (hit && Date.now() - hit.at < STALE_MS) return copy(hit.res);
+      // Only for a failure: a 404 is an answer (the product is gone), never covered by an old copy.
+      if (hit && worthRetry(e) && Date.now() - hit.at < STALE_MS) return copy(hit.res);
       if (worthRetry(e)) this.incomplete();
       throw e;
     }

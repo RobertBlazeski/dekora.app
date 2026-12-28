@@ -17,6 +17,8 @@ import { TranslatePipe } from '../../i18n/translate.pipe';
 import { TranslationService } from '../../i18n/translation.service';
 import { NavService } from '../../shell/nav.service';
 import { Icon } from '../../ui/icon';
+import { isMissing, loadFailure } from '../../core/load-failure';
+import { TryAgain } from '../../components/try-again/try-again';
 
 /**
  * One decoration the shop has made: its photos as they are, a request for the price with the day and
@@ -24,7 +26,7 @@ import { Icon } from '../../ui/icon';
  */
 @Component({
   selector: 'app-decoration',
-  imports: [TranslatePipe, RouterLink, Icon, DecorAskForm],
+  imports: [TranslatePipe, RouterLink, Icon, DecorAskForm, TryAgain],
   templateUrl: './decoration.html',
   styleUrl: './decoration.scss',
 })
@@ -43,6 +45,10 @@ export class Decoration {
 
   protected readonly item = signal<DecorItem | null>(null);
   protected readonly missing = signal(false);
+  /** Couldn't load (not 'gone'): a 'try again' for the visitor, a 503 for Google. */
+  protected readonly failed = signal(false);
+  private readonly failure = loadFailure();
+  private readonly again = signal(0);
   protected readonly photo = signal(0);
   protected readonly zoom = signal(false);
   protected readonly contact = signal<ContactInfo | null>(null);
@@ -73,19 +79,33 @@ export class Decoration {
     const slug = toSignal(inject(ActivatedRoute).paramMap.pipe(map((p) => p.get('slug') ?? '')), { initialValue: '' });
     effect(() => {
       const s = slug();
+      this.again();
       if (!s) return;
       this.photo.set(0);
+      this.failed.set(false);
       this.api.get(s).subscribe({
         next: (it) => {
           this.item.set(it);
           this.missing.set(false);
         },
-        error: () => this.missing.set(true),
+        error: (e) => {
+          if (isMissing(e)) {
+            this.missing.set(true);
+            this.failure.missing();
+          } else {
+            this.failure.unavailable();
+            this.failed.set(true);
+          }
+        },
       });
     });
     inject(ContactInfoApi).get().subscribe({ next: (c) => this.contact.set(c), error: () => {} });
 
     const seo = inject(SeoService);
+    // Gone for good: out of Google (the 404 is set where the answer comes in).
+    effect(() => {
+      if (this.missing() && !this.item()) seo.set({ title: this.translation.translate('ui.dd.goneTitle'), description: 'Dekora', path: '', noindex: true });
+    });
     effect(() => {
       const it = this.item();
       if (!it) return;
@@ -109,6 +129,9 @@ export class Decoration {
     });
   }
 
+  protected retryLoad(): void {
+    this.again.update((n) => n + 1);
+  }
   protected title(i: DecorItem): string {
     return resolveLocalizedText(this.translation.currentLocale(), i.title, i.titleEn, i.titleSq);
   }

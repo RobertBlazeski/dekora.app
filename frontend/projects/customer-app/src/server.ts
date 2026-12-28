@@ -30,32 +30,42 @@ const SITE_URL = (process.env['SITE_URL'] || 'https://dekora.mk').replace(/\/$/,
 const API_URL = (process.env['API_URL'] || 'http://localhost:5297/api').replace(/\/$/, '');
 const LOCALES = ['mk', 'en', 'sq'];
 
+/** The last sitemap built with every API answer in it, and when. */
 let sitemapCache: { xml: string; at: number } | null = null;
+/** Did every API call of the last build answer? A broken build is never kept. */
+let sitemapWhole = true;
 
 function xmlEscape(s: string): string {
   return s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 }
 
 async function buildSitemap(): Promise<string> {
+  sitemapWhole = true;
   const get = async <T>(path: string): Promise<T[]> => {
     try {
       const r = await fetch(`${API_URL}${path}`);
-      return r.ok ? ((await r.json()) as T[]) : [];
+      if (r.ok) return (await r.json()) as T[];
     } catch {
-      return [];
+      /* counted below */
     }
+    sitemapWhole = false;
+    return [];
   };
   const [products, categories, decor] = await Promise.all([
     get<{ id: string; slug?: string | null; primaryImageUrl?: string | null; name: string; kind?: string | null; soldOut?: boolean }>('/products'),
-    get<{ name: string }>('/categories'),
+    get<{ name: string; isProductType?: boolean; productCount?: number }>('/categories'),
     get<{ slug: string; title: string; images: string[] }>('/decor-items'),
   ]);
   const abs = (u?: string | null) => (u ? (/^https?:/.test(u) ? u : `${SITE_URL}${u}`) : undefined);
   const pages: { path: string; priority: string; changefreq: string; image?: string; title?: string }[] = [
     { path: '', priority: '1.0', changefreq: 'daily' },
     { path: '/shop', priority: '0.9', changefreq: 'daily' },
-    // Букети has its own page; its shop address only points there now.
-    ...categories.filter((c) => c.name !== 'Букети').map((c) => ({ path: `/shop?category=${encodeURIComponent(c.name)}`, priority: '0.8', changefreq: 'weekly' })),
+    // The same address as each page's canonical: types are ?type=, occasions ?category=.
+    // Мечиња and Букети have their own pages (/teddies, /bouquets), listed below; a category with
+    // no products yet (Балони) isn't offered in the shop, so it isn't listed either.
+    ...categories
+      .filter((c) => c.productCount !== 0 && !(c.isProductType && (c.name === 'Мечиња' || c.name === 'Букети')))
+      .map((c) => ({ path: `/shop?${c.isProductType ? 'type' : 'category'}=${encodeURIComponent(c.name)}`, priority: '0.8', changefreq: 'weekly' })),
     // Teddies open on the teddy page (core/teddy.guard.ts), so their own addresses only redirect.
     ...products.filter((p) => p.kind !== 'bear' || p.soldOut).map((p) => ({
       path: `/product/${p.slug || p.id}`,
@@ -101,8 +111,16 @@ ${urls.join(String.fromCharCode(10))}
 }
 
 app.get('/sitemap.xml', async (_req, res) => {
-  // Rebuilt at most once an hour so new products appear without a deploy.
-  if (!sitemapCache || Date.now() - sitemapCache.at > 3_600_000) sitemapCache = { xml: await buildSitemap(), at: Date.now() };
+  // Rebuilt at most once an hour so new products appear without a deploy. A build where any
+  // API call failed is not kept: the last good one is served, and the next request tries again.
+  if (!sitemapCache || Date.now() - sitemapCache.at > 3_600_000) {
+    const xml = await buildSitemap();
+    if (sitemapWhole) sitemapCache = { xml, at: Date.now() };
+    else if (!sitemapCache) {
+      res.type('application/xml').set('Cache-Control', 'no-store').send(xml);
+      return;
+    }
+  }
   res.type('application/xml').set('Cache-Control', 'public, max-age=3600').send(sitemapCache.xml);
 });
 

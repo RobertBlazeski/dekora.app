@@ -1,4 +1,6 @@
-@if (missing()) {
+@if (failed() && !item()) {
+  <dk-try-again (again)="retryLoad()" />
+} @else if (missing()) {
   <section class="paper"><div class="wrap gone"><h1 class="t2">{{ 'ui.dd.goneTitle' | translate }}</h1><p class="lead">{{ t().gone }}</p><a class="b" [routerLink]="nav.link('decorations')">{{ t().all }}</a></div></section>
 } @else if (item(); as it) {
   <div class="wrap lay">
