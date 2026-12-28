@@ -1,4 +1,4 @@
-import { Component, ElementRef, afterRenderEffect, computed, inject, input, viewChild } from '@angular/core';
+import { Component, DestroyRef, ElementRef, afterNextRender, afterRenderEffect, computed, inject, input, viewChild } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { EmText } from '@dekora/ui';
 import { Person, PeopleService, Rel } from '../../core/people.service';
@@ -80,6 +80,7 @@ export class Yours {
   });
 
   private readonly rl = viewChild<ElementRef<HTMLElement>>('rl');
+  private readonly destroyRef = inject(DestroyRef);
 
   constructor() {
     // Other suggestions start from the first one (a snapping row would keep hold of the old card).
@@ -91,6 +92,56 @@ export class Yours {
     // Somebody's day within a month: the visit starts with them.
     const near = this.people.upcoming()[0];
     if (near && near.days <= 30 && !this.people.current()) this.people.choose(near.person.id);
+    afterNextRender(() => this.drift());
+  }
+
+  /**
+   * On a phone the row moves on by itself, slowly, so it's clear there are more gifts to the
+   * right; back to the start at the end. The first touch, wheel or key on it hands it over for
+   * good. Only while it's on screen; never with reduced motion; nothing to do where it's a grid.
+   */
+  private drift(): void {
+    const r = this.rl()?.nativeElement;
+    if (!r || typeof IntersectionObserver === 'undefined' || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    const SPEED = 24; // px a second
+    let raf = 0, last = 0, pos = r.scrollLeft, wait = performance.now() + 1400, back = false, seen = false, over = false, done = false;
+    const step = (t: number) => {
+      raf = 0;
+      if (done || !seen) return;
+      const max = r.scrollWidth - r.clientWidth;
+      if (Math.abs(r.scrollLeft - pos) > 3) pos = r.scrollLeft; // the suggestions changed and the row started again
+      if (max > 4 && !over && t >= wait) {
+        if (back) {
+          back = false;
+          pos = 0;
+          r.scrollTo({ left: 0, behavior: 'smooth' });
+          wait = t + 2600;
+        } else {
+          pos = Math.min(max, pos + (last ? Math.min(t - last, 50) : 0) * SPEED / 1000);
+          r.scrollLeft = pos;
+          if (pos >= max - 0.5) { back = true; wait = t + 1600; }
+        }
+      }
+      last = t;
+      raf = requestAnimationFrame(step);
+    };
+    const go = () => { if (!raf && !done && seen) { last = 0; raf = requestAnimationFrame(step); } };
+    const io = new IntersectionObserver(([e]) => { seen = e.isIntersecting; go(); }, { threshold: 0.4 });
+    const stop = () => {
+      if (done) return;
+      done = true;
+      cancelAnimationFrame(raf);
+      io.disconnect();
+      r.style.scrollSnapType = '';
+      for (const k of ['pointerdown', 'touchstart', 'wheel', 'keydown', 'focusin'] as const) r.removeEventListener(k, stop);
+    };
+    const hover = (e: PointerEvent) => { if (e.pointerType === 'mouse') over = e.type === 'pointerenter'; };
+    r.style.scrollSnapType = 'none'; // snapping would pull the slow movement back to a card
+    for (const k of ['pointerdown', 'touchstart', 'wheel', 'keydown', 'focusin'] as const) r.addEventListener(k, stop, { passive: true });
+    r.addEventListener('pointerenter', hover);
+    r.addEventListener('pointerleave', hover);
+    io.observe(r);
+    this.destroyRef.onDestroy(stop);
   }
   protected mon(m: number): string {
     return this.t().m[m - 1];
