@@ -1,0 +1,36 @@
+@let x = t();
+<article class="pz">
+  <header class="pz-top">
+    <p class="pz-eye">{{ x.eyebrow }}</p>
+    <h1 class="pz-h1">{{ x.title }}</h1>
+    <p class="pz-lead">{{ x.lead }}</p>
+  </header>
+
+  <ul class="pz-ways">
+    <li>
+      <b>{{ x.ribbonT }}</b>
+      <span>{{ fill(x.ribbonD, shop.personal().ribbonMaxLetters) }}</span>
+    </li>
+    <li>
+      <b>{{ x.balloonT }}</b>
+      <span>{{ fill(x.balloonD, shop.personal().balloonMaxLetters) }}</span>
+    </li>
+    <li>
+      <b>{{ x.cardT }}</b>
+      <span>{{ x.cardD }}</span>
+    </li>
+  </ul>
+  <p class="pz-price">{{ priceLine() }}</p>
+  <p class="pz-how">{{ x.how }}</p>
+
+  @if (gifts().length) {
+    <section class="pz-list" aria-labelledby="pz-list-h">
+      <h2 id="pz-list-h" class="pz-h2">{{ x.list }}</h2>
+      <div class="pz-grid">
+        @for (p of gifts(); track p.id; let i = $index) {
+          <fr-card [p]="p" [eager]="i < 2" />
+        }
+      </div>
+    </section>
+  }
+</article>

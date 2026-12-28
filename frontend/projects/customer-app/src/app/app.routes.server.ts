@@ -13,6 +13,7 @@ export const serverRoutes: ServerRoute[] = [
   { path: ':lang/product/:id', renderMode: RenderMode.Server },
   { path: ':lang/faq', renderMode: RenderMode.Server },
   { path: ':lang/about', renderMode: RenderMode.Server },
+  { path: ':lang/personalizirani-podaroci', renderMode: RenderMode.Server },
   { path: ':lang/decorations', renderMode: RenderMode.Server },
   { path: ':lang/decorations/:slug', renderMode: RenderMode.Server },
   { path: ':lang/terms', renderMode: RenderMode.Server },
