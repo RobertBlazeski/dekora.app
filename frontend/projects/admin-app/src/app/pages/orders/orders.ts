@@ -427,8 +427,13 @@ export class Orders {
       text = [o.customerName, o.phone, `${o.deliveryAddress}, ${o.deliveryCity}`, `Наплата: ${this.den(this.price(o))} ден`, `Нарачка ${o.orderNumber}`].join('\n');
     } else {
       const first = o.customerName.split(/\s+/)[0];
-      const url = `${environment.shopUrl}/product/${o.items[0]?.productId}?review=5`;
-      text = `Здраво ${first}, се надеваме дека подарокот им се допадна! Дали би ни оставиле неколку зборови? ${url}`;
+      // One page with every gift of this order and a place for a review under each.
+      const shop = environment.shopUrl.replace(/\/(mk|en|sq)\/?$/, '');
+      const url = o.reviewPath ? `${shop}${o.reviewPath}` : `${shop}/mk`;
+      const many = new Set(o.items.map((i) => i.productId)).size > 1;
+      text = many
+        ? `Здраво ${first}, се надеваме дека подароците им се допаднаа! Дали би ни оставиле неколку зборови за секој? ${url}`
+        : `Здраво ${first}, се надеваме дека подарокот им се допадна! Дали би ни оставиле неколку зборови? ${url}`;
     }
     try {
       await navigator.clipboard.writeText(text);

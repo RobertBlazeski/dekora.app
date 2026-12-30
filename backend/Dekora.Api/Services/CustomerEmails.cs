@@ -182,10 +182,9 @@ public class CustomerEmails(IEmailSender sender, IOptions<FrontendOptions> front
         var l = L(o.Locale);
         var t = T[l];
         var settings = await db.ShopSettings.AsNoTracking().FirstOrDefaultAsync();
-        var first = o.Items.FirstOrDefault();
-        var slug = first is null ? null : await db.Products.Where(p => p.Id == first.ProductId).Select(p => p.Slug ?? p.Id.ToString()).FirstOrDefaultAsync();
         var body = string.Format(t["deliveredB"], "", settings?.CoinsForReview ?? 50, settings?.CoinsForPhotoReview ?? 100);
-        var url = slug is null ? $"{Site}/{l}/shop" : $"{Site}/{l}/product/{slug}?review=write";
+        // Every gift of the order on one page, each with a place for its review.
+        var url = $"{Site}{ReviewLinks.Path(l, o.OrderNumber)}";
         await sender.SendAsync(o.Email, string.Format(t["deliveredS"], o.OrderNumber), Layout(l, o.CustomerName, body, t["deliveredBtn"], url, null, GoogleBlock(t, settings?.GoogleReviewUrl)));
     }
 

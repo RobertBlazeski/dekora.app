@@ -115,6 +115,8 @@ export interface Order {
   personalisationFee?: number;
   /** `total` without the delivery fee (the customer pays that to ELS): what the order costs. */
   orderPrice?: number;
+  /** "/mk/review/DK-1042?k=…": every gift of this order with a place for its review. */
+  reviewPath?: string | null;
 }
 
 export interface OrderSummary {

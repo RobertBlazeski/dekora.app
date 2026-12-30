@@ -35,6 +35,7 @@ export const routes: Routes = [
         loadComponent: () => import('./pages/order-confirmed/order-confirmed').then((m) => m.OrderConfirmed),
         data: { private: 'ui.seo.thanks' },
       },
+      { path: 'review/:number', loadComponent: () => import('./pages/review/review').then((m) => m.Review), data: { private: 'ui.seo.account' } },
       { path: 'track', loadComponent: () => import('./pages/track/track').then((m) => m.Track) },
       { path: 'not-found', loadComponent: () => import('./pages/not-found/not-found').then((m) => m.NotFound), data: { private: 'ui.seo.notFound' } },
       { path: 'login', loadComponent: () => import('./pages/sign-in/sign-in').then((m) => m.SignIn), data: { mode: 'in', private: 'ui.seo.signIn' } },

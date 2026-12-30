@@ -1,0 +1,46 @@
+<div class="wrap rv">
+  @if (order(); as o) {
+    <header class="hd">
+      <h1><dk-em [text]="lines().length > 1 ? t().many : t().title" /></h1>
+      <p>{{ fill(t().lead, { n: o.orderNumber }) }}</p>
+      <label class="who"><span>{{ t().name }}</span><input class="fld" [value]="who()" maxlength="80" autocomplete="given-name" (input)="who.set($any($event.target).value)" /></label>
+    </header>
+    <ol class="list">
+      @for (l of lines(); track l.it.productId + (l.it.design ?? ''); let i = $index) {
+        <li class="it" [class.it--sent]="l.state === 'sent'">
+          <div class="top">
+            @if (l.it.design) {<fr-own-picture class="ph" [code]="l.it.design" />} @else {<img class="ph" [src]="picks.img(l.it.imageUrl, 320)" alt="" />}
+            <div>
+              <h2>{{ name(l.it) }}</h2>
+              @if (l.it.detail) {<p class="dt">{{ l.it.detail }}</p>}
+              @if (l.it.slug && !l.it.design) {<a class="lk" [routerLink]="['/', locale(), 'product', l.it.slug]">{{ t().open }}</a>}
+            </div>
+          </div>
+          @if (l.state === 'sent') {
+            <p class="ok" role="status"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5" /></svg>{{ t().sent }}</p>
+          } @else {
+            <div class="st" role="radiogroup" [attr.aria-label]="fill(t().rate, { p: name(l.it) })">
+              @for (s of stars; track s) {
+                <button type="button" role="radio" [attr.aria-checked]="l.rating === s" [attr.aria-label]="fill(t().star, { n: s })" [class.on]="l.rating >= s" (click)="patch(i, { rating: s })">
+                  <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.6l2.6 5.3 5.8.8-4.2 4.1 1 5.8L12 16.9l-5.2 2.7 1-5.8-4.2-4.1 5.8-.8z" /></svg>
+                </button>
+              }
+            </div>
+            <textarea class="fld" rows="3" maxlength="1000" [placeholder]="t().ph" [value]="l.text" (input)="patch(i, { text: $any($event.target).value })"></textarea>
+            <dk-review-photo-picker [photos]="l.photos" (photosChange)="patch(i, { photos: $event })" [photoCoins]="auth.isLoggedIn() ? shop.reviewPhotoCoins() : 0" />
+            @if (l.state === 'error') {<p class="dk-field-error" role="alert">{{ t().error }}</p>}
+            <div class="go">
+              @if (auth.isLoggedIn()) {<small class="cn"><img src="brand/dekora-coin.svg" alt="" width="18" height="18" />{{ fill(t().coins, { n: shop.reviewCoins() }) }}</small>}
+              <button type="button" class="dk-btn" [disabled]="!l.rating || l.state === 'sending'" (click)="send(i)">{{ l.state === 'sending' ? t().sending : l.rating ? t().send : t().pick }}</button>
+            </div>
+          }
+        </li>
+      }
+    </ol>
+    @if (allSent()) {
+      <div class="end"><p>{{ t().done }}</p><a class="dk-btn dk-btn--lg" [routerLink]="['/', locale()]">{{ t().shop }}</a></div>
+    }
+  } @else if (failed()) {
+    <div class="end"><p>{{ t().gone }}</p><a class="dk-btn dk-btn--lg" [routerLink]="['/', locale(), 'shop']">{{ t().shop }}</a></div>
+  }
+</div>

@@ -179,6 +179,35 @@ public class OrdersController(
             order.Items.Sum(i => i.Quantity), first?.Design));
     }
 
+    // The review page sent after delivery: every gift of the order, each once, with a place for its review.
+    // Opened by the signed link only (ReviewLinks), so nobody can look through other orders.
+    [HttpGet("review/{number}")]
+    [AllowAnonymous]
+    [EnableRateLimiting("public-write")]
+    public async Task<ActionResult<ReviewOrderDto>> ForReview(string number, [FromQuery] string? k)
+    {
+        var wanted = (number ?? string.Empty).Trim().ToUpperInvariant();
+        if (!ReviewLinks.Valid(wanted, k)) return NotFound();
+        var order = await db.Orders.AsNoTracking().Include(o => o.Items).FirstOrDefaultAsync(o => o.OrderNumber.ToUpper() == wanted);
+        if (order is null || order.Status == OrderStatus.Cancelled) return NotFound();
+        var ids = order.Items.Select(i => i.ProductId).Distinct().ToList();
+        var products = await db.Products.AsNoTracking().Where(p => ids.Contains(p.Id))
+            .Select(p => new { p.Id, p.Slug, p.Name, p.NameEn, p.NameSq }).ToDictionaryAsync(p => p.Id);
+        var images = await BuildImageLookupAsync(order.Items);
+        var items = order.Items
+            .Where(i => products.ContainsKey(i.ProductId))
+            .GroupBy(i => i.Design is null ? i.ProductId.ToString() : i.Design)
+            .Select(g => g.First())
+            .Select(i =>
+            {
+                var p = products[i.ProductId];
+                return new ReviewOrderItemDto(i.ProductId, p.Slug, i.Design is null ? p.Name : i.ProductNameSnapshot, i.Design is null ? p.NameEn : null, i.Design is null ? p.NameSq : null,
+                    i.Design is null ? i.SelectedImageUrl ?? images.GetValueOrDefault(i.ProductId) : null, i.Design, i.Design is null ? i.SelectedSize : null);
+            }).ToList();
+        var first = (order.CustomerName ?? string.Empty).Trim().Split(' ', StringSplitOptions.RemoveEmptyEntries).FirstOrDefault() ?? string.Empty;
+        return Ok(new ReviewOrderDto(order.OrderNumber, first, order.Status == OrderStatus.Delivered, items));
+    }
+
     // The owner logging a phone/in-person sale — contact details are optional and no
     // points/notification pipeline runs (there's no customer account behind it and the owner
     // doesn't need to be notified of an order they just typed in themselves), but pricing goes
@@ -624,7 +653,7 @@ public class OrdersController(
             i.Id, i.ProductId, i.ProductNameSnapshot, i.SelectedImageUrl ?? images.GetValueOrDefault(i.ProductId), i.Quantity, i.SelectedSize, i.SelectedSizeDetail,
             i.SelectedColors, i.CustomText, i.SelectedExtras, i.ExtraCustomTexts, i.UnitPrice, i.LineTotal, i.Design, DesignNotes(i, builder))).ToList(),
         o.DeliveryMethod, o.PreferredDate, o.IsTetovo, ReadChecklist(o.MakeChecklistJson),
-        o.PromoCode, o.PromoDiscount, o.PersonalisationFee, o.OrderPrice);
+        o.PromoCode, o.PromoDiscount, o.PersonalisationFee, o.OrderPrice, ReviewLinks.Path(string.IsNullOrWhiteSpace(o.Locale) ? "mk" : o.Locale, o.OrderNumber));
 
     private static Dictionary<string, bool> ReadChecklist(string? json)
     {

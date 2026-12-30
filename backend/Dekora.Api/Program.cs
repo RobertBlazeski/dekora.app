@@ -78,6 +78,7 @@ builder.Services.Configure<ImageStorageOptions>(builder.Configuration.GetSection
 
 var jwtOptions = builder.Configuration.GetSection(JwtOptions.SectionName).Get<JwtOptions>()
     ?? throw new InvalidOperationException("Jwt configuration section is missing.");
+Dekora.Api.Services.ReviewLinks.Use(jwtOptions.Key);
 
 builder.Services
     .AddAuthentication(options =>

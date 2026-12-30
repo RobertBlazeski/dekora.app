@@ -116,7 +116,13 @@ public record OrderDto(
     decimal PromoDiscount = 0,
     decimal PersonalisationFee = 0,
     // Total without the delivery fee: what the owner reads and the courier collects for the shop.
-    decimal OrderPrice = 0);
+    decimal OrderPrice = 0,
+    // "/mk/review/DK-1234?k=…": every gift of this order with a place for its review.
+    string? ReviewPath = null);
+
+/// <summary>The review page of one order: every gift in it, once.</summary>
+public record ReviewOrderDto(string OrderNumber, string FirstName, bool Delivered, IReadOnlyList<ReviewOrderItemDto> Items);
+public record ReviewOrderItemDto(Guid ProductId, string? Slug, string Name, string? NameEn, string? NameSq, string? ImageUrl, string? Design, string? Detail);
 
 public record OrderSummaryDto(
     Guid Id,

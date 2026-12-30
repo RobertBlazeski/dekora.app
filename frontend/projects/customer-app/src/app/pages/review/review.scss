@@ -1,0 +1,27 @@
+.rv { max-width: 680px; margin: 0 auto; padding: 28px 20px 64px; }
+.hd h1 { margin: 0; font: 400 34px/1.15 var(--show); color: var(--ink); }
+.hd p { margin: 10px 0 0; font-size: 16px; line-height: 1.5; color: var(--ink2); }
+.who { display: grid; gap: 6px; margin-top: 18px; span { font-size: 14px; color: var(--ink2); } }
+.list { display: grid; gap: 16px; margin: 24px 0 0; padding: 0; list-style: none; }
+.it { display: grid; gap: 14px; padding: 18px; border: 1px solid var(--line, #eadcd8); border-radius: 22px; background: #fff; }
+.it--sent { background: var(--color-blush, #f7ecea); }
+.top { display: grid; grid-template-columns: 88px minmax(0, 1fr); gap: 14px; align-items: center; }
+.ph { display: block; width: 88px; aspect-ratio: 4 / 5; object-fit: cover; border-radius: 16px; background: var(--color-blush, #f7ecea); overflow: hidden; }
+h2 { margin: 0; font: 400 20px/1.25 var(--show); color: var(--ink); }
+.dt { margin: 4px 0 0; font-size: 14px; color: var(--ink2); }
+.lk { display: inline-flex; align-items: center; min-height: 40px; color: var(--ink2); font-size: 14px; text-underline-offset: 4px; }
+.st { display: flex; gap: 4px; }
+.st button { display: grid; place-items: center; width: 48px; height: 48px; padding: 0; border: 0; border-radius: 14px; background: none; cursor: pointer; }
+.st svg { width: 34px; height: 34px; fill: none; stroke: #c9a36a; stroke-width: 1.4; stroke-linejoin: round; transition: transform .2s; }
+.st button.on svg { fill: #c9a36a; }
+.st button:active svg { transform: scale(.9); }
+textarea { resize: vertical; min-height: 90px; }
+.go { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 10px; }
+.go .dk-btn { margin-left: auto; }
+.cn { display: inline-flex; align-items: center; gap: 6px; font-size: 13px; color: var(--ink2); }
+.ok { display: flex; align-items: center; gap: 8px; margin: 0; font-size: 15px; color: var(--ink); svg { width: 22px; height: 22px; fill: none; stroke: #8e1330; stroke-width: 2; } }
+.end { display: grid; gap: 14px; justify-items: start; margin-top: 28px; p { margin: 0; font-size: 17px; color: var(--ink); } }
+@media (prefers-reduced-motion: reduce) { .st svg { transition: none; } }
+.fld { box-sizing: border-box; width: 100%; min-height: 48px; padding: 12px 14px; border: 1px solid var(--line, #e3d3cf); border-radius: 14px; background: #fff; color: var(--ink); font: 400 16px/1.4 var(--text); }
+.fld:focus-visible { outline: 2px solid #8e1330; outline-offset: 1px; border-color: transparent; }
+.who .fld { max-width: 360px; }
