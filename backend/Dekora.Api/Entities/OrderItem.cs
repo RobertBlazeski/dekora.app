@@ -35,4 +35,8 @@ public class OrderItem
     // product is this" icon. Null for manual/owner-entered orders, or if the client didn't send
     // one; OrdersController falls back to the product's current primary photo in that case.
     public string? SelectedImageUrl { get; set; }
+
+    // A bouquet put together in „Составете свој букет“: its code (the same as in ?b=), read and
+    // priced by BouquetBuilder. Null for every other line.
+    public string? Design { get; set; }
 }

@@ -57,7 +57,7 @@ public class OrdersController(
         if (!request.IsTetovo && (string.IsNullOrWhiteSpace(request.DeliveryCity) || string.IsNullOrWhiteSpace(request.DeliveryAddress)))
             return Problem("Please add your city and address.", statusCode: 400);
 
-        var built = await BuildOrderItemsAsync(request.Items, settings);
+        var built = await BuildOrderItemsAsync(request.Items, settings, owner: User.IsInRole(Roles.Admin));
         if (built.Error is not null) return Problem(built.Error, statusCode: built.ErrorStatus);
 
         string? promoCode = null;
@@ -147,7 +147,7 @@ public class OrdersController(
         await customerEmails.OrderPlacedAsync(order);
 
         var images = await BuildImageLookupAsync(order.Items);
-        return CreatedAtAction(nameof(GetById), new { id = order.Id }, ToDto(order, images));
+        return CreatedAtAction(nameof(GetById), new { id = order.Id }, ToDto(order, images, BouquetBuilderStore.For(settings)));
     }
 
     // Track order without an account (redesign): order number + the phone it was placed with.
@@ -176,7 +176,7 @@ public class OrdersController(
             order.DeliveryCity, order.Total, order.CreatedAt, order.StatusUpdatedAt,
             first?.ProductNameSnapshot ?? string.Empty,
             first is null ? null : first.SelectedImageUrl ?? images.GetValueOrDefault(first.ProductId),
-            order.Items.Sum(i => i.Quantity)));
+            order.Items.Sum(i => i.Quantity), first?.Design));
     }
 
     // The owner logging a phone/in-person sale — contact details are optional and no
@@ -190,7 +190,7 @@ public class OrdersController(
         if (request.Items.Count == 0)
             return Problem("An order must contain at least one item.", statusCode: 400);
 
-        var built = await BuildOrderItemsAsync(request.Items, await shopSettings.GetAsync());
+        var built = await BuildOrderItemsAsync(request.Items, await shopSettings.GetAsync(), manual: true);
         if (built.Error is not null) return Problem(built.Error, statusCode: built.ErrorStatus);
 
         // Manual orders (phone/in-person sales) almost always go out via an external courier
@@ -225,7 +225,7 @@ public class OrdersController(
         await db.SaveChangesAsync();
 
         var manualImages = await BuildImageLookupAsync(order.Items);
-        return CreatedAtAction(nameof(GetById), new { id = order.Id }, ToDto(order, manualImages));
+        return CreatedAtAction(nameof(GetById), new { id = order.Id }, ToDto(order, manualImages, null));
     }
 
     [HttpGet("mine")]
@@ -243,7 +243,8 @@ public class OrdersController(
             .ToListAsync();
 
         var images = await BuildImageLookupAsync(orders.SelectMany(o => o.Items));
-        return Ok(orders.Select(o => ToDto(o, images)).ToList());
+        var builder = await BuilderIfNeededAsync(orders.SelectMany(o => o.Items));
+        return Ok(orders.Select(o => ToDto(o, images, builder)).ToList());
     }
 
     [HttpGet]
@@ -313,7 +314,7 @@ public class OrdersController(
         }
 
         var images = await BuildImageLookupAsync(order.Items);
-        return Ok(ToDto(order, images));
+        return Ok(ToDto(order, images, await BuilderIfNeededAsync(order.Items)));
     }
 
     // Mainly for cleaning up test orders made while trying out the storefront — reverses any
@@ -416,8 +417,11 @@ public class OrdersController(
     // Shared by both Create and CreateManual — validates every line against the live product
     // (stock, price, sizes, colors, extras) and computes the priced OrderItem rows, so a manual
     // entry can never silently drift from the same pricing rules real checkout enforces.
-    private async Task<ItemBuildResult> BuildOrderItemsAsync(List<CreateOrderItemRequest> itemRequests, ShopSettings settings)
+    private async Task<ItemBuildResult> BuildOrderItemsAsync(List<CreateOrderItemRequest> itemRequests, ShopSettings settings, bool manual = false, bool owner = false)
     {
+        // „Составете свој букет“: the owner may order one while it is still switched off, to try it.
+        var builderSettings = BouquetBuilderStore.For(settings);
+        if (owner) builderSettings = builderSettings with { On = true };
         var items = new List<OrderItem>();
         decimal subtotal = 0;
         decimal personalisationTotal = 0;
@@ -441,6 +445,49 @@ public class OrdersController(
 
             if (itemRequest.Quantity < 1)
                 return new ItemBuildResult([], 0, $"Quantity for '{product.Name}' must be at least 1.", 400);
+
+            var isOwn = product.Slug == BouquetBuilder.ProductSlug;
+            BouquetBuilder.Design? own = null;
+            if (isOwn)
+            {
+                if (manual) return new ItemBuildResult([], 0, "A bouquet from „Составете свој букет“ can't be added by hand.", 400);
+                own = BouquetBuilder.Read(itemRequest.Design, builderSettings);
+                if (own is null) return new ItemBuildResult([], 0, "Овој букет не може да се прочита. Составете го повторно.", 400);
+                if (BouquetBuilder.Problem(own, builderSettings) is { } why) return new ItemBuildResult([], 0, why, 409);
+            }
+            else if (itemRequest.Design is not null) return new ItemBuildResult([], 0, "This product can't have a design.", 400);
+
+            if (own is not null)
+            {
+                // Priced by the server from the code alone; the shop-wide sale doesn't touch it
+                // (as with a custom amount); a promo code works as usual on the order.
+                var lines = BouquetBuilder.Lines(own, builderSettings);
+                var ownPrice = lines.Sum(l => l.Price);
+                if (!personalisationFree)
+                {
+                    var fee = (own.Ribbon is null ? 0 : settings.PersonalisationPrice) + (own.Message.Length == 0 ? 0 : settings.CardPrice);
+                    ownPrice += fee;
+                    personalisationTotal += fee * itemRequest.Quantity;
+                }
+                var said = new List<string>();
+                if (own.Ribbon is { } rb) said.Add($"Натпис на лентата: “{rb.Text.Trim()}”");
+                if (own.Message.Length > 0) said.Add($"Честитка: “{own.Message}”");
+                var ownTotal = ownPrice * itemRequest.Quantity;
+                subtotal += ownTotal;
+                items.Add(new OrderItem
+                {
+                    ProductId = product.Id,
+                    ProductNameSnapshot = product.Name,
+                    Quantity = itemRequest.Quantity,
+                    SelectedSize = lines[0].Text,
+                    SelectedColors = lines.Skip(1).Select(l => l.Text).ToList(),
+                    CustomText = said.Count == 0 ? null : string.Join('\n', said),
+                    UnitPrice = ownPrice,
+                    LineTotal = ownTotal,
+                    Design = itemRequest.Design,
+                });
+                continue;
+            }
 
             var selectedColorSnapshots = new List<string>();
             if (itemRequest.SelectedColors is { Count: > 0 })
@@ -562,13 +609,20 @@ public class OrdersController(
             .ToDictionaryAsync(p => p.Id, p => p.ImageUrl);
     }
 
-    private static OrderDto ToDto(Order o, IReadOnlyDictionary<Guid, string?> images) => new(
+    /// <summary>The builder's settings, only when one of the lines is a bouquet from the builder.</summary>
+    private async Task<BouquetBuilder.Settings?> BuilderIfNeededAsync(IEnumerable<OrderItem> items) =>
+        items.Any(i => i.Design is not null) ? BouquetBuilderStore.For(await shopSettings.GetAsync()) with { On = true } : null;
+
+    private static string? DesignNotes(OrderItem i, BouquetBuilder.Settings? builder) =>
+        i.Design is null || builder is null || BouquetBuilder.Read(i.Design, builder) is not { } d ? null : BouquetBuilder.ForOwner(d, builder);
+
+    private static OrderDto ToDto(Order o, IReadOnlyDictionary<Guid, string?> images, BouquetBuilder.Settings? builder) => new(
         o.Id, o.OrderNumber, o.CustomerId, o.CustomerName, o.Phone, o.Email, o.DeliveryCity, o.DeliveryAddress,
         o.Subtotal, o.DeliveryFee, o.PointsDiscount, o.Total, o.PointsEarned, o.PointsSpent,
         o.PaymentMethod, o.Status, o.Note, o.IsManualEntry, o.CreatedAt, o.StatusUpdatedAt,
         o.Items.Select(i => new OrderItemDto(
             i.Id, i.ProductId, i.ProductNameSnapshot, i.SelectedImageUrl ?? images.GetValueOrDefault(i.ProductId), i.Quantity, i.SelectedSize, i.SelectedSizeDetail,
-            i.SelectedColors, i.CustomText, i.SelectedExtras, i.ExtraCustomTexts, i.UnitPrice, i.LineTotal)).ToList(),
+            i.SelectedColors, i.CustomText, i.SelectedExtras, i.ExtraCustomTexts, i.UnitPrice, i.LineTotal, i.Design, DesignNotes(i, builder))).ToList(),
         o.DeliveryMethod, o.PreferredDate, o.IsTetovo, ReadChecklist(o.MakeChecklistJson),
         o.PromoCode, o.PromoDiscount, o.PersonalisationFee, o.OrderPrice);
 

@@ -982,6 +982,9 @@ namespace Dekora.Api.Data.Migrations
                     b.Property<string>("CustomText")
                         .HasColumnType("text");
 
+                    b.Property<string>("Design")
+                        .HasColumnType("text");
+
                     b.PrimitiveCollection<List<string>>("ExtraCustomTexts")
                         .IsRequired()
                         .ValueGeneratedOnAdd()
@@ -1188,6 +1191,9 @@ namespace Dekora.Api.Data.Migrations
 
                     b.Property<int?>("TrendingOrder")
                         .HasColumnType("integer");
+
+                    b.Property<bool>("Unlisted")
+                        .HasColumnType("boolean");
 
                     b.HasKey("Id");
 
@@ -1480,6 +1486,12 @@ namespace Dekora.Api.Data.Migrations
 
                     b.Property<int>("BalloonMaxLetters")
                         .HasColumnType("integer");
+
+                    b.Property<string>("BouquetBuilderJson")
+                        .HasColumnType("text");
+
+                    b.Property<bool>("BuilderSeeded")
+                        .HasColumnType("boolean");
 
                     b.Property<decimal>("CardPrice")
                         .HasColumnType("numeric");

@@ -23,7 +23,7 @@ public partial class CategoriesController(DekoraDbContext db, ITextTranslator tr
     {
         var categories = await db.Categories.AsNoTracking().OrderBy(c => c.SortOrder).ToListAsync();
         // How many products each has, so the shop can leave out empty ones (e.g. Балони before any balloon is added).
-        var lists = await db.Products.AsNoTracking().Select(p => p.Categories).ToListAsync();
+        var lists = await db.Products.AsNoTracking().Where(p => !p.Unlisted).Select(p => p.Categories).ToListAsync();
         var counts = lists.SelectMany(l => l).GroupBy(n => n).ToDictionary(g => g.Key, g => g.Count());
 
         var result = new List<CategoryDto>(categories.Count);
@@ -36,7 +36,7 @@ public partial class CategoriesController(DekoraDbContext db, ITextTranslator tr
             // added a product to a category without meaning to change its tile.
             var sample = await db.Products.AsNoTracking()
                 .Include(p => p.Images)
-                .Where(p => p.Categories.Contains(category.Name) && p.ShowcaseCategories.Contains(category.Name) && !p.SoldOut)
+                .Where(p => p.Categories.Contains(category.Name) && p.ShowcaseCategories.Contains(category.Name) && !p.SoldOut && !p.Unlisted)
                 .OrderByDescending(p => p.IsFeatured)
                 .ThenByDescending(p => p.IsTrending)
                 .FirstOrDefaultAsync();

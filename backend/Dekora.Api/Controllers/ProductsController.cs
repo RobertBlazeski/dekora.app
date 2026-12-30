@@ -81,7 +81,7 @@ public class ProductsController(DekoraDbContext db, IWebHostEnvironment env, ILo
     public async Task<ActionResult<IReadOnlyList<ProductListItemDto>>> GetAll(
         [FromQuery] string? search, [FromQuery] string? category, [FromQuery] string? tag)
     {
-        var query = db.Products.AsNoTracking().Include(p => p.Sizes).Include(p => p.Images).AsQueryable();
+        var query = db.Products.AsNoTracking().Include(p => p.Sizes).Include(p => p.Images).Where(p => !p.Unlisted).AsQueryable();
 
         if (!string.IsNullOrWhiteSpace(category))
             query = query.Where(p => p.Categories.Contains(category));
@@ -119,7 +119,7 @@ public class ProductsController(DekoraDbContext db, IWebHostEnvironment env, ILo
             .AsNoTracking()
             .Include(p => p.Sizes)
             .Include(p => p.Images)
-            .Where(p => p.IsTrending)
+            .Where(p => p.IsTrending && !p.Unlisted)
             .OrderBy(p => p.TrendingOrder ?? int.MaxValue)
             .ThenByDescending(p => p.CreatedAt)
             .Take(take)
@@ -144,7 +144,7 @@ public class ProductsController(DekoraDbContext db, IWebHostEnvironment env, ILo
         var others = await db.Products.AsNoTracking()
             .Include(p => p.Sizes)
             .Include(p => p.Images)
-            .Where(p => p.Id != id && !p.IsAddon)
+            .Where(p => p.Id != id && !p.IsAddon && !p.Unlisted)
             .OrderByDescending(p => p.CreatedAt)
             .ToListAsync();
 
@@ -199,7 +199,7 @@ public class ProductsController(DekoraDbContext db, IWebHostEnvironment env, ILo
             .AsSplitQuery()
             .ToListAsync();
         var mains = products.Where(p => mainIds.Contains(p.Id)).ToList();
-        var candidates = products.Where(p => !mainIds.Contains(p.Id) && !excluded.Contains(p.Id)).ToList();
+        var candidates = products.Where(p => !mainIds.Contains(p.Id) && !excluded.Contains(p.Id) && !p.Unlisted).ToList();
         var types = (await db.Categories.AsNoTracking().Where(c => c.IsProductType).Select(c => c.Name).ToListAsync()).ToHashSet();
 
         // Real orders: what was bought together with these products, and what sells lately.
@@ -250,6 +250,7 @@ public class ProductsController(DekoraDbContext db, IWebHostEnvironment env, ILo
     {
         var products = await db.Products.AsNoTracking()
             .Include(p => p.Sizes).Include(p => p.Images).Include(p => p.ColorGroups).ThenInclude(g => g.Colors)
+            .Where(p => !p.Unlisted || p.Id == id)
             .AsSplitQuery().ToListAsync();
         var main = products.FirstOrDefault(p => p.Id == id);
         if (main is null) return NotFound();
@@ -271,7 +272,7 @@ public class ProductsController(DekoraDbContext db, IWebHostEnvironment env, ILo
     [HttpGet("{id:guid}/family")]
     public async Task<ActionResult<IReadOnlyList<ProductListItemDto>>> GetFamily(Guid id)
     {
-        var all = await db.Products.AsNoTracking().Include(p => p.Sizes).Include(p => p.Images).AsSplitQuery().ToListAsync();
+        var all = await db.Products.AsNoTracking().Include(p => p.Sizes).Include(p => p.Images).Where(p => !p.Unlisted || p.Id == id).AsSplitQuery().ToListAsync();
         var me = all.FirstOrDefault(p => p.Id == id);
         var key = me is null ? null : Family.KeyOf(me);
         if (key is null) return Ok(Array.Empty<ProductListItemDto>());
@@ -288,6 +289,7 @@ public class ProductsController(DekoraDbContext db, IWebHostEnvironment env, ILo
     {
         var products = await db.Products.AsNoTracking()
             .Include(p => p.Sizes).Include(p => p.Images).Include(p => p.ColorGroups).ThenInclude(g => g.Colors)
+            .Where(p => !p.Unlisted || p.Id == id || p.Id == item)
             .AsSplitQuery().ToListAsync();
         var main = products.FirstOrDefault(p => p.Id == id);
         var it = products.FirstOrDefault(p => p.Id == item);

@@ -26,7 +26,9 @@ public record CreateOrderItemRequest(
     // Personalisation, so the server can charge for it once it's no longer free. The texts
     // themselves travel in CustomText for the owner.
     string? Lettering = null,
-    bool HasCard = false);
+    bool HasCard = false,
+    // „Составете свој букет“: the bouquet's code. The server reads and prices it; see BouquetBuilder.
+    string? Design = null);
 
 public record CreateOrderRequest(
     string CustomerName,
@@ -79,7 +81,10 @@ public record OrderItemDto(
     IReadOnlyList<string> SelectedExtras,
     IReadOnlyList<string> ExtraCustomTexts,
     decimal UnitPrice,
-    decimal LineTotal);
+    decimal LineTotal,
+    // A bouquet from the builder: its code (for the drawing) and what to make, for the owner.
+    string? Design = null,
+    string? DesignNotes = null);
 
 public record OrderDto(
     Guid Id,
@@ -155,7 +160,9 @@ public record TrackOrderDto(
     DateTimeOffset StatusUpdatedAt,
     string FirstItemName,
     string? FirstItemImageUrl,
-    int ItemCount);
+    int ItemCount,
+    // The first line is a bouquet from the builder: its code, so the page can draw it.
+    string? FirstItemDesign = null);
 
 public record ValidatePromoRequest(string Code);
 public record PromoResultDto(bool Valid, string? Code, int Percent);

@@ -78,6 +78,11 @@ public class ShopSettings
     public bool GiftSetsSeeded { get; set; }
     // The smaller Valentine's set (a rose box and a small teddy, about 1.200 ден), added once.
     public bool SmallSetSeeded { get; set; }
+    // „Составете свој букет“: the hidden product „Букет по ваша желба“ was added once.
+    public bool BuilderSeeded { get; set; }
+    // The builder's settings (prices, colours, papers, switches) as JSON; empty = the starting
+    // ones in Data/Builder/builder.json, switched off. See BouquetBuilderStore.
+    public string? BouquetBuilderJson { get; set; }
 
     // Seasons the home page follows (hero button, first occasion chip), prepared ahead by the
     // owner: [{ from, to, button, buttonEn, buttonSq, link, chip }]. JSON, see SeasonDto.

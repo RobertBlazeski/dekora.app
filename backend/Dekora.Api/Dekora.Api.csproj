@@ -25,6 +25,8 @@
   <ItemGroup>
     <!-- Lora (OFL) and the wordmark for the link pictures (OgController) -->
     <None Update="Assets\**\*" CopyToOutputDirectory="PreserveNewest" />
+    <!-- „Составете свој букет“: the starting settings, used while the owner hasn't saved any -->
+    <EmbeddedResource Include="Data\Builder\builder.json" LogicalName="Dekora.Builder.json" />
   </ItemGroup>
 
 </Project>

@@ -111,7 +111,7 @@ public class GiftSetsController(DekoraDbContext db, ITextTranslator translator, 
         if (name.Length == 0) return "Give the set a name.";
         var ids = r.ProductIds.Distinct().Take(4).ToList();
         if (ids.Count < 2) return "A set needs at least two products.";
-        if (await db.Products.CountAsync(p => ids.Contains(p.Id), ct) != ids.Count) return "One of the products no longer exists.";
+        if (await db.Products.CountAsync(p => ids.Contains(p.Id) && !p.Unlisted, ct) != ids.Count) return "One of the products no longer exists.";
         var desc = (r.Description ?? "").Trim();
         if (name != set.Name || set.NameEn is null)
             (set.NameEn, set.NameSq) = await AutoTranslate.FillAsync(translator, name, null, null, ct);

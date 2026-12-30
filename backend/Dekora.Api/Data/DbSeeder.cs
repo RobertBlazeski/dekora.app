@@ -1,5 +1,6 @@
 using Dekora.Api.Constants;
 using Dekora.Api.Entities;
+using Dekora.Api.Services;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
 
@@ -200,6 +201,27 @@ public static class DbSeeder
                 });
             }
             settingsRow.SmallSetSeeded = true;
+            await db.SaveChangesAsync();
+        }
+
+        // „Составете свој букет“: the bouquet put together by the customer is one hidden product.
+        // Its price and words come from the bouquet's code (BouquetBuilder), never from here.
+        if (settingsRow is not null && !settingsRow.BuilderSeeded)
+        {
+            if (!await db.Products.AnyAsync(p => p.Slug == BouquetBuilder.ProductSlug))
+            {
+                var lowest = BouquetBuilderStore.Starting().Sizes.Min(z => z.Price);
+                db.Products.Add(new Product
+                {
+                    Name = "Букет по ваша желба", NameEn = "Bouquet your way", NameSq = "Buqetë sipas dëshirës",
+                    Description = "Букет што сами го составивте: број на рози, бои, хартија и додатоци по ваша желба.",
+                    DescriptionEn = "A bouquet you put together yourself: the number of roses, the colours, the paper and the extras of your choice.",
+                    DescriptionSq = "Një buqetë që e krijuat vetë: numri i trëndafilave, ngjyrat, letra dhe shtesat sipas dëshirës suaj.",
+                    BasePrice = lowest, Categories = ["Букети"], Slug = BouquetBuilder.ProductSlug,
+                    LetteringType = "ribbon", CardEnabled = true, HasRoses = true, Unlisted = true,
+                });
+            }
+            settingsRow.BuilderSeeded = true;
             await db.SaveChangesAsync();
         }
     }

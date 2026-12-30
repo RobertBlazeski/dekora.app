@@ -113,6 +113,10 @@ public class Product
     // Whether the product page offers a handwritten card.
     public bool CardEnabled { get; set; } = true;
 
+    // Can be ordered and opened by its id, but is left out of every list, search, suggestion,
+    // set and the sitemap (the bouquet made in „Составете свој букет“).
+    public bool Unlisted { get; set; }
+
     // Readable web address for the product page (/mk/product/{slug}), made from the Macedonian
     // name in Latin letters. Kept stable once set so shared links and Google results keep working.
     public string? Slug { get; set; }
