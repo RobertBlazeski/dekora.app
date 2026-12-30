@@ -29,7 +29,8 @@ export const teddyGuard: CanActivateFn = (route) => {
   return list$.pipe(
     map((all) => {
       const p = all.find((x) => x.slug === id || x.id === id);
-      return p && p.kind === 'bear' && !p.soldOut && p.slug && sizeOf(p)
+      // A review link (?review) keeps the teddy's own page, where the review is written.
+      return p && p.kind === 'bear' && !route.queryParamMap.has('review') && !p.soldOut && p.slug && sizeOf(p)
         ? router.createUrlTree(['/', lang, 'teddies'], { queryParams: { bear: p.slug } })
         : true;
     }),

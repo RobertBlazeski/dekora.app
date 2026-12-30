@@ -34,6 +34,8 @@ import { GiftMaker } from '../../components/gift-maker/gift-maker';
 import { covers } from '../../core/covers';
 import { formatDen } from '../../core/money';
 import { Yours } from '../../components/yours/yours';
+import { OwnEntry } from '../../ui/own-entry';
+import { OwnBouquetService } from '../../core/own-bouquet.service';
 import { DecorHome } from '../../components/decor-home/decor-home';
 import { TranslatePipe } from '../../i18n/translate.pipe';
 import { TranslationService } from '../../i18n/translation.service';
@@ -44,12 +46,14 @@ const VALENTINES = 'Ден на вљубените';
 /** Home (prototype Home.dc.html) — all sections, in the prototype's order. */
 @Component({
   selector: 'app-home',
-  imports: [TranslatePipe, RouterLink, RevealOnScrollDirective, ProductCard, Coin, EmText, DecorHome, GiftSets, GiftMaker, Yours, InstallOffer],
+  imports: [TranslatePipe, RouterLink, RevealOnScrollDirective, ProductCard, Coin, EmText, DecorHome, GiftSets, GiftMaker, Yours, InstallOffer, OwnEntry],
   templateUrl: './home.html',
   styleUrl: './home.scss',
 })
 export class Home {
   private readonly productsApi = inject(ProductsApi);
+  /** „Составете свој букет“ shows once the owner has it on (the entry loads that itself). */
+  protected readonly own = inject(OwnBouquetService);
   protected readonly auth = inject(AuthService);
   protected readonly translation = inject(TranslationService);
   protected readonly wishlist = inject(WishlistService);
@@ -201,6 +205,7 @@ export class Home {
     this.load();
     // Back on the tab with something still missing (the API was away): ask again.
     if (isPlatformBrowser(inject(PLATFORM_ID))) {
+      void this.own.load();
       const doc = inject(DOCUMENT);
       const back = () => {
         if (doc.visibilityState === 'visible' && (!this.content() || !this.allProducts().length || !this.categories().length)) this.load(true);

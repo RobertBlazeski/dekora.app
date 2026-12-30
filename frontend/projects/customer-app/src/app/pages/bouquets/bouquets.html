@@ -4,6 +4,9 @@
     <h1>{{ t('title') }}</h1>
   </header>
 
+  <!-- Составете свој букет: right under the title, the first thing after it -->
+  <fr-own-entry class="bq-oe" [here]="true" />
+
   <!-- Who it is for: the name goes on the ribbon, a chip puts what suits first -->
   <section class="bq-who" aria-labelledby="bq-wh">
     <h2 id="bq-wh"><dk-em [text]="t('whoQ')" /></h2>
@@ -141,7 +144,7 @@
     <ng-container *ngTemplateOutlet="womenT" />
     @if (ownReady()) {
       <a class="bq-zo" [routerLink]="['/', locale(), 'bouquets']" [queryParams]="{ own: 1 }" queryParamsHandling="merge" [state]="{ sv: 1 }">
-        <span class="bq-zi" aria-hidden="true"></span>
+        <img class="bq-zi" src="bouquets/own/promo-heart.webp" alt="" width="356" height="400" loading="lazy" decoding="async" />
         <span><b><dk-em [text]="t('own')" /></b>{{ t('ownText') }}</span>
         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6" /></svg>
       </a>

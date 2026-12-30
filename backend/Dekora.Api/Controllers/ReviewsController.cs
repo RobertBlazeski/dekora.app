@@ -168,6 +168,26 @@ public class ReviewsController(DekoraDbContext db, ShopSettingsService shopSetti
         return Ok(reviews.Select(r => new ReviewDto(r.Id, r.ProductId, r.ReviewerName, r.Rating, r.Text, r.CreatedAt, ShownPhotos(r.Photos))).ToList());
     }
 
+    // Several products at once: the teddy page shows what was said about all of its teddies.
+    [HttpGet("api/reviews/for")]
+    public async Task<ActionResult<IReadOnlyList<ReviewDto>>> GetForProducts([FromQuery] string? ids)
+    {
+        var wanted = (ids ?? "").Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)
+            .Select(s => Guid.TryParse(s, out var g) ? g : Guid.Empty)
+            .Where(g => g != Guid.Empty).Distinct().Take(60).ToList();
+        if (wanted.Count == 0) return Ok(Array.Empty<ReviewDto>());
+
+        var reviews = await db.Reviews
+            .AsNoTracking()
+            .Include(r => r.Photos)
+            .Where(r => wanted.Contains(r.ProductId) && r.Status == ReviewStatus.Approved)
+            .OrderByDescending(r => r.CreatedAt)
+            .Take(60)
+            .ToListAsync();
+
+        return Ok(reviews.Select(r => new ReviewDto(r.Id, r.ProductId, r.ReviewerName, r.Rating, r.Text, r.CreatedAt, ShownPhotos(r.Photos))).ToList());
+    }
+
     // Home page "Kind words": the newest written 4–5 star reviews across the shop, with the
     // product name. Public; capped so the home page stays light.
     [HttpGet("api/reviews/recent")]

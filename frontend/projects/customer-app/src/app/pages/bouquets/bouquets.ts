@@ -25,6 +25,7 @@ import { NAMES } from '../teddies/teddies.data';
 import { drawScene, drawingReady, loadDrawing, widthOf } from '../../../../../../shared/bouquet/bouquet-drawing';
 import { BouquetShape, FOR, LOOKS, PAIRS, SAY, SIZE_ROSES, SizeKey, sizeKey, teddyWidth } from './bouquets.data';
 import { roses, orList, says } from './bouquet-words';
+import { OwnEntry } from '../../ui/own-entry';
 
 export const BOUQUETS = 'Букети';
 const ZS: SizeKey[] = ['S', 'M', 'L', 'X'];
@@ -75,7 +76,7 @@ let place: { url: string; y: number } | null = null;
  */
 @Component({
   selector: 'app-bouquets',
-  imports: [RouterLink, NgTemplateOutlet, TranslatePipe, ProductCard, BottomSheet, EmText],
+  imports: [RouterLink, NgTemplateOutlet, TranslatePipe, ProductCard, BottomSheet, EmText, OwnEntry],
   templateUrl: './bouquets.html',
   styleUrl: './bouquets.scss',
   encapsulation: ViewEncapsulation.None,

@@ -1,5 +1,6 @@
 import { isDecorQuery } from '../../core/decor-query';
 import { InstallService } from '../../core/install.service';
+import { OwnBouquetService } from '../../core/own-bouquet.service';
 import { DOCUMENT, isPlatformBrowser } from '@angular/common';
 import {
   Component,
@@ -66,6 +67,8 @@ export class Header {
   private readonly router = inject(Router);
   private readonly doc = inject(DOCUMENT);
   private readonly isBrowser = isPlatformBrowser(inject(PLATFORM_ID));
+  /** „Составете свој букет“ in the menu, while the owner has it on. */
+  protected readonly own = inject(OwnBouquetService);
   private readonly productsApi = inject(ProductsApi);
   private readonly categoriesApi = inject(CategoriesApi);
   private readonly flyToCart = inject(FlyToCartService);
@@ -141,9 +144,9 @@ export class Header {
   });
 
   protected readonly x = texts({
-    mk: { build: 'Составете подарок', decor: 'Декорации', mine: 'Моите луѓе' },
-    en: { build: 'Put a gift together', decor: 'Decorations', mine: 'My people' },
-    sq: { build: 'Krijoni një dhuratë', decor: 'Dekorime', mine: 'Njerëzit e mi' },
+    mk: { build: 'Составете подарок', decor: 'Декорации', mine: 'Моите луѓе', bouquet: 'Составете свој букет', bouquetSub: 'Од 7 до 101 роза, круг или срце' },
+    en: { build: 'Put a gift together', decor: 'Decorations', mine: 'My people', bouquet: 'Make your own bouquet', bouquetSub: '7 to 101 roses, round or a heart' },
+    sq: { build: 'Krijoni një dhuratë', decor: 'Dekorime', mine: 'Njerëzit e mi', bouquet: 'Krijoni buqetën tuaj', bouquetSub: '7 deri 101 trëndafila, rreth apo zemër' },
   });
 
   // Computer nav: featured occasion + types inline; anything beyond 5 goes into "More".
@@ -233,6 +236,7 @@ export class Header {
   private prevCount = this.cart.itemCount();
 
   constructor() {
+    if (this.isBrowser) void this.own.load();
     inject(HomepageContentApi).get().subscribe({ next: (c) => this.content.set(c), error: () => {} });
     this.categoriesApi.getAll().subscribe({
       next: (c) => this.categories.set([...c].sort((a, b) => a.sortOrder - b.sortOrder)),

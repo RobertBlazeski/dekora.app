@@ -143,6 +143,13 @@
     </div>
 
     <div class="tgrid tgrid--own">
+      @if (own.available()) {
+        <a class="tcell tcell--bq" [routerLink]="link('bouquets')" [queryParams]="{ own: 1 }" [state]="{ sv: 1 }">
+          <span><b>{{ x().bouquet }}</b>{{ x().bouquetSub }}</span>
+          <img src="bouquets/own/promo-heart.webp" alt="" width="356" height="400" loading="lazy" decoding="async" />
+          <i class="dz-new">{{ 'ui.decor.new' | translate }}</i>
+        </a>
+      }
       <a class="tcell" [routerLink]="link('build')">
         <svg class="tic" viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="13" width="22" height="15" rx="2" /><path d="M3 9h26v4H3zM16 9v19M16 9c-3-6-9-5-7-1s7 1 7 1zM16 9c3-6 9-5 7-1s-7 1-7 1z" /></svg>
         <span>{{ x().build }}</span>

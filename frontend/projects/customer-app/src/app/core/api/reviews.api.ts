@@ -12,6 +12,11 @@ export class ReviewsApi {
     return this.http.get<Review[]>(`${environment.apiUrl}/products/${productId}/reviews`);
   }
 
+  /** Approved reviews of several products at once (the teddy page: all of its teddies). */
+  getForProducts(ids: string[]): Observable<Review[]> {
+    return this.http.get<Review[]>(`${environment.apiUrl}/reviews/for`, { params: { ids: ids.join(',') } });
+  }
+
   getRecent(take = 8): Observable<ReviewAdmin[]> {
     return this.http.get<ReviewAdmin[]>(`${environment.apiUrl}/reviews/recent`, { params: { take } });
   }

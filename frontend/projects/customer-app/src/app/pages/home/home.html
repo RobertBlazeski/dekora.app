@@ -78,6 +78,11 @@
     </section>
   }
 
+  <!-- 6 · Составете свој букет: the builder, while the owner has it on -->
+  @if (own.available()) {
+    <section class="sec sec--pad"><fr-own-entry [wide]="true" /></section>
+  }
+
   <!-- 6a · Put a gift together, right above the ready-made ones -->
   <fr-gift-maker />
 

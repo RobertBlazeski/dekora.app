@@ -19,6 +19,7 @@ import { TranslatePipe } from '../../i18n/translate.pipe';
 import { TranslationService } from '../../i18n/translation.service';
 import { GIFT, HEART, bearHolder, bearScene } from './bear';
 import { GIFTS, NAMES, SIZES, Size, colourOf, orderOf, sizeOf } from './teddies.data';
+import { ReviewedTeddy, TeddyReviews } from './teddy-reviews';
 
 type Step = 1 | 2 | 3 | 4;
 interface Teddy { p: ProductListItem; cm: Size; name: string; photo: string | null }
@@ -33,7 +34,7 @@ const NAME_MAX = 18, MSG_MAX = 110, OWN = 3;
  */
 @Component({
   selector: 'app-teddies',
-  imports: [RouterLink, TranslatePipe, Marquee, ProductCard],
+  imports: [RouterLink, TranslatePipe, Marquee, ProductCard, TeddyReviews],
   templateUrl: './teddies.html',
   styleUrl: './teddies.scss',
   encapsulation: ViewEncapsulation.None,
@@ -105,6 +106,10 @@ export class Teddies {
     const n = Number(s) as Size;
     return SIZES.includes(n) && (!this.loaded() || this.bySize().get(n)!.length) ? n : null;
   });
+  /** For the reviews under the steps: every teddy, named as on its photo. */
+  protected readonly reviewed = computed<ReviewedTeddy[]>(() =>
+    this.teddies().map((x) => ({ id: x.p.id, slug: x.p.slug ?? null, name: this.t('teddyOf', { name: x.name, size: this.label(x.cm) }) })),
+  );
   protected readonly teddy = computed<Teddy | null>(() => {
     const b = this.q().get('bear');
     return b ? (this.teddies().find((t) => t.p.slug === b && !t.p.soldOut) ?? null) : null;

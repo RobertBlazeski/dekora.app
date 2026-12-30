@@ -124,10 +124,11 @@
   &.on button:not([aria-pressed='true']) { opacity: .42; }
   [aria-pressed='true'] b { background: var(--color-burgundy); color: #fffdf9; }
 }
+.bq-oe { margin: 16px 14px 0; }
 .bq-zo {
   display: flex; align-items: center; gap: 13px; width: 100%; background: var(--color-card); border-radius: 18px; padding: 9px 15px 9px 9px; text-align: left;
   color: var(--color-muted); text-decoration: none;
-  .bq-zi { flex: none; width: 60px; height: 60px; border-radius: 13px; background: var(--wine); }
+  .bq-zi { flex: none; width: 54px; height: 60px; object-fit: contain; filter: drop-shadow(0 4px 6px rgba(60, 20, 30, .16)); }
   > span:not(.bq-zi) { flex: 1; font-size: 14.5px; line-height: 1.3; }
   b { display: block; font: 400 19px/1.2 var(--font-display); color: var(--color-ink); }
   svg { width: 20px; flex: none; fill: none; stroke: var(--color-burgundy); stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
@@ -207,6 +208,7 @@
 @media (min-width: 760px) {
   .bq-hd, .bq-vd, .bq-lst, .bq-hlp, .bq-ot { max-width: 1120px; margin-inline: auto; }
   .bq-hd { padding-inline: 0; }
+  .bq-oe { width: min(1120px, 100% - 36px); margin: 20px auto 0; }
   .bq-hd h1 { font-size: 58px; }
   .bq-vd { width: min(1120px, 100% - 36px); }
   .bq-who { max-width: 720px; margin-inline: auto; }

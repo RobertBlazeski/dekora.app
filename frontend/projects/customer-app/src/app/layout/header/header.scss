@@ -904,6 +904,21 @@
   text-transform: uppercase;
 }
 
+// „Составете свој букет“: the whole row, a drawn bouquet on the right.
+.tcell--bq {
+  position: relative;
+  grid-column: 1 / -1;
+  flex-wrap: nowrap;
+  min-height: 74px;
+  padding: 8px 10px 8px 14px;
+  background: radial-gradient(130% 160% at 100% 50%, #fbe3e3 0%, #faf0ec 60%, #fffdf9 100%);
+  border-color: #ecd2cb;
+  > span { min-width: 0; color: #6f5f61; font-size: 13px; }
+  b { display: block; margin-bottom: 2px; font: 400 18px/1.15 var(--font-display); color: #2b1e21; }
+  img { flex: none; width: 52px; height: 58px; object-fit: contain; filter: drop-shadow(0 4px 6px rgba(60, 20, 30, .16)); }
+  .dz-new { right: auto; left: 12px; }
+}
+
 // "All gifts" closes an odd row of type tiles.
 .tcell--all {
   background: #f3e3de;

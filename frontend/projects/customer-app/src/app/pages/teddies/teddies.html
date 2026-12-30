@@ -163,6 +163,9 @@
         </section>
       }
     }
+    @if (step() <= 3 && reviewed().length) {
+      <fr-teddy-reviews [teddies]="reviewed()" [chosen]="step() === 3 ? (teddy()?.p?.id ?? null) : null" />
+    }
   </main>
 
   @if (step() <= 2 && bundles().length) {
