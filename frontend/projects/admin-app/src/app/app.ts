@@ -26,4 +26,24 @@ export class App {
     event.preventDefault();
     event.returnValue = '';
   }
+
+  // After an update a phone may still run the old admin from its cache. Each time the admin is
+  // opened or comes back to the screen it asks the server for the start page; if that names a
+  // newer version, it reloads (never over unsaved changes).
+  constructor() {
+    if (typeof document === 'undefined') return;
+    const mine = () => document.querySelector<HTMLScriptElement>('script[src*="main-"]')?.getAttribute('src') ?? '';
+    const check = async () => {
+      if (document.visibilityState !== 'visible' || this.unsavedChanges.hasUnsavedChanges || !mine()) return;
+      try {
+        const html = await (await fetch(`/index.html?v=${Date.now()}`, { cache: 'no-store' })).text();
+        const live = /src="(main-[^"]+\.js)"/.exec(html)?.[1];
+        if (live && !mine().endsWith(live)) location.reload();
+      } catch {
+        /* offline: keep going */
+      }
+    };
+    void check();
+    document.addEventListener('visibilitychange', () => void check());
+  }
 }
