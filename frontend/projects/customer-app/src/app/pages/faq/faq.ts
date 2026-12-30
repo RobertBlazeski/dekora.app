@@ -68,7 +68,9 @@ export class Faq {
       signupCoins: this.shop.signupCoins(),
     };
     return resolveLocalizedText(this.translation.currentLocale(), e.answer, e.answerEn, e.answerSq)
-      .replace(/\{(reviewCoins|photoReviewCoins|signupCoins)\}/g, (_, k: string) => String(fill[k]));
+      .replace(/\{(reviewCoins|photoReviewCoins|signupCoins)\}/g, (_, k: string) => String(fill[k]))
+      // an English or Albanian answer that still says „ден“ says „den“, as the rest of the shop does
+      .replace(/ден/g, this.translation.currentLocale() === 'mk' ? 'ден' : 'den');
   }
   protected toggle(id: string): void {
     this.open.set(this.open() === id ? null : id);

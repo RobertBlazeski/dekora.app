@@ -29,7 +29,7 @@
                 @if (s.out) {
                   <span class="ted-out">{{ 'product.soldOut' | translate }}</span>
                 } @else {
-                  <strong>{{ label(s.cm) }}, {{ s.from ? t('from', { price: den(s.price) }) : den(s.price) }} ден</strong>
+                  <strong>{{ label(s.cm) }}, {{ s.from ? t('from', { price: den(s.price) }) : den(s.price) }} {{ cur() }}</strong>
                 }
                 <span>{{ t('h' + s.cm) }}</span>
               </a>
@@ -63,7 +63,7 @@
                     @if (x.photo) {<img [src]="x.photo" [alt]="t('teddyOf', { name: x.name, size: label(x.cm) })" />}
                     <i aria-hidden="true"><svg viewBox="-12 -12 24 22" fill="#fffdf9"><path d="M0 9C-7 3.500-11 0-11-4.500-11-8-8.500-10.500-5.500-10.500-3-10.500-1-9 0-7 1-9 3-10.500 5.500-10.500 8.500-10.500 11-8 11-4.500 11 0 7 3.500 0 9Z" /></svg></i>
                     <b>{{ x.name }}</b>
-                    @if (varied()) {<span>{{ size() === 'all' ? label(x.cm) + ', ' : '' }}{{ den(x.p.lowestPrice) }} ден</span>}
+                    @if (varied()) {<span>{{ size() === 'all' ? label(x.cm) + ', ' : '' }}{{ den(x.p.lowestPrice) }} {{ cur() }}</span>}
                   </a>
                 }
               </li>
@@ -75,7 +75,7 @@
               <a [routerLink]="link()" [queryParams]="{ size: s.cm }" [class.pk]="size() === s.cm || pk() === 'q' + s.cm" [attr.aria-current]="size() === s.cm ? 'true' : null" (click)="choose($event, 'q' + s.cm, { size: s.cm })">
                 <div aria-hidden="true"><img class="b" src="teddies/bear.svg" alt="" [style.--h]="s.cm" /></div>
                 <b>{{ t('k' + s.cm) }}</b><span>{{ label(s.cm) }}</span>
-                @if (s.out) {<span class="ted-out">{{ 'product.soldOut' | translate }}</span>} @else {<strong>{{ s.from ? t('from', { price: den(s.price) }) : den(s.price) }} ден</strong>}
+                @if (s.out) {<span class="ted-out">{{ 'product.soldOut' | translate }}</span>} @else {<strong>{{ s.from ? t('from', { price: den(s.price) }) : den(s.price) }} {{ cur() }}</strong>}
               </a>
             }
           </div>
@@ -124,7 +124,7 @@
                   <a [routerLink]="link()" [queryParams]="{ size: s.cm }" [class.pk]="pk() === 'c' + s.cm" [attr.aria-current]="x.cm === s.cm ? 'true' : null" (click)="choose($event, 'c' + s.cm, { size: s.cm })">
                     <div aria-hidden="true"><img class="b" src="teddies/bear.svg" alt="" [style.--h]="s.cm" /></div>
                     <b>{{ t('k' + s.cm) }}</b><span>{{ label(s.cm) }}</span>
-                    @if (s.out) {<span class="ted-out">{{ 'product.soldOut' | translate }}</span>} @else {<strong>{{ s.from ? t('from', { price: den(s.price) }) : den(s.price) }} ден</strong>}
+                    @if (s.out) {<span class="ted-out">{{ 'product.soldOut' | translate }}</span>} @else {<strong>{{ s.from ? t('from', { price: den(s.price) }) : den(s.price) }} {{ cur() }}</strong>}
                   </a>
                 }
               </div>
@@ -152,7 +152,7 @@
                   <li>
                     <label>
                       @if (g.photo) {<img [src]="g.photo" alt="" />} @else {<span></span>}
-                      <div><b>{{ g.name }}</b><span>+ {{ den(g.p.lowestPrice) }} ден</span></div>
+                      <div><b>{{ g.name }}</b><span>+ {{ den(g.p.lowestPrice) }} {{ cur() }}</span></div>
                       <input type="checkbox" [checked]="on().includes(g.p.slug ?? '')" (change)="toggle(g.p.slug ?? '', $any($event.target).checked)" />
                     </label>
                   </li>
@@ -183,7 +183,7 @@
       @if (failed()) {<p class="ted-fail ted-w" role="alert">{{ t('fail') }}</p>}
       <div class="ted-w">
         <div class="tk" aria-hidden="true">@for (s of thumbs(); track s) {<img [src]="s" alt="" />}</div>
-        <div class="i"><div class="bt">{{ barText() }}</div><div class="bp">{{ den(total()) }} ден</div></div>
+        <div class="i"><div class="bt">{{ barText() }}</div><div class="bp">{{ den(total()) }} {{ cur() }}</div></div>
         <button type="button" class="go" [disabled]="busy()" (click)="next()">{{ step() === 3 ? t('next') : t('add') }}</button>
       </div>
     </div>

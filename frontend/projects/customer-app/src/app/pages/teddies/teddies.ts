@@ -262,6 +262,10 @@ export class Teddies {
   protected img(u: string | null | undefined, w: number): string | null {
     return resolveAssetUrl(environment.apiUrl, u, w);
   }
+  /** „ден“ in Macedonian, „den“ in English and Albanian (as everywhere else in the shop). */
+  protected cur(): string {
+    return this.locale() === 'mk' ? 'ден' : 'den';
+  }
   protected den(n: number): string {
     return formatDen(n);
   }

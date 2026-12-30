@@ -2,7 +2,7 @@ import { HttpClient } from '@angular/common/http';
 import { isPlatformBrowser } from '@angular/common';
 import { Injectable, NgZone, PLATFORM_ID, computed, inject, signal } from '@angular/core';
 import { ActivatedRoute, NavigationEnd, Router } from '@angular/router';
-import { ProductListItem, arrival, orderBy, toneFit } from '@dekora/shared';
+import { ProductListItem, arrival, orderBy, resolveProductName, toneFit } from '@dekora/shared';
 import { filter, firstValueFrom } from 'rxjs';
 import { environment } from '../../environments/environment';
 import { roses } from '../pages/bouquets/bouquet-words';
@@ -16,6 +16,7 @@ import { formatDen } from './money';
 import { PeopleService } from './people.service';
 import { PicksService } from './picks.service';
 import { ShopSettingsStore } from './shop-settings.store';
+import { TranslationService } from '../i18n/translation.service';
 
 /** GET /api/bouquet-builder */
 export interface BuilderInfo {
@@ -42,6 +43,13 @@ type Sostavi = ReturnType<typeof import('../../../../../shared/bouquet/own-bouqu
  * shop decides (prices from the server, teddies, fees, delivery, the visitor's person) and puts the
  * finished bouquet in the bag. Each step has its own address; the phone's Back goes a step back.
  */
+/** The delivery lines under the finished bouquet, in the three languages (the same promises as checkout). */
+const DV = {
+  mk: { m: ['јан', 'фев', 'мар', 'апр', 'мај', 'јун', 'јул', 'авг', 'сеп', 'окт', 'ное', 'дек'], arrives: 'Стигнува', cur: 'ден', freeOver: 'бесплатно над', cash: 'Плаќате во готово', cashText: 'Кога ќе го добиете. Прво ве повикуваме да потврдиме.', tetovo: 'Тетово: без трошок за достава', tetovoText: 'Ќе ве повикаме да договориме време и место.' },
+  en: { m: ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'], arrives: 'Arrives', cur: 'den', freeOver: 'free over', cash: 'You pay in cash', cashText: 'When it arrives. We call you first to confirm.', tetovo: 'Tetovo: no delivery fee', tetovoText: 'We’ll call you to arrange a pickup time and place.' },
+  sq: { m: ['jan', 'shk', 'mar', 'pri', 'maj', 'qer', 'kor', 'gus', 'sht', 'tet', 'nën', 'dhj'], arrives: 'Arrin', cur: 'den', freeOver: 'falas mbi', cash: 'Paguani me para në dorë', cashText: 'Kur ta merrni. Së pari ju telefonojmë për ta konfirmuar.', tetovo: 'Tetovë: pa kosto dërgese', tetovoText: 'Do t’ju telefonojmë për të caktuar kohën dhe vendin.' },
+};
+
 @Injectable({ providedIn: 'root' })
 export class OwnBouquetService {
   private readonly http = inject(HttpClient);
@@ -56,6 +64,9 @@ export class OwnBouquetService {
   private readonly picks = inject(PicksService);
   private readonly shop = inject(ShopSettingsStore);
   private readonly tags = inject(MarketingTagsService);
+  private readonly locale = inject(TranslationService).currentLocale;
+  /** The language the builder was made in: another one makes it again (its words are set when it is made). */
+  private madeIn = '';
 
   readonly info = signal<BuilderInfo | null>(null);
   /** The builder can be opened here: switched on, or the owner trying it. */
@@ -137,11 +148,13 @@ export class OwnBouquetService {
 
   // ---------------------------------------------------------------- the module
   private ready(info: BuilderInfo): Promise<Sostavi> {
+    if (this.module && this.madeIn !== this.locale() && !this.api?.isOpen) this.module = null;
     return (this.module ??= (async () => {
-      const [{ makeSostavi }, { OWN_CSS }, drawing] = await Promise.all([
+      const [{ makeSostavi }, { OWN_CSS }, drawing, { OWN_TEXTS }] = await Promise.all([
         import('../../../../../shared/bouquet/own-bouquet'),
         import('../pages/bouquets/own/own-bouquet.css'),
         import('../../../../../shared/bouquet/bouquet-drawing'),
+        import('../../../../../shared/bouquet/own-texts'),
       ]);
       if (!document.getElementById('sv-css')) {
         const st = document.createElement('style');
@@ -153,7 +166,8 @@ export class OwnBouquetService {
       // The letters of gypsophila are Onest 700, the ribbon Lora italic 600: wait, or they come out in another font.
       await Promise.all([drawing.loadDrawing(), document.fonts?.load('700 20px Onest', 'АБ'), document.fonts?.load('italic 600 20px Lora', 'АБ')].map((p) => Promise.resolve(p).catch(() => null)));
       this.catalogue.load();
-      const s = makeSostavi(this.shopFor()) as Sostavi;
+      this.madeIn = this.locale();
+      const s = makeSostavi(this.shopFor(OWN_TEXTS)) as Sostavi;
       s.configure(info.settings);
       this.api = s;
       return s;
@@ -164,21 +178,24 @@ export class OwnBouquetService {
   }
 
   /** Everything the builder takes from the shop, and nothing else (see SHOP in the design's head.js). */
-  private shopFor(): Record<string, unknown> {
-    const nb = (n: number) => formatDen(n), fm = (n: number) => `${formatDen(n)} ден`;
+  private shopFor(texts: Record<string, [string, string]>): Record<string, unknown> {
+    const l = this.locale(), cur = l === 'mk' ? 'ден' : 'den';
+    const nb = (n: number) => formatDen(n), fm = (n: number) => `${formatDen(n)} ${cur}`;
     const product = (k: string) => this.catalogue.products().find((p) => p.slug === TEDDIES[k] && !p.soldOut) ?? null;
     const shop = {
-      fm, nb, rz: (n: number) => roses('mk', n),
+      fm, nb, rz: (n: number) => roses(l, n),
+      lang: () => l,
+      texts,
       teddies: {} as Record<string, [string, number]>,
       teddy: (k: string): [string, number] | null => {
         const p = product(k);
-        return p ? [p.name, p.lowestPrice] : null;
+        return p ? [resolveProductName(l, p), p.lowestPrice] : null;
       },
       src: (k: string) => this.picks.img(product(k)?.primaryImageUrl, 320) ?? '',
       person: () => ({ r: REL[this.people.rel() ?? ''] ?? '', n: this.people.name() }),
       fees: () => (this.shop.personalFree() ? { ribbon: 0, card: 0 } : { ribbon: this.shop.personal().price, card: this.shop.cardPrice() }),
       orderBy: (d: Date) => orderBy(d, new Date(), this.shop.deliveryRules()),
-      DV: () => this.delivery(),
+      DV: () => this.delivery(l),
       put: (x: OwnItem, at: number) => this.zone.run(() => this.put(x, at)),
       show: () => {},
       bag: () => this.fly.target,
@@ -196,7 +213,7 @@ export class OwnBouquetService {
         for (const k of Object.keys(TEDDIES)) {
           const p = product(k);
           // the teddy already chosen stays, even after the roses changed colour
-          if (p && (toneFit(tone, p.colorFamily) > 0 || (f as { be?: string } | undefined)?.be === k)) t[k] = [p.name, p.lowestPrice];
+          if (p && (toneFit(tone, p.colorFamily) > 0 || (f as { be?: string } | undefined)?.be === k)) t[k] = [resolveProductName(l, p), p.lowestPrice];
         }
         return t;
       },
@@ -205,11 +222,11 @@ export class OwnBouquetService {
   }
 
   /** The shop's own delivery lines, in the builder's style. */
-  private delivery(): string {
-    const m = ['јан', 'фев', 'мар', 'апр', 'мај', 'јун', 'јул', 'авг', 'сеп', 'окт', 'ное', 'дек'], d = (x: Date) => `${x.getDate()} ${m[x.getMonth()]}`;
+  private delivery(l: string): string {
+    const x = DV[l === 'en' || l === 'sq' ? l : 'mk'], m = x.m, d = (x: Date) => `${x.getDate()} ${m[x.getMonth()]}`;
     const a = arrival(new Date(), this.shop.deliveryRules()), fee = this.shop.deliveryFee(), over = this.shop.freeDeliveryOver();
     const when = +a.from === +a.to ? d(a.from) : a.from.getMonth() === a.to.getMonth() ? `${a.from.getDate()}–${d(a.to)}` : `${d(a.from)} – ${d(a.to)}`;
-    return `<ul class="dv"><li><span><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="5.500" width="16" height="15" rx="2.500"/><path d="M4 10h16M8.500 3.500v4M15.500 3.500v4"/></svg></span><div><b>Стигнува ${when}</b><p>ELS Kargo · ${formatDen(fee)} ден${over ? `, бесплатно над ${formatDen(over)} ден` : ''}</p></div></li><li><span><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="6.500" width="18" height="11" rx="2"/><circle cx="12" cy="12" r="2.500"/></svg></span><div><b>Плаќате во готово</b><p>Кога ќе го добиете. Прво ве повикуваме да потврдиме.</p></div></li><li><span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21s-6.500-5.500-6.500-11a6.500 6.500 0 0 1 13 0c0 5.500-6.500 11-6.500 11z"/><circle cx="12" cy="10" r="2.300"/></svg></span><div><b>Тетово: без трошок за достава</b><p>Ќе ве повикаме да договориме време и место.</p></div></li></ul>`;
+    return `<ul class="dv"><li><span><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="5.500" width="16" height="15" rx="2.500"/><path d="M4 10h16M8.500 3.500v4M15.500 3.500v4"/></svg></span><div><b>${x.arrives} ${when}</b><p>ELS Kargo · ${formatDen(fee)} ${x.cur}${over ? `, ${x.freeOver} ${formatDen(over)} ${x.cur}` : ''}</p></div></li><li><span><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="6.500" width="18" height="11" rx="2"/><circle cx="12" cy="12" r="2.500"/></svg></span><div><b>${x.cash}</b><p>${x.cashText}</p></div></li><li><span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21s-6.500-5.500-6.500-11a6.500 6.500 0 0 1 13 0c0 5.500-6.500 11-6.500 11z"/><circle cx="12" cy="10" r="2.300"/></svg></span><div><b>${x.tetovo}</b><p>${x.tetovoText}</p></div></li></ul>`;
   }
 
   // ---------------------------------------------------------------- into the bag
