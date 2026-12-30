@@ -150,7 +150,8 @@ export class OwnBouquetService {
       if (!document.getElementById('sv-css')) {
         const st = document.createElement('style');
         st.id = 'sv-css';
-        st.textContent = OWN_CSS;
+        // The cookie question waits while the builder is open: it would cover its buttons.
+        st.textContent = OWN_CSS + 'body:has(#sv) app-consent-banner{display:none!important}';
         document.head.append(st);
       }
       // The letters of gypsophila are Onest 700, the ribbon Lora italic 600: wait, or they come out in another font.
@@ -173,6 +174,10 @@ export class OwnBouquetService {
     const shop = {
       fm, nb, rz: (n: number) => roses('mk', n),
       teddies: {} as Record<string, [string, number]>,
+      teddy: (k: string): [string, number] | null => {
+        const p = product(k);
+        return p ? [p.name, p.lowestPrice] : null;
+      },
       src: (k: string) => this.picks.img(product(k)?.primaryImageUrl, 320) ?? '',
       person: () => ({ r: REL[this.people.rel() ?? ''] ?? '', n: this.people.name() }),
       fees: () => (this.shop.personalFree() ? { ribbon: 0, card: 0 } : { ribbon: this.shop.personal().price, card: this.shop.cardPrice() }),
@@ -191,10 +196,11 @@ export class OwnBouquetService {
     // and neither is one whose colour doesn't suit the first roses (the same rule as the bag: no red teddy by violet roses).
     Object.defineProperty(shop, 'teddies', {
       get: () => {
-        const t: Record<string, [string, number]> = {}, tone = TONE[(this.api?.F as OwnDesign | undefined)?.c?.[0] ?? -1] ?? null;
+        const f = this.api?.F as OwnDesign | undefined, t: Record<string, [string, number]> = {}, tone = TONE[f?.c?.[0] ?? -1] ?? null;
         for (const k of Object.keys(TEDDIES)) {
           const p = product(k);
-          if (p && toneFit(tone, p.colorFamily) > 0) t[k] = [p.name, p.lowestPrice];
+          // the teddy already chosen stays, even after the roses changed colour
+          if (p && (toneFit(tone, p.colorFamily) > 0 || (f as { be?: string } | undefined)?.be === k)) t[k] = [p.name, p.lowestPrice];
         }
         return t;
       },
@@ -260,8 +266,7 @@ export class OwnBouquetService {
     this.lastStep = n;
     // The first screen is ?own=1 itself; every later step is its own entry, so Back goes one step back.
     if (now === n || (!n && !now)) return;
-    this.entries++;
-    void this.router.navigate([], { queryParams: { step: n || null }, queryParamsHandling: 'merge' });
+    void this.router.navigate([], { queryParams: { step: n || null }, queryParamsHandling: 'merge' }).then((ok) => ok && this.entries++);
   }
 
   private closed(byBack: boolean): void {
@@ -284,7 +289,7 @@ export class OwnBouquetService {
       this.entries = 0;
       return this.zone.runOutsideAngular(() => s.back(null));
     }
-    const n = +(q['step'] ?? 0);
+    const n = Math.min(5, Math.max(0, parseInt(String([q['step']].flat()[0] ?? 0), 10) || 0));
     if (n !== this.lastStep) {
       this.entries = Math.max(0, this.entries + (n > this.lastStep ? 1 : -1));
       this.lastStep = n;
