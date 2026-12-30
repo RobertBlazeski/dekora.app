@@ -330,16 +330,17 @@ export class Orders {
   protected parse(text: string | null): ParsedText {
     const out: ParsedText = { lettering: null, letteringOn: 'ribbon', card: null, note: null };
     if (!text) return out;
-    const rest: string[] = [];
-    for (const line of text.split('\n')) {
-      const m = line.match(/^(Натпис на (лентата|балонот)|Ribbon|Balloon)[^:]*:\s*[“"](.*)[”"]\s*$/i);
-      const c = line.match(/^(Честитка|Card)[^:]*:\s*[“"](.*)[”"]\s*$/i);
-      if (m) {
-        out.lettering = m[3];
-        out.letteringOn = /балон|balloon/i.test(m[1]) ? 'balloon' : 'ribbon';
-      } else if (c) out.card = c[2];
-      else if (line.trim()) rest.push(line.trim());
-    }
+    // A message may have several lines: it runs up to the quote that closes it at the end of a line.
+    const re = /^(Натпис на (?:лентата|балонот)|Ribbon|Balloon|Честитка|Card)[^:\n]*:[ \t]*[“"]([\s\S]*?)[”"][ \t]*$/gim;
+    const left = text.replace(re, (_all, label: string, body: string) => {
+      if (/^(Честитка|Card)/i.test(label)) out.card = body;
+      else {
+        out.lettering = body;
+        out.letteringOn = /балон|balloon/i.test(label) ? 'balloon' : 'ribbon';
+      }
+      return '';
+    });
+    const rest = left.split('\n').map((l) => l.trim()).filter(Boolean);
     out.note = rest.length ? rest.join('\n') : null;
     return out;
   }
