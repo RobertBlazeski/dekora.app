@@ -139,6 +139,11 @@
               {
                 "glob": "**/*",
                 "input": "projects/admin-app/public"
+              },
+              {
+                "glob": "**/*",
+                "input": "projects/customer-app/public/bouquets",
+                "output": "bouquets"
               }
             ],
             "styles": [

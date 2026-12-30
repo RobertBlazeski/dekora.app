@@ -1,3 +1,4 @@
+import { OwnPicture } from '../../ui/own-picture';
 import { isPlatformBrowser } from '@angular/common';
 import { Component, PLATFORM_ID, computed, inject, signal } from '@angular/core';
 import { MyOrdersService } from '../../core/my-orders.service';
@@ -28,7 +29,7 @@ const STEP: Record<OrderStatus, number> = {
 /** Track order without an account (prototype Track.dc.html). */
 @Component({
   selector: 'app-track',
-  imports: [RouterLink, TranslatePipe, EmText, Icon, GoogleReview],
+  imports: [RouterLink, TranslatePipe, EmText, Icon, GoogleReview, OwnPicture],
   templateUrl: './track.html',
   styleUrl: './track.scss',
 })

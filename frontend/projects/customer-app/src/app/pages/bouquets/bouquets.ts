@@ -22,7 +22,7 @@ import { REL_TEXT, WhoService } from '../../shell/who.service';
 import { texts } from '../../core/texts';
 import { ribbonTone } from '../../ui/ribbon';
 import { NAMES } from '../teddies/teddies.data';
-import { drawScene, drawingReady, loadDrawing, widthOf } from './bouquet-drawing';
+import { drawScene, drawingReady, loadDrawing, widthOf } from '../../../../../../shared/bouquet/bouquet-drawing';
 import { BouquetShape, FOR, LOOKS, PAIRS, SAY, SIZE_ROSES, SizeKey, sizeKey, teddyWidth } from './bouquets.data';
 import { roses, orList, says } from './bouquet-words';
 

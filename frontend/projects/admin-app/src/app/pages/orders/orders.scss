@@ -752,3 +752,8 @@
   grid-column: 1 / -1;
   margin: 8px 0;
 }
+
+/* A bouquet made in „Составете свој букет“: its drawing and what to make, roses counted by colour. */
+.own { display: grid; gap: 10px; margin: 10px 0 4px; }
+.own-n { margin: 0; white-space: pre-line; font-size: 15px; line-height: 1.5; color: var(--ad-ink, #2b1d1d); }
+@media (min-width: 900px) { .own { grid-template-columns: 280px minmax(0, 1fr); align-items: start; } }

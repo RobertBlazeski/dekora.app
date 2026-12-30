@@ -14,6 +14,7 @@ import {
   resolveAssetUrl,
 } from '@dekora/shared';
 import { environment } from '../../../environments/environment';
+import { OwnPicture } from '../../components/own-picture';
 import { DeliveryCitiesApi } from '../../core/api/delivery-cities.api';
 import { OrdersApi } from '../../core/api/orders.api';
 import { ProductsApi } from '../../core/api/products.api';
@@ -71,7 +72,7 @@ function emptyForm() {
 /** Orders (prototype AdminOrdersDesk.dc.html). */
 @Component({
   selector: 'app-orders',
-  imports: [DatePipe, FormsModule],
+  imports: [OwnPicture, DatePipe, FormsModule],
   templateUrl: './orders.html',
   styleUrl: './orders.scss',
 })

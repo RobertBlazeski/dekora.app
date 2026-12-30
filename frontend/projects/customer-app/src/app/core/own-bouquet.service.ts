@@ -35,7 +35,7 @@ const TONE = ['red', 'pink', 'cream', 'cream', 'gold', 'blue', 'purple', 'purple
 /** Who the visitor is buying for, in the words the builder knows. */
 const REL: Record<string, string> = { gf: 'Девојка', wife: 'Сопруга', mom: 'Мама', daughter: 'Ќерка', sis: 'Сестра', friend: 'Другарка', him: 'За него' };
 
-type Sostavi = ReturnType<typeof import('../pages/bouquets/own/own-bouquet').makeSostavi>;
+type Sostavi = ReturnType<typeof import('../../../../../shared/bouquet/own-bouquet').makeSostavi>;
 
 /**
  * „Составете свој букет“ in the shop: loads the builder only when it is opened, gives it what the
@@ -143,9 +143,9 @@ export class OwnBouquetService {
   private ready(info: BuilderInfo): Promise<Sostavi> {
     return (this.module ??= (async () => {
       const [{ makeSostavi }, { OWN_CSS }, drawing] = await Promise.all([
-        import('../pages/bouquets/own/own-bouquet'),
+        import('../../../../../shared/bouquet/own-bouquet'),
         import('../pages/bouquets/own/own-bouquet.css'),
-        import('../pages/bouquets/bouquet-drawing'),
+        import('../../../../../shared/bouquet/bouquet-drawing'),
       ]);
       if (!document.getElementById('sv-css')) {
         const st = document.createElement('style');

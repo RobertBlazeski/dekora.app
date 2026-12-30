@@ -2,7 +2,7 @@
   @if (order(); as o) {
     <section class="card" aria-live="polite">
       <div class="top">
-        @if (img(o.firstItemImageUrl); as src) {<img [src]="src" alt="" />}
+        @if (o.firstItemDesign) {<fr-own-picture class="own" [code]="o.firstItemDesign" />} @else if (img(o.firstItemImageUrl); as src) {<img [src]="src" alt="" />}
         <div>
           <h1 class="st"><dk-em [text]="titleKey() | translate" /></h1>
           <p>{{ nameOf(o.firstItemName) }}@if (o.itemCount > 1) { <span>+{{ o.itemCount - 1 }}</span>}<br />{{ 'ui.tr.number' | translate }}: <span class="nw">{{ o.orderNumber }}</span></p>

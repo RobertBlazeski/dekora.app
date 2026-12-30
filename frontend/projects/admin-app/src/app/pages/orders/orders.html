@@ -95,7 +95,7 @@
               </span>
               <div class="make-body">
                 <p class="make-name">{{ it.productNameSnapshot }} <span class="ad-muted">× {{ it.quantity }}</span></p>
-                <div class="opts">
+                <div class="opts" [hidden]="!!it.design">
                   @if (it.selectedSize) {
                     <span class="opt">Size · {{ it.selectedSize }}@if (it.selectedSizeDetail) { · <b>{{ it.selectedSizeDetail }}</b>}</span>
                   }
@@ -105,6 +105,12 @@
                 </div>
               </div>
             </div>
+            @if (it.design) {
+              <div class="own">
+                <ad-own-picture [code]="it.design" />
+                @if (it.designNotes) {<p class="own-n">{{ it.designNotes }}</p>}
+              </div>
+            }
             @if (parse(it.customText); as t) {
               <button type="button" class="tickrow" [class.tickrow--on]="checklist()[it.id + ':item']" (click)="tick(it.id + ':item')">
                 <span class="box">{{ checklist()[it.id + ':item'] ? '✓' : '' }}</span>

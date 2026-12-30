@@ -29,3 +29,4 @@ form { margin-top: 8px; .dk-btn { margin-top: 18px; } }
 @keyframes rdBob { 50% { translate: 0 -4px; } }
 @keyframes rdPop { from { opacity: 0; transform: scale(0.3); } }
 @media (prefers-reduced-motion: reduce) { .rd--done, .parcel { animation: none; } }
+.top .own { flex: none; width: 76px; aspect-ratio: 4 / 5; border-radius: 14px; background: var(--color-blush); overflow: hidden; }

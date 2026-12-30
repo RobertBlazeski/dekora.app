@@ -5,7 +5,7 @@
  * with the owner over many rounds. Everything it needs from the shop comes in `SHOP`
  * (see OwnBouquetService). Browser only; drawn outside Angular.
  */
-import { PARTS, layout, path, TOTAL, her, tint, hsh, widthOf } from '../bouquet-drawing';
+import { PARTS, layout, path, TOTAL, her, tint, hsh, widthOf } from './bouquet-drawing';
 
 // „Составете свој букет“. Uses layout(), path(), TOTAL(), HER and tint() from build.js.
 // Everything the shop decides is in X. Prices are in denars.
