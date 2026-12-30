@@ -188,6 +188,9 @@
             </div>
           </section>
         }
+        @case ('builder') {
+          <app-builder-settings />
+        }
         @case ('alerts') {
           <div class="embed ad-in-anim"><app-notifications /></div>
         }

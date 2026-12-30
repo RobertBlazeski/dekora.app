@@ -1,0 +1,82 @@
+@if (s(); as s) {
+  <section class="ad-card pad ad-in-anim">
+    <div class="top">
+      <div>
+        <p class="ad-h2">Составете <i>букет</i></p>
+        <p class="ad-muted small">The bouquet builder on the Bouquets page. While it is off, only you (signed in) can open it in the shop, so you can try everything first.</p>
+      </div>
+      <button type="button" class="ad-switch" [class.on]="s.on" role="switch" [attr.aria-checked]="s.on" aria-label="Customers can build a bouquet" (click)="set({ on: !s.on })"></button>
+    </div>
+    <p class="state" [class.state--on]="s.on">{{ s.on ? 'On: customers see „Составете свој“' : 'Off: only you can see it' }}</p>
+  </section>
+
+  <section class="ad-card pad ad-in-anim">
+    <p class="ad-h2">Prices · <i>by size</i></p>
+    <div class="tbl" role="table" aria-label="Prices by size">
+      <div class="tr th" role="row"><span>Roses</span><span>Price</span><span>Gypsophila</span><span>Satin bow</span></div>
+      @for (z of s.sizes; track z.roses; let i = $index) {
+        <div class="tr" role="row">
+          <b>{{ z.roses }} <small>· {{ z.cm }} cm</small></b>
+          <input class="ad-in" type="number" min="1" step="10" [attr.aria-label]="z.roses + ' roses: price'" [ngModel]="z.price" (ngModelChange)="size(i, 'price', $event)" />
+          <input class="ad-in" type="number" min="0" step="10" [attr.aria-label]="z.roses + ' roses: gypsophila'" [ngModel]="z.gypsophila" (ngModelChange)="size(i, 'gypsophila', $event)" />
+          <input class="ad-in" type="number" min="0" step="10" [attr.aria-label]="z.roses + ' roses: bow'" [ngModel]="z.bow" (ngModelChange)="size(i, 'bow', $event)" />
+        </div>
+      }
+    </div>
+    <div class="ad-field-row">
+      <div><label class="ad-lab" for="bb-crown">Gold crown</label><span class="unit"><input id="bb-crown" class="ad-in" type="number" min="0" step="10" [ngModel]="s.crown" (ngModelChange)="set({ crown: +$event || 0 })" /><span>ден</span></span></div>
+      @for (b of s.butterflies; track b.count; let i = $index) {
+        <div><label class="ad-lab" [for]="'bb-fly' + i">{{ b.count === 1 ? '1 butterfly' : b.count + ' butterflies' }}</label><span class="unit"><input [id]="'bb-fly' + i" class="ad-in" type="number" min="0" step="10" [ngModel]="b.price" (ngModelChange)="fly(i, $event)" /><span>ден</span></span></div>
+      }
+    </div>
+    <p class="ad-lab">Name in gypsophila</p>
+    <div class="ad-field-row">
+      <div><label class="ad-lab" for="bb-nf">Lowest price</label><span class="unit"><input id="bb-nf" class="ad-in" type="number" min="0" [ngModel]="s.name.from" (ngModelChange)="name('from', $event)" /><span>ден</span></span></div>
+      <div><label class="ad-lab" for="bb-ne">Per letter</label><span class="unit"><input id="bb-ne" class="ad-in" type="number" min="0" [ngModel]="s.name.each" (ngModelChange)="name('each', $event)" /><span>ден</span></span></div>
+      <div><label class="ad-lab" for="bb-nc">Per cm</label><span class="unit"><input id="bb-nc" class="ad-in" type="number" min="0" [ngModel]="s.name.perCm" (ngModelChange)="name('perCm', $event)" /><span>ден</span></span></div>
+    </div>
+    <div class="ex" aria-live="polite">
+      <p class="ad-lab">Example <small>51 roses, heart, gypsophila, „Ана“ · priced by the shop with these numbers</small></p>
+      @if (example(); as e) {
+        @if (e.price != null) {
+          <ul>@for (l of e.lines; track $index) {<li><span>{{ l.text }}</span>@if (l.price) {<b>{{ den(l.price) }}</b>}</li>}</ul>
+          <p class="sum">Together <b>{{ den(e.price) }}</b></p>
+        } @else {<p class="ad-muted">{{ e.problem }}</p>}
+      }
+    </div>
+  </section>
+
+  <section class="ad-card pad ad-in-anim">
+    <p class="ad-h2">Colours · <i>имаме / немаме</i></p>
+    <p class="ad-muted small">What you don't have disappears from the dots and the suggestions; whoever asks for it by name gets „За жал“ and the closest one.</p>
+    <p class="ad-lab">Roses</p>
+    <div class="have">
+      @for (c of s.roses; track c.hex; let i = $index) {
+        <button type="button" class="hv" [class.hv--off]="!c.on" [attr.aria-pressed]="c.on" (click)="have('roses', i)"><span class="dot" [style.background]="c.hex"></span>{{ c.mk }}<small>{{ c.on ? 'имаме' : 'немаме' }}</small></button>
+      }
+    </div>
+    <p class="ad-lab">Paper</p>
+    <div class="have">
+      @for (c of s.papers; track c.hex; let i = $index) {
+        <button type="button" class="hv" [class.hv--off]="!c.on" [attr.aria-pressed]="c.on" (click)="have('papers', i)"><span class="dot" [style.background]="c.hex"></span>{{ c.mk }}<small>{{ c.on ? 'имаме' : 'немаме' }}</small></button>
+      }
+    </div>
+  </section>
+
+  <section class="ad-card pad ad-in-anim">
+    <p class="ad-h2">Extras</p>
+    @for (x of extras; track x.key) {
+      <div class="xr"><span>{{ x.label }}</span><button type="button" class="ad-switch" [class.on]="s[x.key]" role="switch" [attr.aria-checked]="!!s[x.key]" [attr.aria-label]="x.label" (click)="flip(x.key)"></button></div>
+    }
+    <div class="ad-field-row">
+      <div><label class="ad-lab" for="bb-max">At most this many extras on one bouquet</label><input id="bb-max" class="ad-in" type="number" min="1" max="6" [ngModel]="s.maxExtras" (ngModelChange)="set({ maxExtras: +$event || 1 })" /></div>
+    </div>
+  </section>
+
+  <div class="bar">
+    @if (msg()) {<p class="ad-muted" role="status">{{ msg() }}</p>}
+    <button type="button" class="ad-b" [disabled]="!dirty() || busy()" (click)="save()">{{ busy() ? 'Saving…' : 'Save' }}</button>
+  </div>
+} @else {
+  <p class="ad-muted">{{ msg() || 'Loading…' }}</p>
+}

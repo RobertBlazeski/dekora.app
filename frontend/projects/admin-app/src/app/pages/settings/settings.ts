@@ -1,3 +1,4 @@
+import { BuilderSettingsPage } from './builder-settings';
 import { Component, computed, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, Router } from '@angular/router';
@@ -9,7 +10,7 @@ import { SavedColorsApi } from '../../core/api/saved-colors.api';
 import { Faq } from '../faq/faq';
 import { Notifications } from '../notifications/notifications';
 
-type Section = 'delivery' | 'marketing' | 'alerts' | 'contact' | 'legal' | 'colours' | 'account';
+type Section = 'delivery' | 'builder' | 'marketing' | 'alerts' | 'contact' | 'legal' | 'colours' | 'account';
 type LegalKey = 'terms' | 'privacy' | 'refund';
 interface LegalRow { key: string; body: string; bodyEn: string | null; bodySq: string | null; updatedAt: string; }
 
@@ -19,7 +20,7 @@ interface LegalRow { key: string; body: string; bodyEn: string | null; bodySq: s
  */
 @Component({
   selector: 'app-settings',
-  imports: [FormsModule, Notifications, Faq],
+  imports: [FormsModule, Notifications, Faq, BuilderSettingsPage],
   templateUrl: './settings.html',
   styleUrl: './settings.scss',
 })
@@ -30,6 +31,7 @@ export class Settings {
 
   protected readonly sections: { key: Section; label: string; hint: string }[] = [
     { key: 'delivery', label: 'Delivery & coins', hint: 'ELS Kargo, days, Tetovo, Dekora coins' },
+    { key: 'builder', label: 'Составете букет', hint: 'Bouquet builder: on/off, prices, colours we have' },
     { key: 'alerts', label: 'Order alerts & team', hint: 'Email, Telegram, WhatsApp · who can sign in' },
     { key: 'marketing', label: 'Instagram, ads & Google', hint: 'DM greeting, Meta Pixel, Analytics, Search Console' },
     { key: 'contact', label: 'Contact & FAQ', hint: 'Instagram, phones, questions' },
