@@ -498,7 +498,7 @@ function hit(px, py) {
 }
 function touch(k) { if (k == null) return; buzz(); start('shine', 1100); if (!step) return start('beat', 900); if (typeof k === 'number') { const s = paint(F)[k]; if (step !== 2) to(2); slot = s; return draw(); } if (k === 'paper') return to(3); if (k === 'ms') { to(5); return el('#svms').focus(); } if (step !== 4) to(4); foc = k; draw(); }
 function tap(e) {
-  e.stopPropagation(); const q = s => e.target.closest(s); let t;
+  e.stopPropagation(); const q = s => { const x = e.target.closest(s); return x && root && root.contains(x) ? x : null; }; let t;
   if (q('.x')) return close(); if (t = q('[data-cam]')) { buzz(); say(+t.dataset.cam ? 'Спреда' : 'Одозгора', 1100); return camTo(+t.dataset.cam); } if (q('.un')) { const h = hist.pop(); if (h) { const f = JSON.parse(h[0]); auto = h[1]; if (h[2] !== step) { step = h[2]; move(700); } if (!has(foc, f)) foc = ''; set(f); draw(); keep(); } return; } if (q('.bk')) { if (foc === 'col') { foc = ''; return draw(-1); } if (step === 4 && foc && DEEP.test(foc) && has(foc)) { foc = ''; return draw(-1); } return to(step - 1); }
   if (q('.ed')) { if (gate === 'back') { gate = ''; q0 = ''; pick = {}; I = {}; set(BLANK()); keep(); return draw(1); } return to(1); }
   if (q('.nx')) { if (!step) return gate === 'back' ? to(back_ || 1) : to(gate || known_() ? 5 : 1); if (foc === 'col') { foc = ''; return draw(-1); } if (step === 4 && DEEP.test(foc) && has(foc)) { if (tight()) return say('Името не собира на овој букет'); if (/tx|lt/.test(foc) && !F[foc].t.trim() && !asked) { asked = true; el('.vq input').focus(); return say('Напишете нешто или тргнете го'); } if (/tx|lt/.test(foc) && !F[foc].t.trim()) F[foc] = null; foc = ''; return draw(-1); } return step < 5 ? to(step + 1) : done(); }

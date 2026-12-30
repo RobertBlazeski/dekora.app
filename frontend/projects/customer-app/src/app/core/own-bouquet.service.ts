@@ -65,8 +65,6 @@ export class OwnBouquetService {
   private module: Promise<Sostavi> | null = null;
   private api: Sostavi | null = null;
   private loading: Promise<BuilderInfo | null> | null = null;
-  /** History entries the builder added (its own ?own=1 and every step), so × goes back past all of them. */
-  private entries = 0;
   private lastStep = 0;
   private editing: string | null = null;
 
@@ -94,7 +92,7 @@ export class OwnBouquetService {
     if (!this.browser) return;
     this.pending = { o, from };
     if (this.query()['own']) void this.open();
-    else void this.router.navigate([], { queryParams: { own: 1 }, queryParamsHandling: 'merge' });
+    else void this.router.navigate([], { queryParams: { own: 1 }, queryParamsHandling: 'merge', state: { sv: 1 } });
   }
 
   /** „Сменете“ in the bag: the builder with this bouquet, which then replaces the same line. */
@@ -122,8 +120,6 @@ export class OwnBouquetService {
         return;
       }
       const s = await this.ready(info);
-      // Opened by the shop (a push) one Back closes it; opened from a typed or shared address there is nothing to go back to.
-      this.entries = this.router.lastSuccessfulNavigation()?.previousNavigation ? 1 : 0;
       this.lastStep = 0;
       if (q['step']) void this.router.navigate([], { queryParams: { step: null }, queryParamsHandling: 'merge', replaceUrl: true });
       this.zone.runOutsideAngular(() => s.open(p.o));
@@ -260,38 +256,47 @@ export class OwnBouquetService {
   }
 
   // ---------------------------------------------------------------- its own address for every step
+  /** How many entries of the builder lie behind this one: each one carries its own number (history.state.sv). */
+  private depth(): number {
+    const v = (history.state as { sv?: unknown } | null)?.sv;
+    return typeof v === 'number' && v > 0 ? v : 0;
+  }
+
   private nav(n: number): void {
     const now = +(this.query()['step'] ?? 0);
     if (n !== this.lastStep) this.tags.track('bouquet_own_step', { step: n });
     this.lastStep = n;
     // The first screen is ?own=1 itself; every later step is its own entry, so Back goes one step back.
     if (now === n || (!n && !now)) return;
-    void this.router.navigate([], { queryParams: { step: n || null }, queryParamsHandling: 'merge' }).then((ok) => ok && this.entries++);
+    void this.router.navigate([], { queryParams: { step: n || null }, queryParamsHandling: 'merge', state: { sv: this.depth() + 1 } });
   }
 
   private closed(byBack: boolean): void {
     this.editing = null;
-    const k = this.entries;
-    this.entries = 0;
     if (byBack) return;
+    // Back to exactly where the builder was opened, its steps out of the way.
+    const k = this.depth();
     if (k > 0) history.go(-k);
-    else void this.router.navigate([], { queryParams: { own: null, step: null, b: null }, queryParamsHandling: 'merge', replaceUrl: true });
+    else this.strip();
+  }
+
+  private strip(): void {
+    void this.router.navigate([], { queryParams: { own: null, step: null, b: null }, queryParamsHandling: 'merge', replaceUrl: true });
   }
 
   /** The address changed (a link, Back, Forward): the builder follows it. */
   private follow(): void {
     const s = this.api, q = this.query();
     if (!s?.isOpen) {
-      if (q['own'] || q['b']) void this.open();
+      if (!q['own'] && !q['b']) return;
+      // Back or Forward onto a step of a builder already closed: the page, not the builder again.
+      if (this.router.lastSuccessfulNavigation()?.trigger === 'popstate' && this.api) return this.strip();
+      void this.open();
       return;
     }
-    if (!q['own'] && !q['b']) {
-      this.entries = 0;
-      return this.zone.runOutsideAngular(() => s.back(null));
-    }
+    if (!q['own'] && !q['b']) return this.zone.runOutsideAngular(() => s.back(null));
     const n = Math.min(5, Math.max(0, parseInt(String([q['step']].flat()[0] ?? 0), 10) || 0));
     if (n !== this.lastStep) {
-      this.entries = Math.max(0, this.entries + (n > this.lastStep ? 1 : -1));
       this.lastStep = n;
       this.zone.runOutsideAngular(() => s.back(n));
       // Back first closed an open colour panel and stayed on this step: the address says so again.
