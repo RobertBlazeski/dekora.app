@@ -5,6 +5,7 @@ import { ProductsApi } from '../../core/api/products.api';
 import { CartItem } from '../../core/cart/cart.model';
 import { CartService } from '../../core/cart/cart.service';
 import { CatalogueStore } from '../../core/catalogue.store';
+import { OwnBouquetService } from '../../core/own-bouquet.service';
 import { buildPersonalNote, inferLetteringType } from '../../core/personalisation';
 import { PicksService } from '../../core/picks.service';
 import { ShopSettingsStore } from '../../core/shop-settings.store';
@@ -24,16 +25,20 @@ import { QtyStepper } from '@dekora/ui';
   template: `
     @let i = item();
     <article class="l" [class.l--go]="leaving()" [class.l--out]="out()">
-      <a class="ph" [routerLink]="nav.link('product', i.productId)" (click)="carry($event)" [attr.aria-label]="name()"><img [src]="picks.img(i.imageUrl, 320)" alt="" /></a>
+      @if (i.design) {
+        <button type="button" class="ph" (click)="own.edit(i)" [attr.aria-label]="t().own + ': ' + name()"><img [src]="i.imageUrl" alt="" /></button>
+      } @else {
+        <a class="ph" [routerLink]="nav.link('product', i.productId)" (click)="carry($event)" [attr.aria-label]="name()"><img [src]="picks.img(i.imageUrl, 320)" alt="" /></a>
+      }
       <div class="tx">
-        <a class="n" [routerLink]="nav.link('product', i.productId)">{{ name() }}</a>
+        @if (i.design) {<button type="button" class="n" (click)="own.edit(i)">{{ name() }}</button>} @else {<a class="n" [routerLink]="nav.link('product', i.productId)">{{ name() }}</a>}
         @if (out()) {<p class="so">{{ t().sold }}</p>}
         @if (options()) {<p class="o">{{ options() }}</p>}
         <div class="row">
           <dk-qty-stepper [value]="i.quantity" [min]="0" [decLabel]="t().less" [incLabel]="t().more" [label]="t().qty + ': ' + name()" (valueChange)="qty.emit($event)" />
           <span class="price">{{ picks.den(i.unitPrice * i.quantity) }}</span>
         </div>
-        <div class="acts"><a [routerLink]="nav.link('product', i.productId)">{{ t().edit }}</a><button type="button" (click)="qty.emit(0)">{{ t().remove }}</button></div>
+        <div class="acts">@if (i.design) {<button type="button" class="ch" (click)="own.edit(i)">{{ t().own }}</button>} @else {<a [routerLink]="nav.link('product', i.productId)">{{ t().edit }}</a>}<button type="button" (click)="qty.emit(0)">{{ t().remove }}</button></div>
       </div>
       @if (takesRibbon()) {
         @if (writing()) {
@@ -71,6 +76,7 @@ export class BagLine {
   protected readonly picks = inject(PicksService);
   protected readonly shop = inject(ShopSettingsStore);
   protected readonly carry = carry;
+  protected readonly own = inject(OwnBouquetService);
   private readonly cart = inject(CartService);
   private readonly catalogue = inject(CatalogueStore);
   private readonly api = inject(ProductsApi);
@@ -85,6 +91,7 @@ export class BagLine {
   private readonly product = computed(() => this.catalogue.byId().get(this.item().productId) ?? null);
   /** In the visitor's language, whatever it was when it went into the bag. */
   protected readonly name = computed(() => {
+    if (this.item().design) return this.item().productName;
     const p = this.product();
     return p ? resolveProductName(this.tr.currentLocale(), p) : this.item().productName;
   });
@@ -97,14 +104,15 @@ export class BagLine {
     return own && own !== 'none' ? own : d ? (d.letteringType ?? inferLetteringType(d, this.catalogue.categories())) : 'none';
   });
   protected readonly onBalloon = computed(() => this.type() === 'balloon');
-  protected readonly takesRibbon = computed(() => !this.out() && (!!this.item().lettering || (this.type() !== 'none' && !this.bear())));
-  protected readonly takesCard = computed(() => !this.out() && (!!this.item().cardMessage || (!!this.detail() && this.detail()!.cardEnabled !== false && !this.bear())));
+  protected readonly takesRibbon = computed(() => !this.out() && !this.item().design && (!!this.item().lettering || (this.type() !== 'none' && !this.bear())));
+  protected readonly takesCard = computed(() => !this.out() && !this.item().design && (!!this.item().cardMessage || (!!this.detail() && this.detail()!.cardEnabled !== false && !this.bear())));
   protected readonly ideas = computed(() => cardIdeas(this.tr.currentLocale(), this.people.current()?.rel ?? null));
   protected readonly max = computed(() => (this.onBalloon() ? this.shop.personal().balloonMaxLetters : this.shop.personal().ribbonMaxLetters));
   protected readonly left = computed(() => fill(this.t().left, { n: Math.max(0, this.max() - (this.item().lettering ?? '').length) }));
 
   /** "Голема · Лента: бордо · чоколада" */
   protected readonly options = computed(() => {
+    if (this.item().design) return (this.item().designLines ?? []).join(' · ');
     const i = this.item(), l = this.tr.currentLocale(), own = new Set(i.extraCustomTexts.map((x) => x.split(':')[0].trim()));
     return [
       i.selectedSize ? sizeName(l, i.selectedSize) : null,
@@ -115,15 +123,15 @@ export class BagLine {
   });
   protected readonly t = texts({
     mk: {
-      edit: 'Отвори', remove: 'Отстрани', less: 'Помалку', more: 'Повеќе', qty: 'Количина', sold: 'Распродадено. Моментално не може да се нарача.', done: 'Готово', change: 'Измени', put: 'Додај', none: 'без натпис', noneCard: 'без порака', ph: 'Напишете име',
+      own: 'Сменете', edit: 'Отвори', remove: 'Отстрани', less: 'Помалку', more: 'Повеќе', qty: 'Количина', sold: 'Распродадено. Моментално не може да се нарача.', done: 'Готово', change: 'Измени', put: 'Додај', none: 'без натпис', noneCard: 'без порака', ph: 'Напишете име',
       ribbon: 'На лентата', balloon: 'На балонот', left: 'Уште {n} букви.', card: 'На картичката', cardPh: 'Напишете нешто што само вие би го кажале…', cardHow: 'Ја пишуваме рачно.', ideas: 'Предлози за порака',
     },
     en: {
-      edit: 'Open the gift', remove: 'Remove', less: 'Fewer', more: 'More', qty: 'Quantity', sold: "Sold out. It can't be ordered right now.", done: 'Done', change: 'Change', put: 'Add', none: 'nothing written', noneCard: 'no message', ph: 'Write a name',
+      own: 'Change it', edit: 'Open the gift', remove: 'Remove', less: 'Fewer', more: 'More', qty: 'Quantity', sold: "Sold out. It can't be ordered right now.", done: 'Done', change: 'Change', put: 'Add', none: 'nothing written', noneCard: 'no message', ph: 'Write a name',
       ribbon: 'On the ribbon', balloon: 'On the balloon', left: '{n} letters left.', card: 'On the card', cardPh: 'Write something only you would say…', cardHow: 'We write it by hand.', ideas: 'Ideas for a message',
     },
     sq: {
-      edit: 'Hape dhuratën', remove: 'Hiqe', less: 'Më pak', more: 'Më shumë', qty: 'Sasia', sold: 'E shitur. Tani nuk mund të porositet.', done: 'Gati', change: 'Ndrysho', put: 'Shto', none: 'pa mbishkrim', noneCard: 'pa mesazh', ph: 'Shkruani emrin',
+      own: 'Ndryshojeni', edit: 'Hape dhuratën', remove: 'Hiqe', less: 'Më pak', more: 'Më shumë', qty: 'Sasia', sold: 'E shitur. Tani nuk mund të porositet.', done: 'Gati', change: 'Ndrysho', put: 'Shto', none: 'pa mbishkrim', noneCard: 'pa mesazh', ph: 'Shkruani emrin',
       ribbon: 'Në fjongo', balloon: 'Në balonë', left: 'Edhe {n} shkronja.', card: 'Në kartelë', cardPh: 'Shkruani diçka që vetëm ju do ta thoshit…', cardHow: 'E shkruajmë me dorë.', ideas: 'Ide për mesazh',
     },
   });
@@ -137,6 +145,7 @@ export class BagLine {
       had = id;
       untracked(() => {
         this.detail.set(null);
+        if (this.item().design) return; // made in the builder: nothing to look up
         this.api.getById(id).subscribe({ next: (d) => this.detail.set(d), error: () => {} });
       });
     });

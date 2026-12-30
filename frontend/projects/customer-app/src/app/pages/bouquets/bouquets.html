@@ -65,7 +65,7 @@
           <h2><dk-em [text]="t('toOrder')" /></h2>
           <p>{{ t('toOrderText') }}</p>
           @if (ownReady()) {
-            <a class="dk-btn dk-btn--lg" [routerLink]="['/', locale(), 'bouquets']" [queryParams]="{ own: 1 }">{{ t('makeOne') }}</a>
+            <a class="dk-btn dk-btn--lg" [routerLink]="['/', locale(), 'bouquets']" [queryParams]="{ own: 1 }" queryParamsHandling="merge">{{ t('makeOne') }}</a>
           } @else {
             <a class="dk-btn dk-btn--lg" [href]="dm" target="_blank" rel="noopener">{{ t('askUs') }}</a>
           }
@@ -140,7 +140,7 @@
     <h2><dk-em [text]="t('howBig')" /></h2>
     <ng-container *ngTemplateOutlet="womenT" />
     @if (ownReady()) {
-      <a class="bq-zo" [routerLink]="['/', locale(), 'bouquets']" [queryParams]="{ own: 1 }">
+      <a class="bq-zo" [routerLink]="['/', locale(), 'bouquets']" [queryParams]="{ own: 1 }" queryParamsHandling="merge">
         <span class="bq-zi" aria-hidden="true"></span>
         <span><b><dk-em [text]="t('own')" /></b>{{ t('ownText') }}</span>
         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6" /></svg>

@@ -28,9 +28,15 @@ export class CatalogueStore {
   }
 
   /** The bag's lines as things to match: one per product, at the price that was chosen. */
-  things(lines: readonly { productId: string; unitPrice: number }[]): Thing[] {
+  things(lines: readonly { productId: string; unitPrice: number; design?: string | null; designTone?: string | null }[]): Thing[] {
     const seen = new Map<string, Thing>();
     for (const l of lines) {
+      // A bouquet made in the builder isn't in the list: it is a bouquet of roses in the colour of its first roses,
+      // so the bag suggests what goes with that (a teddy, sweets) and never a second bouquet.
+      if (l.design) {
+        if (!seen.has(l.productId)) seen.set(l.productId, { id: l.productId, name: 'Букет рози', lowestPrice: l.unitPrice, categories: ['Букети'] as never, kind: 'bouquet', colorFamily: l.designTone ?? null });
+        continue;
+      }
       const p = this.byId().get(l.productId);
       if (p && !seen.has(p.id)) seen.set(p.id, { ...p, lowestPrice: l.unitPrice });
     }

@@ -23,6 +23,8 @@ export interface CreateOrderItemRequest {
   /** So the server can charge for personalisation once it's no longer free. */
   lettering?: string | null;
   hasCard?: boolean;
+  /** A bouquet from „Составете свој букет“: its code. The server reads, checks and prices it. */
+  design?: string | null;
 }
 
 export interface CreateOrderRequest {
@@ -76,6 +78,10 @@ export interface OrderItem {
   extraCustomTexts: string[];
   unitPrice: number;
   lineTotal: number;
+  /** A bouquet from „Составете свој букет“: its code, to draw it. */
+  design?: string | null;
+  /** For the owner: what to make, with how many roses of every colour. */
+  designNotes?: string | null;
 }
 
 export interface Order {
@@ -147,5 +153,7 @@ export interface TrackedOrder {
   statusUpdatedAt: string;
   firstItemName: string;
   firstItemImageUrl: string | null;
+  /** The first line is a built bouquet: its code, to draw it. */
+  firstItemDesign?: string | null;
   itemCount: number;
 }

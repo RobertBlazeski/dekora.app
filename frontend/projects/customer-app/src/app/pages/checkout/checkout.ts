@@ -447,9 +447,11 @@ export class Checkout {
       selectedExtras: i.selectedExtras,
       extraCustomTexts: i.extraCustomTexts,
       customSizeQuantity: i.customSizeQuantity,
-      imageUrl: i.imageUrl,
+      // A built bouquet's picture is drawn from its code; the photo in the bag is only on this phone.
+      imageUrl: i.design ? null : i.imageUrl,
       lettering: i.lettering?.trim() || null,
       hasCard: !!i.cardMessage?.trim(),
+      design: i.design ?? null,
     }));
     const isTetovo = !!this.tetovo();
     const dated = !isTetovo && this.mode() === 'date' && this.chosenDay();

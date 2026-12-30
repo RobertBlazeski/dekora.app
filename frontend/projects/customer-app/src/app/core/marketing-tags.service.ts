@@ -51,9 +51,14 @@ export class MarketingTagsService {
         if (s.metaPixelId && !this.pixelLoaded) this.loadPixel(s.metaPixelId);
       },
     );
+    let last = '';
     this.router.events.pipe(filter((e) => e instanceof NavigationEnd)).subscribe((e) => {
       const w = this.win();
       if (!w) return;
+      // A step of „Составете свој букет“ has its own address (for Back) but is not another page.
+      const page = (e as NavigationEnd).urlAfterRedirects.replace(/([?&])step=\d+&?/, '$1').replace(/[?&]$/, '');
+      if (page === last) return;
+      last = page;
       w.gtag?.('event', 'page_view', { page_path: (e as NavigationEnd).urlAfterRedirects });
       w.fbq?.('track', 'PageView');
     });
@@ -79,7 +84,7 @@ export class MarketingTagsService {
    * A step in choosing (size, version, add-on, set), sent to both tools with the page it came
    * from. Names: select_size, version_selected, addon_added, addon_swapped, set_added.
    */
-  track(name: 'select_size' | 'version_selected' | 'addon_added' | 'addon_swapped' | 'set_added' | 'bear_swiped' | 'person_added' | 'date_saved' | 'date_to_calendar' | 'build_added' | 'deck_saved' | 'build_shuffled' | 'combo_opened' | 'combo_added' | 'teddy_step' | 'bouquet_filter' | 'bouquet_pair_opened' | 'bouquet_own_opened' | 'google_review_click', params: Record<string, string | number>): void {
+  track(name: 'select_size' | 'version_selected' | 'addon_added' | 'addon_swapped' | 'set_added' | 'bear_swiped' | 'person_added' | 'date_saved' | 'date_to_calendar' | 'build_added' | 'deck_saved' | 'build_shuffled' | 'combo_opened' | 'combo_added' | 'teddy_step' | 'bouquet_filter' | 'bouquet_pair_opened' | 'bouquet_own_opened' | 'bouquet_own_step' | 'bouquet_own_shared' | 'bouquet_own_added' | 'google_review_click', params: Record<string, string | number>): void {
     const w = this.win();
     w?.gtag?.('event', name, { currency: 'MKD', ...params });
     w?.fbq?.('trackCustom', name, params);

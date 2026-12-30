@@ -18,3 +18,6 @@
 .wd { display: flex; align-items: center; justify-content: space-between; gap: 14px; small { font-size: 15px; color: var(--ink2); } }
 .ideas { display: grid; gap: 6px; button { min-height: 48px; padding: 10px 14px; border: 1px solid var(--line); border-radius: 12px; background: var(--card); color: var(--ink); font: 400 15px/1.4 var(--text); text-align: left; cursor: pointer; } }
 @media (min-width: 900px) { .l { grid-template-columns: 116px minmax(0, 1fr); column-gap: 20px; } .n { font-size: 22px; } .w { grid-template-columns: 124px minmax(0, 1fr) auto; } .ideas { grid-template-columns: 1fr 1fr; } }
+/* A bouquet made in the builder opens the builder again, so its photo and name are buttons. */
+button.ph, button.n { width: 100%; padding: 0; border: 0; background: none; text-align: left; cursor: pointer; }
+.acts button.ch { color: var(--ink); }

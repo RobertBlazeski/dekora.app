@@ -19,6 +19,11 @@ export class FlyToCartService {
     this.cartTarget = el;
   }
 
+  /** The header's bag icon, for motion that ends there (the bouquet from „Составете свој букет“). */
+  get target(): HTMLElement | null {
+    return this.cartTarget;
+  }
+
   /** One photo (kept for older callers). */
   fly(sourceEl: HTMLElement, imageUrl: string | null): void {
     this.wrap(sourceEl, imageUrl ? [imageUrl] : []);

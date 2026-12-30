@@ -29,4 +29,11 @@ export interface CartItem {
   cardMessage?: string | null;
   /** The customer's own "anything else" note for this line (customText is rebuilt from these). */
   personalNote?: string | null;
+  /**
+   * A bouquet from „Составете свој букет“: its code (the server reads and prices it), what it is in
+   * words, and the colour of its first roses (so the suggestions see a bouquet in that colour).
+   */
+  design?: string | null;
+  designLines?: string[];
+  designTone?: string | null;
 }

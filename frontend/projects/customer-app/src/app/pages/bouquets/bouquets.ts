@@ -1,3 +1,4 @@
+import { OwnBouquetService } from '../../core/own-bouquet.service';
 import { DOCUMENT, NgTemplateOutlet, isPlatformBrowser } from '@angular/common';
 import { Component, DestroyRef, ElementRef, NgZone, PLATFORM_ID, ViewEncapsulation, afterRenderEffect, computed, effect, inject, signal, untracked } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
@@ -111,7 +112,8 @@ export class Bouquets {
   /** The occasion coming up, when there are bouquets for it. */
   protected readonly soon = computed(() => { const s = this.season(); return s && this.occasions().some((o) => o.c.name === s.category) ? s : null; });
   /** The made-to-order bouquet (part C) is there: „Составете свој“ shows. */
-  protected readonly ownReady = signal(false);
+  private readonly own = inject(OwnBouquetService);
+  protected readonly ownReady = this.own.available;
   private readonly q = toSignal(this.route.queryParamMap, { initialValue: this.route.snapshot.queryParamMap });
 
   // ---- the address ----
@@ -233,7 +235,8 @@ export class Bouquets {
       this.api.getAll().subscribe({ next: (p) => { this.list.set(p); this.keep(); }, error: () => {} });
     }
     this.http.get<{ category: string; daysLeft: number }[]>(`${environment.apiUrl}/season`).subscribe({ next: (s) => this.season.set(s[0] ?? null), error: () => {} });
-    // 'Build your own' (buket-po-vasha-zelba) stays hidden until that product exists in the shop.
+    // „Составете свој“ shows once the owner has switched it on (or she is signed in, to try it).
+    if (this.browser) void this.own.load();
 
     // Drawings and ribbons, after every change of what is shown.
     afterRenderEffect(() => {

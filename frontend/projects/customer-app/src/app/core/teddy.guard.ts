@@ -19,6 +19,9 @@ export const teddyGuard: CanActivateFn = (route) => {
   const id = route.paramMap.get('id') ?? '';
   const lang = route.parent?.paramMap.get('lang') ?? 'mk';
   const router = inject(Router);
+  // The made-to-order bouquet has no page of its own: it is made in the builder. A review link keeps the page.
+  if (id === 'buket-po-vasha-zelba' && !route.queryParamMap.has('review'))
+    return router.createUrlTree(['/', lang, 'bouquets'], { queryParams: { own: 1 } });
   if (!list$ || Date.now() - at > 60_000) {
     at = Date.now();
     list$ = inject(ProductsApi).getAll().pipe(shareReplay(1));
