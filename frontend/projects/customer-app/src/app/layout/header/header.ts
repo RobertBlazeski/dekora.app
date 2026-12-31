@@ -28,6 +28,7 @@ import { filter, map } from 'rxjs';
 import { environment } from '../../../environments/environment';
 import { CategoriesApi } from '../../core/api/categories.api';
 import { CatalogueStore } from '../../core/catalogue.store';
+import { covers } from '../../core/covers';
 import { ProductsApi } from '../../core/api/products.api';
 import { AuthService } from '../../core/auth/auth.service';
 import { CartService } from '../../core/cart/cart.service';
@@ -108,12 +109,17 @@ export class Header {
   protected readonly featured = computed(() => this.menuCats().find((c) => c.isFeatured) ?? null);
   protected readonly occasions = computed(() => this.menuCats().filter((c) => !c.isProductType));
   protected readonly types = computed(() => this.menuCats().filter((c) => c.isProductType && c !== this.featured()));
-  /** Phone menu tiles: at most 6. With an odd count the last cell is "All gifts", so the grid has no gap. */
-  protected readonly typeTiles = computed(() => {
-    const t = this.types();
-    return t.length > 6 ? t.slice(0, 5) : t;
-  });
-  protected readonly allTile = computed(() => this.typeTiles().length % 2 === 1);
+  /** Phone menu: five kinds with their photos, the sixth cell is „Сите“, so it is two rows of three. */
+  protected readonly menuTypes = computed(() => this.types().slice(0, 5));
+  private readonly typeCovers = computed(() => covers(this.menuTypes(), this.catalogue.products()));
+  protected typeCover(c: Category): string | null {
+    return resolveAssetUrl(environment.apiUrl, this.typeCovers().get(c.id) ?? null, 160);
+  }
+  /** Which row of the phone menu is open: occasions or balloon decorations. */
+  protected readonly menuRow = signal<'occ' | 'dz' | null>(null);
+  protected toggleRow(k: 'occ' | 'dz'): void {
+    this.menuRow.update((v) => (v === k ? null : k));
+  }
   protected readonly otherOccasions = computed(() => this.occasions().filter((c) => c !== this.featured()));
   /** Home pills: campaign first, then product types, then the other occasions. */
   protected readonly pills = computed(() => {
@@ -144,9 +150,9 @@ export class Header {
   });
 
   protected readonly x = texts({
-    mk: { build: 'Составете подарок', decor: 'Декорации', mine: 'Моите луѓе', bouquet: 'Составете свој букет', bouquetSub: 'Од 7 до 101 роза, круг или срце' },
-    en: { build: 'Put a gift together', decor: 'Decorations', mine: 'My people', bouquet: 'Make your own bouquet', bouquetSub: '7 to 101 roses, round or a heart' },
-    sq: { build: 'Krijoni një dhuratë', decor: 'Dekorime', mine: 'Njerëzit e mi', bouquet: 'Krijoni buqetën tuaj', bouquetSub: '7 deri 101 trëndafila, rreth apo zemër' },
+    mk: { app: 'Апликација', all: 'Сите', build: 'Комплет подарок', decor: 'Декорации', mine: 'Моите луѓе', bouquet: 'Составете свој букет', bouquetSub: 'Од 7 до 101 роза, круг или срце' },
+    en: { app: 'App', all: 'All', build: 'Gift set', decor: 'Decorations', mine: 'My people', bouquet: 'Make your own bouquet', bouquetSub: '7 to 101 roses, round or a heart' },
+    sq: { app: 'Aplikacioni', all: 'Të gjitha', build: 'Set dhuratash', decor: 'Dekorime', mine: 'Njerëzit e mi', bouquet: 'Krijoni buqetën tuaj', bouquetSub: '7 deri 101 trëndafila, rreth apo zemër' },
   });
 
   // Computer nav: featured occasion + types inline; anything beyond 5 goes into "More".
@@ -299,6 +305,8 @@ export class Header {
 
   protected openMenu(): void {
     this.searchOpen.set(false);
+    this.menuRow.set(null);
+    this.catalogue.load();
     this.menuOpen.set(true);
   }
 

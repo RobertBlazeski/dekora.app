@@ -129,7 +129,7 @@
   max-width: 340px;
   background: #f7f1ea;
   border-radius: 0 28px 28px 0;
-  padding: 14px 18px calc(24px + env(safe-area-inset-bottom));
+  padding: 14px 18px calc(6px + env(safe-area-inset-bottom));
   overflow-y: auto;
   display: flex;
   flex-direction: column;
@@ -1012,4 +1012,345 @@
   .dlink--track {
     display: none;
   }
+}
+
+// ---------- phone menu, one screen (popravki 3) ----------
+// Five kinds with their photos and „Сите“ as two rows of three; one card for the builder; then rows.
+.drawer .feat {
+  margin-top: 8px;
+}
+.kgrid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+  margin-top: 12px;
+}
+.kcell {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-height: 92px;
+  padding: 10px 4px 8px;
+  border-radius: 16px;
+  background: #fffdf9;
+  border: 1px solid #ecdfd5;
+  color: #2b1e21;
+  text-decoration: none;
+  font-size: 13px;
+  line-height: 1.15;
+  text-align: center;
+  transition: border-color 0.2s, transform 0.15s;
+  &:active {
+    transform: scale(0.97);
+  }
+  &:hover {
+    border-color: #c9a9a6;
+    color: #8e1330;
+  }
+}
+.kph {
+  width: 52px;
+  height: 52px;
+  flex: none;
+  border-radius: 50%;
+  overflow: hidden;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: #f3e3de;
+  color: #8e1330;
+  img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+  }
+}
+.kname {
+  max-width: 100%;
+  overflow-wrap: break-word;
+}
+.kcell--all {
+  background: #f3e3de;
+  border-color: #ecd2cb;
+  color: #8e1330;
+  font-weight: 600;
+  .kph {
+    background: #fffdf9;
+  }
+}
+.obq {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 70px;
+  margin-top: 10px;
+  padding: 8px 10px 8px 14px;
+  border-radius: 16px;
+  border: 1px solid #ecd2cb;
+  background: radial-gradient(130% 160% at 100% 50%, #fbe3e3 0%, #faf0ec 60%, #fffdf9 100%);
+  text-decoration: none;
+  > span {
+    flex: 1;
+    min-width: 0;
+    color: #6f5f61;
+    font-size: 13px;
+    line-height: 1.25;
+  }
+  b {
+    display: block;
+    margin-bottom: 2px;
+    font: 400 18px/1.15 var(--font-display);
+    color: #2b1e21;
+  }
+  img {
+    flex: none;
+    width: 48px;
+    height: 54px;
+    object-fit: contain;
+    filter: drop-shadow(0 4px 6px rgba(60, 20, 30, 0.16));
+  }
+  .dz-new {
+    right: auto;
+    left: 12px;
+  }
+  &:active {
+    transform: scale(0.98);
+  }
+}
+.rows {
+  margin-top: 10px;
+  border-radius: 16px;
+  background: #fffdf9;
+  border: 1px solid #ecdfd5;
+  overflow: hidden;
+}
+.row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  width: 100%;
+  min-height: 46px;
+  padding: 0 14px;
+  border: 0;
+  border-top: 1px solid #f0e5dc;
+  background: none;
+  color: #2b1e21;
+  font: 500 15px/1.2 var(--font-body);
+  text-align: left;
+  text-decoration: none;
+  cursor: pointer;
+  &:first-child {
+    border-top: 0;
+  }
+  &:hover {
+    color: #8e1330;
+  }
+}
+.chev {
+  width: 8px;
+  height: 8px;
+  flex: none;
+  margin-left: 10px;
+  border-right: 1.6px solid #a08f90;
+  border-bottom: 1.6px solid #a08f90;
+  transform: rotate(45deg) translate(-2px, -2px);
+  transition: transform 0.25s cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+.chev--go {
+  transform: rotate(-45deg);
+}
+.row[aria-expanded='true'] {
+  color: #8e1330;
+  .chev {
+    transform: rotate(225deg) translate(-2px, -2px);
+    border-color: #8e1330;
+  }
+}
+.occ--in {
+  padding: 2px 12px 12px;
+  animation: rowIn 0.28s cubic-bezier(0.16, 1, 0.3, 1);
+  .occ-chip {
+    position: relative;
+  }
+}
+.dz-new--in {
+  position: static;
+  margin-left: 2px;
+  padding: 1px 6px;
+  font-size: 11px;
+}
+@keyframes rowIn {
+  from {
+    opacity: 0;
+    transform: translateY(-4px);
+  }
+}
+.drawer .you {
+  margin-top: 12px;
+  padding-top: 10px;
+}
+.foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-top: auto;
+  padding-top: 12px;
+}
+.drawer .foot .langs {
+  margin: 0;
+  gap: 2px;
+}
+.drawer .foot .lang {
+  flex: none;
+  min-width: 40px;
+  height: 40px;
+  padding: 0 6px;
+  border: 0;
+  border-radius: 10px;
+  background: none;
+  color: #6e5f61;
+  font-size: 14px;
+  font-weight: 500;
+}
+.drawer .foot .lang--on {
+  color: #8e1330;
+  font-weight: 700;
+  text-decoration: underline;
+  text-underline-offset: 5px;
+  text-decoration-thickness: 2px;
+}
+.drawer .foot .ig {
+  height: 40px;
+  margin: 0;
+  padding: 0 4px;
+  background: none;
+  color: #8e1330;
+  font-size: 14px;
+  font-weight: 600;
+  &:hover {
+    background: none;
+    color: #6b0e24;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .occ--in {
+    animation: none;
+  }
+}
+// Compact so the whole menu stands on one phone screen.
+.drawer {
+  padding-top: 8px;
+}
+.drawer .feat {
+  padding: 8px 12px;
+  .feat-heart {
+    width: 32px;
+    height: 32px;
+  }
+  .feat-t b {
+    font-size: 18px;
+  }
+  .feat-t small {
+    font-size: 12px;
+  }
+}
+.kgrid {
+  margin-top: 10px;
+}
+.kcell {
+  min-height: 80px;
+  gap: 5px;
+  padding: 8px 4px 7px;
+}
+.kph {
+  width: 44px;
+  height: 44px;
+}
+.obq {
+  min-height: 60px;
+  padding: 6px 10px 6px 14px;
+  b {
+    font-size: 17px;
+  }
+  img {
+    width: 42px;
+    height: 46px;
+  }
+}
+.row {
+  min-height: 44px;
+}
+.drawer .you {
+  margin-top: 8px;
+  padding-top: 6px;
+}
+.drawer .you-i {
+  padding: 6px 2px;
+  gap: 4px;
+}
+.drawer .get-app {
+  min-height: 42px;
+  margin-top: 6px;
+  padding: 6px 12px;
+  font-size: 14px;
+  img {
+    width: 24px;
+    height: 24px;
+  }
+}
+.foot {
+  padding-top: 6px;
+}
+.drawer .close {
+  width: 40px;
+  height: 40px;
+}
+.kcell {
+  min-height: 76px;
+}
+.kph {
+  width: 40px;
+  height: 40px;
+}
+.obq {
+  min-height: 56px;
+}
+.row {
+  min-height: 42px;
+}
+.you--5 {
+  grid-template-columns: repeat(5, 1fr);
+  gap: 2px;
+}
+.you-app {
+  border: 0;
+  background: none;
+  font: inherit;
+  font-size: 12px;
+  cursor: pointer;
+  img {
+    width: 22px;
+    height: 22px;
+    border-radius: 6px;
+  }
+}
+.drawer .feat {
+  margin-top: 4px;
+  padding-block: 7px;
+}
+.kgrid,
+.obq,
+.rows {
+  margin-top: 8px;
+}
+.foot {
+  padding-top: 2px;
+}
+.obq .dz-new {
+  left: auto;
+  right: 8px;
 }
