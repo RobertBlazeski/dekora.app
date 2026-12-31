@@ -112,6 +112,7 @@ export const OWN_TEXTS: Record<string, [string, string]> = {
   'За жал, {c} боја засега немаме.': ['Sorry, we have no {c} at the moment.', 'Na vjen keq, ngjyrë {c} nuk kemi tani.'],
   'Најблиска е {c}.': ['The closest is {c}.', 'Më e afërta është {c}.'],
   'Во еден букет собираат најмногу 3 бои.': ['One bouquet takes at most 3 colours.', 'Një buqetë merr të shumtën 3 ngjyra.'],
+  'На лентата собираат до 28 знаци, затоа текстот е скратен.': ['The ribbon takes up to 28 letters, so the text was shortened.', 'Në fjongo hyjnë deri në 28 shkronja, ndaj teksti u shkurtua.'],
   ', по една за секоја година.': [', one for every year.', ', një për çdo vit.'],
   'Една посебна во средината. Таа зборува наместо вас.': ['One special rose in the middle. It speaks for you.', 'Një e veçantë në mes. Ajo flet për ju.'],
   'Најмалиот букет е': ['The smallest bouquet is', 'Buqeta më e vogël është'],

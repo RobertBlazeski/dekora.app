@@ -46,7 +46,9 @@ describe('The bouquet builder understands words', () => {
   for (const [t, want] of cases as [string, Said][]) it(t, () => expect(said(t)).toEqual(want));
 
   it('reads the ones the owner named', () => {
-    expect(said('плава').colours).toEqual([17]); // royal blue, with the three blues to choose from
+    expect(said('плава').colours).toEqual([17]); // „плава“ is the darker blue, „сина“ the light one; both offer the three blues
+    expect(said('сина').colours).toEqual([5]);
+    expect(said('сини рози').colours).toEqual([5]);
     expect(said('темна плава').colours).toEqual([18]);
     expect(said('светло плава').colours).toEqual([5]);
     expect(said('101 црвена роза срце со име Ана од гипсофила').flowers).toBe('Ана');
@@ -57,5 +59,25 @@ describe('The bouquet builder understands words', () => {
     expect(said('за женско бебе').ribbon).toBe('Добредојде, бебе');
     expect(said('без лента црвени')).toMatchObject({ colours: [0] });
     expect(said('plavi ruze zlatna hartija 35').n).toBe(35);
+  });
+
+  it('keeps the colour that was written when the wrapping is named', () => {
+    const r = s.think('за тато сини со црна замотка') as { F: { c: number[]; p: number } };
+    expect(r.F.c).toEqual([5]);
+    expect(s.X.papers[r.F.p][0]).toBe('Црна');
+    const q = s.think('плава хартија') as { F: { p: number } };
+    expect(s.X.papers[q.F.p][0]).toBe('Морнарска');
+  });
+
+  it('puts the words for the card on the card, not on the ribbon', () => {
+    const r = s.think('бели рози и картичка да пишува Среќен роденден, мамо') as { I: { note?: string; say?: string } };
+    expect(r.I.note).toBe('Среќен роденден, мамо');
+    expect(r.I.say).toBeUndefined();
+  });
+
+  it('shortens what does not fit on the ribbon and says so', () => {
+    const r = s.think('лента со натпис Среќен роденден мила моја сестричке убава') as { I: { long?: boolean; say?: string } };
+    expect(r.I.long).toBe(true);
+    expect(r.I.say!.length).toBeLessThanOrEqual(28);
   });
 });
