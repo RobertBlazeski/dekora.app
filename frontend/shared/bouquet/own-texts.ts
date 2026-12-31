@@ -272,6 +272,8 @@ export const OWN_TEXTS: Record<string, [string, string]> = {
   'Назад': ['Back', 'Prapa'],
 
   // messages
+  '{n} рози не правиме, најблиску е {a}.': ['We don’t make {n} roses, the closest are {a}.', 'Nuk bëjmë {n} trëndafila, më afër janë {a}.'],
+  'Име од цвеќе може на {s} роза.': ['A name in flowers is possible with {s} roses.', 'Emri me lule bëhet me {s} trëndafila.'],
   'Име од цвеќе може на': ['A name in flowers is possible with', 'Emri me lule bëhet me'],
   ' или ': [' or ', ' ose '],
   'роза': ['roses', 'trëndafila'],

@@ -1,0 +1,629 @@
+{
+ "on": true,
+ "maxExtras": 3,
+ "heartFrom": 15,
+ "nameFrom": 51,
+ "sizes": [
+  {
+   "roses": 7,
+   "price": 650,
+   "cm": 25,
+   "gypsophila": 200,
+   "bow": 100
+  },
+  {
+   "roses": 11,
+   "price": 850,
+   "cm": 30,
+   "gypsophila": 200,
+   "bow": 100
+  },
+  {
+   "roses": 15,
+   "price": 1170,
+   "cm": 35,
+   "gypsophila": 250,
+   "bow": 100
+  },
+  {
+   "roses": 25,
+   "price": 1700,
+   "cm": 45,
+   "gypsophila": 350,
+   "bow": 100
+  },
+  {
+   "roses": 35,
+   "price": 2250,
+   "cm": 50,
+   "gypsophila": 500,
+   "bow": 100
+  },
+  {
+   "roses": 51,
+   "price": 3600,
+   "cm": 65,
+   "gypsophila": 700,
+   "bow": 150
+  },
+  {
+   "roses": 101,
+   "price": 5850,
+   "cm": 100,
+   "gypsophila": 1200,
+   "bow": 200
+  }
+ ],
+ "roses": [
+  {
+   "mk": "Црвена",
+   "en": "Red",
+   "sq": "E kuqe",
+   "hex": "#b3182f",
+   "pluralMk": "црвени",
+   "shown": true,
+   "on": true
+  },
+  {
+   "mk": "Розева",
+   "en": "Pink",
+   "sq": "Rozë",
+   "hex": "#f0a9b8",
+   "pluralMk": "розеви",
+   "shown": true,
+   "on": true
+  },
+  {
+   "mk": "Бела",
+   "en": "White",
+   "sq": "E bardhë",
+   "hex": "#f9f6f2",
+   "pluralMk": "бели",
+   "shown": true,
+   "on": true
+  },
+  {
+   "mk": "Слонова коска",
+   "en": "Ivory",
+   "sq": "Fildish",
+   "hex": "#f8e9d9",
+   "pluralMk": "слонова коска",
+   "shown": true,
+   "on": true
+  },
+  {
+   "mk": "Златна",
+   "en": "Gold",
+   "sq": "E artë",
+   "hex": "#d6ae62",
+   "pluralMk": "златни",
+   "shown": true,
+   "on": true
+  },
+  {
+   "mk": "Бебе сина",
+   "en": "Baby blue",
+   "sq": "Blu bebe",
+   "hex": "#93bdec",
+   "pluralMk": "бебе сини",
+   "shown": true,
+   "on": true
+  },
+  {
+   "mk": "Лила",
+   "en": "Lilac",
+   "sq": "Jargavan",
+   "hex": "#cf9fe0",
+   "pluralMk": "лила",
+   "shown": true,
+   "on": true
+  },
+  {
+   "mk": "Виолетова",
+   "en": "Violet",
+   "sq": "Vjollcë",
+   "hex": "#5b1a8a",
+   "pluralMk": "виолетови",
+   "shown": true,
+   "on": true
+  },
+  {
+   "mk": "Праска",
+   "en": "Peach",
+   "sq": "Pjeshkë",
+   "hex": "#f7b691",
+   "pluralMk": "праска",
+   "shown": false,
+   "on": true
+  },
+  {
+   "mk": "Портокалова",
+   "en": "Orange",
+   "sq": "Portokalli",
+   "hex": "#ec6a1c",
+   "pluralMk": "портокалови",
+   "shown": false,
+   "on": true
+  },
+  {
+   "mk": "Корал",
+   "en": "Coral",
+   "sq": "Koral",
+   "hex": "#ef6a5b",
+   "pluralMk": "корал",
+   "shown": false,
+   "on": true
+  },
+  {
+   "mk": "Фуксија",
+   "en": "Fuchsia",
+   "sq": "Fuksia",
+   "hex": "#c81d68",
+   "pluralMk": "фуксија",
+   "shown": false,
+   "on": true
+  },
+  {
+   "mk": "Пудра",
+   "en": "Powder pink",
+   "sq": "Pudër",
+   "hex": "#eecbc6",
+   "pluralMk": "пудра",
+   "shown": false,
+   "on": true
+  },
+  {
+   "mk": "Розево злато",
+   "en": "Rose gold",
+   "sq": "Rozë e artë",
+   "hex": "#d99c8e",
+   "pluralMk": "розево злато",
+   "shown": false,
+   "on": true
+  },
+  {
+   "mk": "Шампањ",
+   "en": "Champagne",
+   "sq": "Shampanjë",
+   "hex": "#dcc4a0",
+   "pluralMk": "шампањ",
+   "shown": false,
+   "on": true
+  },
+  {
+   "mk": "Жолта",
+   "en": "Yellow",
+   "sq": "E verdhë",
+   "hex": "#f4c52f",
+   "pluralMk": "жолти",
+   "shown": false,
+   "on": true
+  },
+  {
+   "mk": "Сребрена",
+   "en": "Silver",
+   "sq": "E argjendtë",
+   "hex": "#b4b9c3",
+   "pluralMk": "сребрени",
+   "shown": false,
+   "on": true
+  },
+  {
+   "mk": "Кралско сина",
+   "en": "Royal blue",
+   "sq": "Blu mbretërore",
+   "hex": "#2648ab",
+   "pluralMk": "кралско сини",
+   "shown": false,
+   "on": true
+  },
+  {
+   "mk": "Темно сина",
+   "en": "Navy",
+   "sq": "Blu e errët",
+   "hex": "#1d2b55",
+   "pluralMk": "темно сини",
+   "shown": false,
+   "on": true
+  },
+  {
+   "mk": "Тиркизна",
+   "en": "Turquoise",
+   "sq": "Bruz",
+   "hex": "#25aeb0",
+   "pluralMk": "тиркизни",
+   "shown": false,
+   "on": true
+  },
+  {
+   "mk": "Мента",
+   "en": "Mint",
+   "sq": "Mente",
+   "hex": "#a6dcc4",
+   "pluralMk": "мента",
+   "shown": false,
+   "on": true
+  },
+  {
+   "mk": "Зелена",
+   "en": "Green",
+   "sq": "E gjelbër",
+   "hex": "#14704a",
+   "pluralMk": "зелени",
+   "shown": false,
+   "on": true
+  },
+  {
+   "mk": "Кафеава",
+   "en": "Brown",
+   "sq": "Kafe",
+   "hex": "#7b4a2e",
+   "pluralMk": "кафеави",
+   "shown": false,
+   "on": true
+  },
+  {
+   "mk": "Црна",
+   "en": "Black",
+   "sq": "E zezë",
+   "hex": "#2b272c",
+   "pluralMk": "црни",
+   "shown": false,
+   "on": true
+  }
+ ],
+ "papers": [
+  {
+   "mk": "Црна",
+   "en": "Black",
+   "sq": "E zezë",
+   "hex": "#2a2628",
+   "edge": null,
+   "seeThrough": 0,
+   "metal": false,
+   "shown": true,
+   "on": true
+  },
+  {
+   "mk": "Бела",
+   "en": "White",
+   "sq": "E bardhë",
+   "hex": "#f8f5f0",
+   "edge": null,
+   "seeThrough": 0,
+   "metal": false,
+   "shown": true,
+   "on": true
+  },
+  {
+   "mk": "Златна",
+   "en": "Gold",
+   "sq": "E artë",
+   "hex": "#d3a24a",
+   "edge": null,
+   "seeThrough": 0,
+   "metal": true,
+   "shown": true,
+   "on": true
+  },
+  {
+   "mk": "Пудра",
+   "en": "Powder pink",
+   "sq": "Pudër",
+   "hex": "#e8c2c7",
+   "edge": null,
+   "seeThrough": 0,
+   "metal": false,
+   "shown": true,
+   "on": true
+  },
+  {
+   "mk": "Црвена",
+   "en": "Red",
+   "sq": "E kuqe",
+   "hex": "#9c142c",
+   "edge": null,
+   "seeThrough": 0,
+   "metal": false,
+   "shown": true,
+   "on": true
+  },
+  {
+   "mk": "Лаванда",
+   "en": "Lavender",
+   "sq": "Livando",
+   "hex": "#c9b9ec",
+   "edge": null,
+   "seeThrough": 0,
+   "metal": false,
+   "shown": true,
+   "on": true
+  },
+  {
+   "mk": "Сина со кафеав раб",
+   "en": "Blue with a brown edge",
+   "sq": "Blu me buzë kafe",
+   "hex": "#b3d6ec",
+   "edge": "#8d7468",
+   "seeThrough": 0,
+   "metal": false,
+   "shown": true,
+   "on": true
+  },
+  {
+   "mk": "Проѕирна со црн раб",
+   "en": "Clear with a black edge",
+   "sq": "E tejdukshme me buzë të zezë",
+   "hex": "#c9c0b8",
+   "edge": "#1c191b",
+   "seeThrough": 0.86,
+   "metal": false,
+   "shown": true,
+   "on": true
+  },
+  {
+   "mk": "Сребрена",
+   "en": "Silver",
+   "sq": "E argjendtë",
+   "hex": "#9aa0ac",
+   "edge": null,
+   "seeThrough": 0,
+   "metal": true,
+   "shown": false,
+   "on": true
+  },
+  {
+   "mk": "Розева",
+   "en": "Pink",
+   "sq": "Rozë",
+   "hex": "#eba2b6",
+   "edge": null,
+   "seeThrough": 0,
+   "metal": false,
+   "shown": false,
+   "on": true
+  },
+  {
+   "mk": "Бебе сина",
+   "en": "Baby blue",
+   "sq": "Blu bebe",
+   "hex": "#a9cbec",
+   "edge": null,
+   "seeThrough": 0,
+   "metal": false,
+   "shown": false,
+   "on": true
+  },
+  {
+   "mk": "Морнарска",
+   "en": "Navy",
+   "sq": "Blu marine",
+   "hex": "#1f2e55",
+   "edge": null,
+   "seeThrough": 0,
+   "metal": false,
+   "shown": false,
+   "on": true
+  },
+  {
+   "mk": "Кафеава",
+   "en": "Brown",
+   "sq": "Kafe",
+   "hex": "#8a5a3c",
+   "edge": null,
+   "seeThrough": 0,
+   "metal": false,
+   "shown": false,
+   "on": true
+  },
+  {
+   "mk": "Беж",
+   "en": "Beige",
+   "sq": "Bezhë",
+   "hex": "#d9c4a4",
+   "edge": null,
+   "seeThrough": 0,
+   "metal": false,
+   "shown": false,
+   "on": true
+  }
+ ],
+ "satins": [
+  {
+   "mk": "Црвена",
+   "en": "Red",
+   "sq": "E kuqe",
+   "hex": "#b0162e"
+  },
+  {
+   "mk": "Розева",
+   "en": "Pink",
+   "sq": "Rozë",
+   "hex": "#f3bcc8"
+  },
+  {
+   "mk": "Бела",
+   "en": "White",
+   "sq": "E bardhë",
+   "hex": "#fbf8f4"
+  },
+  {
+   "mk": "Златна",
+   "en": "Gold",
+   "sq": "E artë",
+   "hex": "#d9b468"
+  },
+  {
+   "mk": "Сина",
+   "en": "Blue",
+   "sq": "Blu",
+   "hex": "#8fb8e8"
+  },
+  {
+   "mk": "Лила",
+   "en": "Lilac",
+   "sq": "Jargavan",
+   "hex": "#c99adf"
+  },
+  {
+   "mk": "Слонова коска",
+   "en": "Ivory",
+   "sq": "Fildish",
+   "hex": "#f8e9d9"
+  },
+  {
+   "mk": "Виолетова",
+   "en": "Violet",
+   "sq": "Vjollcë",
+   "hex": "#5b1a8a"
+  },
+  {
+   "mk": "Праска",
+   "en": "Peach",
+   "sq": "Pjeshkë",
+   "hex": "#f7b691"
+  },
+  {
+   "mk": "Портокалова",
+   "en": "Orange",
+   "sq": "Portokalli",
+   "hex": "#ec6a1c"
+  },
+  {
+   "mk": "Корал",
+   "en": "Coral",
+   "sq": "Koral",
+   "hex": "#ef6a5b"
+  },
+  {
+   "mk": "Фуксија",
+   "en": "Fuchsia",
+   "sq": "Fuksia",
+   "hex": "#c81d68"
+  },
+  {
+   "mk": "Пудра",
+   "en": "Powder pink",
+   "sq": "Pudër",
+   "hex": "#eecbc6"
+  },
+  {
+   "mk": "Розево злато",
+   "en": "Rose gold",
+   "sq": "Rozë e artë",
+   "hex": "#d99c8e"
+  },
+  {
+   "mk": "Шампањ",
+   "en": "Champagne",
+   "sq": "Shampanjë",
+   "hex": "#dcc4a0"
+  },
+  {
+   "mk": "Жолта",
+   "en": "Yellow",
+   "sq": "E verdhë",
+   "hex": "#f4c52f"
+  },
+  {
+   "mk": "Сребрена",
+   "en": "Silver",
+   "sq": "E argjendtë",
+   "hex": "#b4b9c3"
+  },
+  {
+   "mk": "Кралско сина",
+   "en": "Royal blue",
+   "sq": "Blu mbretërore",
+   "hex": "#2648ab"
+  },
+  {
+   "mk": "Темно сина",
+   "en": "Navy",
+   "sq": "Blu e errët",
+   "hex": "#1d2b55"
+  },
+  {
+   "mk": "Тиркизна",
+   "en": "Turquoise",
+   "sq": "Bruz",
+   "hex": "#25aeb0"
+  },
+  {
+   "mk": "Мента",
+   "en": "Mint",
+   "sq": "Mente",
+   "hex": "#a6dcc4"
+  },
+  {
+   "mk": "Зелена",
+   "en": "Green",
+   "sq": "E gjelbër",
+   "hex": "#14704a"
+  },
+  {
+   "mk": "Кафеава",
+   "en": "Brown",
+   "sq": "Kafe",
+   "hex": "#7b4a2e"
+  },
+  {
+   "mk": "Црна",
+   "en": "Black",
+   "sq": "E zezë",
+   "hex": "#2b272c"
+  }
+ ],
+ "tufts": [
+  {
+   "mk": "Бела",
+   "en": "White",
+   "sq": "E bardhë",
+   "hex": "#fffdf8",
+   "shade": "#d6c8b4"
+  },
+  {
+   "mk": "Розева",
+   "en": "Pink",
+   "sq": "Rozë",
+   "hex": "#fbc6d3",
+   "shade": "#d98aa0"
+  },
+  {
+   "mk": "Сина",
+   "en": "Blue",
+   "sq": "Blu",
+   "hex": "#b9dbf7",
+   "shade": "#6fa3d3"
+  }
+ ],
+ "gypsophilaOn": true,
+ "ribbonOn": true,
+ "bowOn": true,
+ "crownOn": true,
+ "butterfliesOn": true,
+ "nameOn": true,
+ "crown": 50,
+ "butterflies": [
+  {
+   "count": 1,
+   "price": 50
+  },
+  {
+   "count": 3,
+   "price": 150
+  },
+  {
+   "count": 5,
+   "price": 250
+  }
+ ],
+ "name": {
+  "perCm": 7,
+  "from": 250,
+  "each": 100,
+  "low": 3.8,
+  "high": 14,
+  "one": 24
+ }
+}
