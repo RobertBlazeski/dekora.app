@@ -4,30 +4,6 @@
     <h1>{{ t('title') }}</h1>
   </header>
 
-  <!-- Составете свој букет: right under the title, the first thing after it -->
-  <fr-own-entry class="bq-oe" [here]="true" />
-
-  <!-- Who it is for: the name goes on the ribbon, a chip puts what suits first -->
-  <section class="bq-who" aria-labelledby="bq-wh">
-    <h2 id="bq-wh"><dk-em [text]="t('whoQ')" /></h2>
-    <label class="bq-rw">
-      <span class="bq-vh">{{ t('nameLabel') }}</span>
-      <input class="bq-rb" [style]="satin('red')" [style.font-size.px]="ribbonSize()" maxlength="14" [placeholder]="t('typeName')" autocomplete="off" enterkeyhint="done"
-        [value]="ribbonText()" (focus)="focusName($event)" (input)="typeName($any($event.target).value)" (blur)="blurName()" (keydown.enter)="$any($event.target).blur()" />
-    </label>
-    <div class="bq-wc" role="group" [attr.aria-label]="t('whoQ').replace('*', '').replace('*', '')">
-      @for (r of rels; track r) {
-        <button type="button" [attr.aria-pressed]="people.rel() === r" (click)="chip(r)">{{ rt()[r] }}</button>
-      }
-    </div>
-    @if (name() || people.rel()) {
-      <div class="bq-wd">
-        <span>{{ people.rel() ? t('bestFirst') : t('onRibbon') }}</span>
-        <button type="button" (click)="who.ask(people.current(), true)">{{ t('addDate') }}</button>
-      </div>
-    }
-  </section>
-
   <!-- Прилика · Големина · Цена -->
   <div class="bq-fb">
     <div class="bq-fbi">
@@ -75,44 +51,14 @@
         </div>
         <ng-container *ngTemplateOutlet="pairsT" />
       }
-      @for (c of cards(); track c.p.id; let i = $index) {
-        <dk-product-card
-          class="bq-it"
-          [class.bq-big]="big() && i === 0"
-          [style.--i]="i"
-          [name]="c.name"
-          [link]="link(c.p)"
-          [price]="c.price"
-          [oldPrice]="c.old"
-          [sub]="c.sub"
-          [imageUrl]="c.photo"
-          [srcset]="c.srcset"
-          [focus]="c.y"
-          [eager]="i < 2"
-          [sizes]="big() && i === 0 ? '(max-width: 760px) 100vw, 50vw' : '(max-width: 760px) 50vw, 25vw'"
-          [tag]="c.tag"
-          [tagTone]="c.p.isDiscounted ? 'sale' : 'plain'"
-          [soldOut]="c.p.soldOut"
-          [soldOutLabel]="'ui.common.soldOut' | translate"
-          [saved]="wishlist.has(c.p.id)"
-          [saveLabel]="'ui.common.save' | translate"
-          [savedLabel]="'ui.common.saved' | translate"
-          (savedChange)="wishlist.toggle(c.p.id)"
-          [addLabel]="'ui.moment.add' | translate"
-          [adding]="quick.busy() === c.p.id"
-          (add)="add(c, $event)"
-          [queryParams]="c.query"
-        >
-          @if (big() && i === 0 && name() && c.p.letteringType === 'ribbon') {
-            <span photo class="bq-rm bq-nm" [class.lt]="isLightRibbon(c.p)" [style]="ribbonStyle(c.p)">{{ firstSay() }}</span>
-          }
-        </dk-product-card>
-        @if (i === sizerAt()) {
-          <ng-container *ngTemplateOutlet="sizerT" />
-        }
-        @if (i === pairsAt()) {
-          <ng-container *ngTemplateOutlet="pairsT" />
-        }
+      @for (c of cards().slice(0, midAt() + 1); track c.p.id; let i = $index) {
+        <ng-container *ngTemplateOutlet="cardT; context: { $implicit: c, i: i }" />
+      }
+      @if (cards().length) {
+        <ng-container *ngTemplateOutlet="midT" />
+      }
+      @for (c of cards().slice(midAt() + 1); track c.p.id; let j = $index) {
+        <ng-container *ngTemplateOutlet="cardT; context: { $implicit: c, i: j + midAt() + 1 }" />
       }
       @if (on() && z()) {
         <ng-container *ngTemplateOutlet="sizerT" />
@@ -136,6 +82,75 @@
     </div>
   </nav>
 </div>
+
+<!-- One bouquet in the grid, and what comes after it -->
+<ng-template #cardT let-c let-i="i">
+  <dk-product-card
+    class="bq-it"
+    [class.bq-big]="big() && i === 0"
+    [style.--i]="i"
+    [name]="c.name"
+    [link]="link(c.p)"
+    [price]="c.price"
+    [oldPrice]="c.old"
+    [sub]="c.sub"
+    [imageUrl]="c.photo"
+    [srcset]="c.srcset"
+    [focus]="c.y"
+    [eager]="i < 2"
+    [sizes]="big() && i === 0 ? '(max-width: 760px) 100vw, 50vw' : '(max-width: 760px) 50vw, 25vw'"
+    [tag]="c.tag"
+    [tagTone]="c.p.isDiscounted ? 'sale' : 'plain'"
+    [soldOut]="c.p.soldOut"
+    [soldOutLabel]="'ui.common.soldOut' | translate"
+    [saved]="wishlist.has(c.p.id)"
+    [saveLabel]="'ui.common.save' | translate"
+    [savedLabel]="'ui.common.saved' | translate"
+    (savedChange)="wishlist.toggle(c.p.id)"
+    [addLabel]="'ui.moment.add' | translate"
+    [adding]="quick.busy() === c.p.id"
+    (add)="add(c, $event)"
+    [queryParams]="c.query"
+  >
+    @if (big() && i === 0 && name() && c.p.letteringType === 'ribbon') {
+      <span photo class="bq-rm bq-nm" [class.lt]="isLightRibbon(c.p)" [style]="ribbonStyle(c.p)">{{ firstSay() }}</span>
+    }
+  </dk-product-card>
+  @if (i === sizerAt()) {
+    <ng-container *ngTemplateOutlet="sizerT" />
+  }
+  @if (i === pairsAt()) {
+    <ng-container *ngTemplateOutlet="pairsT" />
+  }
+</ng-template>
+
+<!-- After the first bouquets: Составете свој букет, then who it is for -->
+<ng-template #midT>
+  <div class="bq-mid">
+    <fr-own-entry class="bq-oe" [here]="true" />
+
+    <!-- Who it is for: the name goes on the ribbon, a chip puts what suits first -->
+    <section class="bq-who" aria-labelledby="bq-wh">
+      <h2 id="bq-wh"><dk-em [text]="t('whoQ')" /></h2>
+      <label class="bq-rw">
+        <span class="bq-vh">{{ t('nameLabel') }}</span>
+        <input class="bq-rb" [style]="satin('red')" [style.font-size.px]="ribbonSize()" maxlength="14" [placeholder]="t('typeName')" autocomplete="off" enterkeyhint="done"
+          [value]="ribbonText()" (focus)="focusName($event)" (input)="typeName($any($event.target).value)" (blur)="blurName()" (keydown.enter)="$any($event.target).blur()" />
+      </label>
+      <div class="bq-wc" role="group" [attr.aria-label]="t('whoQ').replace('*', '').replace('*', '')">
+        @for (r of rels; track r) {
+          <button type="button" [attr.aria-pressed]="people.rel() === r" (click)="chip(r)">{{ rt()[r] }}</button>
+        }
+      </div>
+      @if (name() || people.rel()) {
+        <div class="bq-wd">
+          <span>{{ people.rel() ? t('bestFirst') : t('onRibbon') }}</span>
+          <button type="button" (click)="who.ask(people.current(), true)">{{ t('addDate') }}</button>
+        </div>
+      }
+    </section>
+  </div>
+</ng-template>
 
 <!-- Колку голем? Four women of 170 cm -->
 <ng-template #sizerT>

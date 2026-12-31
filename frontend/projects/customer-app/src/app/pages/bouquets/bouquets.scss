@@ -367,3 +367,17 @@
     margin-top: 18px;
   }
 }
+
+// After the first four bouquets: the builder's card and who it is for, as wide as the page.
+.bq-mid {
+  grid-column: 1 / -1;
+  margin-inline: -14px;
+  animation: bq-in .5s var(--out) both;
+  .bq-oe { margin-top: 0; }
+  .bq-who { margin-bottom: 0; }
+}
+// The Valentine row stays one line.
+.bq-vd .t { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+@media (min-width: 760px) {
+  .bq-mid { margin-inline: 0; .bq-oe { width: auto; margin: 0; } }
+}

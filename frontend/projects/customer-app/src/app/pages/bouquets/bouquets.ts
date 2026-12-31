@@ -153,8 +153,10 @@ export class Bouquets {
   /** The first one is large only when that leaves no hole in the last row. */
   protected readonly big = computed(() => this.cards().length % 2 === 1);
   /** After which card the pairs and the size helper go. */
-  protected readonly pairsAt = computed(() => (this.on() ? Math.min(this.big() ? 4 : 3, this.cards().length - 1) : 8));
-  protected readonly sizerAt = computed(() => (this.on() ? -1 : 4));
+  /** Four bouquets first (a big one counts as one), then „Составете свој букет“ and who it is for. */
+  protected readonly midAt = computed(() => (this.big() ? 4 : 3));
+  protected readonly pairsAt = computed(() => (this.on() ? Math.min(this.midAt() + 4, this.cards().length - 1) : this.midAt() + 8));
+  protected readonly sizerAt = computed(() => (this.on() ? -1 : this.midAt() + 4));
 
   // ---- „Колку голем?“ ----
   protected readonly sizeFrom = computed(() =>
