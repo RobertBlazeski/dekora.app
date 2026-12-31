@@ -1,6 +1,6 @@
 @if (visible()) {
-  <div class="consent-banner" role="region" [attr.aria-label]="t().p">
-    <p>{{ t().p }} <a [routerLink]="['/', translation.currentLocale(), 'privacy']">{{ t().more }}</a></p>
+  <div class="consent-banner" role="region" [attr.aria-label]="t().label">
+    <p><a class="q" [routerLink]="['/', translation.currentLocale(), 'privacy']" [attr.title]="t().label">{{ t().p }}</a> <a class="more" [routerLink]="['/', translation.currentLocale(), 'privacy']">{{ t().more }}</a></p>
     <div class="acts"><button type="button" (click)="decide(false)">{{ t().no }}</button><button type="button" (click)="decide(true)">{{ t().yes }}</button></div>
   </div>
 }

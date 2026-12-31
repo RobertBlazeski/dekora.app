@@ -83,11 +83,15 @@
     <section class="sec sec--pad"><fr-own-entry [wide]="true" /></section>
   }
 
-  <!-- 6a · Put a gift together, right above the ready-made ones -->
-  <fr-gift-maker />
-
   <!-- 6b · Ready-made sets, for the occasion coming up -->
   <app-gift-sets page="home" />
+
+  <!-- 6c · Or a set of their own: one row; the gift maker itself is on /build -->
+  <a class="cn gs-own" [routerLink]="link('build')">
+    <span class="gs-ic" aria-hidden="true"><svg viewBox="0 0 32 32" width="26" height="26" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="13" width="22" height="15" rx="2" /><path d="M3 9h26v4H3zM16 9v19M16 9c-3-6-9-5-7-1s7 1 7 1zM16 9c3-6 9-5 7-1s-7 1-7 1z" /></svg></span>
+    <span class="cn-t"><b>{{ hx().set }}</b>{{ hx().setSub }}</span>
+    <span class="cd-go" aria-hidden="true">→</span>
+  </a>
 
   <!-- 9 · For every occasion -->
   @if (occasions().length) {

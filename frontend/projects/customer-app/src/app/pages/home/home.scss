@@ -782,3 +782,26 @@ $hero-cream: #f4e5da;
 }
 
 
+
+// „Комплет подарок“: one row under the sets (the gift maker itself lives on /build).
+.cn.gs-own {
+  margin-top: 14px;
+  color: #6e5f61;
+  &:hover {
+    border-color: #c9a9a6;
+  }
+}
+.gs-ic {
+  width: 44px;
+  height: 44px;
+  flex: none;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 50%;
+  background: #f3e3de;
+  color: #8e1330;
+}
+.gs-own .cd-go {
+  color: #8e1330;
+}

@@ -46,6 +46,13 @@
     color: #8e1330;
     padding-block: 12px;
   }
+  .q {
+    color: inherit;
+    text-decoration: none;
+  }
+  .more {
+    margin-left: 6px;
+  }
 
   // Accept and Decline look the same: an equal choice, not a nudge.
   .acts {
@@ -69,5 +76,59 @@
     &:active {
       transform: scale(0.97);
     }
+  }
+}
+
+// Phone: one low strip at the very bottom (as a card it covered the hero's button): one line, two equal buttons.
+@media (max-width: 899.98px) {
+  .consent-banner {
+    left: 0;
+    right: 0;
+    bottom: 0;
+    max-width: none;
+    gap: 6px 8px;
+    padding: 8px 12px calc(8px + env(safe-area-inset-bottom, 0px));
+    border-radius: 18px 18px 0 0;
+    border-width: 1px 0 0;
+    box-shadow: 0 -8px 22px rgba(43, 30, 33, 0.1);
+    animation-name: cuStrip;
+    :host-context(.has-bar) & {
+      left: 8px;
+      right: 8px;
+      border-radius: 18px;
+      border-width: 1px;
+    }
+    p {
+      flex: 1 1 100%;
+      font-size: 13px;
+      line-height: 1.3;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    a {
+      padding-block: 4px;
+    }
+    .q {
+      color: #4e4042;
+    }
+    .acts {
+      flex: 1 1 100%;
+      gap: 8px;
+    }
+    button {
+      height: 40px;
+      font-size: 14px;
+    }
+  }
+}
+@keyframes cuStrip {
+  from {
+    transform: translateY(100%);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .consent-banner {
+    animation: none;
   }
 }

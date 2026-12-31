@@ -27,17 +27,22 @@ export class ConsentBanner {
   /** Nothing is measured before a yes, so the question can wait until somebody has looked around. */
   private readonly looked = signal(false);
   protected readonly t = texts({
-    mk: { p: 'Смееме ли да користиме колачиња за мерење и реклами? Продавницата работи и без нив.', more: 'Повеќе', no: 'Одбивам', yes: 'Прифаќам' },
-    en: { p: 'May we use cookies for measuring and ads? The shop works without them too.', more: 'More', no: 'Decline', yes: 'Accept' },
-    sq: { p: 'A mund të përdorim cookie për matje dhe reklama? Dyqani funksionon edhe pa to.', more: 'Më shumë', no: 'Refuzoj', yes: 'Pranoj' },
+    mk: { p: 'Колачиња за мерење и реклами?', more: 'Повеќе', no: 'Одбивам', yes: 'Прифаќам', label: 'Смееме ли да користиме колачиња за мерење и реклами? Продавницата работи и без нив.' },
+    en: { p: 'Cookies for measuring and ads?', more: 'More', no: 'Decline', yes: 'Accept', label: 'May we use cookies for measuring and ads? The shop works without them too.' },
+    sq: { p: 'Cookie për matje dhe reklama?', more: 'Më shumë', no: 'Refuzoj', yes: 'Pranoj', label: 'A mund të përdorim cookie për matje dhe reklama? Dyqani funksionon edhe pa to.' },
   });
-  protected readonly visible = computed(() => this.isBrowser && (this.tags.asking() || ((this.looked() || this.nav.url() !== this.first) && !['build', 'decor-designer', 'checkout'].includes(this.nav.page()) && this.read() !== 'yes' && this.read() !== 'no' && this.tags.choice() === null)));
+  /** On the home page it waits while the hero's button is on screen: it covered it on a first visit. */
+  private readonly hero = signal(true);
+  protected readonly visible = computed(() => this.isBrowser && (this.tags.asking() || ((this.looked() || this.nav.url() !== this.first) && !(this.nav.page() === '' && this.hero()) && !['build', 'decor-designer', 'checkout'].includes(this.nav.page()) && this.read() !== 'yes' && this.read() !== 'no' && this.tags.choice() === null)));
 
   constructor() {
     if (!this.isBrowser) return;
     const see = () => { if (scrollY > innerHeight * 0.7) { this.looked.set(true); off(); } };
     const off = () => window.removeEventListener('scroll', see);
     window.addEventListener('scroll', see, { passive: true });
+    const top = () => this.hero.set(scrollY < innerHeight * 0.6);
+    window.addEventListener('scroll', top, { passive: true });
+    inject(DestroyRef).onDestroy(() => window.removeEventListener('scroll', top));
     const id = setTimeout(() => this.looked.set(true), 25000);
     inject(DestroyRef).onDestroy(() => { off(); clearTimeout(id); });
   }

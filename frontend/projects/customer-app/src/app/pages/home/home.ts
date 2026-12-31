@@ -30,9 +30,9 @@ import { INSTAGRAM_DM_URL } from '../../core/brand';
 import { RevealOnScrollDirective } from '../../core/reveal/reveal-on-scroll.directive';
 import { WishlistService } from '../../core/wishlist/wishlist.service';
 import { GiftSets } from '../../components/gift-sets/gift-sets';
-import { GiftMaker } from '../../components/gift-maker/gift-maker';
 import { covers } from '../../core/covers';
 import { formatDen } from '../../core/money';
+import { texts } from '../../core/texts';
 import { Yours } from '../../components/yours/yours';
 import { OwnEntry } from '../../ui/own-entry';
 import { OwnBouquetService } from '../../core/own-bouquet.service';
@@ -46,7 +46,7 @@ const VALENTINES = 'Ден на вљубените';
 /** Home (prototype Home.dc.html) — all sections, in the prototype's order. */
 @Component({
   selector: 'app-home',
-  imports: [TranslatePipe, RouterLink, RevealOnScrollDirective, ProductCard, Coin, EmText, DecorHome, GiftSets, GiftMaker, Yours, InstallOffer, OwnEntry],
+  imports: [TranslatePipe, RouterLink, RevealOnScrollDirective, ProductCard, Coin, EmText, DecorHome, GiftSets, Yours, InstallOffer, OwnEntry],
   templateUrl: './home.html',
   styleUrl: './home.scss',
 })
@@ -148,6 +148,11 @@ export class Home {
 
   // ---------- Categories ----------
   protected readonly types = computed(() => this.categories().filter((c) => c.isProductType));
+  protected readonly hx = texts({
+    mk: { set: 'Комплет подарок', setSub: 'Изберете сами што ќе има во него' },
+    en: { set: 'Gift set', setSub: 'Choose yourself what goes in it' },
+    sq: { set: 'Set dhuratash', setSub: 'Zgjidhni vetë çfarë ka brenda' },
+  });
   protected readonly occasions = computed(() => this.categories().filter((c) => !c.isProductType));
 
   private readonly covers = computed(() => covers([...this.types(), ...this.occasions()], this.allProducts()));
