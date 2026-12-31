@@ -34,7 +34,8 @@ export const serverRoutes: ServerRoute[] = [
   { path: ':lang/profile', renderMode: RenderMode.Client },
   { path: ':lang/wishlist', renderMode: RenderMode.Client },
   { path: ':lang/order-confirmed', renderMode: RenderMode.Client },
-  { path: ':lang/decor-designer', renderMode: RenderMode.Client },
+  // Server: Google gets its title, description, canonical and the intro (it was an empty page).
+  { path: ':lang/decor-designer', renderMode: RenderMode.Server },
 
   { path: '**', renderMode: RenderMode.Server },
 ];

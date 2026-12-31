@@ -195,7 +195,7 @@
       </header>
       <div class="bq-sl" #sl (scroll)="onPairs($event)">
         @for (p of shownPairs(); track p.key) {
-          <a class="bq-cm" [style.--w.%]="p.w" [routerLink]="link(p.b)" [queryParams]="p.query" (click)="openPair(p)">
+          <a class="bq-cm" [style.--w.%]="p.w" [href]="link(p.b).join('/').slice(1)" (click)="openPair(p, $event)">
             <span class="bq-cs">
               @if (p.photo) {<img [src]="p.photo" alt="" loading="lazy" decoding="async" />}
               @if (p.say) {<span class="bq-rm" [class.lt]="p.light" [style]="satin(p.tone)">{{ p.say }}</span>}

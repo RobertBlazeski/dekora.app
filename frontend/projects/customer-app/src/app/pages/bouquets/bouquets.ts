@@ -331,7 +331,12 @@ export class Bouquets {
       query: { ...(opt.size ? { size: opt.size.name } : {}), with: t.id },
     };
   }
-  protected openPair(p: Pair): void {
+  /** Crawlers see the bouquet's own address; the teddy that goes with it is added on the tap (fewer copies for Google). */
+  protected openPair(p: Pair, e: MouseEvent): void {
+    if (e.button === 0 && !e.ctrlKey && !e.metaKey && !e.shiftKey && !e.altKey) {
+      e.preventDefault();
+      void this.router.navigate(this.link(p.b), { queryParams: p.query });
+    }
     this.marketing.track('bouquet_pair_opened', { item_id: p.b.id, teddy_id: p.t.id, value: p.total });
   }
   protected onPairs(e: Event): void {

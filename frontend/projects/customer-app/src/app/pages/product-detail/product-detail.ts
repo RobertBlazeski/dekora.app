@@ -891,7 +891,7 @@ export class ProductDetail {
             description: desc,
             image: images,
             sku: p.id,
-            category: cat || undefined,
+            // No `category`: Google's product data didn't accept the shop's own category names there.
             brand: { '@type': 'Brand', name: 'Dekora' },
             offers: {
               '@type': prices.length > 1 ? 'AggregateOffer' : 'Offer',
@@ -900,6 +900,14 @@ export class ProductDetail {
               availability: p.soldOut ? 'https://schema.org/OutOfStock' : 'https://schema.org/InStock',
               url,
               seller: { '@type': 'Organization', name: 'Dekora' },
+              // As /refund-policy says: made by hand to order, so no returns; free cancellation before we start,
+              // and a replacement or credit when something arrives wrong or damaged.
+              hasMerchantReturnPolicy: {
+                '@type': 'MerchantReturnPolicy',
+                applicableCountry: 'MK',
+                returnPolicyCategory: 'https://schema.org/MerchantReturnNotPermitted',
+                merchantReturnLink: `${SITE_URL}/${this.locale()}/refund-policy`,
+              },
               shippingDetails: {
                 '@type': 'OfferShippingDetails',
                 shippingRate: { '@type': 'MonetaryAmount', value: this.shop.deliveryFee(), currency: 'MKD' },
